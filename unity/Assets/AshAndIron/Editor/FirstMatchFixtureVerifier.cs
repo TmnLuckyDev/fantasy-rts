@@ -473,6 +473,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyQuickWins(autoKeys); // AI-457, AI-458
         VerifyFightRead(autoKeys); // AI-455
         VerifyBigFight(autoKeys); // AI-469
+        VerifyHits(autoKeys); // AI-476
         VerifyHeroStart(autoKeys); // AI-459
         VerifyHeroPick(autoKeys); // AI-459
         VerifyHeroRoom(autoKeys); // AI-459

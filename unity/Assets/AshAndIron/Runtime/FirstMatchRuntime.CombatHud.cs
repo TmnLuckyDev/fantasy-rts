@@ -95,7 +95,7 @@ namespace AshAndIron.Game
         {
             if (gameCamera == null || menuOpen || sheet != SheetKind.None) return;
             var land = CombatLand(h);
-            if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); DrawBlockedMark(h, land); }
+            if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); DrawBlockedMark(h, land); DrawCastName(h, land); }
             if (!EdgeAlert(h, out var r, out var arrow, out var label, out float angle, out var alert)) return;
             alertShown = h.ToPixels(r); alertShownAt = Time.unscaledTime;
             if (Btn(r, "", GUIStyle.none)) JumpToAttack(alert.X, alert.Y);
@@ -145,6 +145,26 @@ namespace AshAndIron.Game
                 for (int k = 0; k < 4; k++) { var s = b; s.position += new Vector2(k < 2 ? k * 2 - 1 : 0, k < 2 ? 0 : k * 2 - 5); GUI.Label(s, n.Text, damageHudStyle); }
                 GUI.color = n.Own ? new Color(1f, .5f, .36f, a) : new Color(1f, .93f, .78f, a); GUI.Label(b, n.Text, damageHudStyle);
             }
+            GUI.color = before;
+        }
+
+        GUIStyle castStyle;
+        // AI-476: the name of a hero's skill over the hero, for a moment: the own side in gold, the enemy in red.
+        void DrawCastName(HudLayout h, Rect land)
+        {
+            var fx = presentation?.CombatFx; if (fx == null) return;
+            var left = fx.CastNameUntil - FirstMatchCombatFx.Clock(Time.unscaledTime);
+            if (left <= 0f || !views.TryGetValue(fx.CastUnit, out var view) || view == null || !view.activeSelf) return;
+            castStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, padding = new RectOffset(), clipping = TextClipping.Overflow, wordWrap = false };
+            castStyle.fontSize = Mathf.RoundToInt(FirstMatchHud.FontUnits(h.Scale) * 1.2f);
+            var at = CombatPoint(h, view.transform.position.x, view.transform.position.z, view.transform.position.y);
+            float w = castStyle.fontSize * 12f, height = castStyle.fontSize * 1.4f;
+            var box = new Rect(Mathf.Clamp(at.x - w / 2f, land.xMin, Mathf.Max(land.xMin, land.xMax - w)), at.y + .35f * UnitsPerWorld(h), w, height); // under the feet: the sign has the air above
+            if (at.z <= 0 || !land.Contains(box.center)) return;
+            var before = GUI.color; var a = Mathf.Min(1f, left * 3f);
+            GUI.color = new Color(0f, 0f, 0f, a);
+            for (var k = 0; k < 4; k++) { var s = box; s.position += new Vector2(k < 2 ? k * 4 - 2 : 0, k < 2 ? 0 : k * 4 - 10); GUI.Label(s, fx.CastName, castStyle); }
+            GUI.color = fx.CastEnemy ? new Color(1f, .55f, .42f, a) : new Color(1f, .88f, .42f, a); GUI.Label(box, fx.CastName, castStyle);
             GUI.color = before;
         }
 
