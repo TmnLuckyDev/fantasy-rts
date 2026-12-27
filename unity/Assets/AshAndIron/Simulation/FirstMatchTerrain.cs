@@ -84,6 +84,7 @@ namespace AshAndIron.Game.Rules
     public static class FirstMatchMaps
     {
         public const string ResourceFolder = "AshAndIronMaps/";
+        public const string Practice = "practice";
         // det-ok: Fixed map-id-to-resource lookup. Callers use key lookups.
         static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
@@ -128,9 +129,10 @@ namespace AshAndIron.Game.Rules
         {
             if (Loaded.TryGetValue(id, out var t)) return t;
             t = null;
-            if (!Files.TryGetValue(id, out var file)) LastError = "Unknown map " + id + ".";
-            else
+            // Practice can load terrain without becoming a valid ordinary match setting.
+            if (id == Practice || Files.TryGetValue(id, out _))
             {
+                var file = id == Practice ? "practice.map" : Files[id];
                 if (TextSource == null) return null; // not installed yet: answer nothing and cache nothing
                 var text = TextSource(file);
                 if (text == null) LastError = "Map file missing for " + id + ".";
@@ -142,6 +144,7 @@ namespace AshAndIron.Game.Rules
                     else t = new MapTerrain(parsed.Map);
                 }
             }
+            else LastError = "Unknown map " + id + ".";
             Loaded[id] = t; // a failure is cached too: the answer never changes within a session
             return t;
         }
