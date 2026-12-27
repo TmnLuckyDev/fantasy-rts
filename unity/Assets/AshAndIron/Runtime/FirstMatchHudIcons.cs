@@ -55,7 +55,7 @@ namespace AshAndIron.Game
 
         // Where the icon and the word go on a button. 0 = no room, the button is drawn as before; 1 = icon above the word; 2 = icon at the left.
         // `widest`: the widest line of the word as it is drawn today; `size`: its font; the word is never made smaller and never wrapped anew.
-        public const float MinIcon = 16f, MaxIcon = 30f;
+        public const float MinIcon = 14f, MaxIcon = 30f;
         public static int Place(Rect button, float widest, int lines, int size, out Rect icon, out Rect words)
         {
             icon = words = default;
@@ -159,9 +159,10 @@ namespace AshAndIron.Game
         static void Helmet(Painter p, float dx, float dy, float k)
         {
             Func<float, float> X = v => dx + v * k, Y = v => dy + v * k;
-            p.Fill(Poly(X(27), Y(13), X(29), Y(4), X(46), Y(3), X(57), Y(14), X(46), Y(11), X(38), Y(17)), Red);
-            p.Fill(Poly(X(9), Y(58), X(9), Y(32), X(13), Y(20), X(22), Y(13), X(32), Y(11), X(42), Y(13), X(51), Y(20), X(55), Y(32), X(55), Y(58), X(43), Y(54), X(41), Y(40), X(23), Y(40), X(21), Y(54)), Steel);
-            p.Fill(Line(X(32), Y(16), X(32), Y(47), 3.6f * k), Brass, 2f);
+            p.Fill(Poly(X(13), Y(24), X(16), Y(10), X(29), Y(3), X(45), Y(4), X(56), Y(13), X(60), Y(30), X(50), Y(22), X(40), Y(17), X(26), Y(18)), Red);
+            p.Fill(Poly(X(9), Y(58), X(9), Y(34), X(13), Y(23), X(22), Y(16), X(32), Y(14), X(42), Y(16), X(51), Y(23), X(55), Y(34), X(55), Y(58), X(40), Y(56), X(38), Y(47), X(26), Y(47), X(24), Y(56)), Steel);
+            p.Fill(Line(X(19), Y(36), X(45), Y(36), 3.8f * k), 0x241A14, 0f, false); p.Fill(Line(X(32), Y(36), X(32), Y(52), 3.2f * k), 0x241A14, 0f, false); // the visor
+            p.Fill(Line(X(13), Y(28), X(51), Y(28), 2.6f * k), Brass, 1.6f);
         }
         static void Pick(Painter p, float dx, float dy, float k)
         {

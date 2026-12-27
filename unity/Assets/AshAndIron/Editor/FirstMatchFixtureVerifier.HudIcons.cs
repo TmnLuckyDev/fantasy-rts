@@ -50,10 +50,10 @@ public static partial class FirstMatchFixtureVerifier
             FirstMatchCommandCard.Workers, FirstMatchCommandCard.Recruit, FirstMatchCommandCard.Build, FirstMatchCommandCard.Gold, FirstMatchCommandCard.Wood, FirstMatchCommandCard.Stone };
         foreach (var id in main) True(FirstMatchHudIcons.ForCommand(id) != null, "icons: " + id + " has an icon");
         var states = CardStates(); var met = new HashSet<string>();
-        foreach (var dpr in new[] { 1f, 2f })
+        foreach (var (cssW, cssH, dpr) in new[] { (360f, 640f, 1f), (360f, 640f, 2f), (412f, 915f, 2f) })
         {
-            var tall = FirstMatchHud.Compute(360 * dpr, 640 * dpr, new Rect(0, 0, 360 * dpr, 640 * dpr), dpr); var bare = FirstMatchHud.Shrunk(tall, false);
-            int font14 = FirstMatchHud.FontUnits(tall.Scale); string at = " at 360 x" + dpr;
+            var tall = FirstMatchHud.Compute(cssW * dpr, cssH * dpr, new Rect(0, 0, cssW * dpr, cssH * dpr), dpr); var bare = FirstMatchHud.Shrunk(tall, false);
+            int font14 = FirstMatchHud.FontUnits(tall.Scale); string at = " at " + cssW + " x" + dpr;
             foreach (var (tag, s, c) in states)
             {
                 var k = CardOf(s, c);
@@ -67,7 +67,7 @@ public static partial class FirstMatchFixtureVerifier
                     True(System.Array.IndexOf(FirstMatchHudIcons.All, key) >= 0, "icons: " + id + " asks for a known key");
                     var word = Cased(FirstMatchCommandCard.Label(s, c, k, id));
                     var one = word.Replace("\n", " ");
-                    int size = id == FirstMatchCommandCard.Move || id == FirstMatchCommandCard.Attack || id == FirstMatchCommandCard.Stop ? font14 + 1 : font14;
+                    int size = font14 + 1; // the widest card font
                     if (word.Contains("\n") && Width(one, size) <= rects[i].width - 8f) word = one;
                     Fits(rects[i], word, size, main.Contains(id), tag + " " + id + at);
                     met.Add(id);
