@@ -21,5 +21,12 @@ namespace AshAndIron.Game
         // With this many units striking or struck, numbers and impacts get fewer and smaller.
         public const int CrowdAt = 12, CrowdNumbers = 2;
         public const float CrowdImpact = .65f, CrowdFont = .85f;
+
+        // AI-469: a unit's crowd density is 0 with at most one other fighter near it and 1 with DenseFull more.
+        public const float NearX = 1.3f, NearZ = 1.5f, DenseFull = 4f, DenseSeconds = .5f;
+        // AI-469: what the crowd changes: bodies drawn smaller, enemy bodies a shade darker, the hero sorted HeroLift cells nearer.
+        public const float SmallBody = .82f, EnemyShade = .76f, HeroLift = 1f;
+        // AI-469: the own side gets its light outline from this density on and keeps it down to the second value (no blinking).
+        public const float RimOn = .3f, RimOff = .08f;
     }
 }

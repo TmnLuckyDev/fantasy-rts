@@ -11,6 +11,7 @@ Shader "AshAndIron/TeamSprite"
         _Light ("Seat light", Color) = (.471, .659, 1, 1)
         _Paint ("AI-455: share of the seat colour on the masked parts", Float) = 1
         _Flash ("AI-455: hit flash towards white", Float) = 0
+        _Rim ("AI-469: light seat outline round the body", Float) = 0
         _Dark ("Dark seat (1) or bright seat (0)", Float) = 1
         _StencilRef ("AI-319 occlusion stencil: 1 for buildings, 2 for units", Float) = 2
         _StencilComp ("AI-397: 8 always, 6 not equal (a faded roof skips unit pixels)", Float) = 8
@@ -29,7 +30,8 @@ Shader "AshAndIron/TeamSprite"
             #include "UnityCG.cginc"
             sampler2D _MainTex, _MaskTex;
             fixed4 _Shadow, _Base, _Light;
-            float _Dark, _Paint, _Flash;
+            float _Dark, _Paint, _Flash, _Rim;
+            float4 _MainTex_TexelSize;
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             v2f vert(appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.uv; o.color = v.color; return o; }
@@ -48,6 +50,13 @@ Shader "AshAndIron/TeamSprite"
                 fixed3 rgb = lerp(c.rgb, Ramp(lum), m.r);
                 rgb = lerp(rgb, Ramp(lum + .25), m.g);
                 rgb = lerp(lerp(c.rgb, rgb, _Paint), fixed3(1, .97, .9), _Flash);
+                if (_Rim > .5) // AI-469: texels at the edge of the body take the light seat step: own against enemy by value
+                {
+                    float2 t = _MainTex_TexelSize.xy * 2;
+                    float edge = min(min(tex2D(_MainTex, i.uv + float2(t.x, 0)).a, tex2D(_MainTex, i.uv - float2(t.x, 0)).a),
+                                     min(tex2D(_MainTex, i.uv + float2(0, t.y)).a, tex2D(_MainTex, i.uv - float2(0, t.y)).a));
+                    if (edge < .5) rgb = lerp(_Light.rgb, fixed3(1, 1, 1), .2);
+                }
                 return fixed4(rgb, c.a) * i.color;
             }
             ENDCG
