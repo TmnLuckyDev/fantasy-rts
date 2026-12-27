@@ -46,3 +46,59 @@ writeFileSync('p1-loadout-warchief-b.replay', script({ races: 'orc orc', fodder:
 const warden = kit(1, 1, 20, 23, 24), captain = kit(2, 2, 25, 26);
 writeFileSync('p1-loadout-banner.replay', script({ races: 'human human', fodder: 16, kinds: ['Aldren the Warden', 'Nera the Pathfinder'], loadouts: [warden, captain] }));
 writeFileSync('p1-loadout-pinning.replay', script({ races: 'human human', fodder: 16, kinds: ['Nera the Pathfinder', 'Aldren the Warden'], loadouts: [captain, warden] }));
+
+// AI-301d2: each new skill has a directed scenario in each seat. The caster
+// earns one point from four stationary workers before the target walks in.
+// From that cell the commands try a miss, one cell beyond reach, the inclusive
+// range edge, and an immediate recast. The replay then runs past the effect.
+function directedSkill(seat, id, hero, range) {
+  const race = hero === 4 ? 'orc' : 'human';
+  const role = hero === 1 ? 'Vanguard' : 'Pathfinder';
+  const sig = hero === 1 ? 1 : 2;
+  const foe = 1 - seat, dir = seat === 0 ? 1 : -1;
+  const x = seat === 0 ? 10 : 25, y = 12, edge = x + range * dir;
+  const rows = ['AIREPLAY 1', `setup ${race} ${race} normal nocomputer`,
+    'settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0', 'ticks 630', 'every 1',
+    `loadout ${seat} ${hero} ${sig},${id},0,0 1,1,0,0`, `spawn ${seat} ${role} ${x} ${y}`];
+  for (let i = 0; i < 4; i++) rows.push(`spawn ${foe} Worker ${x - dir} ${y}`);
+  // The target stays on the range edge. Fire Pot also has a blast-radius victim.
+  if (id !== 27) rows.push(`spawn ${foe} Worker ${edge} ${y + 9}`);
+  if (id === 35) rows.push(`spawn ${foe} Worker ${edge + dir} ${y + 10}`);
+  const orders = [];
+  function cmd(t, team, kind, ids, cx, cy, target, order = '') {
+    orders.push({ t, row: `cmd ${t} ${team} ${kind} ${ids} ${cx} ${cy} 0 0 ${target} ${order}`.trimEnd() });
+  }
+  for (const [team, ids] of [[0, '5,6'], [1, '11'], [foe, id === 27 ? '13,14,15,16' : id === 35 ? '13,14,15,16,17,18' : '13,14,15,16,17'], [seat, '12']])
+    for (const unit of ids.split(',')) cmd(0, team, 'Issue', unit, 0, 0, 0, 'Stop');
+  cmd(2, seat, 'SkillCast', 12, edge, y, id);
+  for (let i = 0; i < 4; i++) cmd(10 + i * 80, seat, 'Issue', 12, 0, 0, 13 + i, 'Attack');
+  cmd(315, seat, 'Issue', 12, 0, 0, 0, 'Stop');
+  if (id !== 27) {
+    cmd(320, foe, 'Issue', 17, edge, y, 0, 'Move');
+    cmd(408, foe, 'Issue', 17, 0, 0, 0, 'Stop');
+  }
+  if (id === 35) {
+    cmd(320, foe, 'Issue', 18, edge, y + 2, 0, 'Move');
+    cmd(409, foe, 'Issue', 18, 0, 0, 0, 'Stop');
+  }
+  cmd(410, seat, 'LearnSkill', '-', 0, 0, id);
+  if (id !== 37) {
+    if ([22, 29, 35, 38, 39].includes(id)) cmd(411, seat, 'SkillCast', 12, x, y + 3, id);
+    cmd(412, seat, 'SkillCast', 12, edge + dir, y, id);
+  } else {
+    cmd(413, seat, 'Issue', 12, 0, 0, 17, 'Attack');
+  }
+  cmd(414, seat, 'SkillCast', 12, edge, y, id);
+  cmd(415, seat, 'SkillCast', 12, edge, y, id);
+  if (id === 28 || id === 39) cmd(416, foe, 'Issue', 17, edge, y + 4, 0, 'Move');
+  if (id === 29 || id === 38 || id === 37) cmd(418, seat, 'Issue', 12, 0, 0, 17, 'Attack');
+  if (id === 37) cmd(416, seat, 'Issue', 12, x, y + 3, 0, 'Move');
+  orders.sort((a, b) => a.t - b.t);
+  return rows.concat(orders.map(o => o.row)).join('\n') + '\n';
+}
+
+for (const [id, hero, range] of [[22, 1, 4], [27, 2, 5], [28, 2, 4], [29, 2, 4],
+  [35, 4, 4], [37, 4, 1], [38, 4, 3], [39, 4, 4]]) {
+  for (const seat of [0, 1])
+    writeFileSync(`p1-loadout-skill-${id}-seat-${seat}.replay`, directedSkill(seat, id, hero, range));
+}

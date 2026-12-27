@@ -678,6 +678,12 @@ namespace Quantum
                 WorldFog.ResetWalk(f, u); // AI-240
                 if (WorldRules.IsCombat(u->Role) && u->Cooldown > 0) u->Cooldown--;
                 a->Agent = f.Unsafe.TryGetPointer<NavAgent>(a->E[i], out NavAgent* agent) ? agent : null; // AI-239
+                if (KitDisengaged(f, u))
+                {
+                    if (u->Order == Advance) u->Order = Move;
+                    if (u->Order == Move) Walk(f, a, u);
+                    continue;
+                }
                 bool wasChase = u->Order == Attack || u->Order == Defend; // AI-331 (AI-341): a kill ends these orders Idle; the unit then takes the next target in the same tick
                 if (u->FightHome != 0 && u->FightTarget == 0 && u->Order == Idle && WorldRules.IsCombat(u->Role)) u->FightHome = 0; // AI-454: home again (or stopped on the way)
                 bool engaged = false; // AI-331 (AI-320): acquire (Idle combat units; Guard never acquires) and the fight overlay run before the unit's own order
@@ -705,6 +711,7 @@ namespace Quantum
             // AI-238: reconcile abandoned work and drop reservations before production.
             BuildRules.AdvanceQueues(f, a);
             FireTowers(f, a); // AI-242: towers target after movement and construction, before production.
+            StepKitBurn(f, a);
             for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0 && a->A[i]->FerryShip == 0) BuildRules.DropReservations(f, a, a->A[i]);
             StepSummons(f, a);
             StepCorpses(f, a);

@@ -583,16 +583,24 @@ namespace AshAndIron.QuantumData
             {
                 ["rallying-horn"] = new KitSkillRow(20, "Rallying Horn", 0, 1, 0, 2, 320, 100, 112, 15, 0, 1, "rallying-horn"),
                 ["brace"] = new KitSkillRow(21, "Brace", 0, 1, 0, 2, 280, 80, 0, 30, 0, 1, "brace"),
+                ["shoulder-charge"] = new KitSkillRow(22, "Shoulder Charge", 0, 1, 0, 2, 240, 20, 128, 20, 1, 1, "shoulder-charge"),
                 ["banner-plant"] = new KitSkillRow(23, "Banner Plant", 2, 1, 0, 2, 500, 100, 96, 2, 0, 1, "banner-plant"),
                 ["last-stand"] = new KitSkillRow(24, "Last Stand", 1, 1, 0, 2, 900, 80, 0, 20, 0, 1, "last-stand"),
                 ["pinning-shot"] = new KitSkillRow(25, "Pinning Shot", 0, 1, 0, 2, 180, 40, 224, 18, 1, 1, "pinning-shot"),
                 ["quickdraw"] = new KitSkillRow(26, "Quickdraw", 0, 1, 0, 2, 300, 100, 0, 25, 0, 1, "quickdraw"),
+                ["spotters-flare"] = new KitSkillRow(27, "Spotter's Flare", 0, 1, 0, 2, 400, 120, 160, 0, 0, 1, "spotters-flare"),
+                ["caltrop-line"] = new KitSkillRow(28, "Caltrop Line", 2, 1, 0, 2, 360, 120, 128, 30, 0, 1, "caltrop-line"),
+                ["marked-quarry"] = new KitSkillRow(29, "Marked Quarry", 0, 1, 0, 2, 280, 120, 128, 4, 1, 1, "marked-quarry"),
                 ["blood-rush"] = new KitSkillRow(30, "Blood Rush", 0, 1, 0, 2, 280, 80, 0, 20, 0, 1, "blood-rush"),
                 ["cleaving-swing"] = new KitSkillRow(31, "Cleaving Swing", 1, 1, 0, 2, 0, 0, 0, 30, 0, 1, "cleaving-swing"),
                 ["thick-hide"] = new KitSkillRow(32, "Thick Hide", 1, 1, 0, 2, 0, 0, 0, 2, 0, 1, "thick-hide"),
                 ["intimidating-roar"] = new KitSkillRow(33, "Intimidating Roar", 0, 1, 0, 2, 320, 80, 112, 3, 0, 1, "intimidating-roar"),
                 ["hurled-axe"] = new KitSkillRow(34, "Hurled Axe", 0, 1, 0, 2, 200, 0, 224, 22, 1, 1, "hurled-axe"),
+                ["fire-pot"] = new KitSkillRow(35, "Fire Pot", 0, 1, 0, 2, 280, 60, 128, 14, 4, 1, "fire-pot"),
                 ["scavenger"] = new KitSkillRow(36, "Scavenger", 1, 1, 0, 2, 0, 0, 0, 6, 0, 1, "scavenger"),
+                ["pace-breaker"] = new KitSkillRow(37, "Pace Breaker", 0, 1, 0, 2, 240, 80, 0, 30, 0, 1, "pace-breaker"),
+                ["raiders-mark"] = new KitSkillRow(38, "Raider's Mark", 0, 1, 0, 2, 320, 120, 96, 25, 1, 1, "raiders-mark"),
+                ["hamstring-dart"] = new KitSkillRow(39, "Hamstring Dart", 0, 1, 0, 2, 160, 40, 128, 12, 1, 1, "hamstring-dart"),
             });
         public sealed class KitHeroRow
         {
@@ -617,10 +625,10 @@ namespace AshAndIron.QuantumData
         public static readonly IReadOnlyDictionary<string, KitHeroRow> KitHeroes =
             new ReadOnlyDictionary<string, KitHeroRow>(new Dictionary<string, KitHeroRow>(StringComparer.Ordinal)
             {
-                ["human-vanguard"] = new KitHeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 20, 21, 23, 24 })),
-                ["human-pathfinder"] = new KitHeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 25, 26 })),
+                ["human-vanguard"] = new KitHeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 20, 21, 22, 23, 24 })),
+                ["human-pathfinder"] = new KitHeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 25, 26, 27, 28, 29 })),
                 ["orc-vanguard"] = new KitHeroRow(3, "orc", "Gorak Ironhand", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 30, 31, 32, 33, 34 })),
-                ["orc-pathfinder"] = new KitHeroRow(4, "orc", "Vesha Emberbow", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 36 })),
+                ["orc-pathfinder"] = new KitHeroRow(4, "orc", "Vesha Emberbow", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 35, 36, 37, 38, 39 })),
                 ["dwarf-vanguard"] = new KitHeroRow(5, "dwarf", "Durgan Stoneheart", 15, 3, Array.Empty<int>(), Array.Empty<int>()),
                 ["dwarf-pathfinder"] = new KitHeroRow(6, "dwarf", "Bromm Thunderforge", 16, 4, Array.Empty<int>(), Array.Empty<int>()),
                 ["elf-vanguard"] = new KitHeroRow(7, "elf", "Faelar Swiftwind", 15, 5, Array.Empty<int>(), Array.Empty<int>()),

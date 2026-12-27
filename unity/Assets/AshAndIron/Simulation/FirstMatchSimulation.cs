@@ -54,6 +54,35 @@ namespace AshAndIron.Game.Rules
             return s;
         }
 
+        // The offline lesson opts in through its map setting. A missing map cannot start a lesson.
+        public static MatchState NewPractice()
+        {
+            var terrain = FirstMatchMaps.Get(FirstMatchMaps.Practice);
+            if (terrain == null) return null;
+
+            const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
+            var s = new MatchState { seats = FirstMatchRaces.SeatsFor(new MatchSetup { computerSeat1 = false }) };
+            s.settings = FirstMatchSettings.Defaults();
+            s.settings.map = FirstMatchMaps.Practice;
+            s.settings.starting = new[] { 5 * FirstMatchEconomy.FootmanGoldCost, FirstMatchEconomy.BarracksWoodCost, FirstMatchEconomy.BarracksStoneCost };
+            s.bank = FirstMatchSettings.StartBank(s.settings);
+            terrain.Base(p, out int px, out int py);
+            terrain.Base(c, out int cx, out int cy);
+            Spawn(s, 1, p, Role.Headquarters, px, py);
+            Spawn(s, 2, p, Role.Worker, px - 3, py - 1);
+            Spawn(s, 3, p, Role.Worker, px - 3, py);
+            Spawn(s, 4, p, Role.Worker, px - 3, py + 1);
+            Spawn(s, 5, p, Role.Vanguard, px + 3, py - 2);
+            Spawn(s, 7, c, Role.Headquarters, cx, cy);
+            s.used = new[] { 3 * FirstMatchTroops.Pop(FirstMatchRaces.Peasant) + FirstMatchTroops.Pop(Find(s, 5).kind), 0 };
+            FirstMatchTwoSeats.Enable(s);
+            FirstMatchStats.Ensure(s);
+            FirstMatchMissiles.Ensure(s);
+            FirstMatchProgression.Start(s);
+            FirstMatchDeposits.Ensure(s);
+            return s;
+        }
+
         // AI-117b test start (D-133-08): the AI-009 seat roster (same ids, roles and offsets from each Hall; seat 1 keeps its
         // first-land mirror) placed at the map's fixed bases, seat 0 west. settings.map must name a map that loads, else this is
         // NewMatch(setup, settings). The other settings resolve as NewMatch does (Validate still rejects the map, so the menu
@@ -62,6 +91,7 @@ namespace AshAndIron.Game.Rules
         public static readonly int[] RosterOffsets = { -1, -3, -1, 3, 2, 2, 3, -1, 3, 1, 1, -3, 1, 3, -2, 2, -3, -1 }; // ids 2..6, then 8..11
         public static MatchState NewMatchOnMap(MatchSetup setup, MatchSettings settings)
         {
+            if (settings?.map == FirstMatchMaps.Practice) return NewMatch(setup, settings);
             var terrain = FirstMatchMaps.Get(settings?.map);
             if (terrain == null || settings.map == FirstMatchSettings.FirstLand) return NewMatch(setup, settings);
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
@@ -220,7 +250,7 @@ namespace AshAndIron.Game.Rules
                 var enemy = s.units.Find(e => e.id == target && e.team != u.team) ?? s.buildings.Find(e => e.id == target && e.team != u.team);
                 if (enemy == null) return "That target cannot be attacked.";
                 if (enemy.hp <= 0 || !TeamSeesCell(s, u.team, enemy.x, enemy.y) || !FirstMatchVisibility.PassesAmbush(s, u.team, enemy, u)) return "Target is hidden by fog. Scout it again.";
-                ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; if (u.fightTarget == 0) u.fightHome = 0; return ""; // AI-466: the chase anchor goes; the stride count stays
+                FirstMatchKits.ResumeCombat(s, u); ClearDefend(u); u.order = "Attack"; u.targetX = enemy.x; u.targetY = enemy.y; u.work = target; if (u.fightTarget == 0) u.fightHome = 0; return ""; // AI-466: the chase anchor goes; the stride count stays
             }
             if (order == "Advance" && !IsCombat(u)) return "Only Footmen and Grunts can attack-move.";
             if (order != "Move" && order != "Advance") return "Unknown order.";
@@ -337,6 +367,16 @@ namespace AshAndIron.Game.Rules
 
         // A29-04: a passage hold keeps movement above Pace; a new order never inherits that wait.
         // F-076-01: Defend borrows cargo (anchor cell) and queued (expiry tick); an explicit order must not leave them behind.
+        internal static void DisengageKitHero(MatchUnit u)
+        {
+            if (u.order == "Attack" || u.order == "Defend" || u.order == "Raid")
+            {
+                ClearDefend(u);
+                u.order = "Idle"; u.work = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false;
+            }
+            u.fightTarget = 0; u.fightUntil = 0; u.fightHome = 0;
+        }
+
         static void ClearDefend(MatchUnit u) { if (u.order == "Defend") { u.cargo = 0; u.queued = 0; } }
         // AI-454: every new order also forgets the chase anchor (an overlay that still has its target is cleared by EngageTick on the next tick).
         internal static void ClearHold(MatchUnit u) { if (u.movement >= Pace(u)) u.movement = Pace(u) - 1; if (u.fightTarget == 0) u.fightHome = 0; }
@@ -635,6 +675,12 @@ namespace AshAndIron.Game.Rules
             {
                 if (u.hp <= 0) continue;
                 if (IsCombat(u)) FirstMatchCombat.ElapseCooldown(ref u.cooldown);
+                if (FirstMatchKits.Disengaged(s, u))
+                {
+                    if (u.order == "Advance") u.order = "Move";
+                    if (u.order == "Move") Walk(s, u);
+                    continue;
+                }
                 bool wasChase = u.order == "Attack" || u.order == "Defend"; // AI-341: a kill ends these orders Idle; the unit then takes the next target in the same tick
                 if (u.fightHome != 0 && u.fightTarget == 0 && u.order == "Idle" && IsCombat(u)) u.fightHome = 0; // AI-454: home again (or stopped on the way)
                 bool engaged = false; // AI-320: acquire (Idle/Guard combat units) and the fight overlay run before the unit's own order
@@ -664,6 +710,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchFerry.Sweep(s); // AI-163c: a sunk Transport takes its cargo down
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
+            FirstMatchKits.BurnStep(s);
             FirstMatchCorpses.Step(s); // AI-161c: raised skeletons expire, corpses expire and drop (nothing without an Undead seat)
             s.units.RemoveAll(u => u.hp <= 0);
             foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - FirstMatchTroops.ReservedBy(s, b));
@@ -678,6 +725,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchWalls.EndRouting();
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
+            if (s.settings.map == FirstMatchMaps.Practice) return; // the lesson owns completion, including an early camp kill
             bool hq0 = HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), hq1 = HeadquartersAlive(s, FirstMatchRaces.ComputerTeam); // AI-222: the HQs come from the state, not ids 1 and 7
             bool gave0 = (s.surrendered & 1) != 0, gave1 = (s.surrendered & 2) != 0; // AI-270: a seat is out without a headquarters or after it surrendered
             s.outcome = FirstMatchCombat.ResolveOutcome(hq0 && !gave0, hq1 && !gave1);
@@ -1468,7 +1516,7 @@ namespace AshAndIron.Game.Rules
 
         // What the arrow `m` would do to `b` if it landed now (same terms as Hit).
         public static int ArrowDamage(MatchState s, MatchMissile m, MatchUnit b)
-        { int hp = b.hp; return FirstMatchCombat.ApplyHit(m.kind, b.kind, ref hp, HitBonusSum(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker), m.attacker), FirstMatchAbilities.IncomingPercent(s, b)); }
+        { int hp = b.hp; return FirstMatchKits.MarkDamage(s, m.team, m.kind, b, FirstMatchCombat.ApplyHit(m.kind, b.kind, ref hp, HitBonusSum(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker), m.attacker), FirstMatchAbilities.IncomingPercent(s, b))); }
 
         public static bool Covered(MatchState s, MatchUnit b) => b.hp > 0 && PendingDamage(s, b) >= b.hp;
 
@@ -1599,7 +1647,7 @@ namespace AshAndIron.Game.Rules
         static int HitDamage(MatchState s, int team, string kind, MatchUnit target, int extra, int attacker)
         {
             int hp = target.hp;
-            return FirstMatchCombat.ApplyHit(kind, target.kind, ref hp, HitBonusSum(s, team, kind, target, extra, attacker), FirstMatchAbilities.IncomingPercent(s, target));
+            return FirstMatchKits.MarkDamage(s, team, kind, target, FirstMatchCombat.ApplyHit(kind, target.kind, ref hp, HitBonusSum(s, team, kind, target, extra, attacker), FirstMatchAbilities.IncomingPercent(s, target)));
         }
 
         static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0) =>
@@ -1617,7 +1665,13 @@ namespace AshAndIron.Game.Rules
         // AI-186c (match.ts:1928 heroSkillHit): an ability hit ignores research and passives; power minus armor and wall level, at least 1.
         public static void SkillHit(MatchState s, int team, string kind, MatchUnit b, int power)
         {
-            bool alive = b.hp > 0; b.hp -= FirstMatchCombat.Scaled(power - FirstMatchCombat.Armor(b.kind) - FirstMatchWalls.ArmorBonus(s, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Shield Wall (match.ts:1929)
+            int damage = FirstMatchCombat.Scaled(power - FirstMatchCombat.Armor(b.kind) - FirstMatchWalls.ArmorBonus(s, b), FirstMatchAbilities.IncomingPercent(s, b)); // AI-161d: Shield Wall
+            BurnHit(s, team, kind, b, FirstMatchKits.MarkDamage(s, team, kind, b, damage));
+        }
+
+        internal static void BurnHit(MatchState s, int team, string kind, MatchUnit b, int damage)
+        {
+            bool alive = b.hp > 0; b.hp -= damage;
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); }
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchKits.OnKill(s, team, kind); }
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
@@ -1653,7 +1707,7 @@ namespace AshAndIron.Game.Rules
             {
                 // Orc responders are Idle or Defend Grunts only: Guard (D-090-01), Raid and Attack never switch.
                 // AI-093: the computer seat's Blade kind (Grunt for the Orc seat), named by the seat's race.
-                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.HumanSeat(s, u.team) && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend" && !(u.order == "Move" && u.fightHome != 0 && u.fightTarget == 0)) || CellDist2(u, victim) > radius * radius) continue;
+                if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || FirstMatchKits.Disengaged(s, u) || (u.team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.HumanSeat(s, u.team) && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend" && !(u.order == "Move" && u.fightHome != 0 && u.fightTarget == 0)) || CellDist2(u, victim) > radius * radius) continue;
                 // AI-454: the answer starts from home (kept while idle soldiers fight), and an attacker too far from home is left alone unless already in reach.
                 int home = u.fightHome != 0 && !(u.order == "Idle" && u.fightTarget == 0) ? u.fightHome : HomeOf(s, u), stride = FirstMatchTerrain.AnchorStride(s), dx = attacker.x - (home - 1) % stride, dy = attacker.y - (home - 1) / stride;
                 if (dx * dx + dy * dy > DefenseLeashCells * DefenseLeashCells && !Reaches(s, u, u.x, u.y, attacker)) continue;
@@ -1673,7 +1727,7 @@ namespace AshAndIron.Game.Rules
         // answer does not depend on it.
         public static bool Concealed(MatchState s, MatchUnit unit) => FirstMatchVisibility.Concealed(s, unit); // AI-261: presentation reads the rule through here
         public static bool TeamSees(MatchState s, int team, MatchUnit target, MatchUnit viewer = null) =>
-            target != null && (FirstMatchTwoSeats.HumanSeat(s, team) ? FirstMatchTerrain.Fog(s, team, target.x, target.y) == 2 : FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings)) &&
+            target != null && (FirstMatchTwoSeats.HumanSeat(s, team) ? FirstMatchTerrain.Fog(s, team, target.x, target.y) == 2 : FirstMatchKits.FlareCell(s, team, target.x, target.y) || FirstMatchVisibility.Sees(team, target, viewer, s.units, s.buildings)) &&
             FirstMatchVisibility.PassesAmbush(s, team, target, viewer);
 
         // Occupancy (SlotFree, Taken, HostileUnitAt, the dead-target check): the player seat knows a cell it sees now; the

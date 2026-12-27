@@ -474,6 +474,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyFightRead(autoKeys); // AI-455
         VerifyBigFight(autoKeys); // AI-469
         VerifyHeroStart(autoKeys); // AI-459
+        VerifyPracticeScenario(autoKeys); // AI-107a
         VerifyHeroPick(autoKeys); // AI-459
         VerifyHeroRoom(autoKeys); // AI-459
         VerifyMenuHalls(autoKeys); // AI-452
@@ -497,6 +498,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyHudReview(autoKeys); // AI-451
         VerifyHeroKits(autoKeys); // AI-301c
         VerifyHeroSkills(autoKeys); // AI-301d
+        VerifyRemainingHeroSkills(autoKeys); // AI-301d2
         VerifyTargetPreview(autoKeys);
         VerifyArmySelect(autoKeys);
         VerifyGroundDetail(autoKeys); // AI-456
