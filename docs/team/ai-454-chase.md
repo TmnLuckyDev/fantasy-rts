@@ -115,6 +115,13 @@ The same four as for AI-454 changed. Compared tick by tick with the Quantum rule
 | combat-ashford | Tick 100: finding 2. Tick 151: finding 1. |
 | combat-pinewatch | Tick 41: an Attack order clears the anchor (finding 4); state only, same positions at tick 700. |
 
+### Checks on the final code
+
+- `RunOpeningEconomy` with throwing asserts: exit 0, marker present (`unity/Logs/ai466-fix.log`). One trace hash re-pinned (Pikeman, Footman and Archer script).
+- Pins against the 1034-line `.tmp/pins-current.txt`: no changed or removed line, 4 new `AI466_` lines.
+- `WORLD_PARITY_OK scripts=55` (`unity/Logs/ai466-world-parity.txt`).
+- Skirmish: `-skirmishPhase all` gives `AI248A_SKIRMISH_OK` (`unity/Logs/ai466-skirm.log`).
+
 ### Not verified
 
 Two online clients, a phone, a browser build, matches against the computer. The raid variants run only in the legacy simulation.
