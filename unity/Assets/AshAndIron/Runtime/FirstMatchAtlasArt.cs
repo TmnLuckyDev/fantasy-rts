@@ -53,14 +53,14 @@ namespace AshAndIron.Game
         public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
         const float StepSeconds = .05f, HeadingTau = .22f, HoldSeconds = .15f, ClearRatio = 1.25f, StartRamp = .1f, SettleSeconds = .1f, CycleCellsPerPace = 12f, GateSeconds = .25f, GateCells = .5f; // AI-311
 
-        [Serializable] class FrameData { public int x, y, w, h, ox, oy; }
+        [Serializable] class FrameData { public int x, y, w, h, ox, oy; public int[] shift, body_bbox; }
         [Serializable] class Facings { public FrameData[] S, E, N; }
         [Serializable] class ClipData { public string name; public int[] ms; public bool loop; public int impact_frame; public Facings frames; }
         [Serializable] class ShadowData { public int w, h, ox, oy; }
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; public ShadowData shadow; }
 
         const float GlideWalks = .5f, GlideTurns = 1f; // AI-415: cells a second
-        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public float shrink = 1f; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind, race; }
+        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public float shrink = 1f, rest; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind, race; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
@@ -296,7 +296,7 @@ namespace AshAndIron.Game
             foreach (var pair in new List<KeyValuePair<Sprite, Sprite>>(plainWalls)) if (pair.Value == null || pair.Value.texture == a.colour) plainWalls.Remove(pair.Key);
             if (a.walls != null) foreach (var sprite in a.walls) Kill(sprite);
             if (a.cuts != null) foreach (var sprite in a.cuts.Values) Kill(sprite);
-            foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) Kill(sprite);
+            foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) { if (sprite != null) bodyBoxes.Remove(sprite.GetHashCode()); Kill(sprite); }
             Kill(a.shadowSprite);
             foreach (var m in a.twins) if (m != null) Kill(m); // AI-455
             for (var s = 0; s < a.mats.Length; s++)
@@ -446,6 +446,8 @@ namespace AshAndIron.Game
             var pivot = new Vector2((data.pivot_px[0] - f.ox) / (float)f.w, (f.h - (data.pivot_px[1] - f.oy)) / (float)f.h);
             var sp = Sprite.Create(colour, rect, pivot, Ppu, 0, SpriteMeshType.FullRect);
             sp.name = data.clips[clip].name + "-" + "SEN"[facing] + "-" + i;
+            if (f.body_bbox != null && f.body_bbox.Length == 4 && f.shift != null && f.shift.Length == 2) // cell pixels, y from the top
+                bodyBoxes[sp.GetHashCode()] = Rect.MinMaxRect((f.body_bbox[0] - f.shift[0] - data.pivot_px[0]) / Ppu, (data.pivot_px[1] - f.body_bbox[3] + f.shift[1]) / Ppu, (f.body_bbox[2] - f.shift[0] - data.pivot_px[0]) / Ppu, (data.pivot_px[1] - f.body_bbox[1] + f.shift[1]) / Ppu);
             return set[i] = sp;
         }
 
@@ -493,6 +495,11 @@ namespace AshAndIron.Game
             if (now - st.candSince >= HoldSeconds) { st.cand = -1; return want; }
             return prev;
         }
+
+        // AI-477: a soldier with nothing to do turns to the camera, where shield, spear and bow show best. Drawing only; workers and heroes keep their facing.
+        public const float RestSeconds = .5f;
+        static bool Rests(MatchUnit e, bool walkShown) => !walkShown && !e.walking && e.cooldown == 0 && e.order != "Attack" && e.order != "Gather" && e.order != "Build" && e.order != "Repair"
+            && !AshAndIron.Game.Rules.FirstMatchSimulation.IsWorker(e) && !AshAndIron.Game.Rules.FirstMatchRaces.IsHero(e.kind);
 
         static Unit State(int id, string kind, string race)
         {
@@ -557,6 +564,7 @@ namespace AshAndIron.Game
                 if (now - st.gateT < GateSeconds || st.gateDist < GateCells) face = prevFace;
             }
             else st.gate = -1;
+            if (Rests(e, walkShown) && !at.ship) { st.rest += dt; if (st.rest >= RestSeconds + (e.id & 7) * .06f) face = 0; } else st.rest = 0f;
             st.facing = face;
             if (face != prevFace && FaceLog) Debug.Log("AI311_FACE id=" + e.id + " " + "SENW"[prevFace] + ">" + "SENW"[face] + " walk=" + (e.walking ? 1 : 0) + " t=" + Mathf.RoundToInt(now * 1000f));
             var side = face == 3 ? 1 : face == 1 ? 1 : face == 2 ? 2 : 0;
@@ -804,6 +812,7 @@ namespace AshAndIron.Game
             var key = (a.name, FirstMatchSeatColour.Of(team));
             if (portraits.TryGetValue(key, out var rt) && rt != null && rt.IsCreated()) return rt;
             var sp = SpriteAt(a, a.idle, 0, 0); var r = sp.textureRect;
+            r.height -= Mathf.Max(0, HeadTop(a) - a.data.clips[a.idle].frames.S[0].oy); // AI-477: a long weapon is cut off above the head, the soldier stays large in his picture
             const int N = 64;
             rt = new RenderTexture(N, N, 0, RenderTextureFormat.ARGB32) { name = "ai302f-portrait " + a.name, filterMode = FilterMode.Bilinear };
             var prev = RenderTexture.active; RenderTexture.active = rt;
@@ -819,7 +828,19 @@ namespace AshAndIron.Game
         // Top of the tallest idle frame above the foot pivot, world units at Scale (for the hit point bar).
         // The widest idle picture of a kind over its facings, in cells: a ship seen broadside.
         public static float IdleWidth(string kind, string race) { var a = Get(kind, race); if (a == null) return 0f; var f = a.data.clips[a.idle].frames; return Mathf.Max(f.S[0].w, f.E[0].w, f.N[0].w) / Ppu * ScaleOf(a); }
-        public static float BarTop(string kind, string race = "human") { var a = Get(kind, race); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleOf(a); }
+        public static float BarTop(string kind, string race = "human") { var a = Get(kind, race); return a == null ? 1.4f : (a.data.pivot_px[1] - HeadTop(a)) / Ppu * ScaleOf(a); }
+        // AI-477: the body of a drawn frame without its weapon (the bake's body box, shield included), in the sprite's own units around the foot pivot.
+        static readonly Dictionary<int, Rect> bodyBoxes = new Dictionary<int, Rect>(); // by number: a sprite as the key would keep a released atlas in memory
+        public static bool BodyBox(Sprite sprite, out Rect box) { box = default; return sprite != null && bodyBoxes.TryGetValue(sprite.GetHashCode(), out box); }
+        // AI-477: the top row of the idle picture, or just over the head when a weapon stands far above it (the body box of the bake leaves the weapon out).
+        public const int LongWeaponPx = 24, OverHeadPx = 6;
+        static int HeadTop(Atlas a)
+        {
+            var f = a.data.clips[a.idle].frames.S[0];
+            if (f.body_bbox == null || f.body_bbox.Length != 4) return f.oy;
+            var head = f.body_bbox[1] - (f.shift != null && f.shift.Length == 2 ? f.shift[1] : 0);
+            return head - f.oy > LongWeaponPx ? head - OverHeadPx : f.oy;
+        }
 
         // AI-469: a unit drawn smaller in a crowd falls at that size, it does not grow as it dies.
         public static void Shrunk(int id, float by) { if (units.TryGetValue(id, out var u)) u.shrink = by; }
