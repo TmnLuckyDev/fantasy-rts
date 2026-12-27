@@ -22,7 +22,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-467 Load a race's art only when a match needs it (L)
 
 - Player: The first visit downloads about 11 MB instead of 19 and starts sooner.
-- Left: Plan by Codex: art-on-demand-plan.md. One LZ4 AssetBundle per race; pilot with Human first (about 1.6 MB), then all five (about 7 MB more). Needs loading and retry before a match, a ready gate for both players online, and other headers on the host. Estimates, not yet built. Wait for the user's go.
+- Left: Plan by Codex: art-on-demand-plan.md. One LZ4 AssetBundle per race; pilot with Human first (about 1.6 MB), then all five (about 7 MB more). Needs loading and retry before a match, a ready gate for both players online, and other headers on the host. Estimates, not yet built. The user said go for the pilot with one race on 2026-12-27; it is done with Undead, so the default match is not touched. Agent running (.tmp/ai-400d, c/ai-467-art-pilot).
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)

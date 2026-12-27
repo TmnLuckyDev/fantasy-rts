@@ -25,8 +25,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
 
 - **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.
-- **Running:** nothing, neither Claude nor Codex. Both extra rounds are used.
-- **Waiting for the user:** a go for the AI-467 pilot (race art on demand); playing with and against Elf before any Elf change.
+- **Running:** AI-467 pilot, loading the Undead art on demand (.tmp/ai-400d, c/ai-467-art-pilot), approved by the user. Codex has nothing running. Both extra rounds are used.
+- **Waiting for the user:** playing with and against Elf before any Elf change.
 - **Exact next action:** about 2027-01-01, check with one header request whether Render is open, then deploy the newest tested main from `.tmp/ai-270` with `release.ps1` and `Content-Encoding: br`. No new yes is needed for that.
 
 ### 2026-12-27 15:11 / Coordinator (Claude): ability icons and chase corrections on main
