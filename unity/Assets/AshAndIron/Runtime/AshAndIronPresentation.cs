@@ -73,7 +73,7 @@ namespace AshAndIron.Game
         public void BuildWorld(string mapId)
         {
             var terrain = mapId == null || mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
-            if (worldRoot != null) Kill(worldRoot);
+            if (worldRoot != null) { FirstMatchGroundDetail.Free(worldRoot); Kill(worldRoot); }
             if (fogTexture != null) Kill(fogTexture);
             if (fogMaterial != null) Kill(fogMaterial);
             if (terrainTexture != null) Kill(terrainTexture);
@@ -87,18 +87,20 @@ namespace AshAndIron.Game
             if (terrain != null) { BuildMapWorld(terrain); return; }
             fogW = FirstMatchVisibility.Width; fogH = FirstMatchVisibility.Height;
             BuildPaintedGround("First Land", null);
+            if (env != null) BuildGroundDetail(FirstLandTile, FirstMatchGroundDetail.Seed(FirstMatchSettings.FirstLand), true);
 
-            for (var x = 0; x < FirstMatchVisibility.Width; x += 2)
+            // AI-456: the painted art draws the First Land rock from its cells like every other ridge; these rows are the classic art.
+            if (env == null) for (var x = 0; x < FirstMatchVisibility.Width; x += 2)
             {
                 Prop("rock-" + ((x / 2) % 3), x, 0, 1.15f);
                 Prop("rock-" + ((x / 2 + 1) % 3), x, FirstMatchVisibility.Height - 1, 1.15f);
             }
-            for (var y = 2; y < FirstMatchVisibility.Height - 1; y += 2)
+            if (env == null) for (var y = 2; y < FirstMatchVisibility.Height - 1; y += 2)
             {
                 Prop("rock-" + ((y / 2) % 3), 0, y, 1.15f);
                 Prop("rock-" + ((y / 2 + 1) % 3), FirstMatchVisibility.Width - 1, y, 1.15f);
             }
-            for (var y = 1; y < FirstMatchVisibility.Height - 1; y += 2)
+            if (env == null) for (var y = 1; y < FirstMatchVisibility.Height - 1; y += 2)
             {
                 if (y >= 11 && y <= 14) continue;
                 Prop("rock-" + (y % 3), 17, y, 1.05f);
@@ -170,18 +172,34 @@ namespace AshAndIron.Game
             canvas.GetComponent<Renderer>().sharedMaterial = terrainMaterial;
         }
 
+        static MapTile FirstLandTile(int x, int y) =>
+            ((x == 2 || x == 33) && y == 9) ? MapTile.Mine : ((x == 9 || x == 26) && y == 18) ? MapTile.Quarry
+            : (((x >= 1 && x <= 3) || (x >= 32 && x <= 34)) && y == 17) ? MapTile.Forest : FirstMatchPath.IsPassable(x, y) ? MapTile.Grass : MapTile.Rock;
+
+        // AI-456: painted art only. Flat detail on the ground and the stones of the ridges, both from the cell types alone.
+        void BuildGroundDetail(System.Func<int, int, MapTile> tile, int seed, bool firstLand)
+        {
+            var since = System.Diagnostics.Stopwatch.GetTimestamp();
+            var decals = FirstMatchGroundDetail.Scatter(tile, fogW, fogH, seed, firstLand);
+            FirstMatchGroundDetail.Build(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material);
+            var stones = FirstMatchGroundDetail.Ridge(tile, fogW, fogH, seed);
+            foreach (var stone in stones) env.AddStone(stone);
+            CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
+        }
+
         void BuildMapWorld(MapTerrain terrain)
         {
             var map = terrain.Map;
             int w = map.Width, h = map.Height;
             fogW = w; fogH = h;
             BuildPaintedGround(map.Name, map);
+            if (env != null) BuildGroundDetail(map.TileAt, FirstMatchGroundDetail.Seed(map.Id), false);
 
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
             {
                 switch (map.TileAt(x, y))
                 {
-                    case MapTile.Rock: Prop("rock-" + ((x + y) % 3), x, y, 1.2f); break;
+                    case MapTile.Rock: if (env == null) Prop("rock-" + ((x + y) % 3), x, y, 1.2f); break;
                     case MapTile.Forest:
                         if (((x + y) & 1) == 0) Prop("forest-" + ((x * 13 + y * 7) % 3), x, y, 1.62f + ((x * 7 + y * 11) & 7) * .045f);
                         break;

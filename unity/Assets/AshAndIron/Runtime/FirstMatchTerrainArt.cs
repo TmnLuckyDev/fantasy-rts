@@ -38,7 +38,8 @@ namespace AshAndIron.Game
             for (int x = 0; x < cols; x++)
                 cells[y * cols + x] = map == null ? FirstLand(x, y) : map.TileAt(x, y);
 
-            int samples = Mathf.Clamp(1024 / Mathf.Max(cols, rows), 2, SamplesPerCell);
+            // AI-456: the painted ground is sampled finer, so its edges are lines and not fades; the classic ground is as it was.
+            int samples = atlas ? Mathf.Clamp(1280 / Mathf.Max(cols, rows), 6, 10) : Mathf.Clamp(1024 / Mathf.Max(cols, rows), 2, SamplesPerCell);
             width = cols * samples; height = rows * samples;
             var pixels = new Color32[width * height];
             for (int y = 0; y < height; y++)
@@ -73,10 +74,16 @@ namespace AshAndIron.Game
         static Color32 PaintAtlas(MapTile[] cells, int cols, int rows, float wx, float wy, int px, int py, bool firstLand)
         {
             float n1 = Noise(wx * .09f + 4.1f, wy * .1f + 7.7f), n2 = Noise(wx * .31f + 31.3f, wy * .33f + 11.9f), n3 = Noise(wx * .9f + 50f, wy * .9f + 3f);
-            float gx = wx + (n2 - .5f) * .7f - .5f, gy = wy + (n3 - .5f) * .7f - .5f;
+            // AI-456: a slow waver plus a fine ragged one, so borders wander like a brush line. The fine one is only worked out near a border.
+            float jag = 0, jag2 = 0;
+            if (NearBorder(cells, cols, rows, wx, wy))
+            {
+                jag = Noise(wx * 3.1f + 9f, wy * 3.3f + 21f) - .5f; jag2 = Noise(wx * 2.9f + 63f, wy * 2.8f + 44f) - .5f;
+            }
+            float gx = wx + (n2 - .5f) * .55f + jag * .24f - .5f, gy = wy + (n3 - .5f) * .55f + jag2 * .24f - .5f;
             int x0 = Mathf.FloorToInt(gx), y0 = Mathf.FloorToInt(gy);
             float fx = gx - x0, fy = gy - y0;
-            float water = 0, road = 0, forest = 0, rock = 0, bridge = 0, dirt = 0;
+            float water = 0, road = 0, forest = 0, bridge = 0, dirt = 0;
             for (int j = 0; j < 2; j++)
             for (int i = 0; i < 2; i++)
             {
@@ -86,45 +93,92 @@ namespace AshAndIron.Game
                     case MapTile.Water: water += w; break;
                     case MapTile.Road: road += w; break;
                     case MapTile.Forest: forest += w; break;
-                    case MapTile.Rock: rock += w; break;
                     case MapTile.Bridge: bridge += w; break;
                     case MapTile.Mine:
                     case MapTile.Quarry: dirt += w; break;
                 }
             }
+            // Rock follows its cells more tightly than the soft borders: a ridge has to look impassable exactly where it is.
+            float rx = wx + jag * .16f - .5f, ry = wy + jag2 * .16f - .5f;
+            int rx0 = Mathf.FloorToInt(rx), ry0 = Mathf.FloorToInt(ry);
+            float rfx = rx - rx0, rfy = ry - ry0, rock = 0;
+            for (int j = 0; j < 2; j++)
+            for (int i = 0; i < 2; i++)
+                if (cells[Mathf.Clamp(ry0 + j, 0, rows - 1) * cols + Mathf.Clamp(rx0 + i, 0, cols - 1)] == MapTile.Rock) rock += (i == 0 ? 1 - rfx : rfx) * (j == 0 ? 1 - rfy : rfy);
 
             var look = Look;
             Color c = Color.Lerp(look.GrassA, look.GrassB, Ease(Mathf.Clamp01((n2 - .35f) / .3f)));
             c = Color.Lerp(c, look.GrassDry, Ease(Mathf.Clamp01((n1 - .55f) / .3f)));
+            // Flat patches with a clear rim, as laid on with a broad brush: a fresh green and an olive one.
+            float patch = Noise(wx * .62f + n3 * .4f + 77f, wy * .7f + n2 * .4f + 13f);
+            float fresh = Ease(Mathf.Clamp01((patch - .6f) / .05f)), worn = Ease(Mathf.Clamp01((.36f - patch) / .05f));
+            c = Color.Lerp(c, new Color32(72, 94, 46, 255), fresh * .55f);
+            c = Color.Lerp(c, new Color32(78, 76, 46, 255), worn * .55f);
             float dab = Dab(wx, wy) * look.Dab * (1 - Mathf.Clamp01(water * 4));
-            c = Color.Lerp(c, look.ForestFloor, Ease(Mathf.Clamp01(forest * 1.15f)));
+            float wood = forest + jag * .2f;
+            c = Color.Lerp(c, look.ForestFloor, Ease(Mathf.Clamp01((wood - .28f) / .34f)));
+            c = Color.Lerp(c, new Color32(24, 36, 24, 255), Rim(wood, .36f, .1f) * .55f); // the shaded hem of a wood
             if (firstLand)
             {
                 float track = Mathf.Abs(wy - (12.9f + Mathf.Sin(wx * .19f) * .85f));
                 road = Mathf.Max(road, Mathf.Clamp01(1 - track / (.5f + n3 * .3f)));
             }
-            float edgeNoise = (n3 - .5f) * .3f;
-            float verge = Ease(Mathf.Clamp01((road + edgeNoise - .12f) / .3f)), rd = Ease(Mathf.Clamp01((road + edgeNoise - .36f) / .26f));
-            c = Color.Lerp(c, look.Verge, verge * .8f);
+            float paved = road + (n3 - .5f) * .22f + jag * .2f;
+            float verge = Ease(Mathf.Clamp01((paved - .2f) / .2f)), rd = Ease(Mathf.Clamp01((paved - .42f) / .1f));
+            c = Color.Lerp(c, look.Verge, verge * .75f);
             c = Color.Lerp(c, Color.Lerp(look.Road, look.Dirt, Mathf.Clamp01(n2 * 1.2f - .4f)), rd);
-            c = Color.Lerp(c, look.Dirt, Ease(Mathf.Clamp01((dirt - .25f) / .4f)));
-            // Cliffs: a dark foot around a lighter, banded top, so the edge of the unwalkable ground is a line and not a fade.
-            c = Color.Lerp(c, look.RockFoot, Ease(Mathf.Clamp01((rock - .2f) / .25f)));
-            float top = Ease(Mathf.Clamp01((rock - .55f) / .25f));
+            c = Color.Lerp(c, new Color32(78, 60, 40, 255), Rim(paved, .45f, .07f) * .7f); // the worn earth edge of a path
+            c = Color.Lerp(c, new Color32(160, 136, 96, 255), Ease(Mathf.Clamp01((patch - .58f) / .06f)) * Ease(Mathf.Clamp01((paved - .58f) / .2f)) * .45f);
+            c = Color.Lerp(c, look.Dirt, Ease(Mathf.Clamp01((dirt + jag * .25f - .32f) / .16f)));
+            // Cliffs: a near black outline, a dark foot and a broken plateau, so the unwalkable ground is one body with an edge.
+            float stone = rock + jag2 * .1f;
+            c = Color.Lerp(c, look.RockFoot, Ease(Mathf.Clamp01((stone - .34f) / .1f)));
+            c = Color.Lerp(c, new Color32(20, 19, 22, 255), Rim(stone, .42f, .1f));
+            float top = Ease(Mathf.Clamp01((stone - .62f) / .1f));
             c = Color.Lerp(c, look.Rock, top);
-            float br = Ease(Mathf.Clamp01((bridge - .35f) / .25f));
+            if (top > 0)
+            {
+                float crag = Noise(wx * 1.7f + 5f, wy * 2.1f + 33f);
+                c = Color.Lerp(c, new Color32(108, 102, 96, 255), top * Ease(Mathf.Clamp01((crag - .58f) / .05f)) * .8f);
+                c = Color.Lerp(c, new Color32(48, 46, 50, 255), top * Rim(crag, .46f, .05f) * .8f);
+            }
+            float br = Ease(Mathf.Clamp01((bridge - .42f) / .14f));
             c = Color.Lerp(c, look.Bridge, br);
-            float wm = Ease(Mathf.Clamp01((water + (n3 - .5f) * .2f - .4f) / .2f)) * (1 - br);
-            float shore = Mathf.Clamp01(Ease(Mathf.Clamp01((water - .12f) / .3f)) - wm) * (1 - br);
-            c = Color.Lerp(c, look.Sand, shore * .85f);
-            c = Color.Lerp(c, Color.Lerp(look.Shallow, look.WaterDeep, Ease(Mathf.Clamp01((water - .55f) / .45f))), wm);
+            float shoreline = water + (n3 - .5f) * .16f + jag * .14f;
+            float wm = Ease(Mathf.Clamp01((shoreline - .47f) / .07f)) * (1 - br);
+            float shore = Mathf.Clamp01(Ease(Mathf.Clamp01((shoreline - .16f) / .14f)) - wm) * (1 - br);
+            c = Color.Lerp(c, look.Sand, shore * .9f);
+            c = Color.Lerp(c, new Color32(70, 60, 40, 255), Rim(shoreline, .45f, .07f) * (1 - br)); // wet bank
+            c = Color.Lerp(c, Color.Lerp(look.Shallow, look.WaterDeep, Ease(Mathf.Clamp01((water - .62f) / .34f))), wm);
+            c = Color.Lerp(c, new Color32(160, 196, 190, 255), Rim(shoreline, .57f, .06f) * (1 - br) * .65f); // surf line
 
-            float tone = Stipple(px, py) * .3f + dab * (1 - wm) + top * (1 - wm) * 6 * Mathf.Sin((wy + wx * .24f) * 6 + n3) + (br > .5f ? (py % 3 == 0 ? -14 : 4) : 0);
+            float tone = Stipple(px, py) * .3f + dab * (1 - wm) + (br > .5f ? (Mathf.Repeat(wx * 3f, 1f) < .14f ? -22 : Mathf.Repeat(wx * 3f, 1f) < .3f ? 8 : 0) : 0);
             if (wm > .5f) tone += Mathf.Max(0, Mathf.Sin(wy * 9 + wx * 1.4f + n3 * 3) - .55f) * 16 * n2;
             float edge = Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy));
             Color32 land = new Color32(Channel((byte)Mathf.Clamp(c.r * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.g * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.b * 255, 0, 255), tone), 255);
             return Color32.Lerp(Horizon, land, Ease(Mathf.Clamp01(edge * 1.35f)));
         }
+
+        // Where the painted border of a cell edge lies: a point on the cell grid moved back by the waver above, so detail can follow the paint.
+        internal static Vector2 Wavered(float x, float z)
+        {
+            float wx = x + .5f, wy = z + .5f; // the canvas starts half a cell before the first cell's centre
+            float n2 = Noise(wx * .31f + 31.3f, wy * .33f + 11.9f), n3 = Noise(wx * .9f + 50f, wy * .9f + 3f);
+            return new Vector2(x - (n2 - .5f) * .55f, z - (n3 - .5f) * .55f);
+        }
+
+        static bool NearBorder(MapTile[] cells, int cols, int rows, float wx, float wy)
+        {
+            int x = (int)wx, y = (int)wy;
+            var here = cells[y * cols + x];
+            for (int j = Mathf.Max(0, y - 1); j <= Mathf.Min(rows - 1, y + 1); j++)
+            for (int i = Mathf.Max(0, x - 1); i <= Mathf.Min(cols - 1, x + 1); i++)
+                if (cells[j * cols + i] != here) return true;
+            return false;
+        }
+
+        // 1 where the field passes `at`, falling to 0 half a `width` away: the line along a border.
+        static float Rim(float value, float at, float width) => Mathf.Clamp01(1.5f - Mathf.Abs(value - at) * 2 / width);
 
         // Short brush strokes: at most one per patch of .7 x .5 cells, a soft ellipse a little lighter or darker than the ground, leaning a little. -1..1.
         static float Dab(float wx, float wy)
