@@ -26,6 +26,8 @@ namespace AshAndIron.QuantumSim.Driver
         CancellationTokenSource rematchLifetime;
         AppSettings retryJoinSettings;
         float retryJoinAt, launchDeadline;
+        float handoffDeadline; // AI-470: leaving the finished room has a time limit
+        RealtimeClient leaving;
         bool paired;
 
         public int RoundNumber { get; private set; }
@@ -84,6 +86,7 @@ namespace AshAndIron.QuantumSim.Driver
                         rematchFailed = true;
                     }
                 }
+                else if (!rematchFailed && Time.realtimeSinceStartup >= handoffDeadline) AbandonHandoff();
                 return true;
             }
 
@@ -119,6 +122,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (rematchRound.Committed)
             {
                 startingRematch = true;
+                handoffDeadline = Time.realtimeSinceStartup + PeerWaitSeconds;
                 _ = MoveToRematch(rematchRound);
                 return true;
             }
@@ -156,6 +160,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             var oldRunner = runner;
             var oldClient = client;
+            leaving = client;
             try
             {
                 ReleaseSubscriptions();
@@ -170,7 +175,7 @@ namespace AshAndIron.QuantumSim.Driver
                     if (oldClient != null && oldClient.State != ClientState.Disconnected)
                         await oldClient.DisconnectAsync();
                 }
-                if (stopped) return;
+                if (stopped || rematchFailed) return; // AI-470: given up on; too late to start
                 if (oldClient != null && oldClient.State != ClientState.Disconnected)
                     throw new InvalidOperationException("The finished room is still connected.");
 
@@ -190,6 +195,14 @@ namespace AshAndIron.QuantumSim.Driver
                 rematchFailed = true;
                 Debug.LogWarning("AI272_HANDOFF_FAILED " + e.GetType().Name);
             }
+        }
+
+        // AI-470: the shutdown of the finished room has not returned. The result screen says so and keeps its menu exit.
+        void AbandonHandoff()
+        {
+            rematchFailed = true;
+            Debug.LogWarning("AI470_HANDOFF_TIMEOUT");
+            try { leaving?.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.Message); }
         }
 
         void ConfigureRematchConnection(ref MatchmakingArguments args)

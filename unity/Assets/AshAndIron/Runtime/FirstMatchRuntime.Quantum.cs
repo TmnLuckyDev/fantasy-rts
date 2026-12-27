@@ -33,7 +33,7 @@ namespace AshAndIron.Game
         {
             if (session == null) return;
             try { session.Stop(); } catch (Exception e) { Debug.LogWarning("AI250B_STOP " + e.Message); }
-            session = null; matchView = null; sink = null; shadowTick = int.MinValue; InvalidateView();
+            session = null; matchView = null; sink = null; shadowTick = int.MinValue; InvalidateView(); stall.Reset();
             surrenderAsk = surrenderSent = roomMatch = false; if (flow != null) { flow.OnlineMatch = false; flow.SetRematchSession(null); }
         }
 
@@ -61,7 +61,7 @@ namespace AshAndIron.Game
         // view is already seen from this seat (seat 0 = me), so everything after this is the Local path.
         bool AdoptRoom(IRoomSession room)
         {
-            session = room; matchView = room.View; sink = room.Sink; shadowTick = int.MinValue; centerOnBase = true;
+            session = room; matchView = room.View; sink = room.Sink; shadowTick = int.MinValue; centerOnBase = true; stall.Reset();
             state.units.Clear(); state.buildings.Clear();
             roomMatch = true; if (flow != null) { flow.OnlineMatch = true; flow.SetRematchSession(room as IRematchSession); }
             if (room is IRematchSession rematch)
@@ -95,6 +95,7 @@ namespace AshAndIron.Game
             session.Paused = paused && !OnlineMatch; // AI-270: an online match is never paused
             session.Update(Time.deltaTime);
             var v = MatchView;
+            ConnectionFrame(Time.unscaledDeltaTime); // AI-470
             if (!session.Running) { LatchOutcome(v); if (state.outcome.Length == 0 && session.Status.Length > 0 && session.Status != "running" && session.Status != "starting" && session.Status != "ended") notice = session.Status; return; }
             if (v.Tick == shadowTick) { LatchOutcome(v); return; } // AI-270: a lost connection stops the ticks; the verified result can follow the predicted last tick
             shadowTick = v.Tick;

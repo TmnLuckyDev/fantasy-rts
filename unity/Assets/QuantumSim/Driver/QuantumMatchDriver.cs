@@ -15,7 +15,7 @@ namespace AshAndIron.QuantumSim.Driver
     using UnityEngine;
     using UnityEngine.Networking;
 
-    public sealed partial class QuantumMatchDriver : IRoomSession, IRematchSession
+    public sealed partial class QuantumMatchDriver : IRoomSession, IRematchSession, IRoomHealth
     {
         public const string BackendName = "quantum";
 
@@ -40,6 +40,13 @@ namespace AshAndIron.QuantumSim.Driver
         ConnectionServiceScope scope;
         IMatchView roomView;
         float leftFor;
+        bool mismatch; // AI-470: the two simulations differ, so the match has no result
+        const string MismatchProperty = "desync";
+        const string BegunProperty = "on"; // AI-470: the creator writes it once both seats are in the simulation; only then has the match begun
+        float startDeadline;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        bool fakeMismatch; // AI-470: development builds only, ?fakemismatch=1 reports one after 10 s of a room match
+#endif
 
         public QuantumMatchDriver() { sink = new QuantumCommandSink(0, Send); }
 
@@ -66,8 +73,19 @@ namespace AshAndIron.QuantumSim.Driver
         public int Slot => slot;
         public string Error => error;
         public bool OpponentLeft => opponentLeft;
+        public int ConfirmedTick => runner?.Game?.Frames.Verified?.Number ?? -1;
+        public bool Connected => !connLost && (client == null || client.IsConnected);
 
-        string RoomStatus() => phase == RoomPhase.Connecting ? "connecting" : phase == RoomPhase.Failed ? error : phase == RoomPhase.Running ? (view.Outcome != ViewOutcome.None || opponentLeft ? "ended" : "running") : phase == RoomPhase.None ? "" : "waiting for room";
+        // AI-470: called by the SDK's checksum report, or when the other player has written theirs into the room. The room property tells the
+        // other client even if it got no report of its own, so this player's leaving does not read as their victory.
+        void MarkMismatch(string source)
+        {
+            if (mismatch) return;
+            mismatch = true; Debug.LogWarning("AI470_MISMATCH slot=" + slot + " source=" + source + " tick=" + view.Tick);
+            if (client != null && client.InRoom && source != "peer") client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { MismatchProperty, 1 } });
+        }
+
+        string RoomStatus() => phase == RoomPhase.Connecting ? "connecting" : phase == RoomPhase.Failed ? error : phase == RoomPhase.Running ? (view.Outcome != ViewOutcome.None || opponentLeft || mismatch ? "ended" : "running") : phase == RoomPhase.None ? "" : "waiting for room";
         static bool ReadyOf(Player p) { var c = p.CustomProperties; return c != null && c.ContainsKey("rdy") && Convert.ToInt32(c["rdy"]) == 1; }
 
         DeterministicCommandSendResult Send(DeterministicCommand c)
@@ -122,8 +140,11 @@ namespace AshAndIron.QuantumSim.Driver
         bool StartRoom(MatchSessionRequest r)
         {
             Application.runInBackground = true; // the shared session clock must not stall in a background tab
-            stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; starting = false; localReady = false; announced = false;
+            stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; mismatch = false; starting = false; localReady = false; announced = false;
             heroFor = r.HeroFor;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            fakeMismatch = (Application.absoluteURL ?? "").Contains("fakemismatch=1");
+#endif
             isHost = string.IsNullOrEmpty(r.RoomCode);
             code = isHost ? RoomCodes.New() : RoomCodes.Normalize(r.RoomCode);
             if (!RoomCodes.Valid(code)) { Fail("That is not a room code. It has 5 letters or digits."); return false; }
@@ -142,7 +163,7 @@ namespace AshAndIron.QuantumSim.Driver
             return true;
         }
 
-        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " code=" + code + " host=" + (isHost ? 1 : 0)); }
+        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; if (p == RoomPhase.Starting) startDeadline = Time.realtimeSinceStartup + OpeningStart.Seconds; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " code=" + code + " host=" + (isHost ? 1 : 0)); }
         void Fail(string text) { error = text; SetPhase(RoomPhase.Failed); status = text; Debug.LogWarning("AI253A_ROOM_FAILED " + text); }
 
         static string Friendly(Exception e)
@@ -159,7 +180,7 @@ namespace AshAndIron.QuantumSim.Driver
             host = new GameObject("AshAndIron Quantum match"); host.hideFlags = HideFlags.HideAndDontSave;
             QuantumCallback.Subscribe(host, (CallbackPollInput c) => { }); // the game takes commands only (the listener must be a UnityEngine.Object)
             QuantumCallback.Subscribe(host, (CallbackChecksumComputed c) => { if (c.Frame % 60 == 0) Debug.Log("AI253A_CHECKSUM slot=" + slot + " tick=" + c.Frame + " value=" + ((uint)c.Checksum).ToString("X8") + " round=" + RoundNumber); });
-            QuantumCallback.Subscribe(host, (CallbackChecksumError c) => { Debug.LogWarning("AI253A_CHECKSUM_ERROR slot=" + slot + " tick=" + c.Error.Tick); error = "The two games went out of sync."; });
+            QuantumCallback.Subscribe(host, (CallbackChecksumError c) => { Debug.LogWarning("AI253A_CHECKSUM_ERROR slot=" + slot + " tick=" + c.Error.Tick); MarkMismatch("checksum"); });
             QuantumCallback.Subscribe(host, (CallbackPluginDisconnect c) => { Debug.LogWarning("AI253A_PLUGIN_DISCONNECT " + c.Reason); connLost = true; });
         }
 
@@ -268,16 +289,33 @@ namespace AshAndIron.QuantumSim.Driver
             Debug.Log("AI253A_READY " + (ready ? 1 : 0));
         }
 
+        // AI-470: the room is left (which tells the other player) and the lobby shows one sentence with its way back to Play Online.
+        void AbandonStart(string why)
+        {
+            Debug.LogWarning("AI470_START_ABANDONED " + why);
+            Stop();
+            Fail(why);
+        }
+
         bool GoSeen { get { var p = client?.CurrentRoom?.CustomProperties; return p != null && p.ContainsKey("go"); } }
 
         // One frame of the lobby and of a running room: who is in, who is ready, start the simulation when both are, notice an opponent who left.
         void RoomUpdate(float dt)
         {
             if (client == null || phase == RoomPhase.Failed || phase == RoomPhase.Connecting) return;
-            if (!client.IsConnected && phase != RoomPhase.Running) { FailRoomStart("The connection to the game servers was lost."); return; }
             int n = Players;
+            if (RoundNumber == 0 && phase == RoomPhase.Starting) // AI-470: a start that cannot finish is given up
+            {
+                var why = client.IsConnected ? OpeningStart.Failure(n, Time.realtimeSinceStartup, startDeadline) : "The connection to the game servers was lost.";
+                if (why != null) { AbandonStart(why); return; }
+            }
+            if (!client.IsConnected && phase != RoomPhase.Running) { FailRoomStart("The connection to the game servers was lost."); return; }
             if (phase == RoomPhase.Running)
             {
+                if (client.CurrentRoom != null && client.CurrentRoom.CustomProperties.ContainsKey(MismatchProperty)) MarkMismatch("peer"); // AI-470
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (fakeMismatch && view.Tick >= 200) MarkMismatch("development");
+#endif
                 // AI-270: our own lost connection also empties the room as seen from here; it must not count as the opponent leaving (a win).
                 if (!client.IsConnected && !connLost) { connLost = true; Debug.Log("AI270_CONNECTION_LOST tick=" + view.Tick); }
                 if (connLost) return;
@@ -336,11 +374,16 @@ namespace AshAndIron.QuantumSim.Driver
                 if (RoundNumber > 0 && resolved != (isHost ? 0 : 1)) { FailRoomStart("unexpected seat " + resolved); return false; }
                 slot = resolved;
                 if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
-                else if (RoundNumber > 0)
-                    client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RematchSeatProperty, slot } });
+                else client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RematchSeatProperty, slot } });
             }
-            if (RoundNumber > 0 && isHost && !GuestSeated) return false;
-            roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost);
+            // AI-470: neither side enters the match alone, so nobody can win one the other never reached.
+            if (isHost)
+            {
+                if (!GuestSeated) return false;
+                client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { BegunProperty, 1 } });
+            }
+            else if (!client.CurrentRoom.CustomProperties.ContainsKey(BegunProperty)) return false;
+            roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch);
             SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
             return true;
         }
