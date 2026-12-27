@@ -56,7 +56,8 @@ public static partial class FirstMatchFixtureVerifier
         var e = fall[MatchSetup.Easy]; var n = fall[MatchSetup.Normal]; var h = fall[MatchSetup.Hard];
         True(e.FirstWave > n.FirstWave && n.FirstWave > h.FirstWave && h.FirstWave > 0, "AI-353f: the first wave is earlier on a harder level (" + e.FirstWave + ", " + n.FirstWave + ", " + h.FirstWave + ")");
         True(e.HallHit > n.HallHit && n.HallHit > h.HallHit && h.HallHit > 0, "AI-353f: the hall is hit earlier on a harder level (" + e.HallHit + ", " + n.HallHit + ", " + h.HallHit + ")");
-        True(e.Defeat > n.Defeat && n.Defeat > h.Defeat && h.Defeat > 0, "AI-353f: the passive player falls earlier on a harder level (" + e.Defeat + ", " + n.Defeat + ", " + h.Defeat + ")");
+        // AI-480: the 2000 HP hall that shoots beats the small Easy waves alone, so Easy may outlast the 12000 tick window (-1).
+        True((e.Defeat < 0 || e.Defeat > n.Defeat) && n.Defeat > h.Defeat && h.Defeat > 0, "AI-353f: the passive player falls earlier on a harder level (" + e.Defeat + ", " + n.Defeat + ", " + h.Defeat + ")");
         var he = held[MatchSetup.Easy]; var hn = held[MatchSetup.Normal]; var hh = held[MatchSetup.Hard];
         True(he.Army5 < hn.Army5 && hn.Army5 < hh.Army5, "AI-353f: a bigger army at minute 5 on a harder level (" + he.Army5 + ", " + hn.Army5 + ", " + hh.Army5 + ")");
         True(he.Army8 < hn.Army8 && hn.Army8 < hh.Army8, "AI-353f: a bigger army at minute 8 on a harder level (" + he.Army8 + ", " + hn.Army8 + ", " + hh.Army8 + ")");
