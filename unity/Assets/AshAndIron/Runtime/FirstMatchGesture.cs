@@ -62,9 +62,12 @@ namespace AshAndIron.Game
             return true;
         }
 
+        public bool CanTap(float x, float y, float time) =>
+            active && !invalid && !dragging && Dist(x, y) <= slop && time - startTime <= MaxTapSeconds;
+
         public bool Up(float x, float y, float time)
         {
-            bool tap = active && !invalid && !dragging && Dist(x, y) <= slop && time - startTime <= MaxTapSeconds;
+            bool tap = CanTap(x, y, time);
             Reset();
             return tap;
         }

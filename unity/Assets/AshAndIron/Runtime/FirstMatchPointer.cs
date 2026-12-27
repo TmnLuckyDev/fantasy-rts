@@ -22,6 +22,11 @@ namespace AshAndIron.Game
         public string Reason;  // why nothing is sent (None), for the AI127_RIGHT log
     }
 
+    internal struct PointerActors
+    {
+        public bool Any, Workers, Army, Carriers;
+    }
+
     public static class FirstMatchPointer
     {
         public const int Left = 0, Right = 1, Middle = 2;
@@ -109,7 +114,7 @@ namespace AshAndIron.Game
         public static MatchUnit CrowdedEnemy(MatchState s, List<int> selection, MatchUnit nearest, MatchUnit enemyUnit, int x, int y)
         {
             if (nearest == null || nearest.team != 0 || selection == null || !selection.Contains(nearest.id)) return null;
-            if (FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy).Length == 0) return null;
+            if (!Actors(s, selection).Army) return null;
             return enemyUnit != null && enemyUnit.team != 0 && enemyUnit.hp > 0 ? enemyUnit : EnemyBuildingAt(s, x, y);
         }
 
@@ -142,42 +147,84 @@ namespace AshAndIron.Game
         // with workers (resume or repair; AI-205: an own Hall or finished Settlement with loaded workers returns the cargo first), a visible enemy unit or building (attack), else the ground (move, or attack-move
         // while ATTACK MOVE is armed). Each unit type takes what fits it: gather, resume and repair go to the workers only,
         // attack and attack-move to the combat units only, move to everyone selected.
+        internal static PointerActors Actors(MatchState s, List<int> selection)
+        {
+            var actors = new PointerActors();
+            foreach (var u in s.units)
+            {
+                if (u.team != 0 || u.hp <= 0 || !selection.Contains(u.id)) continue;
+                string type = FirstMatchCommandCard.TypeOf(u);
+                actors.Any |= type.Length > 0;
+                actors.Army |= type == FirstMatchCommandCard.TypeArmy;
+                actors.Workers |= type == FirstMatchCommandCard.TypeWorkers;
+                actors.Carriers |= type == FirstMatchCommandCard.TypeWorkers && u.cargo > 0;
+            }
+            return actors;
+        }
+
         public static PointerOrder Resolve(MatchState s, List<int> selection, int x, int y, MatchUnit nearest, bool advance)
         {
-            var o = new PointerOrder { Kind = PointerOrderKind.None, Order = "", Ids = new int[0], X = x, Y = y, Reason = "" };
-            var all = FirstMatchCommandCard.Ids(s, selection, "");
-            if (all.Length == 0) { o.Reason = NoSelection; return o; }
-            var workers = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeWorkers);
-            var army = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy);
-            if (workers.Length > 0)
+            var order = Describe(s, Actors(s, selection), x, y, nearest, advance);
+            return WithActors(s, selection, order);
+        }
+
+        // Target resolution needs no arrays. Only a released order asks for the actor IDs.
+        internal static PointerOrder WithActors(MatchState s, List<int> selection, PointerOrder order)
+        {
+            switch (order.Kind)
             {
-                // with an own unit under the finger the wide classic drawing does not count: the unit stands in front of it
+                case PointerOrderKind.None: order.Ids = System.Array.Empty<int>(); break;
+                case PointerOrderKind.Return:
+                    order.Ids = Carriers(s, FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeWorkers)); break;
+                case PointerOrderKind.Gather:
+                case PointerOrderKind.Resume:
+                case PointerOrderKind.Repair:
+                    order.Ids = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeWorkers); break;
+                case PointerOrderKind.Advance:
+                case PointerOrderKind.Attack:
+                    order.Ids = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy);
+                    if (order.Ids.Length == 0) order.Ids = FirstMatchCommandCard.Ids(s, selection, "");
+                    break;
+                default: order.Ids = FirstMatchCommandCard.Ids(s, selection, ""); break;
+            }
+            return order;
+        }
+
+        internal static PointerOrder Describe(MatchState s, PointerActors actors, int x, int y, MatchUnit nearest, bool advance)
+        {
+            var o = new PointerOrder { Kind = PointerOrderKind.None, Order = "", X = x, Y = y, Reason = "" };
+            if (!actors.Any) { o.Reason = NoSelection; return o; }
+            if (actors.Workers)
+            {
+                // With an own unit under the finger the wide classic drawing does not count: the unit stands in front of it.
                 bool? wide = nearest == null ? null : (bool?)false;
-                int r = DepositAt(s, x, y, wide);
+                int r = DepositCellAt(s, x, y, out var gc, wide);
                 if (r >= 0 && (nearest == null || nearest.team == 0) && !BuildingAnchor(s, x, y))
-                { o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.Ids = workers; o.X = r; o.Y = 1; if (FirstMatchTerrain.Of(s) != null) { DepositCellAt(s, x, y, out var gc, wide); o.Target = FirstMatchDeposits.Key(gc.x, gc.y) + 1; } return o; }
-                var site = FirstMatchPlacement.OwnBuildingAt(s, x, y) ?? FirstMatchCommandCard.RepairSiteAt(s, x, y);
+                {
+                    o.Kind = PointerOrderKind.Gather; o.Order = "Gather"; o.X = r; o.Y = 1;
+                    if (FirstMatchTerrain.Of(s) != null) o.Target = FirstMatchDeposits.Key(gc.x, gc.y) + 1;
+                    return o;
+                }
+                var site = FirstMatchCommandCard.RepairSiteAt(s, x, y);
                 if (site != null && (nearest == null || nearest.team == 0))
                 {
-                    if (FirstMatchPlacement.IsFoundation(site))
-                    { o.Kind = PointerOrderKind.Resume; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
-                    var carriers = Carriers(s, workers); // AI-205: workers with a load deliver it at an own drop-off, then go back to gathering
-                    if (carriers.Length > 0 && IsDropOff(site))
-                    { o.Kind = PointerOrderKind.Return; o.Order = FirstMatchSimulation.ReturnOrder; o.Ids = carriers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
+                    o.X = site.x; o.Y = site.y; o.Target = site.id;
+                    if (FirstMatchPlacement.IsFoundation(site)) { o.Kind = PointerOrderKind.Resume; return o; }
+                    if (actors.Carriers && IsDropOff(site))
+                    { o.Kind = PointerOrderKind.Return; o.Order = FirstMatchSimulation.ReturnOrder; return o; }
                     if (site.hp < FirstMatchSimulation.RepairMaxHp(s, site))
-                    { o.Kind = PointerOrderKind.Repair; o.Order = FirstMatchSimulation.RepairOrder; o.Ids = workers; o.X = site.x; o.Y = site.y; o.Target = site.id; return o; }
+                    { o.Kind = PointerOrderKind.Repair; o.Order = FirstMatchSimulation.RepairOrder; return o; }
+                    o.X = x; o.Y = y; o.Target = 0;
                 }
             }
             var enemy = nearest != null && nearest.team != 0 && nearest.hp > 0 ? nearest : EnemyBuildingAt(s, x, y);
             if (enemy != null)
             {
                 o.Kind = PointerOrderKind.Attack; o.Order = "Attack"; o.X = enemy.x; o.Y = enemy.y; o.Target = enemy.id;
-                o.Ids = army.Length > 0 ? army : all; // no combat unit: the Simulation rejects with its own reason
-                return o;
+                return o; // With no combat units the simulation supplies the same rejection on release.
             }
-            if (advance && army.Length > 0) { o.Kind = PointerOrderKind.Advance; o.Order = "Advance"; o.Ids = army; return o; }
-            o.Kind = PointerOrderKind.Move; o.Order = "Move"; o.Ids = all;
-            return o;
+            if (advance && actors.Army) { o.Kind = PointerOrderKind.Advance; o.Order = "Advance"; return o; }
+            o.Kind = PointerOrderKind.Move; o.Order = "Move"; return o;
         }
     }
 }

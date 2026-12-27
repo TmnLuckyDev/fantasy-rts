@@ -136,7 +136,13 @@ namespace AshAndIron.Game
         public static int Progress(MatchUnit b) => b.work * 100 / FirstMatchTroops.BuildTicks(b.kind);
 
         // RESUME needs a selected worker and a foundation with nobody building it.
-        public static bool CanResume(MatchState s, MatchUnit site, int workerCount) => IsFoundation(site) && workerCount > 0 && !FirstMatchSimulation.HasBuilder(s, site);
+        public static bool CanResume(MatchState s, MatchUnit site, int workerCount)
+        {
+            if (!IsFoundation(site) || workerCount <= 0) return false;
+            foreach (var u in s.units)
+                if (u.hp > 0 && u.team == site.team && u.order == "Build" && u.work == site.id) return false;
+            return true;
+        }
 
         public static string SiteNotice(MatchState s, MatchUnit site, int workerCount)
         {

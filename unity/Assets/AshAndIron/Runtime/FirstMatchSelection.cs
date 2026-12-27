@@ -87,7 +87,13 @@ namespace AshAndIron.Game
             if (sorted.Count > 1) group.AddRange(sorted);
         }
 
-        public static bool Has(MatchState s, List<int> group, int selected) => FirstMatchGroup.IsGroup(group) || (selected > 0 && FirstMatchSimulation.Find(s, selected) != null);
+        public static bool Has(MatchState s, List<int> group, int selected)
+        {
+            if (FirstMatchGroup.IsGroup(group)) return true;
+            if (selected <= 0) return false;
+            foreach (var unit in s.units) if (unit.id == selected) return true;
+            return false;
+        }
 
         // Which selected units take a HUD order. Gather goes to the workers of a group only; Attack and Stop go to every
         // selected unit (the simulation rejects the ones that cannot attack); a single selected unit is always passed on
