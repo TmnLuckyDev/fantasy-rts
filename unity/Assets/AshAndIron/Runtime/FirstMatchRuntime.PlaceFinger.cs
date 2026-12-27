@@ -119,15 +119,43 @@ namespace AshAndIron.Game
         void TrackPanel(bool up) { if (up && !panelWasUp && Application.isPlaying) panelUpAt = Time.unscaledTime; panelWasUp = up; }
         bool JustGrewUnder(string id) => (id == FirstMatchCommandCard.Stop || id == FirstMatchCommandCard.Retreat) && Time.unscaledTime - panelUpAt < GrowGrace && panelUpAt >= 0f;
 
+        // Reuse ARMY in the exit row only while there is a selection it can change.
+        int ArmyShortcutCount()
+        {
+            if (!DeselectShown || paused || (flow != null && flow.Blocking)) return 0;
+            bool multi = FirstMatchGroup.IsGroup(selectedGroup);
+            int count = 0, alreadySelected = 0;
+            foreach (var unit in state.units)
+            {
+                if (unit.team != FirstMatchRaces.PlayerTeam || unit.hp <= 0 || !FirstMatchSimulation.IsCombat(unit)) continue;
+                count++;
+                if (multi ? selectedGroup.Contains(unit.id) : selected == unit.id) alreadySelected++;
+            }
+            int selectionCount = multi ? selectedGroup.Count : selected > 0 ? 1 : 0;
+            return count == alreadySelected && count == selectionCount ? 0 : count;
+        }
+
+        static Rect ArmyShortcutRect(HudLayout h)
+        {
+            float right = h.Deselect.xMin - h.GapX;
+            float left = Mathf.Max(h.SelectMode.xMax + h.GapX, right - 100f);
+            return new Rect(left, h.Deselect.y, Mathf.Max(0f, right - left), h.Deselect.height);
+        }
+
+        bool ArmyShortcutHit(HudLayout h, Vector2 pixel) =>
+            h.ToPixels(ArmyShortcutRect(h)).Contains(pixel) && ArmyShortcutCount() > 0;
+
         bool ExitHit(Vector2 pixel)
         {
             if (placing.Active) return Hud().ToPixels(Hud().Stop).Contains(pixel);
             if (DeselectShown && SelectShown(Hud()) && Hud().ToPixels(Hud().SelectMode).Contains(pixel)) return true; // AI-460: SELECT ON over the land
-            return DeselectShown && Hud().ToPixels(Hud().Deselect).Contains(pixel);
+            return ArmyShortcutHit(Hud(), pixel) || DeselectShown && Hud().ToPixels(Hud().Deselect).Contains(pixel);
         }
 
         void DrawDeselect(HudLayout h)
         {
+            int army = ArmyShortcutCount();
+            if (army > 0 && Btn(ArmyShortcutRect(h), "ARMY\n(" + army + ")")) CardTap(FirstMatchCommandCard.Army);
             if (DeselectShown && Btn(h.Deselect, FirstMatchSelection.DeselectLabel, stopButtonStyle)) Deselect();
         }
 

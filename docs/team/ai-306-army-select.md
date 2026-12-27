@@ -19,3 +19,7 @@ A tap recalls an occupied group and centers the camera if its members are alread
 **Checkpoint** Traced command-card visibility, the separate DESELECT hit target, native and Web group input, and group membership filtering. The local quota script returned no data.
 
 **Next action** Reuse ARMY next to DESELECT when it can expand or switch the selection, then add a separate upward swipe on occupied group buttons.
+
+**Implementation checkpoint** The existing ARMY command has a contextual target in the DESELECT row. The upward group swipe has its own release path. The existing teaching hint waits until ARMY is out of that row. The new fixture is wired after `VerifyTargetPreview`. A broad Roslyn check reached the changed files, then failed on unrelated fixture dependencies. Quota data remains unavailable.
+
+**Next action** Compile the scoped editor fixture and WebGL runtime against installed Unity assemblies with dotnet.

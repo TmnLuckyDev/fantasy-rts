@@ -172,7 +172,7 @@ namespace AshAndIron.Game
 
         bool AnyGroupSaved { get { for (int n = 1; n <= ArmyGroupCount; n++) if (Group(n).Count > 0) return true; return false; } }
 
-        bool HoldHintEligible => DeselectShown && GroupsShown && !paused && ArmySelected;
+        bool HoldHintEligible => DeselectShown && GroupsShown && !paused && ArmySelected && ArmyShortcutCount() == 0;
         bool HoldHintVisible => Time.unscaledTime < holdHintUntil && HoldHintEligible;
 
         bool ConsumeHoldHint(Vector2 pixel, HudLayout h)

@@ -4,13 +4,14 @@ using UnityEngine;
 namespace AshAndIron.Game
 {
     // AI-434: the four group buttons at the right end of the awareness row (FirstMatchHud.GroupSlot). A tap on an empty place saves the
-    // selection there, a tap on a group selects it and a second tap moves the camera to it; only holding a button replaces a group.
+    // selection there, a tap on a group selects it and a second tap moves the camera to it.
+    // Hold to replace, or swipe up from the button to add the selected combat units.
     public sealed partial class FirstMatchRuntime
     {
         public const float GroupHoldSeconds = .5f, GroupFlashSeconds = .6f;
         public const string GroupHow = "Select units, then tap a group number.";
-        int groupPress, groupTap, groupFlash; float groupPressTime, groupFlashUntil; Vector2 groupPressPoint; // 1..4, 0 = none; presentation only
-        bool groupHeld;
+        int groupPress, groupTap, groupAdd, groupFlash; float groupPressTime, groupFlashUntil; Vector2 groupPressPoint; // 1..4, 0 = none; presentation only
+        bool groupHeld, groupSwipe;
 
         bool GroupsShown => state != null && !placing.Active && sheet == SheetKind.None && !menuOpen && state.outcome.Length == 0;
 
@@ -39,20 +40,33 @@ namespace AshAndIron.Game
         {
             int n = GroupAt(pixel);
             if (n == 0) return false;
-            groupPress = n; groupPressTime = Time.unscaledTime; groupPressPoint = pixel; groupHeld = false;
+            groupPress = n; groupPressTime = Time.unscaledTime; groupPressPoint = pixel; groupHeld = groupSwipe = false;
             return true;
         }
 
-        // Sliding off the button gives it up.
+        // Leave through the top before the hold fires. The swipe owns the contact until release or cancellation.
         void GroupMove(Vector2 pixel)
         {
-            if (groupPress > 0 && GroupAt(pixel) != groupPress) groupPress = 0;
+            if (groupPress == 0) return;
+            if (!GroupsShown || (flow != null && flow.Blocking)) { groupPress = 0; return; }
+            var h = Hud();
+            var rect = h.ToPixels(GroupRect(h, groupPress));
+            if (!groupSwipe && rect.Contains(pixel)) return;
+            if (!groupHeld && pixel.x >= rect.xMin && pixel.x < rect.xMax && pixel.y >= rect.yMax &&
+                (groupSwipe || Time.unscaledTime - groupPressTime < GroupHoldSeconds))
+                groupSwipe = true;
+            else groupPress = 0;
         }
 
         void GroupUp(Vector2 pixel)
         {
             GroupMove(pixel);
-            if (groupPress > 0 && !groupHeld) groupTap = groupPress;
+            if (groupPress > 0 && !groupHeld)
+            {
+                if (!groupSwipe) groupTap = groupPress;
+                else if (pixel.y - groupPressPoint.y >= Hud().ControlH * Hud().Scale)
+                    groupAdd = groupPress;
+            }
             groupPress = 0;
         }
 
@@ -79,11 +93,21 @@ namespace AshAndIron.Game
         // Once a frame: the hold that replaces, and the tap that waited for the game's own frame.
         void GroupFrame()
         {
-            if (!GroupsShown) { groupPress = groupTap = 0; return; }
-            if (groupPress > 0 && !groupHeld && Time.unscaledTime - groupPressTime >= GroupHoldSeconds && CanUseGroups && GroupableSelection)
+            if (!GroupsShown) { groupPress = groupTap = groupAdd = 0; return; }
+            if (groupPress > 0 && !groupHeld && !groupSwipe && Time.unscaledTime - groupPressTime >= GroupHoldSeconds && CanUseGroups && GroupableSelection)
             {
                 groupHeld = true;
                 SaveGroup(groupPress);
+            }
+            if (groupAdd > 0)
+            {
+                int slot = groupAdd; groupAdd = 0;
+                if (AddSelectedTroops(slot))
+                {
+                    sound?.Play(SoundCue.UiTap);
+                    groupFlash = slot; groupFlashUntil = Time.unscaledTime + GroupFlashSeconds;
+                    GroupSay("Group " + slot + ": " + Group(slot).Count + " units.");
+                }
             }
             if (groupTap == 0) return;
             int n = groupTap; groupTap = 0;
@@ -142,7 +166,7 @@ namespace AshAndIron.Game
                     GUI.Label(new Rect(r.x + 2, r.y + 2, r.width - 6, r.height - 4), info.Count.ToString(), groupCountStyle);
                 }
                 // The hold fills the button from below; a saved group is framed for a moment.
-                if (groupPress == n && !groupHeld && GroupableSelection)
+                if (groupPress == n && !groupHeld && !groupSwipe && groupable)
                 {
                     float f = Mathf.Clamp01((Time.unscaledTime - groupPressTime) / GroupHoldSeconds);
                     GUI.DrawTexture(new Rect(r.x, r.yMax - r.height * f, r.width, r.height * f), boxFillTexture);

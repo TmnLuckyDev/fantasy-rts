@@ -184,14 +184,17 @@ public static partial class FirstMatchFixtureVerifier
         try
         {
             PlayerPrefs.DeleteKey(FirstMatchHudTidy.HintSeenKey);
-            using (var p = new InputProbe(CardArena()))
+            var s = CardArena();
+            using (var p = new InputProbe(s))
             {
                 p.Select(2); False((bool)p.Ret("HoldHintDue"), "empty_groups: a worker is no army, no hint");
-                p.Select(5, 6); True((bool)p.Ret("HoldHintDue"), "empty_groups: the first selected army brings the hint");
+                p.Select(5, 6); False((bool)p.Ret("HoldHintDue"), "empty_groups: ARMY has priority while the selection is partial");
+                p.Select(FirstMatchGroup.Army(s)); True((bool)p.Ret("HoldHintDue"), "empty_groups: selecting the full army brings the hint");
                 p.Call("SaveGroup", 1); False((bool)p.Ret("HoldHintDue"), "empty_groups: a saved group ends it");
-                Equal(2, p.Runtime.Group(1).Count, "empty_groups: the group is made as before");
+                Equal(FirstMatchGroup.Army(s).Length, p.Runtime.Group(1).Count, "empty_groups: the group is made as before");
             }
-            using (var p = new InputProbe(CardArena())) { p.Select(5, 6); False((bool)p.Ret("HoldHintDue"), "empty_groups: it comes only once"); }
+            var fresh = CardArena();
+            using (var p = new InputProbe(fresh)) { p.Select(FirstMatchGroup.Army(fresh)); False((bool)p.Ret("HoldHintDue"), "empty_groups: it comes only once"); }
         }
         finally
         {
