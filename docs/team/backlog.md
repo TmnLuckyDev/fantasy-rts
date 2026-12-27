@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 4 | 0 | 4 | 0 |
+| Next | 3 | 0 | 3 | 0 |
 | Later | 9 | 0 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 5 | 15 | 7 |
+| **Total open** | **26** | 5 | 14 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,16 +19,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-461 A smaller download (M)
-
-- Player: The game starts sooner, and the site can serve more visits each month
-- Left: Proposal 15 of score-improvement-plan.md; about 22 MB now, and Render suspended the site for its monthly quota. In progress on c/ai-461-download
-- Depends on: None
-
 ### AI-454 Soldiers return to their order after a short chase (M)
 
 - Player: An army on attack-move does not follow raiders back across the map
-- Left: Seen once in the new player review (68-after.png): 35 tiles back without an order. Reproduce, then a leash in both simulations
+- Left: Reproduced (48 cells). In rework on c/ai-454-chase (.tmp/ai-400f): the review of 2026-12-27 found that the limit moves along when the enemy runs the same way, and that ReturnHome ranks before it filters. Changed skirmish goldens must be explained
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
@@ -72,14 +66,14 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-306 Army groups and troop shortcuts (L)
 
 - Player: Pick all troops, one unit type or a saved group with one tap, and top a group back up.
-- Left: Saved groups are live (AI-434). A tap on a troop portrait picks that kind (live 0725402f). Left: the whole army back in one tap (now DESELECT, then Army), a target preview on press, replenish and group rally. Unbuilt Codex draft of the preview in .tmp/codex-ai-306-unity (uncommitted; keep until used).
+- Left: Saved groups are live (AI-434). A tap on a troop portrait picks that kind (live 0725402f). The target preview on press is on main (2026-12-27, ai-306-target-preview.md). Left: the whole army back in one tap (now DESELECT, then Army), replenish and group rally.
 - Depends on: None
 - Merges: AI-126, AI-139
 
 ### AI-052 Openings and mixed armies worth choosing (M)
 
 - Player: Scouting and army mix change what you should do.
-- Left: Measured 2026-12-25 (ai-052-openings.md, lab on c/ai-052-openings): basic melee is never beaten at equal cost and early attacks won 4 of 320. Partial numbers found for Human, Orc and Dwarf; none yet for Elf and Undead; the race against race table is not run. The user decides before any rule number changes.
+- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead worker load 23 to 25 lifts Undead from 10 to 47 percent; the user is asked. Slower Elf melee with less damage explains about a third of the Elf lead. No full package passed, so no other number changes.
 - Depends on: AI-145
 - Merges: AI-061
 

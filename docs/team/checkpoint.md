@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 11:40 / Coordinator (Claude): target preview and smaller download on main
+
+- **On main, not deployed:** bb818e8d with AI-306 target preview (Codex), AI-461 smaller download (19.1 MB) and the quick PLAY NOW fix. Fixture green, new pin baseline, build check ok, online rematch ok, rings and quick start seen in the browser. Not tried on a real phone.
+- **At the next release:** Render must send `Content-Encoding: br` instead of gzip for `/Build/*.unityweb`, changed together with the deploy. `release.ps1` refuses a mismatch. The public site is still suspended (quota) and waits for the user.
+- **Never again LTO:** DiskSizeLTO crashed every online start. Offline tests did not show it.
+- **Running:** AI-454 rework (.tmp/ai-400f, c/ai-454-chase). Codex has finished its cards and its review ([codex-review-20261227.md](codex-review-20261227.md)); nothing of Codex is running.
+- **Asked the user:** Undead worker load 23 to 25; what to do about Render.
+- **Exact next action:** when AI-454 reports, merge it in `.tmp/ai-270`, run `gate-full.sh`, explain the golden changes, then main. One Claude wake-up is set for 14:27.
+
 ### 2026-12-27 09:40 / Coordinator (Claude): weekly limit reset, work resumed
 
 - **User decision:** go on, start Codex too, and give Claude and Codex one extra round each after their 5-hour usage is spent. Claude: one scheduled wake-up at 14:27 in this session only. Codex: `run.ps1 -runs 1,2` restarts once after a usage limit. No round after that without a new yes.

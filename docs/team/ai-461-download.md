@@ -1,5 +1,7 @@
 # AI-461: smaller Web download
 
+**Coordinator, 2026-12-27:** the size-optimised LTO link described below crashed the page (`RuntimeError: unreachable`) each time an online match started. It is replaced by the plain size mode: 19,081,771 bytes in total, online start and rematch pass on that build.
+
 2026-12-27. Branch `c/ai-461-download`, code commit `6d465b83`, main `0376c4f3` (AI-462) merged in `7d935188`.
 
 ## Result
