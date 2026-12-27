@@ -12,11 +12,13 @@ namespace AshAndIron.Game
         public const string Gold = "gold", Wood = "wood", Stone = "stone", Pop = "pop", Attack = "attack", AttackMove = "attackmove", Move = "move", Stop = "stop",
             Army = "army", Workers = "workers", Recruit = "recruit", Build = "build", Repair = "repair", Retreat = "retreat", Back = "back", Explore = "explore",
             Cancel = "cancel", Select = "select", Map = "map", Menu = "menu", Base = "base", SendIdle = "sendidle", Rally = "rally", Upgrade = "upgrade",
-            Research = "research", Split = "split", Fortify = "fortify", Resume = "resume", More = "more", Queue = "queue", Board = "board", Unload = "unload";
+            Research = "research", Split = "split", Fortify = "fortify", Resume = "resume", More = "more", Queue = "queue", Board = "board", Unload = "unload",
+            // The abilities, one picture per kind of effect: a rally for others, arrows on an area, defence, healing, the dead raised, frost on an area, speed, the caster's own blows.
+            Cry = "cry", Volley = "volley", Shield = "shield", Heal = "heal", Raise = "raise", Chill = "chill", Haste = "haste", Aim = "aim";
         public static readonly string[] All = { Gold, Wood, Stone, Pop, Attack, AttackMove, Move, Stop, Army, Workers, Recruit, Build, Repair, Retreat, Back, Explore,
-            Cancel, Select, Map, Menu, Base, SendIdle, Rally, Upgrade, Research, Split, Fortify, Resume, More, Queue, Board, Unload };
+            Cancel, Select, Map, Menu, Base, SendIdle, Rally, Upgrade, Research, Split, Fortify, Resume, More, Queue, Board, Unload, Cry, Volley, Shield, Heal, Raise, Chill, Haste, Aim };
 
-        // The icon of a command card slot id; null = the button keeps its words only (training, abilities, building kinds).
+        // The icon of a command card slot id; null = the button keeps its words only (training, building kinds). A unit ability's id is its name in capitals.
         public static string ForCommand(string id)
         {
             switch (id)
@@ -49,6 +51,14 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.BuildQueue: case FirstMatchCommandCard.QueueNext: return Queue;
                 case FirstMatchCommandCard.BoardBtn: return Board;
                 case FirstMatchCommandCard.UnloadBtn: return Unload;
+                case FirstMatchCommandCard.WarCry: case "SIEGE COMMAND": return Cry;
+                case FirstMatchCommandCard.ArrowStorm: return Volley;
+                case "SHIELD WALL": case "STONEHEART AURA": return Shield;
+                case "MEND": return Heal;
+                case "RAISE THE FALLEN": return Raise;
+                case "GRAVE CHILL": return Chill;
+                case "WINDSTRIDE": return Haste;
+                case "STEADY AIM": case "MOONSHOT": case "GRAVE MIGHT": return Aim;
                 default: return null;
             }
         }
@@ -73,6 +83,25 @@ namespace AshAndIron.Game
             icon = new Rect(left, button.center.y - side * .5f, side, side);
             words = new Rect(left + side + 3f, button.center.y - block * .5f, widest, block);
             return 2;
+        }
+
+        // "Army (8)" and "Workers (4)" (on one line or two): the word stands alone under its icon and the number goes beside the icon.
+        public static bool SplitCount(string text, out string word, out string number)
+        {
+            word = number = null;
+            int open = text.IndexOf('(');
+            if (open < 2 || text[text.Length - 1] != ')' || (text[open - 1] != ' ' && text[open - 1] != '\n')) return false;
+            word = text.Substring(0, open - 1); number = text.Substring(open + 1, text.Length - open - 2);
+            return (word == "Army" || word == "Workers") && int.TryParse(number, out _);
+        }
+
+        // False = no room for the word and the number that way; the button is then drawn with its two lines.
+        public static bool PlaceCounted(Rect button, float wordWide, float numberWide, int size, out Rect icon, out Rect words, out Rect number)
+        {
+            number = default;
+            if (Place(button, wordWide, 1, size, out icon, out words) != 1) return false;
+            number = new Rect(icon.xMax + 3f, icon.center.y - size * .65f, numberWide, size * 1.3f);
+            return number.xMax <= button.xMax - 2f;
         }
 
         public const int Size = 64;
@@ -260,6 +289,31 @@ namespace AshAndIron.Game
                     p.Fill(Line(12, 8, 52, 8, 4f), WoodBrown, 2.4f); p.Fill(Line(12, 56, 52, 56, 4f), WoodBrown, 2.4f); return true;
                 case Board: Arrow(p, 32, 3, 32, 38, 6f, 17f, Green); p.Fill(Poly(4, 40, 60, 40, 49, 58, 15, 58), WoodBrown); return true;
                 case Unload: Arrow(p, 32, 38, 32, 3, 6f, 17f, Yellow); p.Fill(Poly(4, 40, 60, 40, 49, 58, 15, 58), WoodBrown); return true;
+                case Cry: // a war horn and its call
+                    p.Fill(Poly(5, 40, 13, 34, 30, 30, 45, 12, 54, 52, 33, 45, 16, 49, 8, 48), Bone); p.Fill(Line(46, 13, 54, 51, 4f), Brass, 2.4f);
+                    p.Fill(Line(56, 20, 61, 14, 2.6f), Yellow, 2.2f); p.Fill(Line(59, 32, 62, 32, 2.6f), Yellow, 2.2f); p.Fill(Line(20, 33, 22, 47, 3f), Red, 1.6f); return true;
+                case Volley: // three arrows coming down
+                    Arrow(p, 16, 4, 16, 46, 2.6f, 15f, Bone); Arrow(p, 34, 14, 34, 60, 2.6f, 15f, Yellow); Arrow(p, 52, 4, 52, 46, 2.6f, 15f, Bone); return true;
+                case Shield:
+                    p.Fill(Poly(8, 9, 32, 4, 56, 9, 54, 34, 45, 50, 32, 60, 19, 50, 10, 34), Steel); p.Fill(Poly(16, 16, 32, 12, 48, 16, 46, 34, 32, 50, 18, 34), Blue, 1.6f);
+                    p.Fill(Circle(32, 28, 6.5f), Brass, 2f); return true;
+                case Heal: Plus(p, 32, 32, 20, 9f); p.Fill(Circle(53, 10, 4), Yellow, 2f); p.Fill(Circle(10, 52, 3.5f), Yellow, 2f); return true;
+                case Raise: // a skull
+                    p.Fill(Poly(19, 40, 45, 40, 43, 58, 21, 58), Bone); p.Fill(Circle(32, 27, 22), Bone);
+                    p.Fill(Circle(23, 28, 6.5f), 0x3A1F58, 0f, false); p.Fill(Circle(41, 28, 6.5f), 0x3A1F58, 0f, false); p.Fill(Poly(32, 35, 36, 43, 28, 43), 0x3A1F58, 0f, false);
+                    p.Fill(Line(28, 50, 28, 57, 1.2f), 0x3A1F58, 0f, false); p.Fill(Line(36, 50, 36, 57, 1.2f), 0x3A1F58, 0f, false); return true;
+                case Chill: // a frost star
+                {
+                    var a = Line(32, 6, 32, 58, 3.6f); var b = Line(9, 19, 55, 45, 3.6f); var c = Line(9, 45, 55, 19, 3.6f);
+                    var t = Line(24, 10, 32, 18, 2.8f); var u = Line(40, 10, 32, 18, 2.8f); var v = Line(24, 54, 32, 46, 2.8f); var w = Line(40, 54, 32, 46, 2.8f);
+                    p.Fill(q => Mathf.Min(Mathf.Min(Mathf.Min(a(q), b(q)), Mathf.Min(c(q), t(q))), Mathf.Min(Mathf.Min(u(q), v(q)), w(q))), 0x9ADCF5); return true;
+                }
+                case Haste: // two chevrons running ahead of speed lines
+                    p.Fill(Poly(22, 10, 34, 10, 50, 32, 34, 54, 22, 54, 37, 32), Green); p.Fill(Poly(39, 10, 49, 10, 62, 32, 49, 54, 39, 54, 52, 32), 0x9BD86B);
+                    p.Fill(Line(5, 20, 17, 20, 3f), Bone, 2.4f); p.Fill(Line(4, 32, 22, 32, 3f), Bone, 2.4f); p.Fill(Line(5, 44, 17, 44, 3f), Bone, 2.4f); return true;
+                case Aim:
+                    p.Fill(Circle(30, 34, 24), Bone); p.Fill(Circle(30, 34, 16.5f), Red, 0f); p.Fill(Circle(30, 34, 9.5f), Bone, 0f); p.Fill(Circle(30, 34, 3.8f), Red, 0f);
+                    Arrow(p, 59, 5, 32, 32, 2.8f, 13f, Yellow); return true;
                 default: return false;
             }
         }

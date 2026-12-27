@@ -84,6 +84,30 @@ public static partial class FirstMatchFixtureVerifier
         }
         foreach (var id in main) True(met.Contains(id), "icons: the card states show " + id);
         foreach (var race in FirstMatchRaces.AllRaceIds) True(FirstMatchAtlasArt.UnitPrefix(FirstMatchAtlasArt.MenuRaceKind(race), race) != null && FirstMatchRaces.OwnerRace(FirstMatchAtlasArt.MenuRaceKind(race)) == race, "icons: " + race + " has a soldier for its race card");
+        // The abilities: every registered one and the two hero buttons have an icon, and their words fit with it at 360 wide.
+        var abilities = new List<string> { FirstMatchCommandCard.WarCry, FirstMatchCommandCard.ArrowStorm };
+        foreach (var kind in FirstMatchRaces.Kinds) if (FirstMatchAbilities.Has(kind)) abilities.Add(FirstMatchCommandCard.UnitAbilityId(kind));
+        var narrow = FirstMatchHud.Compute(720, 1280, new Rect(0, 0, 720, 1280), 2f); int big = FirstMatchHud.FontUnits(narrow.Scale) + 1;
+        foreach (var id in abilities)
+        {
+            var key = FirstMatchHudIcons.ForCommand(id);
+            True(key != null && System.Array.IndexOf(FirstMatchHudIcons.All, key) >= 0, "icons: the ability " + id + " has an icon");
+            var words = new List<string>(); foreach (var w in id.Split(' ')) if (w != "THE") words.Add(Cased(w));
+            Fits(narrow.Card4[1], words.Count > 1 ? words[0] + "\n" + words[words.Count - 1] : words[0], big, true, "ability " + id);
+        }
+        // "Army (8)" and "Workers (12)": the word under a full icon, the number beside it, all inside the button, 360 wide at 1 and 2 pixels.
+        True(FirstMatchHudIcons.SplitCount("Army\n(8)", out var army, out var eight) && army == "Army" && eight == "8" && FirstMatchHudIcons.SplitCount("Workers (12)", out _, out _), "icons: the counts split");
+        False(FirstMatchHudIcons.SplitCount("Cancel\n(2)", out _, out _) || FirstMatchHudIcons.SplitCount("War Cry", out _, out _), "icons: other words stay whole");
+        foreach (var dpr in new[] { 1f, 2f })
+        {
+            var tall = FirstMatchHud.Compute(360 * dpr, 640 * dpr, new Rect(0, 0, 360 * dpr, 640 * dpr), dpr); var bare = FirstMatchHud.Shrunk(tall, false); int size = FirstMatchHud.FontUnits(tall.Scale) + 1;
+            foreach (var button in new[] { bare.Card3[0], bare.Card3[1] })
+                foreach (var word in new[] { "Army", "Workers" })
+                {
+                    True(FirstMatchHudIcons.PlaceCounted(button, Width(word, size), Width("88", size), size, out var icon, out var below, out var beside), "icons: " + word + " and its number at 360 x" + dpr + " in " + button);
+                    True(icon.width >= FirstMatchHudIcons.MinIcon && beside.xMax <= button.xMax && below.yMax <= button.yMax + .5f && !beside.Overlaps(icon) && !beside.Overlaps(below), "icons: " + word + " parts apart at 360 x" + dpr);
+                }
+        }
         keys.Append(" hud_icons=1");
     }
 }
