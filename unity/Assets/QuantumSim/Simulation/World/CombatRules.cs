@@ -66,7 +66,7 @@ namespace Quantum
         }
 
         // Advance and Raid acquisition (AdvanceTarget / RaidTarget): the nearest hostile combat unit within RaidAcquireCells by squared cell distance, ties by lower id.
-        static WorldUnit* NearestFoe(Frame f, Actors* a, WorldUnit* u, bool leashed)
+        static WorldUnit* NearestFoe(Frame f, Actors* a, WorldUnit* u)
         {
             GridQueries++;
             // AI-331 (AI-340): combat units inside RaidAcquireCells, best by the shared ranking.
@@ -75,7 +75,7 @@ namespace Quantum
             {
                 var e = a->A[cs.Fight.Item(cs.Rank[k]).Id];
                 if (e->Team == u->Team || e->Hp <= 0 || D2(e->X, e->Y, u->X, u->Y) > RaidAcquireCells * RaidAcquireCells || !Sees(f, u->Team, e)) continue;
-                if (leashed && !MayChase(f, u, e)) continue; // AI-454
+                if (!MayChase(f, u, e)) continue; // AI-454
                 if (Outranks(f, a, u, e, best)) best = e;
             }
             return best;
@@ -83,7 +83,7 @@ namespace Quantum
 
         static WorldUnit* AdvanceTarget(Frame f, Actors* a, WorldUnit* u)
         {
-            var target = NearestFoe(f, a, u, true);
+            var target = NearestFoe(f, a, u);
             if (target != null || IsShip(u->Role) ||
                 D2(u->X, u->Y, u->TargetX, u->TargetY) > GroupSlotSteps * GroupSlotSteps) return target;
 
@@ -100,7 +100,7 @@ namespace Quantum
 
         static WorldUnit* RaidTarget(Frame f, Actors* a, WorldUnit* u)
         {
-            var t = NearestFoe(f, a, u, false);
+            var t = NearestFoe(f, a, u); // AI-454: a raid is the computer's attack-move, so it has the chase limit too
             if (t == null && u->Work >= 4) // AI-027: the enemy Hall only when seen; otherwise hold
             {
                 WorldUnit* hq = null;

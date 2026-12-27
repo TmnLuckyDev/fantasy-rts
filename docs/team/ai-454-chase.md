@@ -21,14 +21,24 @@ Causes: attack-move takes any enemy within 3 cells each tick, so an enemy walkin
 - Idle: an answer to a hit keeps the cell the soldier stood on; further hits do not move it. Only attackers within 11 cells of it (the Defend order's own leash) or already in reach are answered, then the soldier takes the next enemy nearby or walks back. Looking for a fight on its own keeps the old 8-cell leash.
 - On the walk back it still strikes what is in reach, and turns on an attacker inside the 11-cell circle.
 - The test reads the enemy's cell against a fixed anchor, so it cannot flip back and forth at the limit.
-- Unchanged: a direct Attack order, workers, unit numbers, the computer's Raid order.
+- The computer's Raid order (its attack-move) follows the attack-move rule, with the enemy base (First Land: the next waypoint) as destination.
+- Unchanged: a direct Attack order (also the computer's focus fire), workers, unit numbers, Hard raiders going after a seen worker.
 - State: no new field. `fightHome` (already saved, already in the Quantum state) with `fightTarget == 0` is the anchor; old saves load with 0. `MatchHash` adds it only when set. Room version `ai454-1`.
 
-Both simulations: `FirstMatchSimulation.cs`, Quantum `WorldSim.cs`, `CombatRules.cs`, `CombatTargets.cs`. The computer's Idle, Defend and Advance soldiers follow the rule. Raid (its wave order) does not: see the match results below.
+Both simulations: `FirstMatchSimulation.cs`, Quantum `WorldSim.cs`, `CombatRules.cs`, `CombatTargets.cs`. The computer's Idle, Defend, Advance and Raid soldiers follow the rule. Waves still form, march and reach the player's Hall.
 
 ## Matches against the computer
 
-RESULTS_PENDING
+Small bot test (dotnet, both Ashford maps of the test, all five races; the bot builds two barracks and attack-moves at 6, 10 or 14 soldiers, or stays home). Before is main 0376c4f3, after is the final rule.
+
+| Run | Before: won / lost / open, mean end tick | After |
+| --- | --- | --- |
+| Easy, attacking (30) | 23 / 1 / 6, 8659 | 20 / 0 / 10, 10280 |
+| Easy, passive (10) | 0 / 0 / 10 | 0 / 0 / 10 |
+| Normal, attacking (30) | 11 / 18 / 1, 6219 | 9 / 20 / 1, 6530 |
+| Normal, passive (10) | 0 / 7 / 3, 14413 | 0 / 5 / 5, 17510 |
+
+To split the effect, the same rule was run with the computer's soldiers exempt: Easy attacking 24 / 1 / 5, Normal attacking 11 / 15 / 4, passive runs as "After". So the computer keeping the rule makes it a little harder to beat (its soldiers stay at home), and a passive player lasts a little longer because the player's own idle soldiers are no longer drawn away. Easy matches end less often within 20 minutes; worth a look in the next balance pass. Sample is small and the bot is simple.
 
 ## Checks
 
@@ -42,7 +52,7 @@ CHECKS_PENDING
 
 ## Not verified
 
-Online with two clients, a real phone, a browser build, how it feels in a real fight.
+The Raid limit in Quantum has no script of its own (the computer runs only in the legacy simulation). Online with two clients, a real phone, a browser build, how it feels in a real fight.
 
 ## Exact next action
 

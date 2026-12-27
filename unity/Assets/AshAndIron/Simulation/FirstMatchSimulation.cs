@@ -1262,6 +1262,7 @@ namespace AshAndIron.Game.Rules
             foreach (var e in s.units)
             {
                 if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                if (!MayChase(s, u, e)) continue; // AI-454: a raid is the computer's attack-move
                 if (Outranks(s, u, e, target)) target = e;
             }
             if (target == null && FirstMatchDifficulty.WorkerPreference(s)) // AI-094 (D-130-06): Hard takes the nearest worker the raider sees, any distance, ties by lower id
@@ -1291,12 +1292,23 @@ namespace AshAndIron.Game.Rules
         }
 
         internal const int SoftRaid = 8; // AI-353d: Raid work value for a raid walking to a computer-chosen soft target (0-4 are the base route); internal, so rules-export.json is unchanged
+        // det-ok: the First Land raid route along y = 13; only read.
+        static readonly int[] RaidWaypointX = { 24, 19, 14, 9 };
+
         static void RaidTick(MatchState s, MatchUnit u, Action<int, int> strike)
         {
+            var terrain = FirstMatchTerrain.Of(s);
+            if (u.fightHome != 0 && u.fightTarget == 0)
+            {   // AI-454: as in AdvanceTick; a raid's destination is the enemy base (First Land: the next waypoint)
+                int gx = RaidWaypointX[Math.Min(u.work, 3)], gy = 13; if (terrain != null) terrain.Base(1 - u.team, out gx, out gy);
+                int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, ax = h % stride - gx, ay = h / stride - gy;
+                if ((u.x - gx) * (u.x - gx) + (u.y - gy) * (u.y - gy) < ax * ax + ay * ay) u.fightHome = 0;
+            }
             var target = RaidTarget(s, u);
             if (target != null)
             {
                 if (Reaches(s, u, u.x, u.y, target)) { if (u.cooldown == 0) Strike(s, u, target, strike); return; }
+                if (u.fightHome == 0 && IsCombat(target)) u.fightHome = HomeOf(s, u); // AI-454
                 u.targetX = target.x; u.targetY = target.y; Walk(s, u); return;
             }
             if (u.work == SoftRaid) // AI-353d: a soft-target raid walks to its goal in targetX/Y; on arrival it joins the normal route to the base
@@ -1305,8 +1317,7 @@ namespace AshAndIron.Game.Rules
                 return;
             }
             if (u.work >= 4) return;
-            var terrain = FirstMatchTerrain.Of(s);
-            if (terrain == null) { int[] wx = { 24, 19, 14, 9 }; u.targetX = wx[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); return; }
+            if (terrain == null) { u.targetX = RaidWaypointX[u.work]; u.targetY = 13; if (u.x == u.targetX && u.y == u.targetY) u.work++; else Walk(s, u); return; }
             // AI-117b / AI-130h (D-130-02): on a map the raid heads for the start cell of the enemy seat's Hall (a fixed start is
             // public map data; never Phaser's corner probe). Within RaidAcquireCells of it the route is done (work 4), so RaidTarget
             // takes the Hall once seen.
@@ -1733,7 +1744,7 @@ namespace AshAndIron.Game.Rules
             // Wave: at or after the difficulty's first-wave tick (Normal 3600) and the rest after the last wave, once no raider lives, send the WaveSize lowest-ID reserves together.
             if (s.tick < FirstMatchDifficulty.FirstWaveTick(s) || (hall != null && s.tick < hall.work) || s.units.Exists(u => u.team == team && u.hp > 0 && u.order == "Raid")) return;
             var reserves = s.units.FindAll(u => u.team == team && u.hp > 0 && u.kind == blade && u.order == "Idle"); reserves.Sort((a, b) => a.id.CompareTo(b.id));
-            if (reserves.Count >= FirstMatchDifficulty.WaveSize(s)) for (int i = 0; i < FirstMatchDifficulty.WaveSize(s); i++) reserves[i].order = "Raid";
+            if (reserves.Count >= FirstMatchDifficulty.WaveSize(s)) for (int i = 0; i < FirstMatchDifficulty.WaveSize(s); i++) { reserves[i].order = "Raid"; reserves[i].fightHome = 0; }
         }
 
         // The computer's Barracks cell: first-land (26,9) when free; on a map the first free site relative to its Hall
