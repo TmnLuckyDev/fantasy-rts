@@ -136,6 +136,12 @@ namespace AshAndIron.Game
                 if (Btn(l.Primary, "CREATE ROOM", lobbyPrimary, true)) CreateRoom(now);
                 else if (Btn(l.Secondary, "JOIN ROOM", lobbySecondary)) { onlineStep = OnlineStep.Join; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=join-open"); }
                 else if (Btn(l.Tertiary, "BACK", lobbySecondary)) OnlineBack();
+                else
+                { // AI-479: the room's map, from the same sheet as the lobby's
+                    int was = lobbySecondary.fontSize; var name = "MAP: " + FirstMatchSetup.ShortName(FirstMatchSetup.OnlineSettings(MapId, StartSettings).map).ToUpperInvariant();
+                    float need = lobbySecondary.CalcSize(new GUIContent(name)).x; if (need > l.Map.width - 8) lobbySecondary.fontSize = Mathf.FloorToInt((was > 0 ? was : 14) * (l.Map.width - 8) / need);
+                    bool tap = Btn(l.Map, name, lobbySecondary); lobbySecondary.fontSize = was; if (tap) OpenMapPick(now);
+                }
                 if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
             }
             else if (onlineStep == OnlineStep.Join)

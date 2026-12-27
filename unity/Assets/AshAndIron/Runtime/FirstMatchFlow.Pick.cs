@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-479: MAP and OPPONENT open a sheet with every choice; one tap picks and closes, BACK and Esc / Android Back close with no change.
+    public sealed partial class FirstMatchFlow
+    {
+        public PickKind Pick;
+        bool pickOnline; // opened from the online menu: First Land is not offered there
+        public bool PickVisible => Pick != PickKind.None;
+
+        public IReadOnlyList<string> PickRows
+        {
+            get
+            {
+                if (Pick == PickKind.Opponent) return FirstMatchSetup.Offered();
+                if (Pick != PickKind.Map) return Array.Empty<string>();
+                return pickOnline ? Array.FindAll(FirstMatchSetup.Maps, m => m != FirstMatchSettings.FirstLand) : FirstMatchSetup.Maps;
+            }
+        }
+        // The marked row. Online, a stored First Land marks the map the room would really use.
+        public string PickCurrent => Pick == PickKind.Opponent ? FirstMatchSetup.Opponent(Choice) : pickOnline && MapId == FirstMatchSettings.FirstLand ? FirstMatchSetup.DefaultMap : MapId;
+        public bool PickAllowed(string id) => Pick != PickKind.Opponent || FirstMatchSetup.MirrorPlayable || id != Choice.playerRace;
+
+        public bool OpenMapPick(float now) => OpenPick(PickKind.Map, OnlineVisible, now);
+        public bool OpenOpponentPick(float now) => !OnlineVisible && OpenPick(PickKind.Opponent, false, now);
+        bool OpenPick(PickKind kind, bool online, float now)
+        {
+            if (!SetupVisible || ConfirmVisible || SettingsVisible || PickVisible || !Accept(now)) return false;
+            Pick = kind; pickOnline = online; ToastText = ""; return true;
+        }
+
+        public bool PickRow(string id, float now)
+        {
+            bool listed = false; foreach (var row in PickRows) if (row == id) listed = true;
+            if (!listed || !PickAllowed(id) || !Accept(now)) return false;
+            var kind = Pick; Pick = PickKind.None; lockUntil = now + .06f; // a quick PLAY NOW after the choice counts
+            return kind == PickKind.Map ? SelectMap(id) : SelectOpponent(id);
+        }
+
+        public bool ClosePick(float now) { if (!PickVisible || !Accept(now)) return false; Pick = PickKind.None; return true; }
+
+        // The computer's race. The default opponent stays stored as "", so it follows the player's race.
+        public bool SelectOpponent(string race)
+        {
+            if (!FirstMatchSetup.Offered().Contains(race) || (race == Choice.playerRace && !FirstMatchSetup.MirrorPlayable)) return false;
+            Choice.opponentRace = race == FirstMatchSetup.Opposite(Choice.playerRace) ? MatchSetup.DefaultOpponent : race;
+            FirstMatchSetup.Store(store, Choice); Debug.Log("AI208_SETUP action=opponent value=" + FirstMatchSetup.Opponent(Choice)); return true;
+        }
+
+        static readonly Dictionary<string, Texture2D> lands = new Dictionary<string, Texture2D>();
+        static Texture2D LandPicture(string map)
+        {
+            if (lands.TryGetValue(map, out var t) && t != null) return t;
+            var pixels = FirstMatchPick.Preview(map, out int w, out int h);
+            if (pixels == null) return null;
+            t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            t.SetPixels32(pixels); t.Apply(); return lands[map] = t;
+        }
+
+        // The label in one line, smaller when it would be cut.
+        static void Fit(Rect r, string text, GUIStyle style)
+        {
+            int was = style.fontSize; var wrap = style.wordWrap; style.wordWrap = false;
+            float need = style.CalcSize(new GUIContent(text)).x;
+            if (need > r.width) style.fontSize = Mathf.Max(8, Mathf.FloorToInt(was * r.width / need));
+            GUI.Label(r, text, style); style.fontSize = was; style.wordWrap = wrap;
+        }
+
+        void DrawPick(HudLayout h, float now)
+        {
+            Backdrop(h);
+            var rows = PickRows; bool map = Pick == PickKind.Map, note = !map && MapId == FirstMatchSettings.FirstLand;
+            var l = FirstMatchPick.Compute(h, Pick, rows.Count, note); var p = l.Panel; var e = Event.current;
+            if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { ClosePick(now); e.Use(); return; }
+            GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill); Outline(p, Hex("#C69B68"), 1);
+            Fit(l.Title, map ? FirstMatchPick.MapTitle : FirstMatchPick.OpponentTitle, lobbyHeader);
+            string current = PickCurrent; float fu = FirstMatchHud.FontUnits(h.Scale);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var id = rows[i]; var r = l.Rows[i]; bool on = id == current, allowed = PickAllowed(id);
+                GUI.DrawTexture(r, Grad(on ? "#2A3A3E" : DarkFill, "#1D282B"), ScaleMode.StretchToFill);
+                Outline(r, on ? Hex("#EFBD71") : Hex("#886E4D"), on ? 2 : 1);
+                var old = GUI.color; if (!allowed) GUI.color = new Color(1, 1, 1, .5f);
+                // lines of the usual height, closer together on a screen where the rows are short
+                float lines = map ? 4f : 3f, lh = Mathf.Min(fu * 1.22f, (r.height - 6) / lines), top = r.y + Mathf.Max(3, (r.height - lines * lh - 3) * .5f);
+                float x = r.x + 8, w = r.width - 16;
+                if (map)
+                {
+                    var land = LandPicture(id); float nameW = w;
+                    if (land != null)
+                    {
+                        float ph = 2 * lh - 2, pw = Mathf.Min(ph * land.width / land.height, w * .3f); ph = pw * land.height / land.width;
+                        var at = new Rect(r.xMax - 6 - pw, top + (2 * lh - ph) * .5f, pw, ph);
+                        GUI.DrawTexture(at, land, ScaleMode.StretchToFill); Outline(at, Hex("#886E4D"), 1); nameW = at.x - x - 6;
+                    }
+                    Fit(new Rect(x, top, nameW, lh * 1.15f), FirstMatchSetup.ShortName(id), lobbyName);
+                    Fit(new Rect(x, top + lh, nameW, lh * 1.15f), FirstMatchPick.SizeLine(id), label);
+                    GUI.Label(new Rect(x, top + 2 * lh + 1, w, r.yMax - top - 2 * lh - 2), FirstMatchPick.MapLine(id), cardBlurb);
+                }
+                else
+                {
+                    float ic = Mathf.Min(56, r.height - 12); var icon = new Rect(x, r.center.y - ic * .5f, ic, ic);
+                    var painted = FirstMatchAtlasArt.MenuRacePicture(id);
+                    var art = painted != null ? null : RaceEmblem(id);
+                    if (painted != null) GUI.DrawTexture(icon, painted, ScaleMode.ScaleToFit); else if (art != null) GUI.DrawTexture(icon, art, ScaleMode.ScaleToFit);
+                    x = icon.xMax + 8; w = r.xMax - x - 6;
+                    Fit(new Rect(x, top, w, lh * 1.15f), FirstMatchRaces.FactionName(id), lobbyName);
+                    GUI.Label(new Rect(x, top + lh + 2, w, r.yMax - top - lh - 3), allowed ? FirstMatchPick.RaceLine(id) : FirstMatchPick.OwnRaceLine, cardBlurb);
+                }
+                GUI.color = old;
+                if (on) Check(new Rect(r.xMax - 13, r.y - 4, 17, 17)); // on the corner, clear of the words
+                if (GUI.Button(r, GUIContent.none, plain)) PickRow(id, now);
+            }
+            if (note) GUI.Label(l.Note, FirstMatchPick.FirstLandNote, info2);
+            if (Btn(l.Back, FirstMatchPick.Back, lobbySecondary)) ClosePick(now);
+        }
+
+        // The race's emblem as the card draws it while the painted soldier is not ready, and with ?art=classic.
+        static Texture RaceEmblem(string race)
+        {
+            int ri = FirstMatchRaces.RaceIndex(race); var hall = FirstMatchSetupScreen.HallKind(race);
+            var art = hall != null ? FirstMatchKindArt.Build(hall, ri, 0) : Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + race + "-headquarters-0");
+            return art != null ? art.texture : null;
+        }
+    }
+}

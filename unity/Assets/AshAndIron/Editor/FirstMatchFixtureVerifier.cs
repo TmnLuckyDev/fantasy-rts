@@ -509,6 +509,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyGroundDetail(autoKeys); // AI-456
         VerifyLandmarks(autoKeys); // AI-465
         VerifyMedals(autoKeys); // AI-472
+        VerifyLists(autoKeys); // AI-479
         VerifyFogLeak(autoKeys); // AI-468
         VerifyMapMessages(autoKeys); // AI-475
         AshAndIron.Game.FirstMatchAtlasArt.Force(null); // AI-402
@@ -4593,14 +4594,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // return_cargo (AI-205): a loaded worker sent off on a Move delivers at the Hall through the tap / right-click resolver
     // (FirstMatchPointer.Resolve -> Return -> IssueGroup), the bank gains the load once, and the worker resumes its resource.
     // Workers without cargo keep their orders; no carrier, or a soldier in the group, rejects with the state unchanged.
-    // AI-208 opponent_picker: the lobby OPPONENT button cycles the computer's race, skips the player's race, keeps the default stored as "", persists, and fits at phone sizes with five race cards.
+    // AI-208 opponent_picker: the computer's race is chosen (AI-479: from a sheet, no longer by cycling), never the player's race, keeps the default stored as "", persists, and fits at phone sizes with five race cards.
     private static void VerifyOpponentPicker()
     {
         var store = new AshAndIron.Game.MemorySetupStore(); var f = MakeFlow(store, false);
         Equal("", f.Choice.opponentRace, "the default opponent is stored as empty"); Equal(O, AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice), "Human defaults to Orc");
-        var seen = new List<string>(); for (int i = 0; i < 4; i++) { True(f.CycleOpponent(), "the opponent cycles"); seen.Add(AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice)); }
-        Equal(4, new HashSet<string>(seen).Count, "four distinct opponents for a Human player"); True(!seen.Contains(H), "the mirror is skipped");
-        True(f.Choice.opponentRace == "" && seen[3] == O, "the fourth step returns to the default, stored empty");
+        var seen = new List<string>(); foreach (var race in AshAndIron.Game.FirstMatchSetup.Offered()) if (f.SelectOpponent(race)) seen.Add(AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice));
+        Equal(4, new HashSet<string>(seen).Count, "four distinct opponents for a Human player"); True(!seen.Contains(H), "the mirror is refused");
+        True(f.SelectOpponent(O) && f.Choice.opponentRace == "", "the default opponent is stored empty");
         f.Choice.opponentRace = FirstMatchRaces.Undead; AshAndIron.Game.FirstMatchSetup.Store(store, f.Choice);
         Equal(FirstMatchRaces.Undead, MakeFlow(store, false).Choice.opponentRace, "the opponent persists");
         True(f.SelectPlayer(FirstMatchRaces.Undead) && f.Choice.opponentRace == "" && AshAndIron.Game.FirstMatchSetup.Opponent(f.Choice) == H, "choosing the opponent's race as the player drops the mirror");
@@ -9586,7 +9587,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(f.OpenSettings(t + 2f) && f.SettingsVisible, "a later open works"); Equal(490, f.Settings.populationCap, "one SAVE of 490");
     }
 
-    // AI-144 map_menu_skirmish_start: the menu map toggle, the skirmish start through NewMatch(setup, SkirmishDefaults()) with the chosen
+    // AI-144 map_menu_skirmish_start: the menu map choice, the skirmish start through NewMatch(setup, SkirmishDefaults()) with the chosen
     // race and difficulty, the 360x640 layout, and the world drawn at the map's size (ground, fog, props, colours) while First Land keeps 36x26.
     private static void VerifyAi144MenuSkirmishStart()
     {
@@ -9594,7 +9595,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(FirstMatchSettings.AshfordOriginal, f.MapId, "the menu opens on Ashford Classic"); True(f.SelectMap(FirstMatchSettings.FirstLand), "First Land stays selectable"); // AI-381: the default is the skirmish map; this card checks the First Land start
         Equal(JsonUtility.ToJson(f.Settings), JsonUtility.ToJson(f.StartSettings), "First Land starts with the settings preference");
         True(f.SelectPlayer(O) && f.SelectDifficulty(MatchSetup.Hard), "Orc and Hard chosen");
-        True(f.ToggleMap(), "the toggle moves to the next map"); Equal(FirstMatchSettings.AshfordOriginal, f.MapId, "Ashford Crossing Classic chosen");
+        True(f.SelectMap(FirstMatchSettings.AshfordOriginal), "the next map is picked"); Equal(FirstMatchSettings.AshfordOriginal, f.MapId, "Ashford Crossing Classic chosen");
         Equal("Ashford Crossing Classic", FirstMatchSettings.MapName(f.MapId), "the name is MapName");
         Equal("", FirstMatchSettings.Validate(f.StartSettings, out _), "the map starts by Validate, not by Supported");
         var started = AshAndIron.Game.FirstMatchSetup.Start(f.Choice, f.StartSettings, out var toast);
@@ -9606,7 +9607,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(FirstMatchSettings.AshfordOriginal, MakeFlow(store, false).MapId, "a new session keeps it");
         store.Set(AshAndIron.Game.FirstMatchSetup.MapKey, "no-such-map"); Equal(FirstMatchSettings.AshfordOriginal, MakeFlow(store, false).MapId, "an unknown stored map reads as the default map"); // AI-381
         True(!f.SelectMap("no-such-map") && f.MapId == FirstMatchSettings.AshfordOriginal, "an unknown map is refused");
-        for (int i = 0; i < FirstMatchMaps.Selectable.Length - 2; i++) True(f.ToggleMap(), "AI-162: the toggle steps through the six maps"); True(f.ToggleMap() && f.MapId == FirstMatchSettings.FirstLand, "the toggle returns to First Land after the six maps");
+        foreach (var map in FirstMatchMaps.Selectable) True(f.SelectMap(map) && f.MapId == map, "AI-162: each of the six maps can be picked"); True(f.SelectMap(FirstMatchSettings.FirstLand), "back to First Land");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(f.Choice, f.Settings)), JsonUtility.ToJson(AshAndIron.Game.FirstMatchSetup.Start(f.Choice, f.StartSettings, out _)), "First Land starts as before"); liveDefaultMap = false;
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 640f, 24f, 20f), (390f, 844f, 47f, 34f) })
         {
