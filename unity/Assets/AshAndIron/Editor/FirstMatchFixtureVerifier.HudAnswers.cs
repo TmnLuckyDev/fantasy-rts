@@ -19,7 +19,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         var s = CardArena();
         using var p = new InputProbe(s);
-        p.Select(5, 6);
+        p.Select(FirstMatchGroup.Army(s)); // AI-306: with only part of the army selected, ARMY has the place of the hint
         p.Set("holdHintSeen", true);
         p.Set("holdHintUntil", Time.unscaledTime + FirstMatchHudTidy.HintSeconds);
         var hint = h.ToPixels(FirstMatchHudTidy.HintRect(h));
