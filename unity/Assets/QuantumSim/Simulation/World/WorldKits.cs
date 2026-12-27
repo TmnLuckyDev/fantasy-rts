@@ -580,14 +580,16 @@ namespace Quantum
         static void KitCleave(Frame f, Actors* a, WorldUnit* attacker, WorldUnit* target, int damage)
         {
             var row = KitEffect("cleaving-swing");
-            if (!KitLearned(f, attacker->Team, attacker->Role, row.Id)) return;
-            int splash = Math.Max(1, Scale(damage, row.Power));
+            bool ogre = attacker->Role == WorldRules.Heavy && f.Global->WRace[attacker->Team] == WorldRules.Orc;
+            if (!ogre && !KitLearned(f, attacker->Team, attacker->Role, row.Id)) return;
+            int splash = Math.Max(1, Scale(damage, ogre ? 20 : row.Power));
             for (int i = 0; i < a->N; i++)
             {
                 var e = a->A[i];
-                if (e == target || e->Team == attacker->Team || e->Hp <= 0 || WorldRules.IsBuilding(e->Role) || Math.Abs(e->X - target->X) > 1 || Math.Abs(e->Y - target->Y) > 1) continue;
+                if (e == target || e->Team == attacker->Team || e->Hp <= 0 || (ogre ? !IsUnitRole(e->Role) : WorldRules.IsBuilding(e->Role)) || Math.Abs(e->X - target->X) > 1 || Math.Abs(e->Y - target->Y) > 1) continue;
                 e->Hp -= splash;
                 ApplyHitEffects(f, a, attacker->Team, attacker->Role, attacker->Id, e, true, true);
+                if (ogre) break;
             }
         }
 

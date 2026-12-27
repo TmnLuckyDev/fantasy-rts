@@ -41,7 +41,7 @@ namespace AshAndIron.Game.Rules
         static bool Valid(MatchState s, List<MatchMissile> list, int i, int tick)
         {
             var e = list[i];
-            if (e == null || !(FirstMatchTroops.IsRanged(e.kind) || FirstMatchRaces.RoleOf(e.kind) == Role.Tower) || (e.team != 0 && e.team != 1) || e.arrives <= 0 || e.arrives > tick + MaxFlight(s, e)) return false;
+            if (e == null || !(FirstMatchTroops.IsRanged(e.kind) || FirstMatchRaces.IsHeadquarters(e.kind) || FirstMatchRaces.RoleOf(e.kind) == Role.Tower) || (e.team != 0 && e.team != 1) || e.arrives <= 0 || e.arrives > tick + MaxFlight(s, e)) return false;
             for (int j = 0; j < i; j++) if (list[j] != null && list[j].attacker == e.attacker) return false;
             return true;
         }

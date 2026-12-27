@@ -251,7 +251,7 @@ namespace Quantum
                 var m = dueScratch[i]; var b = Find(a, m.Target);
                 if (b == null || b->Hp <= 0) continue; // wasted: no damage, stat or population change
                 var shooter = Find(a, m.Attacker);
-                Damage(f, a, m.Team, m.Role, m.Attacker, b, StructureRules.TowerDamageBonus(shooter)); // AI-242: read the level on impact.
+                Damage(f, a, m.Team, m.Role, m.Attacker, b, MissilePower(m, shooter)); // AI-242: read the level on impact.
                 if (m.Team == b->Team) continue;
                 if (shooter == null || shooter->Hp <= 0) continue;
                 Retaliate(f, a, b, shooter);

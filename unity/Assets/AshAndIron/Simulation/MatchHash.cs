@@ -129,6 +129,7 @@ namespace AshAndIron.Game.Rules
                 h = Add(h, u.cargo); h = Add(h, u.cargoType); h = Add(h, u.work); h = Add(h, u.cooldown); h = Add(h, u.movement); h = Add(h, u.queued); h = Add(h, u.resource);
                 h = Add(h, u.hero); h = Add(h, Code(u.kind)); h = Add(h, Code(u.order));
                 if (u.fightTarget != 0) { h = Add(h, u.fightTarget); h = Add(h, u.fightHome); h = Add(h, u.fightUntil); } // AI-320: added only while a fight overlay exists, so every earlier hash is unchanged
+                else if (FirstMatchRaces.IsHeadquarters(u.kind) && u.fightUntil != 0) h = Add(h, u.fightUntil);
                 else if (u.fightHome != 0) { h = Add(h, -1); h = Add(h, u.fightHome); } // AI-454: a chase anchor without a target
                 if (FirstMatchRaces.HasElfAmbush(u.kind)) { h = Add(h, u.ambushRevealedUntil); h = Add(h, u.ambushWalking ? 1 : 0); }
             }

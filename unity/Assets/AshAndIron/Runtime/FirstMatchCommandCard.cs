@@ -692,6 +692,7 @@ namespace AshAndIron.Game
         // Target-dependent bonuses (siege, Deadeye, War Cry, Iron Will) are left out. "" for a unit or building with no attack.
         public static int Damage(MatchState s, MatchUnit u)
         {
+            if (FirstMatchRaces.IsHeadquarters(u.kind)) return FirstMatchRaces.HallShotPower;
             int d = FirstMatchRaces.Of(u.kind).Damage; if (d <= 0) return 0;
             int b = FirstMatchProgression.AttackBonus(s, u.team, u.kind) + FirstMatchHeroes.DamageBonus(s, u.team, u.kind);
             if (FirstMatchRaces.RoleOf(u.kind) == Role.Tower) b += FirstMatchWalls.TowerDamageBonus(s, u.id);
@@ -700,8 +701,11 @@ namespace AshAndIron.Game
         public static int Armor(MatchState s, MatchUnit u) => FirstMatchCombat.Armor(u.kind) + FirstMatchProgression.ArmorBonus(s, u.team, u.kind) + FirstMatchWalls.ArmorBonus(s, u);
         public static string StatsLine(MatchState s, MatchUnit u)
         {
-            var r = FirstMatchRaces.Of(u.kind); if (r.Damage <= 0 && !(r.IsUnit && Armor(s, u) > 0)) return "";
-            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : ""); // AI-191: its own line under HP
+            var r = FirstMatchRaces.Of(u.kind);
+            if (r.Role == Role.Headquarters) return "Fires at nearby enemies";
+            if (r.Damage <= 0 && !(r.IsUnit && Armor(s, u) > 0)) return "";
+            string trait = u.kind == FirstMatchRaces.Ogre ? " - Hits one nearby enemy too" : "";
+            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : "") + trait; // AI-191: its own line under HP
         }
 
         public static string PanelHealth(MatchUnit u, int maxHp) =>
@@ -714,7 +718,7 @@ namespace AshAndIron.Game
             return PanelHealth(u, maxHp) + (cargo.Length > 0 ? "  " + cargo : "");
         }
 
-        // HUD max HP by kind, from the race table (AI-093 step 4, F-093-02): a structure's full HP (Halls 1500, Hunting Grounds 490),
+        // HUD max HP by kind, from the race table (AI-093 step 4, F-093-02): a structure's full HP (Hunting Grounds 490),
         // a unit's MaxHp, 96 for an unknown kind.
         public static int MaxHp(MatchUnit u) => FirstMatchRaces.SpawnHp(u.kind);
     }

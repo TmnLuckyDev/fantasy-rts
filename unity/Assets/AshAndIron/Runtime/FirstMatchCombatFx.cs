@@ -256,6 +256,13 @@ namespace AshAndIron.Game
             foreach (var kv in tracks) if (kv.Value.seen != gen) gone.Add(kv.Value);
             for (var i = 0; i < gone.Count; i++) { var g = gone[i]; g.gone = true; g.claimed = false; g.dhp = g.hp; victims.Add(g); }
             Land(now);
+            var missiles = s.missiles?.list;
+            if (missiles != null)
+                foreach (var m in missiles)
+                    if (m != null && FirstMatchRaces.IsHeadquarters(m.kind) &&
+                        !flights.Exists(f => f.attacker == m.attacker && f.arrives == m.arrives) &&
+                        tracks.TryGetValue(m.attacker, out var hall))
+                        strikers.Add(hall);
             for (var i = 0; i < strikers.Count; i++) Resolve(strikers[i], now);
             for (var i = 0; i < strikers.Count; i++) strikers[i].combatTick = lastTick; // AI-444
             for (var i = 0; i < victims.Count; i++) victims[i].combatTick = lastTick;
@@ -367,7 +374,6 @@ namespace AshAndIron.Game
         public static int MaxHp(MatchUnit e)
         {
             var k = e.kind;
-            if (k.Contains("Hall")) return 1500;
             if (k.Contains("Farm")) return FirstMatchTroops.BuildMaxHp("Farm");
             if (k.Contains("Barracks")) return FirstMatchTroops.BuildMaxHp("Barracks");
             if (k.Contains("Range")) return FirstMatchTroops.BuildMaxHp(FirstMatchTroops.Range);

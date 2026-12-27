@@ -680,6 +680,8 @@ namespace AshAndIron.Game.Rules
             FirstMatchFerry.Sweep(s); // AI-163c: a sunk Transport takes its cargo down
             FirstMatchBuildQueue.Advance(s); // AI-170a: a worker whose active site ended takes the next valid queued site, else idles
             for (int i = 0; i < s.buildings.Count; i++) { var b = s.buildings[i]; if (b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower) TowerTick(s, b); } // AI-130: towers fire after the units
+            foreach (var hall in s.units)
+                if (hall.hp > 0 && IsHeadquarters(hall)) DefenseShot(s, hall, true);
             FirstMatchKits.BurnStep(s);
             FirstMatchCorpses.Step(s); // AI-161c: raised skeletons expire, corpses expire and drop (nothing without an Undead seat)
             s.units.RemoveAll(u => u.hp <= 0);
@@ -776,7 +778,7 @@ namespace AshAndIron.Game.Rules
 
         // AI-123: a wall or tower above level 1 holds more; the state-aware overload is the rule, this one answers level 1.
         public static int RepairMaxHp(MatchState s, MatchUnit site) => FirstMatchWalls.MaxHp(s, site);
-        public static int RepairMaxHp(MatchUnit site) => FirstMatchRaces.RepairMaxHp(site.kind); // AI-093: Hall 1500, Farm 310, Range 490, else 550
+        public static int RepairMaxHp(MatchUnit site) => FirstMatchRaces.RepairMaxHp(site.kind);
         static int RepairReach(MatchUnit site) => IsHeadquarters(site) ? 4 : 2;
         // AI-123 (economy.ts:39): a Wall repairs for stone alone.
         static int RepairWood(MatchUnit site) => FirstMatchWalls.IsWall(site.kind) ? 0 : RepairWoodCost;
@@ -1485,7 +1487,7 @@ namespace AshAndIron.Game.Rules
 
         // What the arrow `m` would do to `b` if it landed now (same terms as Hit).
         public static int ArrowDamage(MatchState s, MatchMissile m, MatchUnit b)
-        { int hp = b.hp; return FirstMatchKits.MarkDamage(s, m.team, m.kind, b, FirstMatchCombat.ApplyHit(m.kind, b.kind, ref hp, HitBonusSum(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker), m.attacker), FirstMatchAbilities.IncomingPercent(s, b))); }
+        { int hp = b.hp; return FirstMatchKits.MarkDamage(s, m.team, m.kind, b, FirstMatchCombat.ApplyHit(m.kind, b.kind, ref hp, HitBonusSum(s, m.team, m.kind, b, MissilePower(s, m), m.attacker), FirstMatchAbilities.IncomingPercent(s, b))); }
 
         public static bool Covered(MatchState s, MatchUnit b) => b.hp > 0 && PendingDamage(s, b) >= b.hp;
 
@@ -1536,16 +1538,26 @@ namespace AshAndIron.Game.Rules
         static void TowerTick(MatchState s, MatchUnit tower)
         {
             FirstMatchCombat.ElapseCooldown(ref tower.cooldown);
-            if (tower.cooldown != 0) return;
-            int bonus = FirstMatchProgression.RangeBonus(s, tower.team, tower.kind); MatchUnit target = null;
+            if (tower.cooldown == 0) DefenseShot(s, tower, false);
+        }
+
+        static void DefenseShot(MatchState s, MatchUnit tower, bool hall)
+        {
+            if (hall && s.tick < tower.fightUntil) return;
+            int bonus = hall ? 0 : FirstMatchProgression.RangeBonus(s, tower.team, tower.kind);
+            MatchUnit target = null;
             foreach (var e in s.units)
             {
-                if (e.team == tower.team || e.hp <= 0 || !FirstMatchCombat.InReach(tower.kind, tower.x, tower.y, e.kind, e.x, e.y, bonus) || !CanSee(s, tower, e)) continue;
+                if (e.team == tower.team || e.hp <= 0) continue;
+                bool inRange = hall ? IsCombat(e) && CellDist2(tower, e) <= FirstMatchRaces.HallShotCells * FirstMatchRaces.HallShotCells :
+                    FirstMatchCombat.InReach(tower.kind, tower.x, tower.y, e.kind, e.x, e.y, bonus);
+                if (!inRange || !CanSee(s, tower, e)) continue;
                 int c = target == null ? -1 : FirstMatchCombat.CompareSeparation(tower, e, tower, target);
                 if (c < 0 || (c == 0 && e.id < target.id)) target = e;
             }
             if (target == null) return;
-            tower.cooldown = FirstMatchCombat.CooldownTicks(tower.kind);
+            if (hall) tower.fightUntil = s.tick + FirstMatchRaces.HallShotTicks;
+            else tower.cooldown = FirstMatchCombat.CooldownTicks(tower.kind);
             FirstMatchMissiles.Launch(s, tower, target);
         }
 
@@ -1569,10 +1581,15 @@ namespace AshAndIron.Game.Rules
                 if (b.hp <= 0) continue;
                 ApplyDamage(s, a.team, a.kind, b, damage, a.id);
                 int splash = FirstMatchKits.CleaveDamage(s, a.team, a.kind, damage); // AI-301d
+                bool ogre = a.kind == FirstMatchRaces.Ogre;
+                if (ogre) splash = FirstMatchCombat.Scaled(damage, FirstMatchRaces.OgreCleavePercent);
                 for (int i = 0; splash > 0 && i < s.units.Count; i++)
                 {
                     var e = s.units[i];
-                    if (e != b && e.team != a.team && e.hp > 0 && Math.Abs(e.x - b.x) <= 1 && Math.Abs(e.y - b.y) <= 1) ApplyDamage(s, a.team, a.kind, e, splash, a.id);
+                    if (e == b || e.team == a.team || e.hp <= 0 || (ogre && !FirstMatchRaces.Of(e.kind).IsUnit) ||
+                        Math.Abs(e.x - b.x) > 1 || Math.Abs(e.y - b.y) > 1) continue;
+                    ApplyDamage(s, a.team, a.kind, e, splash, a.id);
+                    if (ogre) break;
                 }
             }
             foreach (var (a, b, _) in strikes)
@@ -1646,11 +1663,14 @@ namespace AshAndIron.Game.Rules
             if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 
+        static int MissilePower(MatchState s, MatchMissile m) =>
+            FirstMatchRaces.IsHeadquarters(m.kind) ? FirstMatchRaces.HallShotPower : FirstMatchWalls.TowerDamageBonus(s, m.attacker);
+
         // AI-091: an arrow lands on a live target. Damage and stats go to the launch team and kind; defenders are called only
         // while the shooter lives (Phaser callDefenders requires units.has(attacker)).
         static void Hit(MatchState s, MatchMissile m, MatchUnit b, Action<int, int> strike)
         {
-            Damage(s, m.team, m.kind, b, FirstMatchWalls.TowerDamageBonus(s, m.attacker), m.attacker); // AI-161b: the window is read when the arrow lands (Phaser hit)
+            Damage(s, m.team, m.kind, b, MissilePower(s, m), m.attacker); // AI-161b: the window is read when the arrow lands (Phaser hit)
             if (m.team == b.team) return;
             var a = AttackTarget(s, m.attacker);
             if (a == null || a.hp <= 0) return;
