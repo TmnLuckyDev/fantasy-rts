@@ -1,23 +1,35 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-468**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-470**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 3 | 0 | 2 | 1 |
+| Next | 5 | 1 | 3 | 1 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **25** | 5 | 13 | 7 |
+| **Total open** | **27** | 6 | 14 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-469 A big fight you can read (M)
+
+- Player: In a fight of 20 against 20 you see who is who, who is winning and where your soldiers are.
+- Left: After AI-455 a big fight is still one heap. Bounded experiment with drawing only: keep an idea only if pictures are clearly better. Agent running (.tmp/ai-424, c/ai-469-big-fights).
+- Depends on: AI-455
+
+### AI-468 Matches start faster (S)
+
+- Player: The match appears quickly after PLAY NOW, also on an old phone.
+- Left: The new terrain paints the ground 2 to 3 times slower than before (190 to 670 ms on a computer). Same picture, less time. Agent running (.tmp/ai-400f, c/ai-468-fast-start).
+- Depends on: None
 
 ### AI-467 Load a race's art only when a match needs it (L)
 
