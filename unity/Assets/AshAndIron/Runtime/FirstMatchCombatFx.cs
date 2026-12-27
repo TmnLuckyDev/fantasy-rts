@@ -10,6 +10,7 @@ namespace AshAndIron.Game
     public struct CombatPose
     {
         public float dx, dy, dz, sx, sy, flash, dark; // dark stays 0: Phaser draws no damaged building art
+        public float tilt, dense; // AI-476: degrees the painted body leans round its feet; how crowded it fights
         public bool rim; // AI-469: the own side's light outline in a crowd
         public static CombatPose Identity => new CombatPose { sx = 1, sy = 1 };
     }
@@ -71,6 +72,7 @@ namespace AshAndIron.Game
         const int Arrow = 1, Flash = 2, Spark = 3, Ghost = 4, Puff = 5, CorpseBlob = 6, CorpseBar = 7, Ash = 8, MeleeSwing = 9,
             Impact = 10, Anim = 11, // AI-400f: painted one-shot hit (counts as a flash) and any other painted animation
             Ring = 12; // AI-045: an ability's radius ring at the cast
+        const int CastMark = 15; // AI-476: a hero skill's sign
         const int DustRing = 13, LobShadow = 14; // AI-444: under a thrown stone, and where a siege shot lands
         const int Painted = 2; // AI-400f: Item.flag of a painted projectile
         const string Footman = "Footman";
@@ -84,6 +86,7 @@ namespace AshAndIron.Game
             public bool building, gone, claimed, raising, painted; // AI-400f: painted = a building drawn from a painted atlas
             public MatchUnit entity;
             public float strikeAt = -99, sdx, sdz, hitAt = -99, hdx, hdz, nextPuff, bigAt = -99;
+            public float vx, vz, reach, kx, kz, nextAt = -99; public int foe; public bool wound, walking; // AI-476: drawn direction of its blow and of the blow it takes
             public Item[] flame = new Item[3], smoke = new Item[3]; // AI-129: pooled fire for a burning building
         }
 
@@ -91,7 +94,7 @@ namespace AshAndIron.Game
         {
             public GameObject go; public Transform tr; public SpriteRenderer sr;
             public bool active; public int kind, flag, v; // AI-400f: v = FxId of a painted item
-            public float t0, dur, a, b, c, rot;
+            public float t0, dur, a, b, c, rot, kx, kz; // AI-476: kx, kz = the way a falling body is thrown
             public Vector3 p0, p1;
             public Color color; public Material mat0;
         }
@@ -118,6 +121,7 @@ namespace AshAndIron.Game
         public Sprite AxeSprite => axe;
         public int StrikesObserved { get; private set; }
         float LastClock; // the clock of the last Update, for effects started by a rebaseline
+        float observedAt; // AI-476
         // AI-054: what a sound can hear: the cue and the map cell. Only for things the player can see (the same fog rule as the effects).
         public System.Action<SoundCue, int, int> Sound;
         // AI-424: the state is a shadow refilled from a session's view. Its ticks can skip a few (a slow frame) or go back (a predicted tick redone),
@@ -203,7 +207,7 @@ namespace AshAndIron.Game
             return p.flash <= 0 ? c : Color.Lerp(c, new Color(1f, .5f, .4f, c.a), Mathf.Min(MaxFlashMix, Mathf.Clamp01(p.flash)));
         }
 
-        public CombatPose Pose(int id, float now, bool baked = false) // AI-311: baked = atlas art, the clip carries the strike so no procedural lunge
+        public CombatPose Pose(int id, float now, bool baked = false, float dense = 0f) // AI-311: baked = atlas art, the clip carries the strike so no procedural lunge
         {
             var p = CombatPose.Identity;
             if (!tracks.TryGetValue(id, out var t)) return p;
@@ -218,11 +222,7 @@ namespace AshAndIron.Game
                 return p;
             }
             var l = Lunge(FrozenAge(now - t.strikeAt, t.strikeAt, 0));
-            if (l > 0 && baked && !ReducedMotion) // AI-455: the painted body goes with its strike clip
-            {
-                var reach = FirstMatchTroops.IsRanged(t.kind) ? FirstMatchFightRead.ShotKick : FirstMatchFightRead.Reach;
-                p.dx = t.sdx * reach * l; p.dz = t.sdz * reach * l;
-            }
+            if (baked) { PaintedPose(t, now, dense, ref p); return p; }
             if (l > 0 && !baked && !ReducedMotion && !UsesMeleeSwing(t.kind))
             {
                 var reach = FirstMatchTroops.IsRanged(t.kind) ? -.12f : .38f;
@@ -231,10 +231,52 @@ namespace AshAndIron.Game
             if (hit >= 0 && hit < JiggleSeconds)
             {
                 p.flash = HitFlash(hit);
-                if (!ReducedMotion && baked) { var back = FirstMatchFightRead.Recoil(hit); p.dx += t.hdx * back; p.dz += t.hdz * back; } // AI-455
-                else if (!ReducedMotion) { var push = .16f * (1 - hit / JiggleSeconds) * Mathf.Cos(hit * 38f); p.dx += t.hdx * push; p.dz += t.hdz * push; }
+                if (!ReducedMotion) { var push = .16f * (1 - hit / JiggleSeconds) * Mathf.Cos(hit * 38f); p.dx += t.hdx * push; p.dz += t.hdz * push; }
             }
             return p;
+        }
+
+        // AI-455 and AI-476: the painted body goes with its strike clip: drawn back, into the blow, leaning, thrown back when struck. Drawing only.
+        void PaintedPose(Track t, float now, float dense, ref CombatPose p)
+        {
+            p.dense = dense;
+            var age = FrozenAge(now - t.strikeAt, t.strikeAt, 0);
+            var hit = FrozenAge(now - t.hitAt, t.hitAt, 1);
+            p.flash = HitFlash(hit);
+            if (ReducedMotion) return;
+            var calm = FirstMatchFightRead.Calm(dense);
+            var upright = FirstMatchRaces.RoleOf(t.kind) == Role.Siege || FirstMatchRaces.IsShip(t.kind); // machines and hulls do not lean
+            float go = 0f, lean = 0f; // lean: positive toward the target
+            if (FirstMatchTroops.IsRanged(t.kind))
+            {
+                var l = Lunge(age);
+                go = FirstMatchFightRead.ShotKick * l; lean = -FirstMatchFightRead.LeanShot * l;
+            }
+            else
+            {
+                go = FirstMatchFightRead.Strike(age, t.reach, t.wound);
+                lean = go >= 0f ? FirstMatchFightRead.LeanIn * go / Mathf.Max(.01f, t.reach) : FirstMatchFightRead.LeanWind * go / FirstMatchFightRead.WindBack;
+                if ((age < 0f || age >= StrikeSeconds) && !t.walking && t.foe > 0 && tracks.ContainsKey(t.foe) && now - t.strikeAt < 3f)
+                {
+                    var w = FirstMatchFightRead.Windup(t.nextAt - now);
+                    go = -FirstMatchFightRead.WindBack * w; lean = -FirstMatchFightRead.LeanWind * w;
+                }
+            }
+            p.dx = t.vx * go * calm; p.dz = t.vz * go * calm;
+            p.tilt = upright ? 0f : -t.vx * lean * calm; // positive is counterclockwise: the head goes left
+            var from = FirstMatchFightRead.RecoilFrom(t.hitAt, t.strikeAt);
+            var back = FirstMatchFightRead.Recoil(FrozenAge(now - from, from, 1));
+            if (back <= 0f) return;
+            p.dx += t.kx * back * calm; p.dz += t.kz * back * calm;
+            if (!upright) p.tilt -= t.kx * FirstMatchFightRead.LeanStruck * back / FirstMatchFightRead.RecoilCells * calm;
+        }
+
+        // AI-476: the way from one drawn body to another (the rules' cells when they are drawn on one spot).
+        void Aim(Track from, Track to, out float x, out float z, out float length)
+        {
+            var d = World(to, 0) - World(from, 0); x = d.x; z = d.z; length = Mathf.Sqrt(x * x + z * z);
+            if (length < .2f) { x = to.x - from.x; z = to.y - from.y; var cells = Mathf.Sqrt(x * x + z * z); if (cells < .001f) { x = 1f; z = 0f; } else { x /= cells; z /= cells; } return; }
+            x /= length; z /= length;
         }
 
         // AI-444: struck or was struck within the last two seconds. A cooldown is under a second, so a fight never flickers.
@@ -250,7 +292,7 @@ namespace AshAndIron.Game
             var gap = ViewFed ? ViewTickGap : 1;
             if (ViewFed && ReferenceEquals(s, last) && s.tick <= lastTick && lastTick - s.tick <= gap) return; // AI-424: wait for the ticks already shown
             if (last == null || !ReferenceEquals(s, last) || s.tick <= lastTick || s.tick - lastTick > gap) { Rebaseline(s); return; }
-            stepped = s.tick - lastTick; lastTick = s.tick; gen++;
+            stepped = s.tick - lastTick; lastTick = s.tick; gen++; observedAt = now;
             victims.Clear(); strikers.Clear(); gone.Clear();
             Scan(s.units, false); Scan(s.buildings, true);
             foreach (var kv in tracks) if (kv.Value.seen != gen) gone.Add(kv.Value);
@@ -327,6 +369,7 @@ namespace AshAndIron.Game
             var t = free.Count > 0 ? free.Pop() : new Track();
             t.id = e.id; t.team = e.team; t.hp = e.hp; t.cooldown = e.cooldown; t.x = e.x; t.y = e.y; t.seen = gen; t.dhp = 0; t.gain = 0; t.dmg = 0;
             t.kind = e.kind; t.building = building; t.gone = false; t.claimed = false; t.entity = e;
+            t.vx = t.vz = t.kx = t.kz = 0f; t.reach = 0f; t.foe = 0; t.wound = false; t.walking = false; t.nextAt = -99f;
             t.strikeAt = -99; t.hitAt = -99; t.nextPuff = 0; t.bigAt = -99; t.landTick = -1; t.combatTick = -1000;
             t.painted = building && FirstMatchFxArt.On && last != null && FirstMatchAtlasArt.HasBuilding(e.kind, FirstMatchRaces.RaceOf(last, e.team));
             t.raising = building && e.order == "Building";
@@ -351,7 +394,8 @@ namespace AshAndIron.Game
                 if (t.raising && e.order != "Building" && e.hp > 0) { t.raising = false; if (e.team == 0) Emit(SoundCue.Built, t); }
                 bool struck = e.retaliationTarget > 0 || (FirstMatchCombat.BaseRange(e.kind) > 0 && !FirstMatchRaces.IsWorker(e.kind) && e.cooldown > t.cooldown && e.cooldown > FirstMatchCombat.CooldownTicks(e.kind) - stepped); // AI-424: stepped is 1 offline
                 if ((!building || (FirstMatchRaces.RoleOf(e.kind) == Role.Tower && e.order == "Ready")) && e.hp > 0 && struck) strikers.Add(t); // AI-371: a tower's shot is its missile; it shows like a ranged unit's
-                t.cooldown = e.cooldown; t.hp = e.hp;
+                t.cooldown = e.cooldown; t.hp = e.hp; t.walking = e.walking;
+                if (e.cooldown > 0) t.nextAt = observedAt + e.cooldown * TickSeconds; // AI-476: when it can strike again
                 if (building) Damage(t, e);
                 if (t.dhp > 0) victims.Add(t);
             }
@@ -403,8 +447,11 @@ namespace AshAndIron.Game
             dx /= len; dz /= len;
             var ranged = FirstMatchTroops.IsRanged(st.kind);
             var delay = ranged ? ArrowTicks((best.x - st.x) * (best.x - st.x) + (best.y - st.y) * (best.y - st.y)) * TickSeconds : ContactSeconds;
+            Aim(st, best, out st.vx, out st.vz, out var apart);
+            st.wound = st.foe == best.id && now - st.strikeAt < 3f; st.foe = best.id; // AI-476: only a second blow at the same foe was drawn back for
+            st.reach = Mathf.Min(FirstMatchFightRead.Reach, Mathf.Max(.35f, apart * .46f));
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
-            best.hitAt = now + delay; best.hdx = dx; best.hdz = dz;
+            best.hitAt = now + delay; best.hdx = dx; best.hdz = dz; best.kx = st.vx; best.kz = st.vz;
             if (!ranged) Emit(SoundCue.Sword, Visible(best) ? best : st); // AI-054
             if (ranged) SpawnArrow(st, best, now, delay);
             if (UsesMeleeSwing(st.kind) && !ReducedMotion && Visible(st) && !FirstMatchAtlasArt.Has(st.kind)) // AI-311: the atlas clip swings the sword itself
@@ -429,6 +476,7 @@ namespace AshAndIron.Game
             dx /= len; dz /= len;
             var delay = (m.arrives - lastTick) * TickSeconds;
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
+            Aim(st, best, out st.vx, out st.vz, out _); best.kx = st.vx; best.kz = st.vz; // AI-476
             if (best.landTick != lastTick) best.hitAt = now + delay; // AI-129d L-1: an arrow that just landed on this target keeps its body flash and push
             best.hdx = dx; best.hdz = dz;
             if (ShowProjectile(Visible(st), Visible(best), ViewFed)) SpawnArrow(st, best, now, delay);
@@ -598,6 +646,9 @@ namespace AshAndIron.Game
                     tr.position = new Vector3(it.p0.x, .08f, it.p0.z); tr.rotation = Quaternion.Euler(90f, 0f, 0f); tr.localScale = Vector3.one * it.a * Mathf.Lerp(.55f, 1f, Mathf.Clamp01(k * 4f));
                     sr.color = new Color(it.color.r, it.color.g, it.color.b, Mathf.Clamp01((1f - k) * 2f));
                     break;
+                case CastMark:
+                    UpdateCast(it, age, k, camRot);
+                    break;
                 case MeleeSwing:
                     UpdateMeleeSwing(it, age, camRot);
                     break;
@@ -629,7 +680,11 @@ namespace AshAndIron.Game
                     if (it.flag == 2) // AI-302b: the baked death clip plays, holds its last frame and fades like the default ghost
                     {
                         FirstMatchAtlasArt.PaintDeath(sr, (int)it.p1.y, (int)it.rot, (int)it.p1.x, Mathf.Max(0, f));
-                        tr.position = it.p0; tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
+                        var thrown = ReducedMotion ? 0f : Mathf.Clamp01(f / FirstMatchFightRead.FallThrow); // AI-476: thrown off the blow
+                        var slid = 1f - (1f - thrown) * (1f - thrown);
+                        tr.position = it.p0 + new Vector3(it.kx, 0f, it.kz) * (FirstMatchFightRead.FallSlide * slid) + camRot * Vector3.up * (FirstMatchFightRead.FallHop * it.b * Mathf.Sin(thrown * Mathf.PI));
+                        sr.sortingOrder = it.b > 0f && !ReducedMotion && f < FirstMatchFightRead.FallThrow * 1.5f ? 9 : FirstMatchAtlasArt.BehindOrder;
+                        tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
                         sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds));
                         if (it.v == 1) // AI-455: full strength, greyed once down, then gone
                         {
@@ -874,7 +929,11 @@ namespace AshAndIron.Game
             if (!bld && FirstMatchAtlasArt.TryDeath(v.id, v.kind, out var face, out var drawnFrom, out var drawnScale)) { g.flag = 2; g.rot = face; g.p1 = new Vector3(v.team, drawnFrom, 0); g.p0.y += FirstMatchAtlasArt.FootY - .8f; g.c = drawnScale; } // AI-302b: death clip, no tip-over
             if (bld && FirstMatchAtlasArt.TryBuildingDeath(v.id, v.kind, out var built, out var builtScale)) { g.flag = 3; g.p1 = new Vector3(v.team, built, 0); g.p0 = World(v, 0); g.p0.y += FirstMatchAtlasArt.FootY; g.c = builtScale; }
             g.tr.localScale = new Vector3(g.c, g.c, 1);
-            if (g.flag == 2) { g.dur = delay + FirstMatchFightRead.GhostHold + FirstMatchFightRead.GhostFade; g.v = 1; g.sr.sortingOrder = FirstMatchAtlasArt.BehindOrder; } // AI-455: seen longer, under every living unit
+            if (g.flag == 2)
+            {
+                g.dur = delay + FirstMatchFightRead.GhostHold + FirstMatchFightRead.GhostFade; g.v = 1; g.sr.sortingOrder = FirstMatchAtlasArt.BehindOrder; // AI-455: seen longer, under every living unit
+                var calm = Crowded ? FirstMatchFightRead.CrowdMotion : 1f; g.kx = v.kx * calm; g.kz = v.kz * calm; g.b = Crowded ? 0f : 1f; // AI-476: in a crowd a small slide under the living, no hop
+            }
             if (bld)
             {
                 var ash = Begin(corpses, ref corpseCursor, Ash, now + delay, GhostSeconds, blob, -1); // fire and ash on destruction
@@ -919,7 +978,7 @@ namespace AshAndIron.Game
             foreach (var t in tracks.Values) { ReleaseFire(t); t.entity = null; free.Push(t); }
             foreach (var i in flames) if (i != null) { i.active = false; i.sr.enabled = false; }
             foreach (var i in smokes) if (i != null) { i.active = false; i.sr.enabled = false; }
-            Crowded = false;
+            Crowded = false; CastNameUntil = 0f;
             tracks.Clear(); buildingTracks.Clear(); flights.Clear(); launched.Clear(); landed.Clear();
             ClearAbilities();
         }

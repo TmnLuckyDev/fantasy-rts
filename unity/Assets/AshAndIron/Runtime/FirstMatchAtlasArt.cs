@@ -66,7 +66,7 @@ namespace AshAndIron.Game
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public readonly Material[] twins = new Material[FirstMatchSeatColour.Count * 8]; // AI-455: unit materials with less paint and/or the hit flash
+            public readonly Material[] twins = new Material[FirstMatchSeatColour.Count * 16]; // AI-455: unit materials with less paint and/or the hit flash
             public bool ship; public Sprite[] dry, walls; public Dictionary<(int clip, int cut), Sprite> cuts; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
@@ -343,18 +343,19 @@ namespace AshAndIron.Game
         }
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
-        public const float FlashWhite = .35f; // .7 turned a struck soldier into a white cut-out
-        static Material UnitMaterial(Atlas a, int team, bool flash, bool rim = false)
+        public const float FlashWhite = .48f, CrowdFlash = .28f; // AI-476: the seat's parts keep their colour (TeamSprite); .7 still made white cut-outs of the unmasked bodies
+        static Material UnitMaterial(Atlas a, int team, bool flash, bool rim = false, bool calm = false)
         {
             var seat = FirstMatchSeatColour.Of(team);
             var muted = team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam;
             rim &= !muted; // AI-469
             if (!muted && !flash && !rim) return a.mats[seat];
-            var at = seat * 8 + (muted ? 1 : 0) + (flash ? 2 : 0) + (rim ? 4 : 0);
+            calm &= flash;
+            var at = seat * 16 + (muted ? 1 : 0) + (flash ? 2 : 0) + (rim ? 4 : 0) + (calm ? 8 : 0);
             if (a.twins[at] == null)
             {
-                var m = new Material(a.mats[seat]) { name = "TeamSprite " + a.name + (muted ? " muted" : "") + (flash ? " flash" : "") + (rim ? " rim" : "") + " seat " + seat };
-                m.SetFloat("_Paint", muted ? FirstMatchFightRead.EnemyPaint : 1f); m.SetFloat("_Flash", flash ? FlashWhite : 0f); m.SetFloat("_Rim", rim ? 1f : 0f);
+                var m = new Material(a.mats[seat]) { name = "TeamSprite " + a.name + (muted ? " muted" : "") + (flash ? " flash" : "") + (rim ? " rim" : "") + (calm ? " calm" : "") + " seat " + seat };
+                m.SetFloat("_Paint", muted ? FirstMatchFightRead.EnemyPaint : 1f); m.SetFloat("_Flash", !flash ? 0f : calm ? CrowdFlash : FlashWhite); m.SetFloat("_Rim", rim ? 1f : 0f);
                 a.twins[at] = m;
             }
             return a.twins[at];
@@ -583,11 +584,12 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f, pose.rim);
+            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f, pose.rim, pose.dense > .5f);
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
             art.localScale = new Vector3(sc * pose.sx, sc * pose.sy, sc);
+            if (pose.tilt != 0f) art.rotation = cam.transform.rotation * Quaternion.Euler(0f, 0f, pose.tilt); // AI-476: round the foot pivot
         }
 
         // AI-309b: the six Human buildings (Resources/<prefix>_atlas*, <prefix>_shadow). One S frame per state: idle, c1-c3 (construction), d1/d2 (damage), rubble.

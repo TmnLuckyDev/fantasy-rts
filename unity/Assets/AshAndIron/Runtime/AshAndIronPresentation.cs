@@ -305,7 +305,7 @@ namespace AshAndIron.Game
             var painted = AtlasKind(entity); // AI-469: asked once a frame
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
-            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), painted);
+            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), painted, painted ? motion.DenseOf(entity.id) : 0f);
             var drawn = rendered + motion.SpreadOf(entity.id); // AI-317: crowd spread moves the whole view (sprite, ring, bar, y-sort); `rendered` stays the walk distance source
             if (entity.order == "Gather" && entity.harvestSite > 0 && entity.resource == 0 && entity.work > 0 && entity.cargo == 0 && painted)
             {   // AI-330: an atlas gold gatherer swings on the dirt in front of the mine door (darker value behind the pick), not on the stone flank; drawn only, the sim cell is untouched
