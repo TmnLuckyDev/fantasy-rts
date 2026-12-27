@@ -26,7 +26,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 - **On main, not deployed:** bfbc3256 with AI-454: soldiers on Attack Move, Defend or idle go back to their order when an enemy leads them too far away. Fixture green, 53 parity scripts equal, four skirmish goldens changed because of the new rule (reasons in [ai-454-chase.md](ai-454-chase.md)), online rematch ok, new pin baseline of 935 lines. Not seen in a real fight by a person. In the small bot test the computer is about as strong as before (Normal, attacking: 9 of 30 wins, before 11).
 - **Running:** AI-456 terrain, first slice (.tmp/ai-424, c/ai-456-terrain); AI-463 icons (.tmp/ai-400d, c/ai-463-icons); Codex: AI-306 whole army and replenish (.tmp/codex-ai-428, codex/ai-306-army, no Unity).
-- **Asked the user:** Undead worker load 23 to 25; what to do about Render (site suspended).
+- **User decisions 2026-12-27:** Undead workers carry 25 (AI-464, branch c/ai-464-undead-load, gate running). Render: wait for the new month; as soon as the site is open again, deploy the newest tested main without asking again. Until then everything is tested on local servers; the user tests on Render.
 - **Exact next action:** review and merge the reports in `.tmp/ai-270`, run `gate.sh`, then main. One Claude wake-up is set for 14:27.
 
 ### 2026-12-27 11:40 / Coordinator (Claude): target preview and smaller download on main
