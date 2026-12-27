@@ -215,6 +215,14 @@ namespace AshAndIron.Game
             return false;
         }
 
+        // AI-475: the lobby's one button back into a match. A match still open behind the menu is returned to; otherwise the save is loaded.
+        public bool Continue(float now)
+        {
+            if (!CanReturn) return Resume(now);
+            if (!Accept(now)) return false;
+            SetupVisible = false; return true;
+        }
+
         public bool BackToMenu(float now) { if (!Accept(now)) return false; Show(); return true; }
 
         // Back and Esc close the active dialog first and never reach the battlefield: confirm, then a menu opened over a match,
@@ -401,7 +409,7 @@ namespace AshAndIron.Game
         void DrawSetup(HudLayout h, float now)
         {
             var offered = FirstMatchSetup.Offered(); // AI-161p: one card per registered race, Phaser order
-            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn, offered.Count, OnlineAvailable);
+            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn && !HasSave, offered.Count, OnlineAvailable);
             var en = GUI.enabled; if (ConfirmVisible) GUI.enabled = false;
             int tf = Mathf.RoundToInt(l.TitleFont); lobbyTitle.fontSize = tf; lobbyShadow.fontSize = tf;
             if (l.ShowTitle) // AI-203b: no title ghosting behind the panel when there is no room
@@ -450,7 +458,7 @@ namespace AshAndIron.Game
             if (how) { HowVisible = true; GUI.enabled = en; return; }
             if (list && OpenMedals(now)) { GUI.enabled = en; return; } // AI-472
             bool done = false;
-            if (HasSave) { if (Btn(l.Resume, "RESUME", lobbyPrimary, true)) { Resume(now); done = true; } if (!done && Btn(l.Play, "NEW MATCH", lobbySecondary)) { Play(now); done = true; } }
+            if (HasSave) { if (Btn(l.Resume, "RESUME", lobbyPrimary, true)) { Continue(now); done = true; } if (!done && Btn(l.Play, "NEW MATCH", lobbySecondary)) { Play(now); done = true; } }
             else if (Btn(l.Play, "PLAY NOW", lobbyPrimary, true)) { Play(now); done = true; }
             for (int i = 0; i < 3; i++)
             {
@@ -461,7 +469,7 @@ namespace AshAndIron.Game
             if (!done && Btn(l.Opponent, "OPPONENT: " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), lobbyWrap)) CycleOpponent();
             if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
             if (!done && OnlineAvailable && Btn(l.Online, "PLAY ONLINE", lobbySecondary)) { OpenOnline(now); done = true; } // AI-253a
-            if (!done && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
+            if (!done && !HasSave && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
             if (ToastActive) GUI.Label(l.Info, ToastText, errorStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
             string foot = "Solo vs " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)) + " computer · " + FirstMatchSetup.ShortName(MapId) + (l.Footer.width < 400 ? "" : " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules"); GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), foot, lobbyFootShadow);
             GUI.Label(l.Footer, foot, lobbyFoot);

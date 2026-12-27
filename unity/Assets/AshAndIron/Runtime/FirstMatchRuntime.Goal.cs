@@ -47,7 +47,7 @@ namespace AshAndIron.Game
         void GoalFrame()
         {
             AdoptPractice();
-            if (practice == null) goal.Frame(state, Time.unscaledDeltaTime, !paused && !menuOpen && sheet == SheetKind.None && !overviewOpen);
+            if (practice == null) goal.Frame(state, Time.unscaledDeltaTime, !paused && !menuOpen && sheet == SheetKind.None && !overviewOpen && !goalWaits);
         }
 
         Texture2D AttackMarkArt()
@@ -77,11 +77,13 @@ namespace AshAndIron.Game
         void DrawGoal(HudLayout h)
         {
             if (Event.current.type != EventType.Repaint) return;
+            goalWaits = MessageUp(h); // AI-475: one place, and a message comes before the goal
             if (practice != null && ReferenceEquals(practiceOwner, state)) { DrawPracticeGoal(h); return; }
             GoalLayout(h, out var line, out var arrow, out float angle, out var bar);
             if (line.width <= 0 && bar.width <= 0) return;
             goalStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true, clipping = TextClipping.Overflow, normal = { textColor = new Color(.98f, .86f, .5f) } };
             var before = GUI.color;
+            if (goalWaits) { line.width = 0; bar = default; }
             if (bar.width > 0)
             {
                 var hall = FirstMatchGoal.EnemyHall(state);
@@ -95,7 +97,7 @@ namespace AshAndIron.Game
                 return;
             }
             GUI.color = new Color(1f, 1f, 1f, goal.Alpha);
-            DrawPiece(line); GUI.Label(line, FirstMatchGoal.EnemyFound(state) ? FirstMatchGoal.Line(state) : FirstMatchGoal.FindLine(state), goalStyle);
+            if (line.width > 0) { DrawPiece(line); GUI.Label(line, FirstMatchGoal.EnemyFound(state) ? FirstMatchGoal.Line(state) : FirstMatchGoal.FindLine(state), goalStyle); }
             if (arrow.width > 0)
             {
                 int step = FirstMatchCombatHud.ArrowStep(angle);
@@ -122,8 +124,8 @@ namespace AshAndIron.Game
             practiceStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
             var line = FirstMatchGoal.Slot(h, BigMinimapShown(h), false, practiceStyle.fontSize * 1.35f + 8,
                 lowChip.width > 0 ? lowChip.yMax + 2 : 0);
-            DrawPiece(line);
-            FitLabel(new Rect(line.x + 6, line.y, line.width - 12, line.height), words, practiceStyle);
+            if (!goalWaits) DrawPiece(line);
+            if (!goalWaits) FitLabel(new Rect(line.x + 6, line.y, line.width - 12, line.height), words, practiceStyle);
 
             var mark = PracticeMark(h, step);
             if (mark.width < 5 || mark.height < 5) return;

@@ -1302,7 +1302,7 @@ namespace AshAndIron.Game
             DrawEconomyInfo(h);
             DrawTargetPreview(h);
             var bottomLine=BottomLine(h); // AI-451, AI-460: an answer or the armed banner has the one message place before any other words
-            if(bottomLine.Length>0){if(toast.Active(Time.unscaledTime)){var th=h;if(sheet==SheetKind.Recruit)th.Toast.y=FirstMatchRecruit.Layout(h).Panel.y-th.Toast.height-4;DrawToast(th);} // AI-125: above the recruit sheet
+            if(bottomLine.Length>0){if(toast.Active(Time.unscaledTime))DrawToast(h); // AI-475: the top place is above every sheet
                 else DrawToast(h,bottomLine,bannerStyle);}
             GUI.matrix=Matrix4x4.identity;
         }
@@ -1880,20 +1880,16 @@ namespace AshAndIron.Game
         {
             if(!placing.Active||!GhostShown||gameCamera==null)return false;
             var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));var g=new Vector2(sp.x/h.Scale,(Screen.height-sp.y)/h.Scale);
-            var zone=new Rect(h.Toast.x-24,h.Toast.yMax-96,h.Toast.width+48,96+24);return zone.Contains(g);
+            var m=MessageRect(h,0f);var zone=Rect.MinMaxRect(m.x-24,m.y-24,m.xMax+24,m.yMax+72);return zone.Contains(g); // AI-475: the message place
         }
         void DrawToast(HudLayout h)
         {
             if(toast.Refused.Length==0){DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);return;}
-            var refused=DrawToast(h,Say(toast.Refused),toastStyle); // AI-405: two short lines, what worked above (neutral) what did not (red)
-            var above=h;above.Toast.y=refused.y-above.Toast.height;DrawToast(above,Say(toast.Done),infoToastStyle);
+            DrawToast(h,Say(toast.Done)+"\n"+Say(toast.Refused),toastStyle); // AI-405, AI-475: what worked and what did not, in one box
         }
         Rect DrawToast(HudLayout h,string text,GUIStyle style)
         {
-            var rect=h.Toast;
-            float available=Mathf.Max(rect.height,rect.yMax-h.Top.yMax-FirstMatchHud.Gap);
-            float height=Mathf.Clamp(style.CalcHeight(new GUIContent(text),rect.width),rect.height,available);
-            rect.yMin=rect.yMax-height;
+            var rect=MessageRectFor(h,text,style); // AI-475
             GUI.Box(rect,text,style);return rect;
         }
         string Say(string text)=>FirstMatchHud.Say(text,false); // AI-418: one finger drags the ground, so the start text is true as written
@@ -2023,12 +2019,21 @@ namespace AshAndIron.Game
             {
                 var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
                 string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().Scale),out trainFit); // AI-125
+                if(FirstMatchRaces.IsHero(kind)&&HeroTaken())return name+"\n<color=#D4C7AF>One hero</color>\n<color=#D4C7AF>at a time</color>"; // AI-475: why, not a price
                 string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
                 return name+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
             }
             var t=Title(label);
             if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8-(NarrowStop(id)?StopIconColumn:0))return one;}
             return t;
+        }
+        // AI-475: the seat has a living hero, or one in this hall's queue.
+        bool HeroTaken()
+        {
+            foreach(var u in state.units)if(u.team==FirstMatchRaces.PlayerTeam&&u.hp>0&&FirstMatchRaces.IsHero(u.kind))return true;
+            var hall=card!=null&&card.Producer>0?RecruitProducer(card.Producer):null;
+            if(hall!=null)foreach(var k in QueueOf(hall,out _))if(FirstMatchRaces.IsHero(k))return true;
+            return false;
         }
         // AI-125: the lines of a button drawn closer together than the font's own spacing, so all three stay inside the 48 dp button.
         GUIStyle stackStyle;
@@ -2196,8 +2201,8 @@ namespace AshAndIron.Game
                 var attackText=AttackHeaderText(h,off.Value);
                 if(attackText.Length>0&&BottomLine(h).Length==0)
                 {
-                    attackWords=n; // AI-460: the words stand over the land, so their place is HUD
-                    if(Btn(n,attackText,bannerStyle))JumpToAttack(off.Value.X,off.Value.Y);
+                    n=attackWords=MessageRectFor(h,attackText,toastStyle); // AI-460: the words stand over the land, so their place is HUD
+                    if(Btn(n,attackText,toastStyle))JumpToAttack(off.Value.X,off.Value.Y);
                     return true;
                 }
             }
@@ -2222,12 +2227,13 @@ namespace AshAndIron.Game
         void DrawMessage(HudLayout h,string line)
         {
             if(line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;
+            h.Notice=MessageRectFor(h,HeaderText(h),noticeStyle); // AI-475
             DrawPiece(h.Notice);
             GUI.Label(h.Notice,HeaderText(h),noticeStyle);
         }
 
-        string AttackHeaderText(HudLayout h, FirstMatchAttackAlert.Entry attack) =>
-            EdgeAlert(h,out _,out _,out _,out _,out _)?"":FirstMatchAttackAlert.Text(attack.Kind);
+        // AI-475: the words are always in the message place; at the land's edge only the arrow stands.
+        string AttackHeaderText(HudLayout h, FirstMatchAttackAlert.Entry attack) => FirstMatchAttackAlert.Text(attack.Kind);
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&(ghostReason.Length>0||!FirstMatchHudTidy.Learned("place"))?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
         bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
@@ -2280,7 +2286,8 @@ namespace AshAndIron.Game
         void DrawMinimap(HudLayout h)
         {
             if(!overviewOpen)return; // AI-443: the bottom bar has no minimap; this is the large MAP view
-            var rect=AwarenessOverviewRect(h);DrawPiece(rect);var map=MiniRect(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6));GUI.DrawTexture(map,MiniTexture());miniView=new Rect(0,0,W,H); // AI-462: the large view keeps the whole map
+            var rect=AwarenessOverviewRect(h);DrawPiece(rect);var map=MiniInner(rect);var picture=MiniTexture();miniView=LargeWindow(h); // AI-475: my land, or the whole map
+            GUI.DrawTextureWithTexCoords(map,picture,new Rect(miniView.x/W,miniView.y/H,miniView.width/W,miniView.height/H));
             DrawMiniLandmarks(map);foreach(var b in state.buildings)DrawMiniActor(map,b);
             foreach(var u in state.units)DrawMiniActor(map,u); // AI-439: the army on top of the buildings
             DrawMiniAlerts(map); // AI-209/405: a pulsing red mark at each live attack off screen
