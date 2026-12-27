@@ -115,7 +115,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-052 Openings and mixed armies worth choosing (M)
 
 - Player: Scouting and army mix change what you should do.
-- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead workers carry 25 since AI-464. Measured again after that (ai-052-after-undead.md): Undead is about even with Human and Orc, still weak against Dwarf and Elf; Elf wins 83 to 96 percent and the chase limit did not change that. Even the largest Elf reduction tried leaves it at 75 to 83 percent, so much of the lead probably comes from the bots. Asked the user: try Elf melee 8 to 9 ticks per step, or play first.
+- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead workers carry 25 since AI-464. Measured again after that (ai-052-after-undead.md): Undead is about even with Human and Orc, still weak against Dwarf and Elf; Elf wins 83 to 96 percent and the chase limit did not change that. Even the largest Elf reduction tried leaves it at 75 to 83 percent, so much of the lead probably comes from the bots. Asked the user: try Elf melee 8 to 9 ticks per step, or play first. Counters measured 2026-12-27 (ai-052-counters-proposal.md): a bonus triangle of 25 to 60 percent does not give every race a real choice and makes some races weaker, so the rules stay. Codex measures three smaller ideas (codex/ai-052-trait-lab).
 - Depends on: AI-145
 - Merges: AI-061
 
@@ -128,7 +128,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-107 Practice lessons (L)
 
 - Player: New players can learn gather, build, attack and heroes without losing a match.
-- Left: No lessons; only the how-to sheet. No farm hints or banners (user rule).
+- Left: No lessons; only the how-to sheet. No farm hints or banners (user rule). Designed as one optional practice match in five small cards (ai-107-practice-design.md); Codex builds the first (codex/round-20261227e).
 - Depends on: AI-050
 - Merges: AI-166
 
