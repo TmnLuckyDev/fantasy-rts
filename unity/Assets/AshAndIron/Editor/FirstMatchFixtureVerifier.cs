@@ -907,7 +907,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var done = AshAndIron.Game.FirstMatchHud.SystemButtons(true);
         True(done.Length == 1 && done[0] == "NEW", "finished match shows NEW only");
         var live = AshAndIron.Game.FirstMatchHud.SystemButtons(false);
-        True(live.Length == 6 && live[0] == "RESUME", "a running match keeps Resume");
+        True(live.Length == 5 && live[0] == "RESUME", "a running match keeps Resume");
         var n = AshAndIron.Game.FirstMatchHud.LoadedNotice("Defeat");
         True(n.StartsWith("Defeat") && !n.Contains("Resume"), "finished match notice states the outcome without Resume");
         True(AshAndIron.Game.FirstMatchHud.LoadedNotice("").Contains("Resume"), "running saved match still says Resume");
@@ -5633,7 +5633,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(LabelFits(AshAndIron.Game.FirstMatchHud.SelectLabel(true, h.Scale), bare.SelectMode, font), tag + "SELECT label fits");
             True(RuntimeSource().Contains("FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)"), tag + "minimap uses the full target");
             foreach (var r in h.Sheet) Target(r, "sheet button");
-            True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[5], font) && LabelFits("MAIN MENU", h.Sheet[5], font) && LabelFits("HOW TO PLAY", h.Sheet[3], font) && LabelFits("COMFORT", h.Sheet[2], font) && LabelFits("SOUND: OFF", h.Sheet[1], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
+            True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[4], font) && LabelFits("MAIN MENU", h.Sheet[4], font) && LabelFits("HOW TO PLAY", h.Sheet[2], font) && LabelFits("COMFORT", h.Sheet[1], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
             True(bare.Idle.xMax + 4 <= bare.SelectMode.x + .01f && bare.SelectMode.xMax + 4 <= bare.Card3[0].x + .01f && h.Selection.xMax <= h.Width - h.InsetR - AshAndIron.Game.FirstMatchHud.Margin + .01f, tag + "strip controls keep 4 units apart");
             foreach (var st in states)
             {
@@ -5684,7 +5684,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyCardMenuSheet()
     {
-        Equal("RESUME,SOUND,COMFORT,HOW,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false)), "MENU opens RESUME, SOUND, COMFORT, HOW TO PLAY, SAVE and MAIN MENU");
+        Equal("RESUME,COMFORT,HOW,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false)), "MENU opens RESUME, COMFORT, HOW TO PLAY, SAVE and MAIN MENU");
         Equal("NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(true)), "after the outcome only NEW");
         float until = -1f;
         False(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 10f, ref until), "a first NEW tap alone does not start a match");

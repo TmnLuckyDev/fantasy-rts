@@ -46,8 +46,8 @@ public static partial class FirstMatchFixtureVerifier
             bool Inside(Rect r) => r.xMin >= -.01f && r.xMax <= h.Width + .01f && r.yMin >= -.01f && r.yMax <= h.Height + .01f;
             float line = Mathf.Max(17f, font * 1.15f);
             True(4 + 2 * line <= h.HqBar.y + .5f && h.HqBar.yMax <= h.Top.yMax, "comfort: resources, HQ bar and top bar do not overlap" + at);
-            foreach (var r in h.Sheet) True(Inside(r) && r.yMax <= h.SheetRect.yMax && LabelFits("MAIN MENU", r, font), "comfort: the six MENU buttons fit" + at);
-            True(LabelFits("SOUND: OFF", h.Sheet[1], font) && LabelFits("COMFORT", h.Sheet[2], font) && LabelFits("HOW TO PLAY", h.Sheet[3], font), "comfort: MENU words fit" + at);
+            foreach (var r in h.Sheet) True(Inside(r) && r.yMax <= h.SheetRect.yMax && LabelFits("MAIN MENU", r, font), "comfort: the MENU buttons fit" + at);
+            True(LabelFits("COMFORT", h.Sheet[1], font) && LabelFits("HOW TO PLAY", h.Sheet[2], font), "comfort: MENU words fit" + at);
             var c = FirstMatchComfortScreen.Compute(h);
             True(Inside(c.Panel) && c.Back.height * h.Scale / 2f >= 42f && c.Back.yMax <= c.Panel.yMax, "comfort: the page fits" + at);
             foreach (var r in c.Buttons) True(LabelFits("SIDE COLOURS: NORMAL", r, font), "comfort: the page's buttons hold their words" + at);

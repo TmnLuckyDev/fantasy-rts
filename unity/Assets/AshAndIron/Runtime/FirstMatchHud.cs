@@ -50,7 +50,7 @@ namespace AshAndIron.Game
         // The MENU sheet counts as HUD while open, for MenuGrace after an item closed it, and (AI-110) for MenuGrace after a
         // press on MENU, so a second tap in the same frame cannot reach the land before the sheet is drawn.
         public static bool SheetGuard(bool open, float now, float shut, float press, float grace) => open || now - shut < grace || now - press < grace;
-        public const int CardRows = 2, CardCols = 4, SheetItems = 6;
+        public const int CardRows = 2, CardCols = 4, SheetItems = 5;
         public const string EndedNotice = "Match ended. Tap NEW to start another match.";
         // Text is 14 layout units, never below 14 CSS px: below scale 1 the layout size grows so the rendered size stays 14 px.
         public const float NarrowScale = .93f; // AI-273: font units grow below scale 1 (15 at .98, 17 at .857); "SELECT" no longer fits a 64 unit button from about font 16
@@ -62,7 +62,7 @@ namespace AshAndIron.Game
 
         // MENU sheet items. A finished match shows NEW only; a running solo match is paused while the sheet is open and offers these five
         // (AI-457). NEW is drawn as MAIN MENU when there is a main menu to return to.
-        public static string[] SystemButtons(bool terminal) => terminal ? new[] { "NEW" } : new[] { "RESUME", "SOUND", "COMFORT", "HOW", "SAVE", "NEW" }; // AI-473
+        public static string[] SystemButtons(bool terminal) => terminal ? new[] { "NEW" } : new[] { "RESUME", "COMFORT", "HOW", "SAVE", "NEW" }; // AI-473: SOUND is on the COMFORT page, a sixth button does not fit a 320x568 page
         public const string HowLabel = "HOW TO PLAY", MainMenuLabel = "MAIN MENU";
         public static string LoadedNotice(string outcome) => outcome.Length > 0 ? outcome + ". Headquarters destroyed. Tap NEW to start another match." : "Saved match ready. Tap Resume.";
         // One wide control over row slots a..b.

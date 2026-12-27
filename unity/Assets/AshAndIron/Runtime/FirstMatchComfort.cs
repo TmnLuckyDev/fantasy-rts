@@ -8,7 +8,6 @@ namespace AshAndIron.Game
     {
         public const string TextKey = "ai.comfort.text", ColoursKey = "ai.comfort.colours", CalmKey = "ai.comfort.calm";
         static int loaded = -1; // bit 0 large text, bit 1 clear colours, bit 2 calm effects
-        public static int Version { get; private set; } // goes up on every change, for cached layouts
 
         // Only the stored value 1 switches a choice on: a missing or damaged entry is off.
         static int Bits
@@ -27,13 +26,13 @@ namespace AshAndIron.Game
         {
             int next = on ? Bits | bit : Bits & ~bit;
             PlayerPrefs.SetInt(key, on ? 1 : 0); PlayerPrefs.Save();
-            loaded = next; Version++; FirstMatchCombatFx.ReducedMotion = (next & 4) != 0;
+            loaded = next; FirstMatchCombatFx.ReducedMotion = (next & 4) != 0;
         }
         public static bool LargeText { get => (Bits & 1) != 0; set => Set(1, TextKey, value); }
         public static bool ClearColours { get => (Bits & 2) != 0; set => Set(2, ColoursKey, value); }
         public static bool Calm { get => (Bits & 4) != 0; set => Set(4, CalmKey, value); }
         public static void Load() { _ = Bits; }
-        public static void Forget() { loaded = -1; Version++; FirstMatchCombatFx.ReducedMotion = false; }
+        public static void Forget() { loaded = -1; FirstMatchCombatFx.ReducedMotion = false; }
 
         // Large text in layout units: 18 (13.7 CSS px at 320x568, 15.4 at 360x640, 17.7 at 412x915 on a 2x screen), more where a unit is smaller than a CSS px.
         public const int LargeUnits = 18;

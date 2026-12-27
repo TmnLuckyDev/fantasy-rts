@@ -388,8 +388,8 @@ namespace AshAndIron.Game
 #else
         static float PagePixelRatio()=>1f;
 #endif
-        int hudComfort;
-        HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio||hudComfort!=FirstMatchComfort.Version){hudComfort=FirstMatchComfort.Version;hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var m=state==null?hud:FirstMatchHud.WithMapShape(hud,W,H); // AI-443
+        bool hudLarge; // AI-473
+        HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio||hudLarge!=FirstMatchComfort.LargeText){hudLarge=FirstMatchComfort.LargeText;hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var m=state==null?hud:FirstMatchHud.WithMapShape(hud,W,H); // AI-443
             if(state!=null){bool up=PanelUp;TrackPanel(up);if(placing.Active)m=FirstMatchHud.Shrunk(m,true);else if(!up)m=FirstMatchHud.Shrunk(m,false);} // AI-460: nothing selected takes only what it uses
             if(placing.Active&&StopInRow){m.Stop=m.StopRow;return m;} // AI-432
             return OrderMap(m);}
