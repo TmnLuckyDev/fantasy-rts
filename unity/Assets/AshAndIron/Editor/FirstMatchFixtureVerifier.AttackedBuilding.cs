@@ -9,9 +9,11 @@ public static partial class FirstMatchFixtureVerifier
     private static void VerifyAttackedBuilding(System.Text.StringBuilder keys)
     {
         var was = FirstMatchAtlasArt.Forced; var logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false;
+        var savedFrame = FirstMatchMotion.FixedFrame;
         try
         {
             FirstMatchAtlasArt.Force(true);
+            FirstMatchMotion.FixedFrame = FirstMatchRoofFade.FadeSeconds; // one drawn frame is a whole fade
             float Drawn(int team, bool attacking, out MatchState s, out MatchUnit house)
             {
                 s = ArtMatch(MatchSetup.Human, MatchSetup.Orc); s.units.RemoveAll(u => !FirstMatchSimulation.IsHeadquarters(u)); s.buildings.Clear();
@@ -35,7 +37,7 @@ public static partial class FirstMatchFixtureVerifier
             target.hp = 480; True(roofs.Attacked(state, target), "attacked_building: a blow makes it one, as for a building hit by arrows or an online match");
             mine.hp -= 20; True(!roofs.Attacked(state, mine), "attacked_building: an own building never is");
         }
-        finally { FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
+        finally { FirstMatchMotion.FixedFrame = savedFrame; FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
         keys.Append(" attacked_building=1");
     }
 }
