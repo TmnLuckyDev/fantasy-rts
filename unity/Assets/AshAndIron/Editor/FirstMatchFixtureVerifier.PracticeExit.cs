@@ -5,10 +5,69 @@ using System.Reflection;
 using System.Text;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 using UnityEngine;
 
 public static partial class FirstMatchFixtureVerifier
 {
+    static void PracticeOfferIsNewPlayerOnly(StringBuilder keys)
+    {
+        var store = new MemorySetupStore();
+        var probe = new FakeProbe();
+        MatchState state = null;
+        bool start = false;
+        FirstMatchFlow Cold() => new FirstMatchFlow(store, probe,
+            () => { if (start) state = new MatchState(); }, () => { }, () => state,
+            () => { if (!start) return false; state = FirstMatchSetup.StartPractice(); return true; });
+
+        var flow = Cold();
+        True(flow.PracticeOffered, "a fresh lobby offers practice");
+        True(!flow.EnterPractice(1) && flow.PracticeOffered && Cold().PracticeOffered, "failed practice entry leaves the offer");
+        True(flow.SelectDifficulty(MatchSetup.Hard) && flow.PracticeOffered, "changing a choice keeps the current offer");
+        flow.SkipPractice();
+        True(!flow.PracticeOffered && !Cold().PracticeOffered, "Skip persists across cold entry");
+        start = true;
+        True(flow.EnterPractice(2), "practice stays available after Skip");
+
+        store = new MemorySetupStore();
+        flow = Cold();
+        True(flow.EnterPractice(3) && !flow.PracticeOffered && !Cold().PracticeOffered, "practice entry persists dismissal");
+
+        store = new MemorySetupStore();
+        state = null;
+        start = false;
+        flow = Cold();
+        True(!flow.Play(4) && flow.PracticeOffered && Cold().PracticeOffered, "failed solo start leaves the offer");
+        start = true;
+        True(flow.Play(5) && !Cold().PracticeOffered, "PLAY starts directly and dismisses");
+
+        store = new MemorySetupStore();
+        flow = Cold();
+        var room = new HeroStubRoom { Setup = new RoomSetup { Map = FirstMatchSetup.DefaultMap } };
+        start = false;
+        True(!flow.LaunchRoom(room) && Cold().PracticeOffered, "failed room launch leaves the offer");
+        start = true;
+        True(flow.LaunchRoom(room) && !Cold().PracticeOffered, "entering a running room persists dismissal");
+
+        foreach (var saved in new[] { new SaveInfo { Valid = true }, new SaveInfo { Valid = true, Terminal = true }, new SaveInfo { Corrupt = true } })
+        {
+            store = new MemorySetupStore();
+            probe.Info = saved;
+            True(!Cold().PracticeOffered && probe.Preserved == 0, "any save suppresses the offer without moving files");
+        }
+        probe.Info = default;
+        foreach (var key in new[] { "AshAndIron.Setup.MatchSetup", FirstMatchSetup.MapKey, FirstMatchSetup.SettingsKey,
+            FirstMatchMedals.Key, FirstMatchMedals.CorruptKey, FirstMatchFlow.HeroKeyPrefix + MatchSetup.Human,
+            FirstMatchComfort.TextKey, FirstMatchComfort.ColoursKey, FirstMatchComfort.CalmKey, FirstMatchSoundRules.PrefsKey,
+            FirstMatchResultScreen.BestKey(FirstMatchSetup.DefaultMap, MatchSetup.Easy) })
+        {
+            store = new MemorySetupStore();
+            store.Set(key, "");
+            True(!Cold().PracticeOffered, "stored history suppresses the offer: " + key);
+        }
+        keys.Append(" PracticeOfferIsNewPlayerOnly=1");
+    }
+
     static void PracticeExitAndEasyHandoff(StringBuilder keys)
     {
         const string incomeKey = "AshAndIron.Hud.Income.v1", recordKey = "ai.recordSession";
@@ -129,8 +188,30 @@ public static partial class FirstMatchFixtureVerifier
                     "new Easy match is saved through the normal start");
                 Equal(race, FirstMatchRaces.SetupOf(saved).playerRace, "saved match belongs to the new race");
                 Equal(MatchSetup.Easy, FirstMatchRaces.SetupOf(saved).difficulty, "save keeps the match's Easy difficulty");
+                launched.tick = 1200;
+                launched.outcome = "Victory";
+                True(flow.ResultVisible && flow.MedalsFor(launched).Shown.Count > 0 && flow.Medals.Level(race) == 1, "PLAY EASY uses normal Easy medals");
+                flow.TimeText(launched);
+                Equal(1200, FirstMatchResultScreen.Best(store, map, MatchSetup.Easy), "PLAY EASY sets the Easy best");
+                Equal(0, FirstMatchResultScreen.Best(store, map, MatchSetup.Hard), "PLAY EASY leaves the Hard best untouched");
                 flow.Show();
             }
+
+            True(runtime.StartPractice(), "practice starts after a real match");
+            Set("menuOpen", true);
+            Call("MenuPauseUpkeep");
+            float now = Mathf.Max(40, Time.unscaledTime + 1);
+            True(flow.OpenComfort(now) && (bool)Get("pausedState"), "COMFORT opens from the paused practice menu");
+            True(flow.Back(now + 1) && !flow.ComfortVisible && (bool)Get("menuOpen"), "Back from COMFORT keeps the practice menu");
+            True(flow.OpenMatchHow(now + 2), "open in-match help");
+            Complete();
+            True(!flow.MatchHowVisible && !flow.ComfortVisible, "completion closes the open page");
+            var completed = State();
+            completed.outcome = "Victory";
+            string medalsBefore = store.Get(FirstMatchMedals.Key, "");
+            True(flow.MedalsFor(completed).Shown.Count == 0 && store.Get(FirstMatchMedals.Key, "") == medalsBefore, "practice cannot award or write medals");
+            FirstMatchResultScreen.TimeLine(store, completed, false, out var practiceBest);
+            True(!practiceBest && !store.Has(FirstMatchResultScreen.BestKey(completed.settings.map, MatchSetup.Easy)), "practice cannot set a best time");
             keys.Append(" PracticeExitAndEasyHandoff=1");
         }
         finally

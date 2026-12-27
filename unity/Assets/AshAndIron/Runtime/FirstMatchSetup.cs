@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public interface ISetupStore { string Get(string key, string fallback); void Set(string key, string value); }
+    public interface ISetupStore { bool Has(string key); string Get(string key, string fallback); void Set(string key, string value); }
 
     public sealed class PlayerPrefsSetupStore : ISetupStore
     {
+        public bool Has(string key) { try { return PlayerPrefs.HasKey(key); } catch { return false; } }
         public string Get(string key, string fallback) { try { return PlayerPrefs.GetString(key, fallback); } catch { return fallback; } }
         public void Set(string key, string value) { try { PlayerPrefs.SetString(key, value); PlayerPrefs.Save(); } catch { } }
     }
@@ -14,6 +15,7 @@ namespace AshAndIron.Game
     public sealed class MemorySetupStore : ISetupStore
     {
         readonly System.Collections.Generic.Dictionary<string, string> map = new System.Collections.Generic.Dictionary<string, string>();
+        public bool Has(string key) => map.ContainsKey(key);
         public string Get(string key, string fallback) => map.TryGetValue(key, out var v) ? v : fallback;
         public void Set(string key, string value) => map[key] = value;
     }
@@ -49,7 +51,7 @@ namespace AshAndIron.Game
         // path stays testable. Mirror matches stay hidden (D-093-04) until AI-095 makes them readable.
         public static bool OrcPlayable = true;
         public static bool MirrorPlayable = false;
-        const string Key = "AshAndIron.Setup.MatchSetup";
+        internal const string Key = "AshAndIron.Setup.MatchSetup";
 
         // AI-161p: the five races in Phaser's order. A race is offered on the lobby only while Selectable: its Define block is registered
         // (Dwarf, Elf and Undead stay hidden until AI-161a / b / c land their rows) and, for Orc, OrcPlayable.

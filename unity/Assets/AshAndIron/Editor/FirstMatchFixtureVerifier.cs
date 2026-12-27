@@ -478,6 +478,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyPracticeScenario(autoKeys); // AI-107a
         PracticeGoalsFollowAppliedState(autoKeys); // AI-107b
         PracticeExitAndEasyHandoff(autoKeys); // AI-107c
+        PracticeOfferIsNewPlayerOnly(autoKeys); // AI-107d
         VerifyHeroPick(autoKeys); // AI-459
         VerifyHeroRoom(autoKeys); // AI-459
         VerifyMenuHalls(autoKeys); // AI-452
@@ -7740,7 +7741,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = FirstMatchSimulation.NewMatch(Diff(MatchSetup.Normal, orcPlayer)); string kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 1), role);
         site = new AshAndIron.Game.MatchUnit { id = 90, team = 1, kind = kind, x = 11, y = 13, hp = foundation ? FirstMatchTroops.FoundationHp(kind) : FirstMatchTroops.BuildMaxHp(kind), order = foundation ? "Building" : "Ready" };
-        if (role == Role.Headquarters) { site = FirstMatchSimulation.Find(s, 7); site.x = 11; site.y = 13; } else s.buildings.Add(site);
+        if (role == Role.Headquarters) { site = FirstMatchSimulation.Find(s, 7); site.x = 11; site.y = 13; site.fightUntil = int.MaxValue; /* AI-480: the scene is about razing; two Blades alone lose to a hall that shoots */ } else s.buildings.Add(site);
         FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
         return s;
     }

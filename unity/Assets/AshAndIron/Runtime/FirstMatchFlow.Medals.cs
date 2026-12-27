@@ -18,7 +18,7 @@ namespace AshAndIron.Game
             if (!ReferenceEquals(medalled, s))
             {
                 medalled = s; matchMedals = FirstMatchMedals.Earn(Medals, s, OnlineMatch);
-                if (!OnlineMatch && s != null && s.outcome == "Victory") FirstMatchMedals.Save(store, Medals);
+                if (!OnlineMatch && s != null && s.outcome == "Victory" && !FirstMatchGoal.Practice.Applies(s)) FirstMatchMedals.Save(store, Medals);
                 Debug.Log("AI472_MEDALS shown=" + matchMedals.Shown.Count + " total=" + Medals.Count);
             }
             return matchMedals;

@@ -92,7 +92,7 @@ namespace AshAndIron.Game
         public static string TimeLine(ISetupStore store, MatchState s, bool online, out bool record)
         {
             record = false; var line = "Time " + MatchTime(s.tick);
-            if (online) return line;
+            if (online || FirstMatchGoal.Practice.Applies(s)) return line;
             var settings = FirstMatchSettings.SettingsOf(s);
             if (MatchSettingsForm.IsCustom(settings)) return line;
             var difficulty = FirstMatchRaces.SetupOf(s).difficulty;
