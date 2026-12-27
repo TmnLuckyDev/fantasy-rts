@@ -27,6 +27,9 @@ namespace AshAndIron.Game
             return best;
         }
 
+        // AI-478: the depth a painted body is drawn at: with the foot-pivot y-sort that is the sprite's own z, recoil, crowd spread and a raised hero included.
+        public static float Depth(SpriteRenderer r, float feetY) => r.spriteSortPoint == SpriteSortPoint.Pivot ? r.transform.position.z : feetY;
+
         // AI-411: a unit pick. A visible pixel under the finger counts first (front-most, as drawn); with none, the body whose centre is nearest.
         public static int Unit(IList<TapBody> bodies, Vector2 screen)
         {

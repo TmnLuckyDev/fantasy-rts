@@ -235,7 +235,7 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 var name = RoundNumber == 0 ? RoomCodes.RoomName(code) : RoomCodes.RematchRoomName(MatchId);
                 var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = Guid.NewGuid().ToString(), CanOnlyJoin = !isHost };
-                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() } };
+                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() }, { RoomHost.Property, RoomHost.CreatorActor } };
                 if (RoundNumber > 0) ConfigureRematchConnection(ref a);
                 var c = RoundNumber == 0 ? await MatchmakingExtensions.ConnectToRoomAsync(a)
                     : await MatchmakingExtensions.ConnectToRoomAsync(a, client);
@@ -323,11 +323,20 @@ namespace AshAndIron.QuantumSim.Driver
                 if (!opponentLeft && leftFor >= 1f) { opponentLeft = true; Debug.Log("AI253A_OPPONENT_LEFT tick=" + view.Tick); }
                 return;
             }
+            if (CreatorGone()) { AbandonStart(RoomHost.Left); return; } // AI-478
             if (starting) return;
             if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { "rdy", 0 } }); } return; }
             if (RoundNumber > 0 && !localReady) SetReady(true);
             if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); if (isHost || GoSeen) StartSim(); }
             else SetPhase(RoomPhase.Lobby);
+        }
+
+        bool CreatorGone()
+        {
+            var r = client.CurrentRoom;
+            if (r == null) return false;
+            object by = r.CustomProperties.ContainsKey(RoomHost.Property) ? r.CustomProperties[RoomHost.Property] : null;
+            return RoomHost.Gone(isHost, RoundNumber, phase, by != null, by != null && r.Players.ContainsKey(Convert.ToInt32(by)));
         }
 
         async void StartSim()

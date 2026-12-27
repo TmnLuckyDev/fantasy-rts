@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using AshAndIron.Game.Rules;
 using UnityEngine;
@@ -37,9 +38,12 @@ namespace AshAndIron.Game
         internal sealed class Job
         {
             public readonly int Width, Height;
-            public readonly Color32[] Pixels;
+            public Color32[] Pixels; // null once the texture is made and they are let go
+            public const int Tile = 32; // AI-478: the side of the block that is repainted when a cell is learnt
             readonly string name;
-            readonly MapTile[] cells;
+            readonly MapTile[] cells; // what is painted
+            MapTile[] truth; // AI-478: what is painted once a cell is known; null = the canvas is the whole truth
+            int[] learnt, dirtyTiles; bool[] tileDirty; int dirtyCount;
             readonly byte[] kind; // per cell, painted art only: see Cells
             readonly int cols, rows, samples;
             readonly bool atlas, firstLand;
@@ -85,7 +89,7 @@ namespace AshAndIron.Game
                     int y = row++;
                     float wy = (y + .5f) / samples;
                     int at = y * Width;
-                    if (atlas) PaintRow(Pixels, at, Width, samples, cells, kind, cols, rows, wy, y, firstLand);
+                    if (atlas) PaintRow(Pixels, at, 0, Width, samples, cells, kind, cols, rows, wy, y, firstLand);
                     else
                         for (int x = 0; x < Width; x++)
                             Pixels[at + x] = PaintSample(cells, cols, rows, (x + .5f) / samples, wy, x, y, firstLand);
@@ -93,7 +97,72 @@ namespace AshAndIron.Game
                 }
             }
 
-            public Texture2D Texture()
+            // AI-478: the ground lies still under the fog and a sample blends its neighbours, so nothing is painted that the seat does not know: an
+            // unexplored cell is grass, and Reveal repaints the blocks round a cell that turns out to be something else. Call before the first Step.
+            public void HideAll()
+            {
+                if (truth != null || row > 0) return;
+                truth = (MapTile[])cells.Clone();
+                for (int i = 0; i < cells.Length; i++) cells[i] = MapTile.Grass;
+                if (atlas) for (int i = 0; i < kind.Length; i++) kind[i] = Open;
+                learnt = new int[cells.Length];
+                tileDirty = new bool[((Width + Tile - 1) / Tile) * ((Height + Tile - 1) / Tile)];
+                dirtyTiles = new int[tileDirty.Length];
+            }
+
+            // visibility null = everything is known. A cell of `sites` is known too. Returns how many blocks PaintDirty now has to paint.
+            public int Reveal(int[] visibility, ICollection<Vector2Int> sites)
+            {
+                dirtyCount = 0;
+                if (truth == null) return 0;
+                int changed = 0, across = (Width + Tile - 1) / Tile;
+                for (int y = 0; y < rows; y++)
+                for (int x = 0; x < cols; x++)
+                {
+                    int i = y * cols + x;
+                    var want = truth[i];
+                    if (want != MapTile.Grass && visibility != null && visibility[i] == 0 && (sites == null || !sites.Contains(new Vector2Int(x, y)))) want = MapTile.Grass;
+                    if (cells[i] == want) continue;
+                    cells[i] = want; learnt[changed++] = i;
+                }
+                for (int n = 0; n < changed; n++)
+                {
+                    int cx = learnt[n] % cols, cy = learnt[n] / cols;
+                    if (atlas)
+                        for (int y = Mathf.Max(0, cy - 1); y <= Mathf.Min(rows - 1, cy + 1); y++)
+                        for (int x = Mathf.Max(0, cx - 1); x <= Mathf.Min(cols - 1, cx + 1); x++)
+                            kind[y * cols + x] = KindOf(cells, cols, rows, x, y);
+                    // a sample reaches less than a cell, so the cell and its eight neighbours are all it can change
+                    int x0 = Mathf.Max(0, (cx - 1) * samples) / Tile, x1 = Mathf.Min(Width - 1, (cx + 2) * samples - 1) / Tile;
+                    int y0 = Mathf.Max(0, (cy - 1) * samples) / Tile, y1 = Mathf.Min(Height - 1, (cy + 2) * samples - 1) / Tile;
+                    for (int ty = y0; ty <= y1; ty++)
+                    for (int tx = x0; tx <= x1; tx++)
+                    {
+                        int t = ty * across + tx;
+                        if (!tileDirty[t]) { tileDirty[t] = true; dirtyTiles[dirtyCount++] = t; }
+                    }
+                }
+                return dirtyCount;
+            }
+
+            // Paints the n-th block of the last Reveal into `block` (Tile x Tile); (x0, y0) is where it lies on the canvas.
+            public void PaintDirty(int n, Color32[] block, out int x0, out int y0)
+            {
+                int across = (Width + Tile - 1) / Tile, t = dirtyTiles[n];
+                tileDirty[t] = false;
+                x0 = Mathf.Min(t % across * Tile, Width - Tile); y0 = Mathf.Min(t / across * Tile, Height - Tile);
+                for (int y = 0; y < Tile; y++)
+                {
+                    int py = y0 + y;
+                    float wy = (py + .5f) / samples;
+                    if (atlas) PaintRow(block, y * Tile, x0, x0 + Tile, samples, cells, kind, cols, rows, wy, py, firstLand);
+                    else
+                        for (int x = 0; x < Tile; x++)
+                            block[y * Tile + x] = PaintSample(cells, cols, rows, (x0 + x + .5f) / samples, wy, x0 + x, py, firstLand);
+                }
+            }
+
+            public Texture2D Texture(bool readable = false)
             {
                 var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, true)
                 {
@@ -102,7 +171,7 @@ namespace AshAndIron.Game
                     wrapMode = TextureWrapMode.Clamp,
                 };
                 texture.SetPixels32(Pixels);
-                texture.Apply(true, true);
+                texture.Apply(true, !readable);
                 return texture;
             }
         }
@@ -133,15 +202,17 @@ namespace AshAndIron.Game
             var kind = new byte[cols * rows];
             for (int y = 0; y < rows; y++)
             for (int x = 0; x < cols; x++)
-            {
-                var here = cells[y * cols + x];
-                bool border = false;
-                for (int j = Mathf.Max(0, y - 1); j <= Mathf.Min(rows - 1, y + 1); j++)
-                for (int i = Mathf.Max(0, x - 1); i <= Mathf.Min(cols - 1, x + 1); i++)
-                    if (cells[j * cols + i] != here) border = true;
-                kind[y * cols + x] = (byte)(border ? Border : here == MapTile.Grass ? Open : 0);
-            }
+                kind[y * cols + x] = KindOf(cells, cols, rows, x, y);
             return kind;
+        }
+
+        static byte KindOf(MapTile[] cells, int cols, int rows, int x, int y)
+        {
+            var here = cells[y * cols + x];
+            for (int j = Mathf.Max(0, y - 1); j <= Mathf.Min(rows - 1, y + 1); j++)
+            for (int i = Mathf.Max(0, x - 1); i <= Mathf.Min(cols - 1, x + 1); i++)
+                if (cells[j * cols + i] != here) return Border;
+            return here == MapTile.Grass ? Open : (byte)0;
         }
 
         // A colour as three floats, mixed exactly as Color.Lerp mixes it (every weight here lies in 0..1; a weight of 0 changes nothing).
@@ -156,7 +227,8 @@ namespace AshAndIron.Game
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static Paint3 Mix(Paint3 a, Paint3 to, float t) => t > 0 ? new Paint3(a.r + (to.r - a.r) * t, a.g + (to.g - a.g) * t, a.b + (to.b - a.b) * t) : a;
 
-        static void PaintRow(Color32[] pixels, int at, int width, int samples, MapTile[] cells, byte[] kind, int cols, int rows, float wy, int py, bool firstLand)
+        // Paints the samples first..end of row py into pixels, from index `at`.
+        static void PaintRow(Color32[] pixels, int at, int first, int end, int samples, MapTile[] cells, byte[] kind, int cols, int rows, float wy, int py, bool firstLand)
         {
             var look = Look;
             Paint3 grassA = new Paint3(look.GrassA), grassB = new Paint3(look.GrassB), grassDry = new Paint3(look.GrassDry),
@@ -167,7 +239,7 @@ namespace AshAndIron.Game
                 wetBank = new Paint3(70, 60, 40), surf = new Paint3(160, 196, 190);
             int cellRow = (int)wy * cols;
             float dabStrength = look.Dab, toEdgeY = Mathf.Min(wy, rows - wy);
-            for (int px = 0; px < width; px++)
+            for (int px = first; px < end; px++)
             {
                 float wx = (px + .5f) / samples;
                 int here = kind[cellRow + (int)wx];
@@ -258,7 +330,7 @@ namespace AshAndIron.Game
                 if (wm > .5f) tone += Mathf.Max(0, Mathf.Sin(wy * 9 + wx * 1.4f + n3 * 3) - .55f) * 16 * n2;
                 float edge = Mathf.Min(Mathf.Min(wx, cols - wx), toEdgeY);
                 Color32 land = new Color32(Channel((byte)Mathf.Clamp(c.r * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.g * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.b * 255, 0, 255), tone), 255);
-                pixels[at + px] = edge * 1.35f >= 1 ? land : Color32.Lerp(Horizon, land, Ease(Mathf.Clamp01(edge * 1.35f)));
+                pixels[at + px - first] = edge * 1.35f >= 1 ? land : Color32.Lerp(Horizon, land, Ease(Mathf.Clamp01(edge * 1.35f)));
             }
         }
 

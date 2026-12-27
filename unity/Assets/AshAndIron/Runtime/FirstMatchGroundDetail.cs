@@ -91,11 +91,13 @@ namespace AshAndIron.Game
 
         // AI-468: the stone as far as the seat knows: an unexplored neighbour counts as rock, so the shape of a stone on explored land tells nothing
         // about the land behind it; it takes its rim shape when that land is seen.
-        public static Stone AsKnown(Stone stone, int seed, Func<int, int, bool> explored)
+        public static bool Explored(int[] visibility, int w, int h, int x, int y) => visibility == null || x < 0 || y < 0 || x >= w || y >= h || FirstMatchVisibility.At(visibility, w, h, x, y) != 0;
+
+        public static Stone AsKnown(Stone stone, int seed, int[] visibility, int w, int h)
         {
             if (stone.open == 0) return stone;
             int x = stone.cx, y = stone.cy;
-            bool Rock(int side, int nx, int ny) => (stone.open & side) == 0 || !explored(nx, ny);
+            bool Rock(int side, int nx, int ny) => (stone.open & side) == 0 || !Explored(visibility, w, h, nx, ny);
             var known = stone.filler ? North(x, y, seed, !Rock(4, x + 1, y) || !Rock(8, x - 1, y))
                 : Body(x, y, seed, Rock(1, x, y + 1), Rock(2, x, y - 1), Rock(4, x + 1, y), Rock(8, x - 1, y));
             known.open = stone.open;
