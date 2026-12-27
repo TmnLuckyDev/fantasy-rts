@@ -254,8 +254,9 @@ namespace AshAndIron.Game
         {
             var count = densityFrame++ % DensityEvery == 0; // the size eases over half a second, so the neighbours are counted now and then
             var rate = 1f - Mathf.Exp(-dt / FirstMatchFightRead.DenseSeconds);
-            foreach (var u in units)
+            for (var n = 0; n < units.Count; n++) // no enumerator allocation
             {
+                var u = units[n];
                 if (!tracks.TryGetValue(u.id, out var t)) continue;
                 if (!(t.fight > 0f && t.visible && u.hp > 0)) t.wanted = 0f;
                 else if (count)
