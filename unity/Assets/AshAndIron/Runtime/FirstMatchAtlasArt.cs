@@ -296,7 +296,7 @@ namespace AshAndIron.Game
             foreach (var pair in new List<KeyValuePair<Sprite, Sprite>>(plainWalls)) if (pair.Value == null || pair.Value.texture == a.colour) plainWalls.Remove(pair.Key);
             if (a.walls != null) foreach (var sprite in a.walls) Kill(sprite);
             if (a.cuts != null) foreach (var sprite in a.cuts.Values) Kill(sprite);
-            foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) Kill(sprite);
+            foreach (var clip in a.sprites) if (clip != null) foreach (var set in clip) if (set != null) foreach (var sprite in set) { if (sprite != null) bodyBoxes.Remove(sprite); Kill(sprite); }
             Kill(a.shadowSprite);
             foreach (var m in a.twins) if (m != null) Kill(m); // AI-455
             for (var s = 0; s < a.mats.Length; s++)
@@ -446,6 +446,8 @@ namespace AshAndIron.Game
             var pivot = new Vector2((data.pivot_px[0] - f.ox) / (float)f.w, (f.h - (data.pivot_px[1] - f.oy)) / (float)f.h);
             var sp = Sprite.Create(colour, rect, pivot, Ppu, 0, SpriteMeshType.FullRect);
             sp.name = data.clips[clip].name + "-" + "SEN"[facing] + "-" + i;
+            if (f.body_bbox != null && f.body_bbox.Length == 4 && f.shift != null && f.shift.Length == 2) // cell pixels, y from the top
+                bodyBoxes[sp] = Rect.MinMaxRect((f.body_bbox[0] - f.shift[0] - data.pivot_px[0]) / Ppu, (data.pivot_px[1] - f.body_bbox[3] + f.shift[1]) / Ppu, (f.body_bbox[2] - f.shift[0] - data.pivot_px[0]) / Ppu, (data.pivot_px[1] - f.body_bbox[1] + f.shift[1]) / Ppu);
             return set[i] = sp;
         }
 
@@ -827,6 +829,9 @@ namespace AshAndIron.Game
         // The widest idle picture of a kind over its facings, in cells: a ship seen broadside.
         public static float IdleWidth(string kind, string race) { var a = Get(kind, race); if (a == null) return 0f; var f = a.data.clips[a.idle].frames; return Mathf.Max(f.S[0].w, f.E[0].w, f.N[0].w) / Ppu * ScaleOf(a); }
         public static float BarTop(string kind, string race = "human") { var a = Get(kind, race); return a == null ? 1.4f : (a.data.pivot_px[1] - HeadTop(a)) / Ppu * ScaleOf(a); }
+        // AI-477: the body of a drawn frame without its weapon (the bake's body box, shield included), in the sprite's own units around the foot pivot.
+        static readonly Dictionary<Sprite, Rect> bodyBoxes = new Dictionary<Sprite, Rect>();
+        public static bool BodyBox(Sprite sprite, out Rect box) { box = default; return sprite != null && bodyBoxes.TryGetValue(sprite, out box); }
         // AI-477: the top row of the idle picture, or just over the head when a weapon stands far above it (the body box of the bake leaves the weapon out).
         public const int LongWeaponPx = 24, OverHeadPx = 6;
         static int HeadTop(Atlas a)

@@ -454,9 +454,12 @@ namespace AshAndIron.Game
                 var art=v.transform.Find("painted sprite");var sr=art!=null?art.GetComponent<SpriteRenderer>():null;if(sr==null||sr.sprite==null)continue;
                 var drawn=FirstMatchTapPick.DrawnRect(gameCamera,sr);
                 var rect=presentation.DrawnOverSite(u.id)?drawn:FirstMatchTapPick.BoundsRect(gameCamera,sr); // AI-410: a builder over its site is hit by its whole drawing, else the building takes the tap
-                var body=presentation.BodyScale(u);if(body<1f)rect=FirstMatchTapPick.Grow(rect,gameCamera.WorldToScreenPoint(art.position),1f/body); // AI-469: a smaller drawing keeps the full-size touch area
+                var body=presentation.BodyScale(u);
+                var troop=Rect.zero;bool armed=!presentation.DrawnOverSite(u.id)&&FirstMatchTapPick.Troop(gameCamera,sr,u.kind,ref rect,out troop); // AI-477: body and shield, not the weapon
+                if(body<1f)rect=FirstMatchTapPick.Grow(rect,gameCamera.WorldToScreenPoint(art.position),1f/body); // AI-469: a smaller drawing keeps the full-size touch area
                 if(margin>0f){rect.xMin-=margin;rect.yMin-=margin;rect.xMax+=margin;rect.yMax+=margin;}
                 bool opaque=!FirstMatchSimulation.IsHeadquarters(u)&&drawn.Contains(screen)&&OpaqueAt(sr,screen); // a Hall is a building: its roof goes to BuildingBodyAt, which snaps the order to it
+                if(opaque&&armed&&screen.y>troop.yMax&&FirstMatchRaces.RoleOf(u.kind)==Role.Polearm){opaque=false;rect=FirstMatchTapPick.Join(rect,drawn);} // AI-477: a spear over its owner's head gives way to the body it crosses
                 if((!opaque&&!rect.Contains(screen))||Covered(u,cover))continue; // AI-392
                 var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
                 bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=opaque?FirstMatchTapPick.Join(rect,drawn):rect,feetY=FirstMatchTapPick.Depth(sr,presentation.SortDepth(u.id,feet.y)),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true,opaque=opaque});
