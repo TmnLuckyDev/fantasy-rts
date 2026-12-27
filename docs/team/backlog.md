@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 7 | 2 | 4 | 1 |
+| Next | 6 | 1 | 4 | 1 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **29** | 7 | 15 | 7 |
+| **Total open** | **28** | 6 | 15 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -19,16 +19,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-471 A test that fails now and then (S)
-
-- Player: Nothing directly: releases are not held up by a false alarm.
-- Left: hidden_buildings failed once in a full run. Codex looks for the cause (codex/round-20261227c).
-- Depends on: None
-
 ### AI-470 Online matches that survive trouble (M)
 
 - Player: When the network drops or the other player leaves, you see what happened and are never stuck.
-- Left: Audit done (ai-470-online-audit.md). Small fixes in test: a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M, with AI-467), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L).
+- Left: Audit done (ai-470-online-audit.md). Small fixes on main (gate m470 green, tried with two browsers): a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M, with AI-467), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L).
 - Depends on: None
 
 ### AI-469 A big fight you can read (M)
