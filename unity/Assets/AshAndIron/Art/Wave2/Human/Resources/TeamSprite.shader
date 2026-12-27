@@ -52,10 +52,10 @@ Shader "AshAndIron/TeamSprite"
                 rgb = lerp(lerp(c.rgb, rgb, _Paint), fixed3(1, .97, .9), _Flash);
                 if (_Rim > .5) // AI-469: texels at the edge of the body take the light seat step: own against enemy by value
                 {
-                    float2 t = _MainTex_TexelSize.xy * 2.5;
+                    float2 t = _MainTex_TexelSize.xy * 2;
                     float edge = min(min(tex2D(_MainTex, i.uv + float2(t.x, 0)).a, tex2D(_MainTex, i.uv - float2(t.x, 0)).a),
                                      min(tex2D(_MainTex, i.uv + float2(0, t.y)).a, tex2D(_MainTex, i.uv - float2(0, t.y)).a));
-                    if (edge < .5) rgb = lerp(_Light.rgb, fixed3(1, 1, 1), .35);
+                    if (edge < .5) rgb = lerp(_Light.rgb, fixed3(1, 1, 1), .2);
                 }
                 return fixed4(rgb, c.a) * i.color;
             }

@@ -16,7 +16,7 @@ namespace AshAndIron.Game
             public bool visible;
             public Vector2 spread, spreadGoal; public bool still, fanned; public float room; // AI-397: the free room the held spot had when taken
             public int cellX, cellY; // the cell the held spot belongs to
-            public float dense; // AI-469: how crowded the fight around this unit is, 0 to 1, eased
+            public float dense; public bool rim; // AI-469: how crowded the fight around this unit is, 0 to 1, eased
             public float stillFor, walkFor, fight; public bool own; // AI-397: seconds standing, seconds walking, seconds of fight left after the last foe near; AI-448: the player's unit
             public Vector2 drawn; public bool fresh = true; // AI-415: where the unit was last drawn; fresh = place it at once
             public Vector2 cell; public readonly List<Vector2> trail = new List<Vector2>(); // AI-415: cells entered that the drawing has not passed yet
@@ -100,6 +100,7 @@ namespace AshAndIron.Game
 
         public Vector2 SpreadOf(int entityId) => tracks.TryGetValue(entityId, out var t) ? t.spread : Vector2.zero;
         public float DenseOf(int entityId) => tracks.TryGetValue(entityId, out var t) ? t.dense : 0f; // AI-469
+        public bool RimOf(int entityId) => tracks.TryGetValue(entityId, out var t) && t.rim;
 
         // AI-317: presentation-only crowd spread. Standing units whose drawn spots lie within StackCells of another unit ease out onto a golden-angle ring
         // keyed on their id; walking units ease back to zero. Logical cells and the sampled motion are never touched. Uses last frame's positions (one frame stale is fine).
@@ -264,6 +265,7 @@ namespace AshAndIron.Game
                 }
                 t.dense = Mathf.Lerp(t.dense, target, rate);
                 if (Mathf.Abs(t.dense - target) < .004f) t.dense = target;
+                t.rim = t.dense > (t.rim ? FirstMatchFightRead.RimOff : FirstMatchFightRead.RimOn);
             }        }
 
         void Keep(MatchUnit u, Track t)

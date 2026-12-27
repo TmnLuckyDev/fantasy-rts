@@ -291,8 +291,8 @@ namespace AshAndIron.Game
                 var next = SpriteFor(entity);
                 if (next != null) renderer.sprite = next;
                 var structure = IsStructure(entity);
-                var dense = structure ? 0f : motion.DenseOf(entity.id); var x469 = FirstMatchFightRead.Flags; // AI-469
-                pose.rim = (x469 & 2) != 0 && !structure && entity.team == FirstMatchRaces.PlayerTeam && fx.InCombat(entity.id) && fx.Crowded;
+                var dense = structure || !AtlasKind(entity) ? 0f : motion.DenseOf(entity.id); // AI-469: painted units in a crowded fight
+                pose.rim = !structure && entity.team == FirstMatchRaces.PlayerTeam && motion.RimOf(entity.id);
                 var scale = structure ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
                 art.localScale = new Vector3(scale * pose.sx, scale * pose.sy, scale);
@@ -302,7 +302,7 @@ namespace AshAndIron.Game
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
                 renderer.color = !structure && AtlasKind(entity) ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-455: a painted unit flashes white by material, not red
-                if (!structure && (x469 & 16) != 0 && entity.team != FirstMatchRaces.PlayerTeam && dense > 0f)
+                if (entity.team != FirstMatchRaces.PlayerTeam && dense > 0f) // AI-469: the enemy a shade darker, sides told apart by value
                 { var v = Mathf.Lerp(1f, FirstMatchFightRead.EnemyShade, dense); var col = renderer.color; renderer.color = new Color(col.r * v, col.g * v, col.b * v, col.a); }
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
@@ -312,9 +312,9 @@ namespace AshAndIron.Game
                     FirstMatchAtlasArt.Apply(art, renderer, entity, SeatRace(entity), logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
                     if (!structure)
                     {
-                        art.localScale *= BodyScale(entity);
+                        var body = BodyScale(entity); art.localScale *= body; FirstMatchAtlasArt.Shrunk(entity.id, body);
                         // AI-469: the hero sorts as if nearer: toward the camera only, so the picture stays where it is (orthographic)
-                        if ((x469 & 32) != 0 && dense > .05f && FirstMatchRaces.IsHero(entity.kind)) { art.position -= camera.transform.forward * (FirstMatchFightRead.HeroLift / Mathf.Max(.1f, camera.transform.forward.z)); raised.Add(entity.id); }
+                        if (dense > .05f && FirstMatchRaces.IsHero(entity.kind)) { art.position -= camera.transform.forward * (FirstMatchFightRead.HeroLift / Mathf.Max(.1f, camera.transform.forward.z)); raised.Add(entity.id); }
                         else raised.Remove(entity.id);
                     }
                 }
@@ -349,7 +349,7 @@ namespace AshAndIron.Game
         }
 
         // AI-469: a body in a crowd is drawn a little smaller, never a hero and never a ship or a worker.
-        public float BodyScale(MatchUnit u) => (FirstMatchFightRead.Flags & 1) == 0 || IsStructure(u) || !FirstMatchRaces.IsCombat(u.kind) || FirstMatchRaces.IsHero(u.kind) || FirstMatchRaces.IsShip(u.kind)
+        public float BodyScale(MatchUnit u) => IsStructure(u) || !FirstMatchRaces.IsCombat(u.kind) || FirstMatchRaces.IsHero(u.kind) || FirstMatchRaces.IsShip(u.kind) || !AtlasKind(u)
             ? 1f : Mathf.Lerp(1f, FirstMatchFightRead.SmallBody, motion.DenseOf(u.id));
 
         // AI-469: one calm gold mark over the own hero while it fights.
@@ -357,8 +357,9 @@ namespace AshAndIron.Game
         static Sprite heroMark;
         void UpdateHeroMark(GameObject view, MatchUnit entity, bool insideMine)
         {
+            if (entity.team != FirstMatchRaces.PlayerTeam || !FirstMatchRaces.IsHero(entity.kind)) return;
             var mark = view.transform.Find(HeroMarkName);
-            var show = (FirstMatchFightRead.Flags & 32) != 0 && entity.team == FirstMatchRaces.PlayerTeam && entity.hp > 0 && !insideMine && FirstMatchRaces.IsHero(entity.kind) && AtlasKind(entity) && fx.InCombat(entity.id);
+            var show = entity.hp > 0 && !insideMine && AtlasKind(entity) && fx.InCombat(entity.id);
             if (mark == null)
             {
                 if (!show) return;
@@ -557,8 +558,6 @@ namespace AshAndIron.Game
             if (painted) { fill = FirstMatchBuilderView.BarFill; frame = FirstMatchBuilderView.BarFrame; }
             if (structure && FirstMatchAtlasArt.Enabled) w = Mathf.Min(w, FirstMatchRaces.Of(entity.kind).BuildRadius / 16f - 2 * frame); // AI-410: no wider than the footprint (32 px a cell)
             if (!structure && AtlasKind(entity)) { fill = entity.team == FirstMatchRaces.PlayerTeam ? OwnBarFill : PaintedBarFill; frame = PaintedBarFrame; } // AI-439, AI-444
-            var thin = !structure && (FirstMatchFightRead.Flags & 4) != 0 && !FirstMatchRaces.IsHero(entity.kind) ? motion.DenseOf(entity.id) : 0f; // AI-469
-            fill *= Mathf.Lerp(1f, FirstMatchFightRead.ThinBar, thin); w *= Mathf.Lerp(1f, FirstMatchFightRead.NarrowBar, thin);
             bar.rotation = camera.transform.rotation;
             if (!structure) bar.position = UnitBarPosition(view.transform.position, entity, frame, fill);
             else if (painted && SiteRope(view) is Transform rope) bar.position = RopeBarPosition(view, entity, rope, fill + 2 * frame); // AI-444
@@ -800,9 +799,9 @@ namespace AshAndIron.Game
         }
 
         public void SpreadCrowd(IList<MatchUnit> units) { roofs.Frame(); motion.Crowd(units, seats?.buildings, FirstMatchMotion.FrameSeconds); }
-        public void RemoveEntity(int entityId) { builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
+        public void RemoveEntity(int entityId) { raised.Remove(entityId); builders.Restore(entityId); motion.Remove(entityId); workMotion.Remove(entityId); }
 
-        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); }
+        public void ResetEntityMotion() { motion.Reset(); workMotion.Clear(); builders.Clear(); roofs.Clear(); fx.Reset(); raised.Clear(); }
 
         public bool TryGetRenderedPosition(int entityId, out Vector2 position) => motion.TryGetRendered(entityId, out position);
 

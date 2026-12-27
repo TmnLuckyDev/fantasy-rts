@@ -60,7 +60,7 @@ namespace AshAndIron.Game
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; public ShadowData shadow; }
 
         const float GlideWalks = .5f, GlideTurns = 1f; // AI-415: cells a second
-        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind, race; }
+        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public float shrink = 1f; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind, race; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
@@ -813,12 +813,15 @@ namespace AshAndIron.Game
         public static float IdleWidth(string kind, string race) { var a = Get(kind, race); if (a == null) return 0f; var f = a.data.clips[a.idle].frames; return Mathf.Max(f.S[0].w, f.E[0].w, f.N[0].w) / Ppu * ScaleOf(a); }
         public static float BarTop(string kind, string race = "human") { var a = Get(kind, race); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleOf(a); }
 
+        // AI-469: a unit drawn smaller in a crowd falls at that size, it does not grow as it dies.
+        public static void Shrunk(int id, float by) { if (units.TryGetValue(id, out var u)) u.shrink = by; }
+
         // Death ghost: the death clip on the same seat material. Returns false when the atlas is off or the unit has no state.
         public static bool TryDeath(int id, string kind, out int facing, out int index, out float scale)
         {
             facing = 0; index = 0; scale = 1f;
             if (!Enabled || !units.TryGetValue(id, out var u) || u.kind != kind) return false; // only units drawn with the atlas get its death clip
-            facing = u.facing; index = UnitKeys.IndexOf(u.atlas.name); scale = ScaleOf(u.atlas);
+            facing = u.facing; index = UnitKeys.IndexOf(u.atlas.name); scale = ScaleOf(u.atlas) * u.shrink;
             units.Remove(id);
             return true;
         }
