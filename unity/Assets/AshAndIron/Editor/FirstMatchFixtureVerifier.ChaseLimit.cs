@@ -38,7 +38,7 @@ public static partial class FirstMatchFixtureVerifier
             var s = Arena(); var a = Unit(s, 40, 0, "Footman", 20, 11); var b = Unit(s, 41, 0, "Footman", 20, 12); var g = Unit(s, 42, 1, "Grunt", 23, 12);
             Accept(s, 1, g.id, "Move", 3, 12, 0); a.hp = 100000; b.hp = 100000; g.hp = 100000; int west = 20; bool defended = false;
             for (int i = 0; i < 600; i++) { FirstMatchSimulation.Step(s, NoThink); west = Math.Min(west, Math.Min(a.x, b.x)); defended |= a.order == "Defend" || b.order == "Defend"; }
-            True(defended && west >= 20 - leash - 1, "idle soldiers answer and stay near (" + (20 - west) + " cells)");
+            True(defended && west >= 20 - FirstMatchSimulation.DefenseLeashCells - 1, "idle soldiers answer and stay near (" + (20 - west) + " cells)");
             Equal((20, 11, 20, 12, "Idle", "Idle"), (a.x, a.y, b.x, b.y, a.order, b.order), "both are back where they stood");
             Debug.Log("AI454_IDLE cells_away=" + (20 - west) + " home=1");
         }
@@ -50,7 +50,7 @@ public static partial class FirstMatchFixtureVerifier
             f.order = "Move"; f.targetX = home; f.targetY = 8; f.fightHome = 8 * 64 + home + 1; Accept(s, 1, h.id, "Attack", 0, 0, f.id);
             int hp = f.hp; bool answered = false; for (int i = 0; i < 40 && f.hp == hp; i++) FirstMatchSimulation.Step(s, NoThink);
             True(f.hp < hp, "the Archer hits the returning soldier"); answered = f.order == "Defend";
-            Equal(28 - home <= leash, answered, "returning soldier, archer " + (28 - home) + " cells from home");
+            Equal(28 - home <= FirstMatchSimulation.DefenseLeashCells, answered, "returning soldier, archer " + (28 - home) + " cells from home");
             Debug.Log("AI454_RETURNING archer_from_home=" + (28 - home) + " order=" + f.order);
         }
 

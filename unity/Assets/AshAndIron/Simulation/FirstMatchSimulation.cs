@@ -1233,12 +1233,12 @@ namespace AshAndIron.Game.Rules
         }
 
         // AI-454: the chase limit. A unit with an anchor (fightHome: where an attack-move left its route, or where an idle unit stood) goes only for enemies it already
-        // reaches or that stand within LeashCells of the anchor. It reads the enemy's cell and the fixed anchor, never the unit's own distance, so it cannot flip back and forth.
-        static bool MayChase(MatchState s, MatchUnit u, MatchUnit e)
+        // reaches or that stand within `cells` of the anchor (attack-move: LeashCells; answering a hit: DefenseLeashCells, the Defend order's own leash). It reads the enemy's cell and the fixed anchor, never the unit's own distance, so it cannot flip back and forth.
+        static bool MayChase(MatchState s, MatchUnit u, MatchUnit e, int cells = LeashCells)
         {
             if (u.fightHome == 0 || u.fightTarget != 0 || Reaches(s, u, u.x, u.y, e)) return true;
             int stride = FirstMatchTerrain.AnchorStride(s), h = u.fightHome - 1, dx = e.x - h % stride, dy = e.y - h / stride;
-            return dx * dx + dy * dy <= LeashCells * LeashCells;
+            return dx * dx + dy * dy <= cells * cells;
         }
 
         static void AdvanceTick(MatchState s, MatchUnit u, Action<int, int> strike)
@@ -1628,7 +1628,7 @@ namespace AshAndIron.Game.Rules
                 if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || (u.team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.HumanSeat(s, u.team) && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend" && !(u.order == "Move" && u.fightHome != 0 && u.fightTarget == 0)) || CellDist2(u, victim) > radius * radius) continue;
                 // AI-454: the answer starts from home (kept while idle soldiers fight), and an attacker too far from home is left alone unless already in reach.
                 int home = u.fightHome != 0 && !(u.order == "Idle" && u.fightTarget == 0) ? u.fightHome : HomeOf(s, u), stride = FirstMatchTerrain.AnchorStride(s), dx = attacker.x - (home - 1) % stride, dy = attacker.y - (home - 1) / stride;
-                if (dx * dx + dy * dy > LeashCells * LeashCells && !Reaches(s, u, u.x, u.y, attacker)) continue;
+                if (dx * dx + dy * dy > DefenseLeashCells * DefenseLeashCells && !Reaches(s, u, u.x, u.y, attacker)) continue;
                 if (u.order == "Defend" && u.work != attacker.id)
                 {
                     var current = DefenseTarget(s, u);
@@ -1660,7 +1660,7 @@ namespace AshAndIron.Game.Rules
             if (t == null || t.hp <= 0 || s.tick >= u.queued || !TeamSees(s, u.team, t)) return null;
             int stride = FirstMatchTerrain.AnchorStride(s), ax = u.cargo % stride, ay = u.cargo / stride, lim = DefenseLeashCells * DefenseLeashCells;
             if ((u.x - ax) * (u.x - ax) + (u.y - ay) * (u.y - ay) > lim || (t.x - ax) * (t.x - ax) + (t.y - ay) * (t.y - ay) > lim) return null;
-            return MayChase(s, u, t) ? t : null; // AI-454: the home leash, which further hits do not move
+            return MayChase(s, u, t, DefenseLeashCells) ? t : null; // AI-454: the home leash, which further hits do not move
         }
 
         static void DefendTick(MatchState s, MatchUnit u, Action<int, int> strike)

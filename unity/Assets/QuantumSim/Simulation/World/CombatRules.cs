@@ -276,7 +276,7 @@ namespace Quantum
                 if (u->Hp <= 0 || (computerSeat && u->Role != WorldRules.Blade) || (u->Order != Idle && u->Order != Defend && !(u->Order == Move && u->FightHome != 0 && u->FightTarget == 0)) || D2(u->X, u->Y, victim->X, victim->Y) > radius * radius) continue;
                 // AI-454: the answer starts from home (kept while idle soldiers fight), and an attacker too far from home is left alone unless already in reach.
                 int stride = AnchorStride(f), home = u->FightHome != 0 && !(u->Order == Idle && u->FightTarget == 0) ? u->FightHome : HomeOf(f, u);
-                if (D2(attacker->X, attacker->Y, (home - 1) % stride, (home - 1) / stride) > LeashCells * LeashCells && !Reaches(f, u, u->X, u->Y, attacker)) continue;
+                if (D2(attacker->X, attacker->Y, (home - 1) % stride, (home - 1) / stride) > DefenseLeashCells * DefenseLeashCells && !Reaches(f, u, u->X, u->Y, attacker)) continue;
                 if (u->Order == Defend && u->Work != attacker->Id)
                 {
                     var current = DefenseTarget(f, a, u);
@@ -294,7 +294,7 @@ namespace Quantum
             if (t == null || WorldRules.IsBuilding(t->Role) || t->Hp <= 0 || f.Global->Tick >= u->Queued || !Sees(f, u->Team, t)) return null;
             int stride = AnchorStride(f), ax = u->Cargo % stride, ay = u->Cargo / stride, lim = DefenseLeashCells * DefenseLeashCells;
             if (D2(u->X, u->Y, ax, ay) > lim || D2(t->X, t->Y, ax, ay) > lim) return null;
-            return MayChase(f, u, t) ? t : null; // AI-454: the home leash, which further hits do not move
+            return MayChase(f, u, t, DefenseLeashCells) ? t : null; // AI-454: the home leash, which further hits do not move
         }
 
         static void DefendTick(Frame f, Actors* a, WorldUnit* u)

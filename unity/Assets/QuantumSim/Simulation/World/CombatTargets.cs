@@ -43,12 +43,12 @@ namespace Quantum
             u->FightHome = h + 1; // AI-454: a Move that still has a home is the walk back; it may answer a hit (CallDefenders)
         }
 
-        // AI-454: the chase limit (the oracle's MayChase). With an anchor, only enemies already in reach or within LeashCells of the anchor.
-        static bool MayChase(Frame f, WorldUnit* u, WorldUnit* e)
+        // AI-454: the chase limit (the oracle's MayChase). With an anchor, only enemies already in reach or within `cells` of the anchor.
+        static bool MayChase(Frame f, WorldUnit* u, WorldUnit* e, int cells = LeashCells)
         {
             if (u->FightHome == 0 || u->FightTarget != 0 || Reaches(f, u, u->X, u->Y, e)) return true;
             int stride = AnchorStride(f), h = u->FightHome - 1;
-            return D2(e->X, e->Y, h % stride, h / stride) <= LeashCells * LeashCells;
+            return D2(e->X, e->Y, h % stride, h / stride) <= cells * cells;
         }
 
         // AI-454: after a Defend answer the unit takes the next enemy it may chase, else walks back to where it stood.

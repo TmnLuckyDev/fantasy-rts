@@ -1,0 +1,49 @@
+# AI-454: soldiers return to their order after a short chase
+
+Branch `c/ai-454-chase` (worktree `.tmp/ai-400f`), from main 0376c4f3.
+
+## Reproduced: yes
+
+Scripted on Ashford Classic (a free straight run), one Grunt walking west past Footmen. Distance is cells away from where the soldier started.
+
+| Case | Before | After |
+| --- | --- | --- |
+| Attack-move (1 or 6 Footmen) | follows 48 to 49 cells (the whole run), no limit | 6 cells back, then arrives at the destination |
+| Idle, one Footman | 16 cells, ends 7 away | 7 cells, back on its cell |
+| Idle, 6 Footmen, 1 or 3 raiders | 27 to 28 cells, end 16 to 19 away | 10 cells, back on their cells |
+| Direct attack order | 48 | 48 (unchanged) |
+
+Causes: attack-move takes any enemy within 3 cells each tick, so an enemy walking the same way is followed without end. Idle soldiers had an 8-cell leash, but being hit turned them to Defend, which forgot where they stood and moved its own anchor with every new hit. The player's observation fits both. Phaser (`src/server/match.ts`, read only) has the same two behaviours.
+
+## The rule
+
+- Attack-move: where a soldier leaves its route is its anchor. It goes only for enemies it already reaches, or that stand within 8 cells (the existing idle leash) of the anchor. The anchor is dropped when the soldier is closer to its destination than the anchor, and by every new order.
+- Idle: an answer to a hit keeps the cell the soldier stood on; further hits do not move it. Only attackers within 11 cells of it (the Defend order's own leash) or already in reach are answered, then the soldier takes the next enemy nearby or walks back. Looking for a fight on its own keeps the old 8-cell leash.
+- On the walk back it still strikes what is in reach, and turns on an attacker inside the 11-cell circle.
+- The test reads the enemy's cell against a fixed anchor, so it cannot flip back and forth at the limit.
+- Unchanged: a direct Attack order, workers, unit numbers, the computer's Raid order.
+- State: no new field. `fightHome` (already saved, already in the Quantum state) with `fightTarget == 0` is the anchor; old saves load with 0. `MatchHash` adds it only when set. Room version `ai454-1`.
+
+Both simulations: `FirstMatchSimulation.cs`, Quantum `WorldSim.cs`, `CombatRules.cs`, `CombatTargets.cs`. The computer's Idle, Defend and Advance soldiers follow the rule. Raid (its wave order) does not: see the match results below.
+
+## Matches against the computer
+
+RESULTS_PENDING
+
+## Checks
+
+CHECKS_PENDING
+
+## Weak points
+
+- A micro-managed Archer can bait one idle melee soldier: it walks out, turns back at the limit and takes a few arrows on the way each round (scripted: 57 hits, no strike back, over 75 s). Four soldiers together took 4 hits. Before the change the soldier followed the Archer 14 cells and struck back.
+- An attack-moving soldier walking back to its route can be shot by an enemy outside the circle until it is out of range.
+- A soldier that answered a hit and has nothing left now walks back even from two cells away (before: stayed where it was).
+
+## Not verified
+
+Online with two clients, a real phone, a browser build, how it feels in a real fight.
+
+## Exact next action
+
+NEXT_PENDING
