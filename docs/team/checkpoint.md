@@ -25,7 +25,9 @@ This index records the latest resumable handoff for each role. The coordinator k
 ### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
 
 - **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.
-- **Running:** AI-467 pilot, loading the Undead art on demand (.tmp/ai-400d, c/ai-467-art-pilot), approved by the user. Codex has nothing running. Both extra rounds are used.
+- **Running (Claude):** AI-467 pilot, loading the Undead art on demand, approved by the user (.tmp/ai-400d, c/ai-467-art-pilot); AI-468 faster match start (.tmp/ai-400f, c/ai-468-fast-start); AI-469 readable big fights, drawing only (.tmp/ai-424, c/ai-469-big-fights).
+- **Running (Codex, no Unity):** AI-470 online audit, AI-471 flaky test, AI-301 numbers proposal, review of today's drawing changes, in that order, all on codex/round-20261227c (.tmp/codex-ai-428). The user asked on 2026-12-27 for more tasks for both. The queue goes on once by itself after a usage limit.
+- **Computer:** processor at 99 percent and 2 GB memory free with this load. Start no further Unity work before one of the three is done.
 - **Waiting for the user:** playing with and against Elf before any Elf change.
 - **Exact next action:** about 2027-01-01, check with one header request whether Render is open, then deploy the newest tested main from `.tmp/ai-270` with `release.ps1` and `Content-Encoding: br`. No new yes is needed for that.
 

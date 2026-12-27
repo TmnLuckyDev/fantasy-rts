@@ -1,23 +1,35 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-470**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-472**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 5 | 1 | 3 | 1 |
+| Next | 7 | 2 | 4 | 1 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 6 | 14 | 7 |
+| **Total open** | **29** | 7 | 15 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-471 A test that fails now and then (S)
+
+- Player: Nothing directly: releases are not held up by a false alarm.
+- Left: hidden_buildings failed once in a full run. Codex looks for the cause (codex/round-20261227c).
+- Depends on: None
+
+### AI-470 Online matches that survive trouble (M)
+
+- Player: When the network drops or the other player leaves, you see what happened and are never stuck.
+- Left: Audit by Codex first (codex/round-20261227c), then fixes.
+- Depends on: None
 
 ### AI-469 A big fight you can read (M)
 
