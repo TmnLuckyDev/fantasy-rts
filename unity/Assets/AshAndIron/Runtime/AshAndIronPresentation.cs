@@ -68,6 +68,28 @@ namespace AshAndIron.Game
         static double Ms(long since) => (System.Diagnostics.Stopwatch.GetTimestamp() - since) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         public string WorldMap => worldMap;
 
+        // AI-468: the menu's map is painted a little per frame while the menu is up, so PLAY NOW has less to wait for. Only pictures that depend on the
+        // map alone are made here; BuildWorld takes them, or finishes them itself, and nothing of an unfinished one is ever shown.
+        public const int AheadWait = 15; // frames the menu must hold one map before it is painted, so stepping through the maps paints none of them
+        public const double AheadMs = 10; // the most one menu frame spends on it
+        FirstMatchTerrainArt.Job ahead; FirstMatchSoftFog aheadFog; string aheadMap; int aheadHeld;
+
+        public void PrepareMap(string mapId)
+        {
+            if (!FirstMatchEnvArt.Available) return; // the painted art only
+            if (mapId == worldMap) { DropPrepared(); return; }
+            if (mapId != aheadMap) { DropPrepared(); aheadMap = mapId; return; }
+            if (aheadHeld < AheadWait) { aheadHeld++; return; }
+            var terrain = mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
+            if (terrain == null && mapId != FirstMatchSettings.FirstLand) return;
+            int w = terrain == null ? FirstMatchVisibility.Width : terrain.Map.Width, h = terrain == null ? FirstMatchVisibility.Height : terrain.Map.Height;
+            if (ahead == null) ahead = new FirstMatchTerrainArt.Job(w, h, terrain?.Map, true);
+            else if (!ahead.Done) ahead.Step(System.Diagnostics.Stopwatch.GetTimestamp() + (long)(AheadMs * System.Diagnostics.Stopwatch.Frequency / 1000));
+            else if (aheadFog == null) aheadFog = new FirstMatchSoftFog(w, h);
+        }
+
+        public void DropPrepared() { ahead = null; aheadFog = null; aheadMap = null; aheadHeld = 0; }
+
         // AI-144: rebuilds the ground, props and fog for a map ("" or first-land = the original 36x26 first land).
         public void BuildWorld() => BuildWorld(null);
 
@@ -85,7 +107,7 @@ namespace AshAndIron.Game
             if (env != null && camera.transparencySortMode != TransparencySortMode.CustomAxis) { camera.transparencySortMode = TransparencySortMode.CustomAxis; camera.transparencySortAxis = new Vector3(0, 0, 1); }
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
             fogLast = null; knownSites.Clear();
-            if (terrain != null) { BuildMapWorld(terrain); return; }
+            if (terrain != null) { BuildMapWorld(terrain); DropPrepared(); return; }
             fogW = FirstMatchVisibility.Width; fogH = FirstMatchVisibility.Height;
             BuildPaintedGround("First Land", null);
             if (env != null) BuildGroundDetail(FirstLandTile, FirstMatchGroundDetail.Seed(FirstMatchSettings.FirstLand), true);
@@ -119,27 +141,36 @@ namespace AshAndIron.Game
             }
             if (env != null) { ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null); env.AddLandmark(FirstMatchLandmarks.Of(FirstMatchSettings.FirstLand)); } // AI-465
             BuildFog();
+            DropPrepared();
         }
 
         // AI-312d: sparse deterministic decor on empty grass (about 1 cell in 16): never beside a road, water, rock, forest or deposit, and not on the First Land track.
         // Footprints are handled at run time (FirstMatchEnvArt.Observe hides decor within 3 cells of any building).
         void ScatterDecor(int w, int h, FirstMatchMapData map)
         {
+            foreach (var spot in DecorSpots(w, h, map == null ? (System.Func<int, int, MapTile>)FirstLandTile : map.TileAt, map == null)) env.AddDecor(spot.x, spot.y, spot.hash);
+        }
+
+        // AI-468: a deposit beside counts as grass here: decor missing round a hidden mine or wood would give it away.
+        public static List<(float x, float y, int hash)> DecorSpots(int w, int h, System.Func<int, int, MapTile> tile, bool firstLand)
+        {
+            var spots = new List<(float, float, int)>();
             for (var y = 2; y < h - 2; y++) for (var x = 2; x < w - 2; x++)
             {
                 var hash = FirstMatchEnvArt.Hash(x, y, 9);
-                if (hash % 16 != 0) continue;
+                if (hash % 16 != 0 || tile(x, y) != MapTile.Grass) continue;
                 var ok = true;
                 for (var dy = -2; dy <= 2 && ok; dy++) for (var dx = -2; dx <= 2 && ok; dx++)
                 {
-                    var tx = x + dx; var ty = y + dy;
-                    if (map == null) ok = FirstMatchPath.IsPassable(tx, ty) && !(ty == 17 && (tx <= 5 || tx >= 30)) && !((tx == 2 || tx == 33) && ty >= 8 && ty <= 10) && !((tx == 9 || tx == 26) && ty >= 17 && ty <= 19) && !(tx == 17 || tx == 18);
-                    else ok = map.TileAt(tx, ty) == MapTile.Grass;
+                    var near = tile(x + dx, y + dy);
+                    ok = near == MapTile.Grass || near == MapTile.Mine || near == MapTile.Quarry || near == MapTile.Forest;
+                    if (firstLand && (x + dx == 17 || x + dx == 18)) ok = false;
                 }
-                if (ok && map == null) ok = Mathf.Abs(y - (12.9f + Mathf.Sin(x * .19f) * .85f)) > 2.2f; // off the worn track
+                if (ok && firstLand) ok = Mathf.Abs(y - (12.9f + Mathf.Sin(x * .19f) * .85f)) > 2.2f; // off the worn track
                 if (!ok) continue;
-                env.AddDecor(x + ((hash >> 8) % 7 - 3) * .1f, y + ((hash >> 12) % 7 - 3) * .1f, hash);
+                spots.Add((x + ((hash >> 8) % 7 - 3) * .1f, y + ((hash >> 12) % 7 - 3) * .1f, hash));
             }
+            return spots;
         }
 
         void BuildPaintedGround(string mapName, FirstMatchMapData map)
@@ -153,8 +184,11 @@ namespace AshAndIron.Game
             ground.GetComponent<Renderer>().enabled = false;
 
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
-            terrainTexture = FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
-            CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ms=" + Ms(since).ToString("F1"));
+            var ready = env != null && aheadMap == worldMap ? ahead : null; // AI-468
+            var had = ready == null ? "no" : ready.Done ? "all" : "part";
+            ready?.Step(long.MaxValue);
+            terrainTexture = ready != null ? ready.Texture() : FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
+            CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
             {
@@ -182,9 +216,9 @@ namespace AshAndIron.Game
         {
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
             var decals = FirstMatchGroundDetail.Scatter(tile, fogW, fogH, seed, firstLand);
-            FirstMatchGroundDetail.Build(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material);
+            env.Ground = new FirstMatchGroundDetail.Layer(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material); // AI-468: drawn as explored
             var stones = FirstMatchGroundDetail.Ridge(tile, fogW, fogH, seed);
-            foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone); // AI-465: a landmark's foot stays in view
+            foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone, seed); // AI-465: a landmark's foot stays in view
             CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
         }
 
@@ -1140,7 +1174,7 @@ namespace AshAndIron.Game
         void BuildFog()
         {
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
-            softFog = env != null ? new FirstMatchSoftFog(fogW, fogH) : null;
+            softFog = env == null ? null : aheadMap == worldMap && aheadFog != null ? aheadFog : new FirstMatchSoftFog(fogW, fogH);
             softFog?.Paint(null);
             fogSteps = 0; fogStepMs = fogWorstMs = 0;
             int samples = softFog != null ? FirstMatchSoftFog.SamplesPerCell : FirstMatchFogArt.SamplesPerCell;
