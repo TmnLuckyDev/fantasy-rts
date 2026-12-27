@@ -442,7 +442,7 @@ namespace AshAndIron.Game
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
                 Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
                 float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
-                GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName);
+                { int was = ShrinkToHeight(nameR, FirstMatchRaces.FactionName(race), lobbyName); GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName); lobbyName.fontSize = was; }
                 if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
                 GUI.color = old;
                 if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(l.Compact ? new Rect(r.xMax - 21, r.yMax - 21, 17, 17) : new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
@@ -461,7 +461,9 @@ namespace AshAndIron.Game
                 int cur = Choice.difficulty == MatchSetup.Easy ? 0 : Choice.difficulty == MatchSetup.Hard ? 2 : 1;
                 if (Btn(l.Difficulty[i], i == 0 ? "EASY" : i == 1 ? "NORMAL" : "HARD", cur == i ? lobbySelected : lobbySecondary, false, cur == i)) SelectDifficulty(FirstMatchSetupScreen.Difficulties[i]);
             }
-            if (Btn(l.Map, "MAP: " + FirstMatchSetup.ShortName(MapId).ToUpperInvariant(), lobbyWrap) && OpenMapPick(now)) { GUI.enabled = en; return; } // AI-479
+            var mapText = "MAP: " + FirstMatchSetup.ShortName(MapId).ToUpperInvariant(); int mapFont = ShrinkToHeight(l.Map, mapText, lobbyWrap);
+            bool mapTap = Btn(l.Map, mapText, lobbyWrap); lobbyWrap.fontSize = mapFont;
+            if (mapTap && OpenMapPick(now)) { GUI.enabled = en; return; } // AI-479
             if (!done && Btn(l.Opponent, "OPPONENT: " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)).ToUpperInvariant(), lobbyWrap) && OpenOpponentPick(now)) { GUI.enabled = en; return; }
             if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
             if (!done && OnlineAvailable && Btn(l.Online, "PLAY ONLINE", lobbySecondary)) { OpenOnline(now); done = true; } // AI-253a
