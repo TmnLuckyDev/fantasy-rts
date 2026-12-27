@@ -54,6 +54,35 @@ namespace AshAndIron.Game.Rules
             return s;
         }
 
+        // The offline lesson opts in through its map setting. A missing map cannot start a lesson.
+        public static MatchState NewPractice()
+        {
+            var terrain = FirstMatchMaps.Get(FirstMatchMaps.Practice);
+            if (terrain == null) return null;
+
+            const int p = FirstMatchRaces.PlayerTeam, c = FirstMatchRaces.ComputerTeam;
+            var s = new MatchState { seats = FirstMatchRaces.SeatsFor(new MatchSetup { computerSeat1 = false }) };
+            s.settings = FirstMatchSettings.Defaults();
+            s.settings.map = FirstMatchMaps.Practice;
+            s.settings.starting = new[] { 5 * FirstMatchEconomy.FootmanGoldCost, FirstMatchEconomy.BarracksWoodCost, FirstMatchEconomy.BarracksStoneCost };
+            s.bank = FirstMatchSettings.StartBank(s.settings);
+            terrain.Base(p, out int px, out int py);
+            terrain.Base(c, out int cx, out int cy);
+            Spawn(s, 1, p, Role.Headquarters, px, py);
+            Spawn(s, 2, p, Role.Worker, px - 3, py - 1);
+            Spawn(s, 3, p, Role.Worker, px - 3, py);
+            Spawn(s, 4, p, Role.Worker, px - 3, py + 1);
+            Spawn(s, 5, p, Role.Vanguard, px + 3, py - 2);
+            Spawn(s, 7, c, Role.Headquarters, cx, cy);
+            s.used = new[] { 3 * FirstMatchTroops.Pop(FirstMatchRaces.Peasant) + FirstMatchTroops.Pop(Find(s, 5).kind), 0 };
+            FirstMatchTwoSeats.Enable(s);
+            FirstMatchStats.Ensure(s);
+            FirstMatchMissiles.Ensure(s);
+            FirstMatchProgression.Start(s);
+            FirstMatchDeposits.Ensure(s);
+            return s;
+        }
+
         // AI-117b test start (D-133-08): the AI-009 seat roster (same ids, roles and offsets from each Hall; seat 1 keeps its
         // first-land mirror) placed at the map's fixed bases, seat 0 west. settings.map must name a map that loads, else this is
         // NewMatch(setup, settings). The other settings resolve as NewMatch does (Validate still rejects the map, so the menu
@@ -62,6 +91,7 @@ namespace AshAndIron.Game.Rules
         public static readonly int[] RosterOffsets = { -1, -3, -1, 3, 2, 2, 3, -1, 3, 1, 1, -3, 1, 3, -2, 2, -3, -1 }; // ids 2..6, then 8..11
         public static MatchState NewMatchOnMap(MatchSetup setup, MatchSettings settings)
         {
+            if (settings?.map == FirstMatchMaps.Practice) return NewMatch(setup, settings);
             var terrain = FirstMatchMaps.Get(settings?.map);
             if (terrain == null || settings.map == FirstMatchSettings.FirstLand) return NewMatch(setup, settings);
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
@@ -678,6 +708,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchWalls.EndRouting();
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
+            if (s.settings.map == FirstMatchMaps.Practice) return; // the lesson owns completion, including an early camp kill
             bool hq0 = HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), hq1 = HeadquartersAlive(s, FirstMatchRaces.ComputerTeam); // AI-222: the HQs come from the state, not ids 1 and 7
             bool gave0 = (s.surrendered & 1) != 0, gave1 = (s.surrendered & 2) != 0; // AI-270: a seat is out without a headquarters or after it surrendered
             s.outcome = FirstMatchCombat.ResolveOutcome(hq0 && !gave0, hq1 && !gave1);

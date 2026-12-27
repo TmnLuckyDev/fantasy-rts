@@ -1,0 +1,35 @@
+ashiron-map 1
+id practice
+name Practice
+size 36 22
+legend g=grass r=road f=forest w=water k=rock b=bridge m=mine q=quarry
+row 0 ffffffffffffffffffffffffffffffffffff
+row 1 fggggggggggggggggggggggggggggggggggf
+row 2 fggggggggggggggggggggggggggggggggggf
+row 3 fggggggggggggggggggggggggggggggggggf
+row 4 fggggggggggggggggkkkgggggggggggggggf
+row 5 fggggggggggggggggkkggggggggggggggggf
+row 6 fgggggggggggggggggkggggggggggggggggf
+row 7 fggggggggggggggggggggggggggggggggggf
+row 8 fggmgggggggggggggggggggggggggggggggf
+row 9 fggggggggggggggggggggggggggggggggggf
+row 10 fggggggggggggggggggggggggggggggggggf
+row 11 fggggggggggrrrrrrrrrrrrrrrrrgggggggf
+row 12 fggggggggggggggggggggggggggggggggggf
+row 13 fggggggggggggggggggggggggggggggggggf
+row 14 fgfggggggggggggggggggggggggggggggggf
+row 15 fgfggggggggggggggggggggggggggggggggf
+row 16 fgfgqgggggggggggggggffgggggggggggggf
+row 17 fgffggggggggggggggggfffggggggggggggf
+row 18 fgggggggggggggggggggggfggggggggggggf
+row 19 fggggggggggggggggggggggggggggggggggf
+row 20 fggggggggggggggggggggggggggggggggggf
+row 21 ffffffffffffffffffffffffffffffffffff
+base human 7 11
+base orc 28 11
+source gold mine perhalf=3 stock=-1 workers=5
+source stone quarry perhalf=3 stock=-1 workers=5
+source wood forest perhalf=412 stock=-1 workers=-1
+deposit gold 3 8
+deposit stone 4 16
+checksum fnv1a32 a99af4ce

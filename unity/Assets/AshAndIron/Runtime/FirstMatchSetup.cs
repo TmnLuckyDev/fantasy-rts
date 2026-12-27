@@ -87,6 +87,8 @@ namespace AshAndIron.Game
             return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);
         }
 
+        public static MatchState StartPractice() => FirstMatchSimulation.NewPractice();
+
         // AI-093 step 4: "Easy" | "Normal" | "Hard"; "Orc vs Human  ·  Hard" for the Resume line and the result screen.
         public static string DifficultyName(string d) => d == MatchSetup.Easy ? "Easy" : d == MatchSetup.Hard ? "Hard" : "Normal";
         public static string Matchup(MatchSetup s) => Name(s.playerRace) + " vs " + Name(Opponent(s)) + "  ·  " + DifficultyName(s.difficulty);
