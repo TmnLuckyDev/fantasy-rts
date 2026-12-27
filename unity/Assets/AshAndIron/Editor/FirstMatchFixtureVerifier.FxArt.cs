@@ -97,10 +97,15 @@ public static partial class FirstMatchFixtureVerifier
         try
         {
             var s = Arena(); var hall = s.units.Find(u => u.id == 1);
-            foreach (var (hp, flames) in new[] { (1500, 0), (700, 0), (560, 0), (520, 1), (320, 1), (300, 2), (60, 2) })
+            foreach (var (hp, flames) in new[] { (FirstMatchRaces.HallHitPoints, 0), (FirstMatchRaces.HallHitPoints * 36 / 100, 0), (FirstMatchRaces.HallHitPoints * 35 / 100 + 1, 0), (FirstMatchRaces.HallHitPoints * 35 / 100, 1), (FirstMatchRaces.HallHitPoints / 5 + 1, 1), (FirstMatchRaces.HallHitPoints / 5, 2), (60, 2) })
             {
                 hall.hp = hp; fx.Reset(); fx.Observe(s, 0); fx.Update(.01f); Equal(flames, fx.ActiveFlames, "painted_fx: flames on a painted Hall at hp " + hp);
             }
+            var defense = Arena();
+            Unit(defense, 43, 1, FirstMatchRaces.Grunt, 5, 10, "Stop");
+            int hallStrikes = 0;
+            fx.Reset(); fx.Observe(defense, 0); FxStep(defense, fx, ref hallStrikes);
+            Equal(1, fx.ActivePainted(FxId.arrow), "painted_fx: the hall's missile uses the arrow drawing path");
             // The Archer's arrow razes the enemy Hall.
             var raze = Arena(); Troop(raze, 40, 0, FirstMatchTroops.Archer, 26, 13); var enemy = raze.units.Find(u => u.id == 7); enemy.hp = 5;
             int strikes = 0; fx.Reset(); fx.Observe(raze, 0); for (int i = 0; i < 20 && raze.units.Contains(enemy); i++) FxStep(raze, fx, ref strikes);

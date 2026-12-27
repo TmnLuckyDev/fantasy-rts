@@ -25,6 +25,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var s = FirstMatchSimulation.NewMatch(new MatchSetup(), map == FirstMatchSettings.FirstLand ? null : FirstMatchSetup.SkirmishFor(map));
             FirstMatchTerrain.EnsureFog(s);
+            for (int c = 0; c < s.humanVisibility.Length; c++) s.humanVisibility[c] = 1; // AI-475: a press on unexplored land goes elsewhere (map_messages)
             int mw = FirstMatchTerrain.Width(s), mh = FirstMatchTerrain.Height(s);
             var camObject = new GameObject("AI-443 minimap camera"); var cam = camObject.AddComponent<Camera>(); cam.transform.rotation = Quaternion.Euler(68, 0, 0);
             try

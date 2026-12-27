@@ -55,13 +55,14 @@ namespace AshAndIron.Game
         // Text is 14 layout units, never below 14 CSS px: below scale 1 the layout size grows so the rendered size stays 14 px.
         public const float NarrowScale = .93f; // AI-273: font units grow below scale 1 (15 at .98, 17 at .857); "SELECT" no longer fits a 64 unit button from about font 16
         public static string SelectLabel(bool on, float scale) => scale < NarrowScale ? (on ? "SEL\nON" : "SEL") : (on ? "SELECT\nON" : "SELECT"); // AI-273
-        public static int FontUnits(float scale) => scale >= 1f ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
+        public static int FontUnits(float scale) => FirstMatchComfort.LargeText ? FirstMatchComfort.LargeFont(scale) : NormalFont(scale); // AI-473
+        public static int NormalFont(float scale) => scale >= 1f ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
         public const string MissNotice = "Outside the map. Tap the land.";
         public const float ToastSeconds = 1.2f;
 
         // MENU sheet items. A finished match shows NEW only; a running solo match is paused while the sheet is open and offers these five
         // (AI-457). NEW is drawn as MAIN MENU when there is a main menu to return to.
-        public static string[] SystemButtons(bool terminal) => terminal ? new[] { "NEW" } : new[] { "RESUME", "SOUND", "HOW", "SAVE", "NEW" };
+        public static string[] SystemButtons(bool terminal) => terminal ? new[] { "NEW" } : new[] { "RESUME", "COMFORT", "HOW", "SAVE", "NEW" }; // AI-473: SOUND is on the COMFORT page, a sixth button does not fit a 320x568 page
         public const string HowLabel = "HOW TO PLAY", MainMenuLabel = "MAIN MENU";
         public static string LoadedNotice(string outcome) => outcome.Length > 0 ? outcome + ". Headquarters destroyed. Tap NEW to start another match." : "Saved match ready. Tap Resume.";
         // One wide control over row slots a..b.
@@ -89,14 +90,16 @@ namespace AshAndIron.Game
             l.StripH = Mathf.Max(StripMin, namePad + 2 * lineH + 6f);
             float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
             float ty = l.InsetT;
-            float menuH = Mathf.Max(floor, Mathf.Min(l.ControlH, MenuMaxH)); // MENU and BASE keep their size: they give no order
-            l.Menu = new Rect(left + Margin, ty + 2, Mathf.Max(60f, menuH), menuH);
-            l.Base = new Rect(l.Menu.xMax + 6, ty + 2, Mathf.Max(52f, menuH), menuH); // AI-212
+            float side = Mathf.Max(floor, Mathf.Min(l.ControlH, MenuMaxH)); // MENU and BASE keep their width: they give no order
+            float menuH = Mathf.Max(side, TargetCss * Mathf.Max(1f, pxPerCss) / scale); // AI-475: at least 48 CSS px high
+            l.Menu = new Rect(left + Margin, ty + 2, Mathf.Max(60f, side), menuH);
+            l.Base = new Rect(l.Menu.xMax + 6, ty + 2, Mathf.Max(52f, side), menuH); // AI-212
             l.Resources = new Rect[4];
             float rw = Mathf.Min(78 / Mathf.Min(1, scale), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
             float rx = right - Margin - 4 * rw + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 4, rw - 2, 34);
-            l.Top = new Rect(0, 0, l.Width, ty + menuH + 4); // AI-460: no message lines in the top bar
+            bool large = FirstMatchComfort.LargeText; // AI-473: two taller text lines and the HQ bar under them
+            l.Top = new Rect(0, 0, l.Width, ty + (large ? Mathf.Max(menuH + 4, 66f) : menuH + 4)); // AI-460: no message lines in the top bar
 
             float cx = left + Margin, cw = inner - 2 * Margin;
             float rowY = l.Height - l.InsetB - BottomMargin - l.ControlH, ly = rowY - VGap - l.ControlH, uy = ly - VGap - l.ControlH, sy = uy - VGap - l.StripH;
@@ -115,7 +118,7 @@ namespace AshAndIron.Game
             // A group drops the portrait and uses the full text width.
             l.SelWide1 = new Rect(textL, l.SelLine1.y, textR - textL, lineH); l.SelWide2 = new Rect(textL, l.SelLine2.y, textR - textL, lineH);
 
-            l.GapX = font > 17 ? Gap : Spread; // a 320 px page at one device pixel per CSS px has no room for wide gaps
+            l.GapX = NormalFont(scale) > 17 ? Gap : Spread; // a 320 px page at one device pixel per CSS px has no room for wide gaps
             float w4 = (cw - (CardCols - 1) * l.GapX) / CardCols, w3 = (cw - 2 * l.GapX) / 3;
             l.Card4 = new Rect[CardRows * CardCols];
             for (int i = 0; i < CardCols; i++) { l.Card4[i] = new Rect(cx + i * (w4 + l.GapX), uy, w4, l.ControlH); l.Card4[CardCols + i] = new Rect(cx + i * (w4 + l.GapX), ly, w4, l.ControlH); }
@@ -145,8 +148,8 @@ namespace AshAndIron.Game
             // AI-371: the HQ HP bar under the resource tiles; wide layouts put it between BASE and the tiles.
             float hqW = 4 * rw - 2;
             bool wide = right - l.Base.xMax >= 438;
-            l.HqBar = !wide ? new Rect(l.Resources[0].x, ty + 38, hqW, 16)
-                : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 4 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + 38, hqW, 4));
+            l.HqBar = !wide ? new Rect(l.Resources[0].x, ty + (large ? 48 : 38), hqW, 16)
+                : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 4 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + (large ? 48 : 38), hqW, 4));
             // AI-376: a big minimap floats at the top right of the land, under the top bar: at least MiniBigPx screen pixels of map. Zero when it does not fit above the alert slot.
             float mb = Mathf.Ceil((MiniBigPx + 2 * MiniBigBorder) / Mathf.Min(1f, scale));
             var big = new Rect(right - Margin - mb, l.Top.yMax + Gap, mb, mb);

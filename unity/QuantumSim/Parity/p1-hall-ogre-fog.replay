@@ -1,0 +1,21 @@
+AIREPLAY 1
+setup dwarf elf normal nocomputer
+settings ashford-original 500 180,110,60 0,0,0 0,0,0 0
+ticks 65
+every 1
+spawn 1 Blade 6 8
+spawn 0 Scout 11 8
+cmd 0 0 Issue 5 0 0 0 0 0 Stop
+cmd 0 0 Issue 6 0 0 0 0 0 Stop
+cmd 0 0 Issue 12 0 0 0 0 0 Stop
+cmd 0 0 Issue 13 0 0 0 0 0 Stop
+cmd 0 0 Issue 14 0 0 0 0 0 Stop
+cmd 0 0 Issue 15 0 0 0 0 0 Stop
+cmd 0 1 Issue 11 0 0 0 0 0 Stop
+cmd 0 1 Issue 16 0 0 0 0 0 Stop
+cmd 0 1 Issue 17 0 0 0 0 0 Stop
+cmd 0 1 Issue 18 0 0 0 0 0 Stop
+cmd 0 1 Issue 19 0 0 0 0 0 Stop
+cmd 0 1 Issue 20 0 0 0 0 0 Stop
+cmd 0 1 Issue 21 0 0 0 0 0 Stop
+cmd 8 0 Issue 22 9 8 0 0 0 Move

@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public interface ISetupStore { string Get(string key, string fallback); void Set(string key, string value); }
+    public interface ISetupStore { bool Has(string key); string Get(string key, string fallback); void Set(string key, string value); }
 
     public sealed class PlayerPrefsSetupStore : ISetupStore
     {
+        public bool Has(string key) { try { return PlayerPrefs.HasKey(key); } catch { return false; } }
         public string Get(string key, string fallback) { try { return PlayerPrefs.GetString(key, fallback); } catch { return fallback; } }
         public void Set(string key, string value) { try { PlayerPrefs.SetString(key, value); PlayerPrefs.Save(); } catch { } }
     }
@@ -14,6 +15,7 @@ namespace AshAndIron.Game
     public sealed class MemorySetupStore : ISetupStore
     {
         readonly System.Collections.Generic.Dictionary<string, string> map = new System.Collections.Generic.Dictionary<string, string>();
+        public bool Has(string key) => map.ContainsKey(key);
         public string Get(string key, string fallback) => map.TryGetValue(key, out var v) ? v : fallback;
         public void Set(string key, string value) => map[key] = value;
     }
@@ -21,7 +23,7 @@ namespace AshAndIron.Game
     // AI-092: what the menu may say about the stored solo save.
     // AI-093 step 4: Setup is the saved match's own setup (FirstMatchRaces.SetupOf), null when there is no readable save.
     // AI-106: Map is the save's own map name (FirstMatchSettings.MapName of SettingsOf), null when there is no readable save.
-    public struct SaveInfo { public bool Valid, Terminal, Corrupt; public int Tick; public long SavedAtTicks; public MatchSetup Setup; public string Map; }
+    public struct SaveInfo { internal bool FromPrevious; public bool Valid, Terminal, Corrupt; public int Tick; public long SavedAtTicks; public MatchSetup Setup; public string Map; }
 
     public interface ISaveProbe { SaveInfo Peek(); bool Preserve(); }
 
@@ -32,11 +34,13 @@ namespace AshAndIron.Game
         public SaveInfo Peek()
         {
             var i = new SaveInfo(); if (!MatchSaveStore.HasAny(path)) return i;
-            if (MatchSaveStore.TryLoad(path, out var s, out _)) { i.Valid = true; i.Terminal = s.outcome.Length > 0; i.Tick = s.tick; i.SavedAtTicks = MatchSaveStore.SavedAtTicks(path); i.Setup = FirstMatchRaces.SetupOf(s); i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map); }
+            if (MatchSaveStore.TryLoad(path, out var s, out var result, restorePrevious: false)) { i.Valid = true; i.FromPrevious = result == MatchSaveLoadResult.PreviousReadOnly; i.Terminal = s.outcome.Length > 0; i.Tick = s.tick; i.SavedAtTicks = MatchSaveStore.SavedAtTicks(path); i.Setup = FirstMatchRaces.SetupOf(s); i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map); }
             else i.Corrupt = true;
             return i;
         }
         public bool Preserve() => MatchSaveStore.PreserveRecovery(path);
+        internal bool RestorePreviousForReplacement() =>
+            MatchSaveStore.TryLoad(path, out _, out var result) && result != MatchSaveLoadResult.PreviousReadOnly;
     }
 
     // AI-092: pre-match choice adapter. The choice is the Architect's MatchSetup (AI-093A section 3); never serialized into MatchState.
@@ -47,7 +51,7 @@ namespace AshAndIron.Game
         // path stays testable. Mirror matches stay hidden (D-093-04) until AI-095 makes them readable.
         public static bool OrcPlayable = true;
         public static bool MirrorPlayable = false;
-        const string Key = "AshAndIron.Setup.MatchSetup";
+        internal const string Key = "AshAndIron.Setup.MatchSetup";
 
         // AI-161p: the five races in Phaser's order. A race is offered on the lobby only while Selectable: its Define block is registered
         // (Dwarf, Elf and Undead stay hidden until AI-161a / b / c land their rows) and, for Orc, OrcPlayable.

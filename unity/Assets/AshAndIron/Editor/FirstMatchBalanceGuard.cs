@@ -29,6 +29,7 @@ public static class FirstMatchBalanceGuard
     public static readonly Accepted[] AllowList = {
         new Accepted(FirstMatchRaces.Human, "worker", "damage", 5, "D-320-01"), new Accepted(FirstMatchRaces.Human, "worker", "range", 24, "D-320-01"), // AI-320 (user 2026-12-22): workers fight
         new Accepted(FirstMatchRaces.Orc, "worker", "damage", 5, "D-320-01"), new Accepted(FirstMatchRaces.Orc, "worker", "range", 24, "D-320-01"),
+        new Accepted(FirstMatchRaces.Human, "headquarters", "health", 2000, "D-480-01"), new Accepted(FirstMatchRaces.Orc, "headquarters", "health", 2000, "D-480-01"), // AI-480 (user 2026-12-27): a stronger hall
     };
 
     static readonly (Role role, string phaser)[] Map = {

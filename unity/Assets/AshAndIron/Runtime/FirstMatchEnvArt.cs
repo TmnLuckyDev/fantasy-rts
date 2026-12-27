@@ -141,9 +141,9 @@ namespace AshAndIron.Game
         }
 
         // AI-468: a stone beside open land is drawn as if that land were rock until the seat has explored it.
-        void Reshape(Prop p, Func<int, int, bool> explored)
+        void Reshape(Prop p, int[] visibility, int w, int h)
         {
-            var stone = FirstMatchGroundDetail.AsKnown(p.stone, p.seed, explored);
+            var stone = FirstMatchGroundDetail.AsKnown(p.stone, p.seed, visibility, w, h); // AI-478: the grid goes down, no delegate per refresh
             var variant = RockVariant(p.sheet, stone);
             if (variant != p.variant) { p.variant = variant; p.body.sprite = SpriteOf(p.sheet, variant, 0); if (p.shadow != null) ApplyShadow(p); }
             p.body.transform.position = new Vector3(stone.x, GroundY, stone.z);
@@ -182,8 +182,11 @@ namespace AshAndIron.Game
         public void AddDecor(float x, float y, int h)
         {
             var sheet = Load("decor"); var p = new Prop { kind = Kind.Decor, cx = Mathf.RoundToInt(x), cy = Mathf.RoundToInt(y), sheet = sheet, variant = sheet.Index(DecorPick[(h >> 4) % DecorPick.Length]) };
+            // AI-478: the spot was chosen by looking two cells round for rock, water and road, so it is drawn only once all of those are explored
+            p.covers = new RectInt(p.cx - DecorLook, p.cy - DecorLook, 2 * DecorLook + 1, 2 * DecorLook + 1);
             Build(p, x, y, DecorOrder);
         }
+        public const int DecorLook = 2; // as far as DecorSpots looks
 
         // AI-468: a prop with no shadow of its own gets none, instead of one that is made and destroyed at once; a map start makes thousands.
         void Build(Prop p, float x, float y, int order, bool shadowed = true)
@@ -224,16 +227,15 @@ namespace AshAndIron.Game
         public void Refresh(int[] visibility, int w, int h)
         {
             Ground?.Show(visibility, w, h, known);
-            bool Explored(int x, int y) => visibility == null || x < 0 || y < 0 || x >= w || y >= h || FirstMatchVisibility.At(visibility, w, h, x, y) != 0;
             foreach (var p in props)
             {
                 var s = visibility == null ? 2 : FirstMatchVisibility.At(visibility, w, h, p.cx, p.cy);
                 if (s == 0 && (p.kind == Kind.Mine || p.kind == Kind.Quarry) && known.Contains(new Vector2Int(p.cx, p.cy))) s = 1;
                 var on = s != 0 && !p.blocked;
-                if (on && p.filler) on = Explored(p.stone.ox, p.stone.oy); // AI-468: a joint shows that both cells are rock
-                if (on && p.kind == Kind.Landmark)
-                    for (var y = p.covers.yMin; y < p.covers.yMax && on; y++) for (var x = p.covers.xMin; x < p.covers.xMax && on; x++) on = Explored(x, y);
-                if (on && p.stone.open != 0) Reshape(p, Explored);
+                if (on && p.filler) on = FirstMatchGroundDetail.Explored(visibility, w, h, p.stone.ox, p.stone.oy); // AI-468: a joint shows that both cells are rock
+                if (on && (p.kind == Kind.Landmark || p.kind == Kind.Decor))
+                    for (var y = p.covers.yMin; y < p.covers.yMax && on; y++) for (var x = p.covers.xMin; x < p.covers.xMax && on; x++) on = FirstMatchGroundDetail.Explored(visibility, w, h, x, y);
+                if (on && p.stone.open != 0) Reshape(p, visibility, w, h);
                 var c = s == 2 ? Color.white : Remembered;
                 p.body.enabled = on; p.body.color = new Color(c.r * p.tint, c.g * p.tint, c.b * p.tint, c.a);
                 if (p.shadow != null) { p.shadow.enabled = on; p.shadow.color = c; }

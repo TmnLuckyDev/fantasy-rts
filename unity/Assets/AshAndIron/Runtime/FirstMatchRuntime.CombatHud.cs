@@ -69,9 +69,10 @@ namespace AshAndIron.Game
             alert = a;
             var p = CombatPoint(h, a.X, a.Y, .4f);
             var below = UnderBanners(h); // AI-453
+            label = MessageRect(h, 0f); // AI-475: the words' place; the arrow stays clear of it
+            if (!MessageLow) below.Top = Rect.MinMaxRect(below.Top.xMin, below.Top.yMin, below.Top.xMax, Mathf.Max(below.Top.yMax, label.yMax));
             if (p.z <= 0 || !FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), below, BigMinimapShown(h), out arrow, out angle)) return false;
-            rect = FirstMatchCombatHud.AlertWithLabel(ref arrow, below, BigMinimapShown(h), out label);
-            angle = Mathf.Atan2(p.y - arrow.center.y, p.x - arrow.center.x) * Mathf.Rad2Deg; // the arrow may have moved under the minimap
+            rect = arrow;
             return true;
         }
 
@@ -89,21 +90,20 @@ namespace AshAndIron.Game
         }
 
         Rect alertShown; float alertShownAt = -1f; // AI-405: screen pixels of the alert as last drawn
-        bool CombatHudHit(Vector2 pixel, HudLayout h) => EdgeAlert(h, out var r, out _, out _, out _, out _) && h.ToPixels(r).Contains(pixel) || FirstMatchCombatHud.LateAlertTap(alertShown, alertShownAt, Time.unscaledTime, pixel);
+        bool CombatHudHit(Vector2 pixel, HudLayout h) => EdgeAlert(h, out var r, out _, out var words, out _, out _) && (h.ToPixels(r).Contains(pixel) || BottomLine(h).Length == 0 && h.ToPixels(words).Contains(pixel)) || FirstMatchCombatHud.LateAlertTap(alertShown, alertShownAt, Time.unscaledTime, pixel);
 
         void DrawCombatHud(HudLayout h)
         {
             if (gameCamera == null || menuOpen || sheet != SheetKind.None) return;
             var land = CombatLand(h);
-            if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); DrawBlockedMark(h, land); }
-            if (!EdgeAlert(h, out var r, out var arrow, out var label, out float angle, out var alert)) return;
+            if (Event.current.type == EventType.Repaint) { DrawNumbers(h, land); DrawMarks(h, land); DrawBlockedMark(h, land); DrawCastName(h, land); }
+            if (!EdgeAlert(h, out var r, out var arrow, out _, out float angle, out var alert)) return;
             alertShown = h.ToPixels(r); alertShownAt = Time.unscaledTime;
             if (Btn(r, "", GUIStyle.none)) JumpToAttack(alert.X, alert.Y);
             if (Event.current.type != EventType.Repaint) return;
             var before = GUI.color;
             float pulse = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)), grow = 3f * pulse;
             GUI.color = Color.white;
-            GUI.Box(label, FirstMatchAttackAlert.Text(alert.Kind), toastStyle);
             GUI.DrawTexture(new Rect(arrow.x - grow, arrow.y - grow, arrow.width + 2 * grow, arrow.height + 2 * grow), ArrowArt(angle));
             GUI.color = before;
         }
@@ -145,6 +145,26 @@ namespace AshAndIron.Game
                 for (int k = 0; k < 4; k++) { var s = b; s.position += new Vector2(k < 2 ? k * 2 - 1 : 0, k < 2 ? 0 : k * 2 - 5); GUI.Label(s, n.Text, damageHudStyle); }
                 GUI.color = n.Own ? new Color(1f, .5f, .36f, a) : new Color(1f, .93f, .78f, a); GUI.Label(b, n.Text, damageHudStyle);
             }
+            GUI.color = before;
+        }
+
+        GUIStyle castStyle;
+        // AI-476: the name of a hero's skill over the hero, for a moment: the own side in gold, the enemy in red.
+        void DrawCastName(HudLayout h, Rect land)
+        {
+            var fx = presentation?.CombatFx; if (fx == null) return;
+            var left = fx.CastNameUntil - FirstMatchCombatFx.Clock(Time.unscaledTime);
+            if (left <= 0f || !views.TryGetValue(fx.CastUnit, out var view) || view == null || !view.activeSelf) return;
+            castStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, padding = new RectOffset(), clipping = TextClipping.Overflow, wordWrap = false };
+            castStyle.fontSize = Mathf.RoundToInt(FirstMatchHud.FontUnits(h.Scale) * 1.2f);
+            var at = CombatPoint(h, view.transform.position.x, view.transform.position.z, view.transform.position.y);
+            float w = castStyle.fontSize * 12f, height = castStyle.fontSize * 1.4f;
+            var box = new Rect(Mathf.Clamp(at.x - w / 2f, land.xMin, Mathf.Max(land.xMin, land.xMax - w)), at.y + .9f * UnitsPerWorld(h), w, height); // under the feet and clear of the fighters: the sign has the air above
+            if (at.z <= 0 || !land.Contains(box.center)) return;
+            var before = GUI.color; var a = Mathf.Min(1f, left * 3f);
+            GUI.color = new Color(0f, 0f, 0f, a);
+            for (var k = 0; k < 4; k++) { var s = box; s.position += new Vector2(k < 2 ? k * 4 - 2 : 0, k < 2 ? 0 : k * 4 - 10); GUI.Label(s, fx.CastName, castStyle); }
+            GUI.color = fx.CastEnemy ? new Color(1f, .55f, .42f, a) : new Color(1f, .88f, .42f, a); GUI.Label(box, fx.CastName, castStyle);
             GUI.color = before;
         }
 

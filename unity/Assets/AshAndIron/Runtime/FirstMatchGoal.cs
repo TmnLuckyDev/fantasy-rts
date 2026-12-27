@@ -15,6 +15,75 @@ namespace AshAndIron.Game
         MatchState owner; float age; int lastTick, lastHp = -1, hitUntil; bool hallSeen; bool? found;
         public int HallId { get; private set; }
 
+        public enum PracticeStep { Gather, Build, Recruit, WarCry, Camp, Complete }
+
+        // A lesson belongs to one local match. Sample the applied state at the end of each tick,
+        // including milestones the player reaches before their instruction is shown.
+        public sealed class Practice
+        {
+            public const int FootmenNeeded = 5;
+            readonly MatchState state;
+            readonly int startingGold, startingCry, campId;
+            bool delivered, barracksReady, built, trained, cried, destroyed;
+
+            public bool GatheringGold { get; private set; }
+            public bool HasBarracks { get; private set; }
+            public int FootmenCommitted { get; private set; }
+            public bool Complete => Step == PracticeStep.Complete;
+            public PracticeStep Step => !delivered ? PracticeStep.Gather : !built ? PracticeStep.Build :
+                !trained ? PracticeStep.Recruit : !cried ? PracticeStep.WarCry : !destroyed ? PracticeStep.Camp : PracticeStep.Complete;
+
+            public static bool Applies(MatchState s) => s?.settings?.map == FirstMatchMaps.Practice;
+
+            public Practice(MatchState s)
+            {
+                state = s;
+                startingGold = s.stats.gathered[0];
+                startingCry = CryExpiry;
+                campId = EnemyHall(s).id;
+            }
+
+            int CryExpiry => state.heroes?.cry?[0] ?? 0;
+
+            public MatchUnit VisibleCamp
+            {
+                get
+                {
+                    var camp = FirstMatchSimulation.Find(state, campId);
+                    return camp != null && camp.hp > 0 && FirstMatchSimulation.TeamSees(state, 0, camp) ? camp : null;
+                }
+            }
+
+            public void AfterTick(bool placing)
+            {
+                delivered |= state.stats.gathered[0] > startingGold;
+                GatheringGold = false;
+                int liveFootmen = 0, queuedFootmen = 0;
+                foreach (var u in state.units)
+                {
+                    if (u.team != 0 || u.hp <= 0) continue;
+                    if (u.kind == FirstMatchRaces.Footman) liveFootmen++;
+                    if (FirstMatchSimulation.IsWorker(u) && u.order == "Gather" && u.resource == 0) GatheringGold = true;
+                }
+
+                HasBarracks = false;
+                foreach (var b in state.buildings)
+                {
+                    if (b.team != 0 || b.hp <= 0 || b.kind != FirstMatchRaces.Barracks) continue;
+                    HasBarracks = true;
+                    if (b.order != "Ready") continue;
+                    barracksReady = true;
+                    for (int i = 0; i < b.queued; i++)
+                        if (FirstMatchTroops.KindAt(state, b, i) == FirstMatchRaces.Footman) queuedFootmen++;
+                }
+                built |= barracksReady && !placing;
+                FootmenCommitted = liveFootmen + queuedFootmen;
+                trained |= liveFootmen >= FootmenNeeded;
+                cried |= CryExpiry > startingCry;
+                destroyed |= (FirstMatchSimulation.Find(state, campId)?.hp ?? 0) <= 0;
+            }
+        }
+
         void Adopt(MatchState s)
         {
             if (ReferenceEquals(owner, s) && s.tick >= lastTick) return;

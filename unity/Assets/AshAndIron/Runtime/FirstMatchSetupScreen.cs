@@ -6,6 +6,7 @@ namespace AshAndIron.Game
     public struct SetupLayout
     {
         public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Online, Footer; // AI-253a: Online = PLAY ONLINE (empty rect when the build has no online match)
+        public Rect Practice, Skip, Medals; // AI-472: the list button beside HOW TO PLAY
         public Rect Hero; // AI-459: the free place after the last race card (empty with an even number of cards)
         public Rect[] Cards, Difficulty;
         public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle, OneLine; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel; AI-453: OneLine then puts "Ash & Iron" on one line in TitleA
@@ -28,6 +29,7 @@ namespace AshAndIron.Game
         }
         // AI-203: the Hall kind whose art is the card icon for the races without a headquarters-0 sprite (null for Human and Orc, which keep it).
         public static string HallKind(string race) => race == AshAndIron.Game.Rules.FirstMatchRaces.Dwarf ? AshAndIron.Game.Rules.FirstMatchRaces.MountainHall : race == AshAndIron.Game.Rules.FirstMatchRaces.Elf ? AshAndIron.Game.Rules.FirstMatchRaces.AncientGrove : race == AshAndIron.Game.Rules.FirstMatchRaces.Undead ? AshAndIron.Game.Rules.FirstMatchRaces.Necropolis : null;
+        public const string PracticeLabel = "PRACTICE (3-5 MIN)", SkipLabel = "SKIP";
         public const string Tag = "FIVE FACTIONS. ONE BATTLEFIELD.";
         // AI-093 step 4: the difficulty buttons, left to right.
         public static readonly string[] Difficulties = { AshAndIron.Game.Rules.MatchSetup.Easy, AshAndIron.Game.Rules.MatchSetup.Normal, AshAndIron.Game.Rules.MatchSetup.Hard };
@@ -35,7 +37,7 @@ namespace AshAndIron.Game
         // AI-182a: Play now, or Resume and New match side by side with a save. Portrait anchors the panel to the bottom and centres the
         // title above it; landscape centres the whole stack. Layout units are about dp (Scale 1 = 420x740).
         // AI-161p: `cards` race cards, two per row (Human and Orc today: one row, the AI-182a layout unchanged).
-        public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false, int cards = 2, bool online = false)
+        public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false, int cards = 2, bool online = false, bool practiceOffer = false)
         {
             var l = new SetupLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
@@ -55,7 +57,14 @@ namespace AshAndIron.Game
             float vg = l.Compact ? 6 : g, cardH = l.Compact ? Mathf.Max(Mathf.Ceil(44f / h.Scale), 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8) : cardFull; if (l.Compact) pad = 12; // AI-459: a compact card is at least 44 px high (43.6 at 640x360 before)
             split = online && l.Compact && PanelH(cardH, vg, pad) > avail;
             w0 = pw - 2 * pad; cw = (w0 - g) / 2f;
-            float panelH = PanelH(cardH, vg, pad);
+            float offerH = practiceOffer ? ctl + vg : 0f;
+            if (practiceOffer && !landscape && PanelH(cardH, vg, pad) + offerH > avail)
+            {
+                // Fit the extra row above the race cards. The bottom-anchored play controls keep their position.
+                l.Compact = true;
+                cardH = (avail - PanelH(0, vg, pad) - offerH) / rows;
+            }
+            float panelH = PanelH(cardH, vg, pad) + offerH;
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.Scale);
             float fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH;
@@ -73,7 +82,15 @@ namespace AshAndIron.Game
             l.OneLine = !l.ShowTitle && !landscape && free >= 22f;
             if (l.OneLine) { l.TitleFont = Mathf.Min(desired, free / 1.25f); l.TitleA = new Rect(x, top, pw, free); }
             float x0 = x + pad, y = py + pad;
-            l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH); y += hdrH + vg;
+            l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH);
+            float medalW = Mathf.Ceil(48f / h.Scale); l.Medals = new Rect(l.Help.x - 8 - medalW, y, medalW, hdrH); y += hdrH + vg; // AI-472
+            if (practiceOffer)
+            {
+                float skipW = Mathf.Max(ctl, fu * 3.2f);
+                l.Practice = new Rect(x0, y, w0 - skipW - g, ctl);
+                l.Skip = new Rect(l.Practice.xMax + g, y, skipW, ctl);
+                y += offerH;
+            }
             l.Cards = new Rect[Mathf.Max(2, cards)];
             for (int i = 0; i < l.Cards.Length; i++) l.Cards[i] = new Rect(i % 2 == 0 ? x0 : x0 + cw + g, y + (i / 2) * (cardH + vg), cw, cardH);
             int n = l.Cards.Length; if (n % 2 == 1) l.Hero = new Rect(x0 + cw + g, y + (n / 2) * (cardH + vg), cw, cardH); // AI-459
@@ -128,7 +145,7 @@ namespace AshAndIron.Game
             return l;
         }
 
-        // AI-182d: HOW TO PLAY, a sheet in the lobby panel style. Lines are two-line slots; Back is the only button.
+        // AI-182d: HOW TO PLAY. The lobby version also offers entry to practice.
         public const string HowTitle = "How to play", HowBack = "BACK";
         // AI-457: the controls as they are today, then a four-line opening order.
         public static readonly string[] HowLines =
@@ -140,16 +157,23 @@ namespace AshAndIron.Game
             "Start: 1. Send workers to gold, wood and stone.", "2. Build a barracks.", "3. RECRUIT soldiers.", "4. Find the enemy and attack.",
             FirstMatchGoal.HowLine,
         };
-        public struct HowLayout { public Rect Panel, Title, Back; public Rect[] Lines; public float Bottom; }
-        public static HowLayout ComputeHow(HudLayout h)
+        public struct HowLayout { public Rect Panel, Title, Practice, Back; public Rect[] Lines; public float Bottom; }
+        public static HowLayout ComputeHow(HudLayout h, bool lobby = false)
         {
             var l = new HowLayout(); float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16;
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, lineH = 2 * fu * 1.2f + 4, titleH = fu * 2f;
-            float panelH = pad + titleH + 8 + HowLines.Length * lineH + 6 + ctl + pad, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
+            // The three short steps fit in one line and leave room for large text on a short phone.
+            float LineHeight(int i) => i >= 7 && i <= 9 && w0 >= fu * 15f ? lineH - fu * 1.2f : lineH;
+            float panelH = pad + titleH + 8 + 6 + ctl + pad;
+            for (int i = 0; i < HowLines.Length; i++) panelH += LineHeight(i);
+            float top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
             l.Panel = new Rect(x, py, pw, panelH); float y = py + pad;
             l.Title = new Rect(x + pad, y, w0, titleH); y += titleH + 8;
-            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) { l.Lines[i] = new Rect(x + pad, y, w0, lineH); y += lineH; }
-            l.Back = new Rect(x + pad, y + 6, w0, ctl); l.Bottom = l.Panel.yMax; return l;
+            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) { l.Lines[i] = new Rect(x + pad, y, w0, LineHeight(i)); y += l.Lines[i].height; }
+            float backW = lobby ? Mathf.Max(ctl, fu * 3.8f) : w0;
+            l.Back = new Rect(x + pad + w0 - backW, y + 6, backW, ctl);
+            if (lobby) l.Practice = new Rect(x + pad, y + 6, w0 - backW - 8, ctl);
+            l.Bottom = l.Panel.yMax; return l;
         }
 
         public static ConfirmLayout ComputeConfirm(HudLayout h)

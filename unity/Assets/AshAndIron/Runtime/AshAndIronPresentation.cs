@@ -83,7 +83,7 @@ namespace AshAndIron.Game
             var terrain = mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
             if (terrain == null && mapId != FirstMatchSettings.FirstLand) return;
             int w = terrain == null ? FirstMatchVisibility.Width : terrain.Map.Width, h = terrain == null ? FirstMatchVisibility.Height : terrain.Map.Height;
-            if (ahead == null) ahead = new FirstMatchTerrainArt.Job(w, h, terrain?.Map, true);
+            if (ahead == null) { ahead = new FirstMatchTerrainArt.Job(w, h, terrain?.Map, true); ahead.HideAll(); }
             else if (!ahead.Done) ahead.Step(System.Diagnostics.Stopwatch.GetTimestamp() + (long)(AheadMs * System.Diagnostics.Stopwatch.Frequency / 1000));
             else if (aheadFog == null) aheadFog = new FirstMatchSoftFog(w, h);
         }
@@ -187,7 +187,12 @@ namespace AshAndIron.Game
             var ready = env != null && aheadMap == worldMap ? ahead : null; // AI-468
             var had = ready == null ? "no" : ready.Done ? "all" : "part";
             ready?.Step(long.MaxValue);
-            terrainTexture = ready != null ? ready.Texture() : FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
+            var job = ready ?? new FirstMatchTerrainArt.Job(fogW, fogH, map, env != null);
+            job.HideAll(); // AI-478: only explored cells are painted
+            job.Step(long.MaxValue);
+            groundCopies = (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
+            terrainTexture = job.Texture(!groundCopies);
+            job.Pixels = null; this.ground = job; groundWhole = false;
             CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
@@ -205,6 +210,29 @@ namespace AshAndIron.Game
             canvas.transform.localScale = new Vector3(fogW, fogH, 1);
             Kill(canvas.GetComponent<Collider>());
             canvas.GetComponent<Renderer>().sharedMaterial = terrainMaterial;
+        }
+
+        // AI-478: the ground learns what the seat has explored. Only the blocks round a newly learnt cell are painted and sent to the texture.
+        FirstMatchTerrainArt.Job ground; Texture2D groundStage; Color32[] groundBlock; bool groundCopies, groundWhole;
+        void RevealGround(int[] visibility)
+        {
+            if (ground == null) return;
+            groundWhole = visibility == null;
+            int count = ground.Reveal(visibility, knownSites);
+            if (count == 0) return;
+            const int tile = FirstMatchTerrainArt.Job.Tile;
+            if (groundBlock == null) groundBlock = new Color32[tile * tile];
+            if (groundCopies && groundStage == null) groundStage = new Texture2D(tile, tile, TextureFormat.RGBA32, true) { name = "ground block" };
+            for (var n = 0; n < count; n++)
+            {
+                ground.PaintDirty(n, groundBlock, out var x0, out var y0);
+                if (!groundCopies) { terrainTexture.SetPixels32(x0, y0, tile, tile, groundBlock); continue; }
+                groundStage.SetPixels32(groundBlock); groundStage.Apply(true, false);
+                // the block's own smaller sizes go with it where it starts on their grid; the camera never shows the ground smaller than a quarter
+                for (var level = 0; level < 3 && level < terrainTexture.mipmapCount && x0 % (1 << level) == 0 && y0 % (1 << level) == 0; level++)
+                    Graphics.CopyTexture(groundStage, 0, level, 0, 0, tile >> level, tile >> level, terrainTexture, 0, level, x0 >> level, y0 >> level);
+            }
+            if (!groundCopies) terrainTexture.Apply(true, false);
         }
 
         static MapTile FirstLandTile(int x, int y) =>
@@ -305,7 +333,7 @@ namespace AshAndIron.Game
             var painted = AtlasKind(entity); // AI-469: asked once a frame
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
-            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), painted);
+            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), painted, painted ? motion.DenseOf(entity.id) : 0f);
             var drawn = rendered + motion.SpreadOf(entity.id); // AI-317: crowd spread moves the whole view (sprite, ring, bar, y-sort); `rendered` stays the walk distance source
             if (entity.order == "Gather" && entity.harvestSite > 0 && entity.resource == 0 && entity.work > 0 && entity.cargo == 0 && painted)
             {   // AI-330: an atlas gold gatherer swings on the dirt in front of the mine door (darker value behind the pick), not on the stone flank; drawn only, the sim cell is untouched
@@ -336,7 +364,7 @@ namespace AshAndIron.Game
                     : entity.order == "Building"
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
-                renderer.color = !structure && painted ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-455: a painted unit flashes white by material, not red
+                renderer.color = !structure && painted ? tint : FirstMatchComfort.Calm ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-473: calm has no hit flash; AI-455: a painted unit flashes white by material, not red
                 if (entity.team != FirstMatchRaces.PlayerTeam && dense > 0f) // AI-469: the enemy a shade darker, sides told apart by value
                 { var v = Mathf.Lerp(1f, FirstMatchFightRead.EnemyShade, dense); var col = renderer.color; renderer.color = new Color(col.r * v, col.g * v, col.b * v, col.a); }
                 if (worker != null)
@@ -555,21 +583,27 @@ namespace AshAndIron.Game
         public const float PaintedBarFill = .08f, OwnBarFill = .131f /* AI-444: an own bar is about 5 px high */, PaintedBarFrame = .022f, EnemyCap = .2f, StructureEnemyCap = .24f;
 
         // AI-439: own bars run green and yellow, never red; enemy bars are red at any health. team 0 is the local seat, also online.
-        public static Color BarColour(bool enemy, float f) => enemy ? new Color(.98f, .25f, .2f)
+        // AI-473: with clear side colours an own bar is light blue (near white when low) and an enemy bar dark orange.
+        public static Color BarColour(bool enemy, float f) => FirstMatchComfort.ClearColours ? (enemy ? new Color(.82f, .29f, .03f) : f > .25f ? new Color(.45f, .80f, 1f) : new Color(.90f, .97f, 1f))
+            : enemy ? new Color(.98f, .25f, .2f)
             : f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .82f, .2f) : new Color(1f, .64f, .14f);
 
-        static Sprite enemyCap;
+        static Sprite enemyCap, clearCap;
         public static Sprite EnemyCapSprite()
         {
-            if (enemyCap != null) return enemyCap;
+            bool clear = FirstMatchComfort.ClearColours; // AI-473
+            var made = clear ? clearCap : enemyCap;
+            if (made != null) return made;
             const int n = 32;
             var pixels = FirstMatchCombatHud.Raster(n, (dx, dy) =>
             {
                 float d = Mathf.Abs(dx) + Mathf.Abs(dy);
-                return d > .5f ? new Color32(20, 4, 4, 0) : d > .3f ? new Color32(20, 4, 4, 255) : new Color32(250, 64, 51, 255);
+                return d > .5f ? new Color32(20, 4, 4, 0) : d > .3f ? new Color32(20, 4, 4, 255) : clear ? new Color32(178, 58, 0, 255) : new Color32(250, 64, 51, 255);
             });
             var t = FirstMatchCombatHud.MakeTexture(pixels, n);
-            return enemyCap = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+            made = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+            if (clear) clearCap = made; else enemyCap = made;
+            return made;
         }
 
         void UpdateHpBar(GameObject view, MatchUnit entity)
@@ -612,6 +646,7 @@ namespace AshAndIron.Game
             {
                 var end = bar.GetChild(3 + i);
                 end.GetComponent<SpriteRenderer>().enabled = enemy;
+                if (enemy) end.GetComponent<SpriteRenderer>().sprite = EnemyCapSprite();
                 end.localScale = new Vector3(cap, cap, 1);
                 end.localPosition = new Vector3((i == 0 ? -1 : 1) * (w * .5f + frame), 0, 0);
             }
@@ -858,6 +893,7 @@ namespace AshAndIron.Game
             }
             if (visibility == null)
             {
+                if (!groundWhole) RevealGround(null);
                 if (!fogRenderer.enabled) { if (env != null && !envFogSeen) { envFogSeen = true; env.Refresh(null, fogW, fogH); } return; }
                 envFogSeen = true; env?.Refresh(null, fogW, fogH);
                 fogRenderer.enabled = false;
@@ -880,6 +916,7 @@ namespace AshAndIron.Game
             }
             if (fogLast == null) fogLast = new int[visibility.Length];
             Array.Copy(visibility, fogLast, visibility.Length);
+            RevealGround(visibility);
             foreach (var landmark in landmarks)
             {
                 var state = FirstMatchVisibility.At(visibility, fogW, fogH, landmark.x, landmark.y);
@@ -1123,7 +1160,7 @@ namespace AshAndIron.Game
             env?.Tick(Time.unscaledTime); // AI-312d: mine glow loop
             if (orderMarker == null || !orderMarker.enabled) return;
             if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.enabled = false; return; }
-            var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
+            var pulse = FirstMatchComfort.Calm ? 1f : 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
             orderMarker.transform.localScale = new Vector3(markerBase * pulse, markerBase * pulse, 1f);
         }
 

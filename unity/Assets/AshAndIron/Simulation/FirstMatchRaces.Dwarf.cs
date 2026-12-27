@@ -5,7 +5,7 @@ namespace AshAndIron.Game.Rules
     // race-rules.ts:17-21 (Heavy 253 gold), protocol.ts:57-61 names. Pace = round(9 * 77 / Phaser speed); the Scout keeps 6 (spec table: slower than the
     // Human 5 although 693 / 128 rounds to 5) and the Siege Cannon uses D-161-02 (9 * 47 / 36 = 12). Own kind ids for Scout, Wall, Siege and Warship
     // (D-161-01); the Settlement, the Transport Ship and the untrainable Support row are the shared ones.
-    // Race rules that are rows: Hall 1725 HP armor 6, Stone Bastion 552 / armor 4, Runestone Wall 432 / armor 5 (before Fortress Engineering, AI-161d).
+    // Race rules that are rows: Hall armor 6, Stone Bastion 552 / armor 4, Runestone Wall 432 / armor 5 (before Fortress Engineering, AI-161d).
     // Race rule that is a modifier: stone loads x1.15 (LoadAmount). AI-161d: Shield Wall, Stoneheart Aura, Siege Command (below) and Fortress Engineering (FirstMatchProgression).
     public static partial class FirstMatchRaces
     {
@@ -23,7 +23,7 @@ namespace AshAndIron.Game.Rules
                 (Hammerguard, Unit(Role.Polearm, 124, 19, 5, 34, 10, 17, FirstMatchTroops.PikemanSight, FirstMatchTroops.PikemanGold, FirstMatchTroops.PikemanTicks, 11)),
                 (Thunderer, Unit(Role.Ranged, 74, 17, 1, 112, 9, 25, FirstMatchTroops.ArcherSight, FirstMatchTroops.ArcherGold, FirstMatchTroops.ArcherTicks, 11)),
                 (TunnelPathfinder, Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks, 6)),
-                (MountainHall, Structure(Role.Headquarters, 1725, 6, 30, 6, 0, 0, 0, Init, 30)),
+                (MountainHall, Structure(Role.Headquarters, HallHitPoints, 6, 30, 6, 0, 0, 0, Init, 30)),
                 (IronBarracks, BarracksRow()),
                 (PowderHall, RangeRow()),
                 (DeepMine, FarmRow()),

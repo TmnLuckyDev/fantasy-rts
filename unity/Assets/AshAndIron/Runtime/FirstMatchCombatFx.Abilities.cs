@@ -61,14 +61,14 @@ namespace AshAndIron.Game
                 if (vanguard != null)
                 {
                     if (s.tick < h.cry[team] && Visible(vanguard)) AddMark(vanguard.id, FxId.mark_rage);
-                    if (h.cry[team] > 0 && Fresh(s, -1 - team, cry) && Visible(vanguard)) CastRing(vanguard, FirstMatchHeroes.WarCryRadius, RingColour("war-cry"), now);
+                    if (h.cry[team] > 0 && Fresh(s, -1 - team, cry) && Visible(vanguard)) { CastRing(vanguard, FirstMatchHeroes.WarCryRadius, RingColour("war-cry"), now); Announce(vanguard, "war-cry", "War Cry", now); }
                 }
                 // Arrow Storm writes only `ready`; a War Cry writes `ready` and `cry` with the same cast tick.
                 var shot = h.ready[team] - FirstMatchHeroes.ArrowCooldown;
                 if (h.ready[team] == 0 || h.ready[team] - FirstMatchHeroes.WarCryCooldown == cry) continue;
                 var pathfinder = ClassicHero(s, team, Role.Pathfinder);
                 if (pathfinder == null || !Fresh(s, -3 - team, shot)) continue;
-                if (Visible(pathfinder)) CastRing(pathfinder, FirstMatchHeroes.ArrowRadius, RingColour("arrow-storm"), now);
+                if (Visible(pathfinder)) { CastRing(pathfinder, FirstMatchHeroes.ArrowRadius, RingColour("arrow-storm"), now); Announce(pathfinder, "arrow-storm", "Arrow Storm", now); }
                 var burst = FirstMatchFxArt.Magic(FirstMatchRaces.RaceOf(s, team));
                 for (var i = 0; i < s.units.Count; i++)
                     if (Struck(s.units[i], pathfinder, FirstMatchHeroes.ArrowRadius, out var hit)) MagicBurst(hit, now, burst);
@@ -128,7 +128,7 @@ namespace AshAndIron.Game
 
         void Cast(MatchState s, Track caster, FirstMatchAbilities.Ability a, float now)
         {
-            if (Visible(caster)) CastRing(caster, a.Radius > 0 ? a.Radius : ShortRing, RingColour(a.Id), now);
+            if (Visible(caster)) { CastRing(caster, a.Radius > 0 ? a.Radius : ShortRing, RingColour(a.Id), now); Announce(caster, a.Id, a.Name, now); }
             if (a.Id == "mend")
             {
                 for (var i = 0; i < s.units.Count; i++)

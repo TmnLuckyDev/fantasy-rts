@@ -49,7 +49,7 @@ Shader "AshAndIron/TeamSprite"
                 float lum = dot(c.rgb, float3(.2126, .7152, .0722));
                 fixed3 rgb = lerp(c.rgb, Ramp(lum), m.r);
                 rgb = lerp(rgb, Ramp(lum + .25), m.g);
-                rgb = lerp(lerp(c.rgb, rgb, _Paint), fixed3(1, .97, .9), _Flash);
+                rgb = lerp(lerp(c.rgb, rgb, _Paint), fixed3(1, .97, .9), _Flash * (1 - .85 * max(m.r, m.g))); // AI-476: the seat's parts stay its colour
                 if (_Rim > .5) // AI-469: texels at the edge of the body take the light seat step: own against enemy by value
                 {
                     float2 t = _MainTex_TexelSize.xy * 2;

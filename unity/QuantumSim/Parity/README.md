@@ -109,9 +109,13 @@ Both scenarios run on First Land with two human seats. One-tick checkpoints capt
 | AI-331 none | Quantum world | Combat / P1 | all 29 p1 scripts (24 earlier, 5 fight) | none: 0 diffs at tolerance 0 in match, units, bank, queues, fog, buildings, progression | none | none | `Tools/world-parity.ps1` |
 | AI-331 gaps | Quantum world | Combat / known gaps | Hard raider worker preference; abilities (Steady Aim, Shield Wall, auras) in the arrow prediction | not modelled (computer AI-247, abilities AI-245) | the port has neither yet | none | none |
 
+## AI-480 hall defense and Ogre scripts
+
+`gen-p1-hall-ogre.mjs` writes two seat mirrors that exercise the three-cell range edge, one-second firing interval, full hall HP and the Ogre's single extra target. The Ashford replay keeps an Elf fighter concealed at the range edge until a friendly Scout arrives. The separate save fixture loads old hall HP and advances the match.
+
 ## AI-296 outcome scripts
 
-`p1-outcome-hall` (a Hall and, in the middle of the actor array, a Peasant die on tick 242: Victory; AI-393 moved the enemy Blade from 16,3 to 15,3 and the Peasant Move from tick 104 to 103, so the deaths stay on one tick) and `p1-outcome-draw` (both Halls and a Peasant die on tick 195: Draw). Both write every tick. The death ticks depend on strike and movement timing: after a rule change, check the oracle output still has all the deaths on one tick.
+`p1-outcome-hall` records Victory when the enemy Hall and a Peasant die on tick 320. `p1-outcome-draw` records Draw when both Halls and a Peasant die on tick 266. Both write every tick. AI-480b retimed the Peasant orders for the 2,000 HP halls.
 
 `p1-outcome-surrender*` (AI-270, `Surrender` carries no ids): `-surrender` (seat 1 gives up on tick 21, a later surrender is refused), `-surrender-both` (both on one tick: Draw), `-surrender-hall-winner` and `-surrender-hall-loser` (the `p1-outcome-hall` script with a surrender on the death tick: a surrender by the side whose Hall stands makes it a Draw, by the side whose Hall falls changes nothing and the reason stays `headquarters`).
 

@@ -225,7 +225,7 @@ public static partial class FirstMatchFixtureVerifier
                 True(v.x < 360 || slot.width * plain.Scale >= 47.99f, "group_places: the row button " + i + " stays 48 dp" + at + ": " + slot.width * plain.Scale);
                 foreach (var g in places) False(g.Overlaps(slot), "group_places: clear of the row buttons" + at);
             }
-            for (int level = 0; level < 3; level++) True(LabelFits(FirstMatchRuntime.ZoomLabel(level).Replace('\n', ' '), FirstMatchRuntime.ZoomRect(plain), font), "group_places: the zoom label " + level + " fits in the MAP view" + at);
+            foreach (bool whole in new[] { false, true }) True(LabelFits(FirstMatchMapFrame.SwitchLabel(whole), FirstMatchRuntime.ZoomRect(plain), font), "group_places: the map switch label " + whole + " fits in the MAP view" + at);
             True(v.x < 360 || LabelFits("HIDE\nMAP", FirstMatchHud.AwarenessSlot(row, 1), font), "group_places: the map label fits" + at);
 
             foreach (var h in new[] { plain })

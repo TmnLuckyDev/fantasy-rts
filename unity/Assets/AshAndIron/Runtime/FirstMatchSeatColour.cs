@@ -12,8 +12,8 @@ namespace AshAndIron.Game
     // so the two players of a PvP match always see two different colours. The player seat (team 0) is resolved first, so its colour never changes with the opponent.
     public static class FirstMatchSeatColour
     {
-        public const int Count = 6;
-        public static readonly string[] Names = { "Cobalt", "Vermilion", "Violet", "Marigold", "Emerald", "Teal" };
+        public const int Count = 6, ClearOwn = 6, ClearEnemy = 7, Slots = 8; // AI-473: the two clear side colours sit after the race palette
+        public static readonly string[] Names = { "Cobalt", "Vermilion", "Violet", "Marigold", "Emerald", "Teal", "ClearOwn", "ClearEnemy" };
         static readonly int[] RaceDefault = { 0, 1, 3, 5, 2 }; // FirstMatchRaces.AllRaceIds order: human, orc, dwarf, elf, undead
         static readonly int[] cache = { 0, 1, 2, 3 };
         static string cacheR0 = "human", cacheR1 = "orc"; // the seat default until a match is observed
@@ -54,6 +54,6 @@ namespace AshAndIron.Game
         }
 
         // Palette index of a team (teams past the two seats keep their own index).
-        public static int Of(int team) => team == 0 || team == 1 ? cache[team] : (team & 3);
+        public static int Of(int team) => team == 0 || team == 1 ? (FirstMatchComfort.ClearColours ? ClearOwn + team : cache[team]) : (team & 3); // team 0 is the local seat
     }
 }

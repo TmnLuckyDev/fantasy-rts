@@ -70,6 +70,7 @@ namespace AshAndIron.Game
         void ConnectionFrame(float dt)
         {
             bool unresolved = state.outcome.Length == 0;
+            if (Rejoining) { stall.Step(unresolved, -1, false, dt); return; } // AI-481: MENU offers LEAVE MATCH after a while
             if (!roomMatch && OnlineShow == "stall" && MatchView.Tick >= 40) { stall.Step(unresolved, 0, false, dt); return; }
             if (roomMatch && session is IRoomHealth health) stall.Step(unresolved, health.ConfirmedTick, health.Connected, dt);
             else stall.Reset();
@@ -88,6 +89,7 @@ namespace AshAndIron.Game
         // AI-470: the calm banner. It takes no tap.
         void DrawTrouble(HudLayout h)
         {
+            if (DrawRejoinBanner(h)) return; // AI-481
             if (!stall.Show || state.outcome.Length > 0 || menuOpen || overviewOpen) return;
             troubleStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true, clipping = TextClipping.Overflow, normal = { textColor = new Color(.98f, .86f, .5f) } };
             troubleStyle.fontSize = statusStyle.fontSize + 1;
@@ -114,6 +116,7 @@ namespace AshAndIron.Game
             GUI.Label(l.Clock, "Match time " + FirstMatchOnlineMenu.Clock(MatchView.Tick), hintStyle);
             GUI.Label(l.Body, surrenderSent ? FirstMatchOnlineMenu.SentBody : surrenderAsk ? FirstMatchOnlineMenu.ConfirmBody : FirstMatchOnlineMenu.Body, hintStyle);
             if (surrenderSent) { if (Btn(l.Top, FirstMatchOnlineMenu.ResumeLabel, p2Style)) OnlineMenuTap(0); return; }
+            if (!surrenderAsk && Btn(l.Comfort, FirstMatchComfort.ButtonText, p2Style)) { flow?.OpenComfort(Time.unscaledTime); return; } // AI-473: the match keeps running
             if (Btn(l.Top, surrenderAsk ? FirstMatchOnlineMenu.YesLabel : FirstMatchOnlineMenu.ResumeLabel, surrenderAsk ? stopButtonStyle : p2Style)) OnlineMenuTap(0);
             else if (Btn(l.Bottom, surrenderAsk ? FirstMatchOnlineMenu.KeepLabel : FirstMatchOnlineMenu.SurrenderLabel, surrenderAsk ? p2Style : stopButtonStyle)) OnlineMenuTap(1);
         }

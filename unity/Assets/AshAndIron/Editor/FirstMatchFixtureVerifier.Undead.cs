@@ -91,7 +91,7 @@ public static partial class FirstMatchFixtureVerifier
             Equal(UD, FirstMatchRaces.OwnerRace(w.kind), w.kind + " is the Undead's own id");
         }
         Equal(2, FirstMatchTroops.Pop("Abomination") + FirstMatchTroops.Pop("Bone Catapult") - 2, "heavy and siege take 2 population");
-        foreach (var b in new[] { (Role.Headquarters, "Necropolis", 1500, 5), (Role.Barracks, "Crypt", 550, 3), (Role.Range, "Bone Arsenal", 490, 2), (Role.Farm, "Graveyard", 310, 1), (Role.Smithy, "Dark Sanctum", 620, 4),
+        foreach (var b in new[] { (Role.Headquarters, "Necropolis", FirstMatchRaces.HallHitPoints, 5), (Role.Barracks, "Crypt", 550, 3), (Role.Range, "Bone Arsenal", 490, 2), (Role.Farm, "Graveyard", 310, 1), (Role.Smithy, "Dark Sanctum", 620, 4),
             (Role.Tower, "Bone Spire", 390, 3), (Role.Wall, "Ossuary Wall", 305, 4), (Role.Elite, "Fleshworks", 690, 4), (Role.Port, "Drowned Pier", 750, 3) })
         {
             Equal(b.Item2, FirstMatchRaces.Kind(UD, b.Item1), "Undead " + b.Item1 + " kind"); var r = FirstMatchRaces.Of(b.Item2);

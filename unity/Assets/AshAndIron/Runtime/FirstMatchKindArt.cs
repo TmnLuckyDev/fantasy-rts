@@ -123,7 +123,8 @@ namespace AshAndIron.Game
         static readonly Ramp Bronze = new Ramp(232, 178, 104, 184, 128, 60, 116, 76, 36), Sylvan = new Ramp(176, 236, 212, 60, 164, 116, 28, 100, 76), Violet = new Ramp(190, 146, 232, 132, 86, 182, 78, 46, 116);
         // AI-319: ramps by seat colour (FirstMatchSeatColour order: Cobalt, Vermilion, Violet, Marigold/Bronze, Emerald/Sylvan, Teal), not by race.
         static readonly Ramp Teal = new Ramp(150, 214, 244, 30, 150, 200, 20, 86, 128);
-        static Ramp ColourRamp(int colour) => colour == 1 ? Vermilion : colour == 2 ? Violet : colour == 3 ? Bronze : colour == 4 ? Sylvan : colour == 5 ? Teal : Cobalt;
+        static readonly Ramp ClearOwnRamp = new Ramp(212, 240, 255, 92, 188, 245, 39, 112, 166), ClearEnemyRamp = new Ramp(238, 122, 42, 178, 58, 0, 94, 30, 0); // AI-473
+        static Ramp ColourRamp(int colour) => colour == 6 ? ClearOwnRamp : colour == 7 ? ClearEnemyRamp : colour == 1 ? Vermilion : colour == 2 ? Violet : colour == 3 ? Bronze : colour == 4 ? Sylvan : colour == 5 ? Teal : Cobalt;
         static Ramp TeamRamp(int race) => ColourRamp(FirstMatchSeatColour.DefaultFor(RaceName(race)));
         // The three tones painted as team colour, for the readability fixtures (the race default colour).
         public static Color32[] TeamTones(int race) { var r = TeamRamp(race); return new[] { r.L, r.M, r.D }; }

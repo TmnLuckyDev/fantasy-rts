@@ -120,7 +120,7 @@ namespace Quantum
             for (int i = 0; i < count; i++)
             {
                 var m = list[i]; if (m.Target != b->Id) continue;
-                sum += HitDamage(f, a, m.Team, m.Role, m.Attacker, b, StructureRules.TowerDamageBonus(Find(a, m.Attacker)), false);
+                sum += HitDamage(f, a, m.Team, m.Role, m.Attacker, b, MissilePower(m, Find(a, m.Attacker)), false);
             }
             return sum;
         }

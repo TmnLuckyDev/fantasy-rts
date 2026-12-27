@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AshAndIron.Game.Rules;
 
 namespace AshAndIron.Game
 {
@@ -20,8 +21,8 @@ namespace AshAndIron.Game
         {
             state.units.Clear(); state.buildings.Clear();
             state.nextId = 12;
-            AddUnit(state, 1, 0, "Town Hall", 3, 13, 1500);
-            AddUnit(state, 7, 1, "Great Hall", 32, 13, 1500);
+            AddUnit(state, 1, 0, "Town Hall", 3, 13, FirstMatchRaces.HallHitPoints);
+            AddUnit(state, 7, 1, "Great Hall", 32, 13, FirstMatchRaces.HallHitPoints);
             Drive(state);
         }
 

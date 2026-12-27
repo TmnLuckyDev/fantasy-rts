@@ -94,7 +94,7 @@ namespace AshAndIron.Game
             var miss = FirstMatchCommandCard.ArmedOrder(state, armed, FirstMatchSelection.Current(selectedGroup, selected), x, y, null, out var order, out var ids, out var tx, out var ty, out var target);
             Debug.Log("AI417_MAP_ORDER armed=" + armed + " x=" + x + " y=" + y + " units=" + ids.Length + " tick=" + state.tick);
             if (miss.Length > 0) { Reject(miss, x, y, true); toast.Show(miss, Time.unscaledTime); return; }
-            Order(order, ids, tx, ty, target, () => { if (MapWide) mapWideUntil = Time.unscaledTime + .8f; Disarm(); mapPing = new Vector2Int(tx, ty); mapPingUntil = Time.unscaledTime + FirstMatchMapOrder.PingSeconds; });
+            Order(order, ids, tx, ty, target, () => { if (MapWide || overviewOpen) mapWideUntil = Time.unscaledTime + .8f; Disarm(); mapPing = new Vector2Int(tx, ty); mapPingUntil = Time.unscaledTime + FirstMatchMapOrder.PingSeconds; });
         }
 
         void DrawMiniPing(Rect map)
