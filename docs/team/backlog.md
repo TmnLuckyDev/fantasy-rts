@@ -7,29 +7,17 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 1 | 0 | 0 |
-| Next | 5 | 1 | 4 | 0 |
+| Next | 3 | -1 | 4 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 7 | 15 | 6 |
+| **Total open** | **26** | 5 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
-
-### AI-482 Smoother return to an online match (S)
-
-- Player: While you reconnect, the buttons are clearly off, and a late return tells you honestly what happened.
-- Left: Built; seven live two-browser cases passed; in the coordinator gate (gate lists).
-- Depends on: AI-481
-
-### AI-479 Pick map and opponent from a list (S)
-
-- Player: You see all maps and opponents at once instead of tapping through them.
-- Left: Built, in the coordinator gate (gate lists).
-- Depends on: None
 
 ### AI-477 Know your troops by their shape (M)
 
@@ -98,7 +86,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-107 Practice lessons (L)
 
 - Player: New players can learn gather, build, attack and heroes without losing a match.
-- Left: AI-107a to AI-107d (scenario, guidance, exit, menu offer) are on main. AI-107e remains: play it through by touch on small screens and in large text.
+- Left: AI-107a to AI-107d are on main. AI-107e check: can be finished, 6 of 10; the marked Barracks spot is refused and the lesson line disappears. Agent fixing all eight findings (.tmp/ai-410, c/ai-107e-practice).
 - Depends on: AI-050
 - Merges: AI-166
 

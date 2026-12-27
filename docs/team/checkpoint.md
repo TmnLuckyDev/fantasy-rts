@@ -24,14 +24,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 ## Role handoffs
 ### 2026-12-27 22:55 / Coordinator (Claude): large batch on main
 
-- **On main, not deployed (9f4ba389):** medals and end screen, comfort page, big map and messages, practice match with its menu offer, clearer hits, fog and start view, rejoin, halls with 2000 hit points that shoot, Ogre cleave. Online room version ai481-1. `gate-full.sh menus` green: fixture, 74 parity scripts, build, online rematch. Pins now 1081 lines, six skirmish goldens renewed. Preview 4220 holds this build. No known blocker for the next deploy.
+- **On main, not deployed (9f4ba389):** medals and end screen, comfort page, big map and messages, practice match with its menu offer, clearer hits, fog and start view, rejoin, halls with 2000 hit points that shoot, Ogre cleave. Online room version ai481-1. `gate-full.sh menus` green: fixture, 74 parity scripts, build, online rematch. Pins now 1081 lines, six skirmish goldens renewed. 
 - **Changed by the stronger hall:** on Easy the hall beats the small waves alone, so a passive player lasts more than 12000 ticks. The fixture now allows it. Tell the user after a playtest if Easy is too easy.
-- **In the gate (`.tmp/ai-270`, a29a5d3e, local branch `int/lists`):** AI-479 lists of maps and opponents, AI-482 smoother rejoin, whole menu words on 320 px phones. Run `gate.sh lists`, then look at the lobby at 320x568.
-- **Running:** AI-477 troop shapes (.tmp/ai-424, c/ai-477-shapes).
+- **Also on main (90b1c932):** AI-479 lists of maps and opponents, AI-482 smoother rejoin, whole menu words on 320 px phones. Gate `lists` green, pins 1084 lines, preview 4220 updated.
+- **Running:** AI-477 troop shapes (.tmp/ai-424, c/ai-477-shapes); AI-107e practice fixes (.tmp/ai-410, c/ai-107e-practice).
+- **Known fault on main:** the practice match marks a Barracks spot that the game refuses. Merge AI-107e before the next deploy.
 - **Codex:** finished AI-107d and is stopped. No more cards this round.
 - **Known weak points:** no server authority online; a short landscape window hides the lower lobby rows; the practice match is not played through on a real phone.
 - **Asked the user:** whether the hero skill buttons may be built with the Standard kit.
-- **Exact next action:** read `.tmp/gate-lists-run.txt`; if green, merge to main.
+- **Exact next action:** review and gate AI-107e, then AI-477.
 
 ### 2026-12-27 20:55 / Coordinator (Claude): hero skills and practice scenario on main
 

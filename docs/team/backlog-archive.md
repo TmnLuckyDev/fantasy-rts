@@ -4,6 +4,8 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-482 Smoother return to an online match:** DONE 2026-12-27. Order buttons locked while reconnecting, honest late text, lobby place freed at once, user IDs private. Seven live cases passed.
+- **AI-479 Pick map and opponent from a list:** DONE 2026-12-27. All maps with size, land picture and one line; all opponents with one line; one tap picks.
 - **AI-481 Come back into an online match:** DONE 2026-12-27. Five live two-browser cases passed; seat held 60 seconds.
 - **AI-480 A main building that can hold out:** DONE 2026-12-27. Hall shoots, 2000 hit points, Ogre cleave. A passive player on Easy now lasts at least 12000 ticks.
 - **AI-478 Less black at the start:** DONE 2026-12-27. Blue-grey mist and a start view full of land.
