@@ -28,17 +28,21 @@ public static partial class FirstMatchFixtureVerifier
     static void HiddenBuildings()
     {
         var was = FirstMatchAtlasArt.Forced;
+        var savedFrame = FirstMatchMotion.FixedFrame;
         try
         {
             FirstMatchAtlasArt.Force(true);
+            FirstMatchMotion.FixedFrame = FirstMatchRoofFade.FadeSeconds / 2f;
             var front = new Rect(0, 0, 4, 4);
             True(FirstMatchRoofFade.Hides(front, 10, new Rect(1, 1, 2, 2), 11) && !FirstMatchRoofFade.Hides(front, 10, new Rect(1, 3, 2, 3), 11)
                 && !FirstMatchRoofFade.Hides(front, 10, new Rect(1, 1, 2, 2), 9) && !FirstMatchRoofFade.Hides(front, 10, new Rect(1, 1, 2, 2), 10), "hidden_buildings: only a building mostly hidden behind counts");
 
-            var s = ArtMatch(FirstMatchRaces.Undead, FirstMatchRaces.Human); s.units.RemoveAll(u => !FirstMatchSimulation.IsHeadquarters(u)); s.buildings.Clear();
+            // Keep the front Crypt on its real seat so attacking it does not change the sprite used for overlap.
+            var s = ArtMatch(FirstMatchRaces.Undead, FirstMatchRaces.Undead); s.units.RemoveAll(u => !FirstMatchSimulation.IsHeadquarters(u)); s.buildings.Clear();
             var hall = ArtHall(s); Array.Fill(s.humanVisibility, 2);
             MatchUnit Build(Role role, int x, int y, string order) { var b = ViewUnit(s, FirstMatchRaces.Kind(FirstMatchRaces.Undead, role), x, y, order); s.buildings.Add(b); return b; }
             var tall = Build(Role.Barracks, hall.x + 9, hall.y, "Ready");
+            tall.team = FirstMatchRaces.ComputerTeam;
             using var stage = new TouchStage(s);
             float Alpha(MatchUnit b) => ViewSprite(stage, b.id).color.a;
             void Frames() { for (var i = 0; i < 3; i++) stage.Frame(tall, 17.3f); }
@@ -52,9 +56,9 @@ public static partial class FirstMatchFixtureVerifier
             for (var i = 0; i < 6; i++) { stage.Frame(tall, 17.3f); True(Mathf.Abs(Alpha(tall) - FirstMatchRoofFade.HidingAlpha) < .01f && Alpha(farm) > .4f, "hidden_buildings: it does not flicker"); }
             farm.order = "Ready"; farm.hp = FirstMatchCombatFx.MaxHp(farm); Frames();
             True(Mathf.Abs(Alpha(tall) - FirstMatchRoofFade.HidingAlpha) < .01f, "hidden_buildings: and a finished one, alpha " + Alpha(tall));
-            tall.team = 1; tall.hp -= 5; var man = ViewUnit(s, FirstMatchRaces.Kind(FirstMatchRaces.Undead, Role.Blade), tall.x, tall.y - 3, "Attack"); man.work = tall.id; s.units.Add(man); Frames();
+            tall.hp -= 5; var man = ViewUnit(s, FirstMatchRaces.Kind(FirstMatchRaces.Undead, Role.Blade), tall.x, tall.y - 3, "Attack"); man.work = tall.id; s.units.Add(man); Frames();
             True(Mathf.Abs(Alpha(tall) - FirstMatchRoofFade.AttackedAlpha) < .01f, "hidden_buildings: an attacked enemy building keeps its strength, alpha " + Alpha(tall));
         }
-        finally { FirstMatchAtlasArt.Force(was); }
+        finally { FirstMatchMotion.FixedFrame = savedFrame; FirstMatchAtlasArt.Force(was); }
     }
 }
