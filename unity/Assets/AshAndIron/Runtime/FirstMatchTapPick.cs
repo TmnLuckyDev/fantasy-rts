@@ -12,13 +12,15 @@ namespace AshAndIron.Game
         public const float FootRadiusCells = 1.6f;
 
         // The painted body under the finger: highest sorting order, then the front-most foot (smallest y), then the nearest foot on screen. -1 = none.
-        public static int Body(IList<TapBody> bodies, Vector2 screen)
+        public static int Body(IList<TapBody> bodies, Vector2 screen) => Body(bodies, screen, false);
+
+        static int Body(IList<TapBody> bodies, Vector2 screen, bool opaqueOnly)
         {
             int best = -1, bo = int.MinValue; float by = 0, bn = 0;
             for (var i = 0; i < bodies.Count; i++)
             {
                 var b = bodies[i];
-                if (!b.painted || !b.rect.Contains(screen)) continue;
+                if (!b.painted || (opaqueOnly && !b.opaque) || !b.rect.Contains(screen)) continue;
                 float n = Vector2.Distance(b.feetScreen, screen);
                 if (best < 0 || b.order > bo || (b.order == bo && (b.feetY < by - .001f || (Mathf.Abs(b.feetY - by) <= .001f && n < bn)))) { best = b.id; bo = b.order; by = b.feetY; bn = n; }
             }
@@ -28,11 +30,12 @@ namespace AshAndIron.Game
         // AI-411: a unit pick. A visible pixel under the finger counts first (front-most, as drawn); with none, the body whose centre is nearest.
         public static int Unit(IList<TapBody> bodies, Vector2 screen)
         {
-            var seen = new List<TapBody>(); foreach (var b in bodies) if (b.opaque) seen.Add(b);
-            if (seen.Count > 0) return Body(seen, screen);
+            for (int i = 0; i < bodies.Count; i++)
+                if (bodies[i].opaque) return Body(bodies, screen, true);
             int best = -1; float d = float.MaxValue;
-            foreach (var b in bodies)
+            for (int i = 0; i < bodies.Count; i++)
             {
+                var b = bodies[i];
                 if (!b.painted || !b.rect.Contains(screen)) continue;
                 float n = Vector2.Distance(b.rect.center, screen);
                 if (n < d) { best = b.id; d = n; }
