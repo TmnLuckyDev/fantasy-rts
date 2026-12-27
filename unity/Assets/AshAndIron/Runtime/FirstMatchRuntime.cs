@@ -1795,7 +1795,7 @@ namespace AshAndIron.Game
         // AI-196: IDLE chip = large count numeral over a small IDLE caption; both dim to grey at 0. Fonts stay >= 14.
         void DrawIdleChip(Rect r,int count)
         {
-            bool on=count>0;idleNumStyle.fontSize=fontUnits+10;idleCapStyle.fontSize=fontUnits;
+            bool on=count>0;idleNumStyle.fontSize=Mathf.Min(fontUnits+10,Mathf.Max(24,fontUnits+4));idleCapStyle.fontSize=fontUnits;
             idleNumStyle.normal.textColor=on?Hex(0xEFBD71):Hex(0x8A8470);idleCapStyle.normal.textColor=on?Hex(0xD4C7AF):Hex(0x8A8470);
             float capH=fontUnits+4;
             GUI.Label(new Rect(r.x,r.y+2,r.width,r.height-capH-4),count.ToString(),idleNumStyle);
@@ -2040,6 +2040,20 @@ namespace AshAndIron.Game
             float iconSize = resourceStyle.fontSize;
             float iconColumn = iconSize + 3;
             var painted = Painted ? FirstMatchHudIcons.Get(key) : null; // AI-463: the painted icon is as large as the tile leaves room for, the square's size at least
+            if (FirstMatchComfort.LargeText && painted != null) // AI-473: the word has the whole tile, the icon stands before the number
+            {
+                GUI.Label(new Rect(rect.x, rect.y, rect.width, lineHeight), title, resourceStyle);
+                var numberAt = new Rect(rect.x, rect.y + lineHeight, rect.width, lineHeight);
+                if (amountWidth + iconSize + 2 <= rect.width)
+                {
+                    var tint = GUI.color;
+                    if (key == FirstMatchHudIcons.Pop) GUI.color = PopSwatch();
+                    GUI.DrawTexture(new Rect(rect.x, numberAt.y + (lineHeight - iconSize) * .5f, iconSize, iconSize), painted);
+                    GUI.color = tint; numberAt.xMin += iconSize + 2;
+                }
+                GUI.Label(numberAt, amount, resourceStyle);
+                return;
+            }
             if (painted != null) { iconSize = Mathf.Clamp(rect.width - Mathf.Max(titleWidth, amountWidth) - 1f, iconSize, 26f); iconColumn = iconSize + 1; }
             if (Mathf.Max(titleWidth, amountWidth) <= rect.width - iconColumn)
             {

@@ -107,8 +107,8 @@ namespace AshAndIron.Game
             new[] { C("1D3F9E"), C("2F6DE0"), C("78A8FF") }, new[] { C("9A2418"), C("D8432E"), C("FF8B6E") }, // Cobalt, Vermilion
             new[] { C("4E2A8C"), C("8A4FD0"), C("C39BFF") }, new[] { C("9E5A08"), C("EE9A1A"), C("FFD070") }, // Violet, Marigold (art bible section 4)
             new[] { C("0E5F40"), C("1FA86C"), C("86EBB8") }, new[] { C("0F6585"), C("22AAD2"), C("8EDCF6") },
-            new[] { C("2A78B0"), C("6FCBFF"), C("DDF4FF") }, new[] { C("5E1E00"), C("B23A00"), C("EE7A2A") } }; // AI-473: clear own (light blue) and enemy (dark orange)
-        public static bool DarkSeat(int s) => s != 3 && s != FirstMatchSeatColour.ClearOwn; // AI-377: Teal value lifted (mid luminance 144 vs Cobalt 104) so Elf Teal reads apart from Human Cobalt; AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
+            new[] { C("2770A6"), C("5CBCF5"), C("D4F0FF") }, new[] { C("5E1E00"), C("B23A00"), C("EE7A2A") } }; // AI-473: clear own (light blue) and enemy (dark orange)
+        public static bool DarkSeat(int s) => s != 3; // only Marigold is a bright seat // AI-377: Teal value lifted (mid luminance 144 vs Cobalt 104) so Elf Teal reads apart from Human Cobalt; AI-319: Emerald (Elf default), Teal (spare for mirror seats); AI-334: Emerald hue 155 (was 142), Teal hue 194 (was 187); the order is FirstMatchSeatColour's
         static Color C(string hex) => new Color(Convert.ToInt32(hex.Substring(0, 2), 16) / 255f, Convert.ToInt32(hex.Substring(2, 2), 16) / 255f, Convert.ToInt32(hex.Substring(4, 2), 16) / 255f, 1f);
 
         // AI-402: the mode a player gets from the page URL and the command line. Only the exact query parameter art=classic (or the argument pair

@@ -56,7 +56,7 @@ namespace AshAndIron.Game
         {
             var l = new ComfortLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16, g = 8;
-            float pw = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - pw) * .5f, w = pw - 2 * pad, title = fu * 2f, note = fu * 2.5f;
+            float pw = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - pw) * .5f, w = pw - 2 * pad, title = fu * 2f, note = fu * 2.9f;
             float ph = pad + title + g + 4 * (ctl + 2 + note + g) + ctl + pad;
             float y = h.InsetT + Mathf.Max(8, (h.Height - h.InsetT - h.InsetB - ph) * .5f);
             l.Panel = new Rect(x, y, pw, ph); y += pad;
