@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 20:55 / Coordinator (Claude): hero skills and practice scenario on main
+
+- **On main, not deployed:** everything from the entry below plus AI-301d2 (last eight hero skills, rules only) and AI-107a (practice scenario). Gate m301 green: fixture, 1046 pins unchanged, 71 parity scripts, skirmish goldens unchanged, build, online rematch. No known blocker for the next deploy.
+- **In the gate (`.tmp/ai-270`, local branch `int/m480`):** AI-480 with a hall of 2000 hit points, room `ai480-1`, and AI-476 hits. The Unity pins `Ai093S2NewMatchGolden` and `StateMoveGolden` and the six `skirmish-*.golden` files must be renewed because halls start with other hit points.
+- **Finished, not merged:** AI-107b and AI-107c (codex/ai-107b-goals). When AI-473 is merged, `PracticeMenuItems` must use COMFORT instead of SOUND.
+- **Running (Claude):** AI-472 (.tmp/ai-400d), AI-473 last corrections (.tmp/ai-419), AI-475 (.tmp/ai-410), AI-478 (.tmp/ai-424); AI-476 waits for its last pictures (.tmp/ai-400f).
+- **Codex:** AI-481 coming back into an online match, design and pure logic (.tmp/codex-ai-425, codex/ai-481-rejoin).
+- **Exact next action:** renew the pins in `.tmp/ai-270`, run `gate-full.sh m480`, look at the last AI-476 pictures, then main.
+
 ### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
 
 - **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.

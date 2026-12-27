@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-481**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-482**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 11 | 2 | 9 | 0 |
+| Next | 12 | 2 | 9 | 1 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **33** | 7 | 20 | 6 |
+| **Total open** | **34** | 7 | 20 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-481 Come back into an online match (L)
+
+- Player: A reload or a locked phone no longer costs the match.
+- Left: Codex designs it and builds the parts that need no network (codex/ai-481-rejoin).
+- Depends on: AI-470
 
 ### AI-480 A main building that can hold out (M)
 
@@ -128,7 +134,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-107 Practice lessons (L)
 
 - Player: New players can learn gather, build, attack and heroes without losing a match.
-- Left: No lessons; only the how-to sheet. No farm hints or banners (user rule). Designed as one optional practice match in five small cards (ai-107-practice-design.md); Codex builds the first (codex/round-20261227e).
+- Left: AI-107a (map and scenario) is on main. AI-107b (guidance) and AI-107c (completion and exit) are built and read on codex/ai-107b-goals, not merged. Then AI-107d the menu offer, after AI-472, AI-473 and AI-475, and AI-107e the check on a small screen. Design: ai-107-practice-design.md.
 - Depends on: AI-050
 - Merges: AI-166
 
