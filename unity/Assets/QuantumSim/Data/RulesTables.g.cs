@@ -136,7 +136,7 @@ namespace AshAndIron.QuantumData
                 ["Hammerguard"] = new KindRow(2, 6, 124, 19, 5, 34, 10, 17, 5, 105, 0, 0, 120, 110, 16, 11, 1, 0),
                 ["Thunderer"] = new KindRow(3, 7, 74, 17, 1, 112, 9, 25, 6, 90, 0, 0, 120, 110, 16, 11, 1, 0),
                 ["Tunnel Pathfinder"] = new KindRow(4, 5, 48, 0, 0, 0, 7, 12, 9, 85, 0, 0, 110, 110, 16, 6, 1, 0),
-                ["Mountain Hall"] = new KindRow(5, -1, 1725, 0, 6, 0, 30, 12, 6, 0, 0, 0, 0, 110, 30, 9, 0, 1),
+                ["Mountain Hall"] = new KindRow(5, -1, 2250, 0, 6, 0, 30, 12, 6, 0, 0, 0, 0, 110, 30, 9, 0, 1),
                 ["Iron Barracks"] = new KindRow(6, -1, 550, 0, 3, 0, 25, 12, 4, 0, 90, 45, 140, 110, 20, 9, 0, 1),
                 ["Powder Hall"] = new KindRow(7, -1, 490, 0, 2, 0, 24, 12, 4, 0, 100, 40, 155, 98, 19, 9, 0, 2),
                 ["Deep Mine"] = new KindRow(8, -1, 310, 0, 1, 0, 21, 12, 4, 0, 70, 20, 100, 110, 16, 9, 0, 1),

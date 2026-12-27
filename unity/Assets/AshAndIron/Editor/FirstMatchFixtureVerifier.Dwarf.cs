@@ -126,7 +126,7 @@ public static partial class FirstMatchFixtureVerifier
         // buildings: hp, armor, wood, stone, ticks, producer-free
         var b = new (string kind, Role role, int hp, int armor, int wood, int stone, int ticks)[]
         {
-            ("Mountain Hall", Role.Headquarters, 1725, 6, 0, 0, 0), ("Iron Barracks", Role.Barracks, 550, 3, 90, 45, 140), ("Powder Hall", Role.Range, 490, 2, 100, 40, 155), ("Deep Mine", Role.Farm, 310, 1, 70, 20, 100),
+            ("Mountain Hall", Role.Headquarters, FirstMatchRaces.HallHitPoints, 6, 0, 0, 0), ("Iron Barracks", Role.Barracks, 550, 3, 90, 45, 140), ("Powder Hall", Role.Range, 490, 2, 100, 40, 155), ("Deep Mine", Role.Farm, 310, 1, 70, 20, 100),
             ("Rune Forge", Role.Smithy, 620, 4, 105, 65, 150), ("Stone Bastion", Role.Tower, 552, 4, 55, 85, 145), ("Runestone Wall", Role.Wall, 432, 5, 0, 28, 55), ("Foundry", Role.Elite, 690, 4, 135, 100, 180),
             ("Iron Dock", Role.Port, 750, 3, 145, 80, 170),
         };
@@ -134,7 +134,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var row = FirstMatchRaces.Of(r.kind); Equal(r.kind, FirstMatchRaces.Kind(FirstMatchRaces.Dwarf, r.role), r.kind + " is the Dwarf building");
             Equal($"{r.hp},{r.armor},{r.wood},{r.stone},{r.ticks}", $"{row.Hp},{row.Armor},{row.Wood},{row.Stone},{row.Ticks}", r.kind + " row");
-            if (r.role == Role.Headquarters) Equal(1725, FirstMatchRaces.SpawnHp(r.kind), "dwarf_hall_1725");
+            if (r.role == Role.Headquarters) Equal(FirstMatchRaces.HallHitPoints, FirstMatchRaces.SpawnHp(r.kind), "Dwarf hall uses common HP");
             else if (r.role != Role.Tower) Equal(r.ticks, FirstMatchRaces.BuildTicks(r.kind), r.kind + " build ticks");
         }
         var tower = FirstMatchRaces.Of("Stone Bastion"); Equal("20,205,20", tower.Damage + "," + tower.BaseRange + "," + tower.CooldownTicks, "Stone Bastion damage, range, cooldown (units.ts:44, :85)");
@@ -146,7 +146,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal(253, FirstMatchRaces.GoldCost("Stoneguard"), "dwarf_heavy_253"); Equal(220, FirstMatchRaces.GoldCost(FirstMatchRaces.Knight), "the Knight stays 220");
         // Human and Orc rows untouched: the Footman and the Grunt still answer the AI-009 values.
         Equal("96,15,3", FirstMatchRaces.Of("Footman").Hp + "," + FirstMatchRaces.Of("Footman").Damage + "," + FirstMatchRaces.Of("Footman").Armor, "Footman unchanged");
-        Equal("1500,5", FirstMatchRaces.Of("Town Hall").Hp + "," + FirstMatchRaces.Of("Town Hall").Armor, "Town Hall unchanged");
+        Equal(FirstMatchRaces.HallHitPoints + ",5", FirstMatchRaces.Of("Town Hall").Hp + "," + FirstMatchRaces.Of("Town Hall").Armor, "Town Hall HP and armor");
     }
 
     // dwarf_lobby: Dwarf is registered, offered after Orc, startable as player and opponent, default opponents unchanged.
@@ -158,7 +158,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal(MatchSetup.Orc, AshAndIron.Game.FirstMatchSetup.Opposite(MatchSetup.Human), "Human still faces Orc"); Equal(MatchSetup.Human, AshAndIron.Game.FirstMatchSetup.Opposite(MatchSetup.Orc), "Orc still faces Human");
         var s = AshAndIron.Game.FirstMatchSetup.Start(new MatchSetup { playerRace = FirstMatchRaces.Dwarf }, out var toast); True(s != null && toast == "", "a Dwarf player starts");
         Equal("dwarf,human", FirstMatchRaces.RaceOf(s, 0) + "," + FirstMatchRaces.RaceOf(s, 1), "Dwarf vs Human seats");
-        Equal("Mountain Hall", s.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)).kind, "the Dwarf seat starts at a Mountain Hall"); Equal(1725, s.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)).hp, "Hall HP 1725");
+        Equal("Mountain Hall", s.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)).kind, "the Dwarf seat starts at a Mountain Hall"); Equal(FirstMatchRaces.HallHitPoints, s.units.Find(u => u.team == 0 && FirstMatchRaces.IsHeadquarters(u.kind)).hp, "Dwarf hall starts at full HP");
         True(s.units.Exists(u => u.team == 0 && u.kind == "Delver"), "the Dwarf seat starts with Delvers");
         var o = AshAndIron.Game.FirstMatchSetup.Start(new MatchSetup { opponentRace = FirstMatchRaces.Dwarf }, out toast); True(o != null && FirstMatchRaces.RaceOf(o, 1) == FirstMatchRaces.Dwarf, "a Dwarf opponent starts");
         var d = FirstMatchSimulation.NewMatch(); Equal("human,orc", FirstMatchRaces.RaceOf(d, 0) + "," + FirstMatchRaces.RaceOf(d, 1), "the default match is unchanged");
