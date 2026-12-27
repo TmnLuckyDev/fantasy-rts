@@ -14,6 +14,8 @@
 
 `VerifyMatchRejoin`: `online_rejoin=1`. `VerifyOnlineMenu`: `online_menu=1` (locked controls on both seats, both new texts, header at 320x568, 360x640, 412x915, both text sizes, three map shapes, five races, up to 99:59).
 
+Web build of `7afcaca6` (code `cd6d77a8`): `unity/Builds/Web`, wasm `498f1958...`, data `ec6f80fa...` (SHA-256), not opened in a browser. The build that was there is copied to `unity/Builds/Web-ai481`. The full fixture and the pins were not run.
+
 ## Live cases (coordinator)
 
 - `reload`, `reloadRematch`: as before. These prove the server honours the raised `PlayerTtl`; if the returner is told the match is over, `HoldSeats` is the cause.
