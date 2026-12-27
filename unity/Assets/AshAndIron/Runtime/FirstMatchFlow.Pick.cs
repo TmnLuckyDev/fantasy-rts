@@ -98,7 +98,7 @@ namespace AshAndIron.Game
                         GUI.DrawTexture(at, land, ScaleMode.StretchToFill); Outline(at, Hex("#886E4D"), 1); nameW = at.x - x - 6;
                     }
                     Fit(new Rect(x, top - 2, nameW, lh * 1.4f), FirstMatchSetup.ShortName(id), lobbyName);
-                    Fit(new Rect(x, top + lh, nameW, lh * 1.15f), FirstMatchPick.SizeLine(id), label);
+                    Fit(new Rect(x, top + lh - 2, nameW, lh * 1.4f), FirstMatchPick.SizeLine(id), label);
                     GUI.Label(new Rect(x, top + 2 * lh + 1, w, r.yMax - top - 2 * lh - 2), FirstMatchPick.MapLine(id), cardBlurb);
                 }
                 else
