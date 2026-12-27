@@ -25,6 +25,9 @@ namespace AshAndIron.Game
             return null;
         }
 
+        // AI-463: the race card shows the race's own basic soldier.
+        public static Texture MenuRacePicture(string race) => race == null ? null : MenuHero(race, FirstMatchRaces.Kind(race, Role.Blade));
+
         // AI-459: the picture of a race's hero for the lobby, kept and let go like the hall's.
         public static Texture MenuHero(string race, string kind) => race == null || kind == null ? null : MenuHall(race + "|" + kind);
 

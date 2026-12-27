@@ -128,7 +128,7 @@ namespace AshAndIron.Game
 
         void DrawDeselect(HudLayout h)
         {
-            if (DeselectShown && Btn(h.Deselect, FirstMatchSelection.DeselectLabel, stopButtonStyle)) Deselect();
+            if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();
         }
 
     }

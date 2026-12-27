@@ -331,7 +331,7 @@ namespace AshAndIron.Game
             var hall=state.units.Find(u=>u.team==FirstMatchRaces.PlayerTeam&&u.hp>0&&FirstMatchSimulation.IsHeadquarters(u));
             bool wasEnabled=GUI.enabled;
             GUI.enabled=wasEnabled&&hall!=null;
-            bool pressed=Btn(rect,"BASE",p2Style);
+            bool pressed=IconBtn(rect,Cased("BASE"),p2Style,FirstMatchHudIcons.Base);
             GUI.enabled=wasEnabled;
             if(!pressed)return;
             gameCamera.transform.position=new Vector3(hall.x,gameCamera.transform.position.y,hall.y-CameraGroundForward);
@@ -1248,11 +1248,11 @@ namespace AshAndIron.Game
             DrawHudFrame(h.Top, true);
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
-            if(Btn(h.Menu,"MENU",menuOpen?modeOnStyle:p2Style)){menuOpen=!menuOpen;MenuPauseUpkeep();surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
-            DrawResource(h.Resources[0],goldIconTexture,"GOLD",MatchView.Bank(0,0));
-            DrawResource(h.Resources[1],woodIconTexture,"WOOD",MatchView.Bank(0,1));
-            DrawResource(h.Resources[2],stoneIconTexture,"STONE",MatchView.Bank(0,2));
-            DrawResource(h.Resources[3],PopSwatchTexture(),"POP",MatchView.Used(0)+MatchView.Reserved(0),humanLimit);
+            if(IconBtn(h.Menu,Cased("MENU"),menuOpen?modeOnStyle:p2Style,FirstMatchHudIcons.Menu)){menuOpen=!menuOpen;MenuPauseUpkeep();surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
+            DrawResource(h.Resources[0],goldIconTexture,Cased("GOLD"),MatchView.Bank(0,0),-1,FirstMatchHudIcons.Gold);
+            DrawResource(h.Resources[1],woodIconTexture,Cased("WOOD"),MatchView.Bank(0,1),-1,FirstMatchHudIcons.Wood);
+            DrawResource(h.Resources[2],stoneIconTexture,Cased("STONE"),MatchView.Bank(0,2),-1,FirstMatchHudIcons.Stone);
+            DrawResource(h.Resources[3],PopSwatchTexture(),Cased("POP"),MatchView.Used(0)+MatchView.Reserved(0),humanLimit,FirstMatchHudIcons.Pop);
             DrawAttackAlert(h);
             DrawHqHp(h);
             DrawBase(h.Base);
@@ -1263,7 +1263,7 @@ namespace AshAndIron.Game
             if(h.Idle.width>0){ // AI-460: the IDLE chip is in the order row while nothing is selected
             if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
             DrawIdleChip(h.Idle,idleCount);}
-            if(SelectShown(h) && Btn(h.SelectMode,FirstMatchHud.SelectLabel(selectMode,h.Scale),selectMode?modeOnStyle:p2Style)){Disarm();ToggleSelectMode();}
+            if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.Scale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
             if(!h.Short)DrawSelection(h);
             DrawMinimap(h);
             DrawBigMinimap(h);
@@ -1318,7 +1318,7 @@ namespace AshAndIron.Game
                 if(FirstMatchCommandCard.IsTrainId(id))cardStyle.fontSize=trainFit; // AI-125: every unit name fits its button
                 if(id==FirstMatchCommandCard.RallyHere&&isArmed&&state.armyRally.on)text="Clear\nRally";
                 bool stacked=FirstMatchCommandCard.IsTrainId(id)&&FirstMatchUnitNames.Stacked(text,rects[i],cardStyle); // AI-125: two name lines and the price
-                bool tapped=Btn(rects[i],stacked?"":text,cardStyle);
+                bool tapped=NarrowStop(id)||FirstMatchCommandCard.IsTrainId(id)?Btn(rects[i],stacked?"":text,cardStyle):IconBtn(rects[i],text,cardStyle,FirstMatchHudIcons.ForCommand(id));
                 if(stacked)DrawStacked(rects[i],text,cardStyle);
                 cardStyle.fontSize=size;
                 if(tapped)CardTap(id);
@@ -1788,7 +1788,7 @@ namespace AshAndIron.Game
             idleNumStyle.normal.textColor=on?Hex(0xEFBD71):Hex(0x8A8470);idleCapStyle.normal.textColor=on?Hex(0xD4C7AF):Hex(0x8A8470);
             float capH=fontUnits+4;
             GUI.Label(new Rect(r.x,r.y+2,r.width,r.height-capH-4),count.ToString(),idleNumStyle);
-            GUI.Label(new Rect(r.x,r.yMax-capH-2,r.width,capH),FirstMatchSelection.IdleLabel,idleCapStyle);
+            GUI.Label(new Rect(r.x,r.yMax-capH-2,r.width,capH),Cased(FirstMatchSelection.IdleLabel),idleCapStyle);
         }
         // AI-265: the cast frame keeps the silhouette inside the circular well.
         void DrawPortraitWell(Rect rect, MatchUnit unit)
@@ -2019,7 +2019,7 @@ namespace AshAndIron.Game
         }
         void DrawFrame(Rect rect)
         {GUI.DrawTexture(rect,brassTexture);GUI.DrawTexture(new Rect(rect.x+3,rect.y+3,rect.width-6,rect.height-6),insetTexture);}
-        void DrawResource(Rect rect,Texture2D icon,string label,int value,int limit=-1)
+        void DrawResource(Rect rect,Texture2D icon,string label,int value,int limit=-1,string key=null)
         {
             var title = new GUIContent(label);
             var amount = new GUIContent(limit < 0 ? value.ToString() : value + "/" + limit);
@@ -2028,11 +2028,23 @@ namespace AshAndIron.Game
             float lineHeight = Mathf.Max(17f, resourceStyle.fontSize * 1.15f);
             float iconSize = resourceStyle.fontSize;
             float iconColumn = iconSize + 3;
+            var painted = Painted ? FirstMatchHudIcons.Get(key) : null; // AI-463: the painted icon is as large as the tile leaves room for, the square's size at least
+            if (painted != null) { iconSize = Mathf.Clamp(rect.width - Mathf.Max(titleWidth, amountWidth) - 1f, iconSize, 26f); iconColumn = iconSize + 1; }
             if (Mathf.Max(titleWidth, amountWidth) <= rect.width - iconColumn)
             {
                 float iconY = rect.y + lineHeight - iconSize * .5f;
-                GUI.DrawTexture(new Rect(rect.x, iconY, iconSize, iconSize), brassTexture);
-                GUI.DrawTexture(new Rect(rect.x + 2, iconY + 2, iconSize - 4, iconSize - 4), icon);
+                if (painted == null)
+                {
+                    GUI.DrawTexture(new Rect(rect.x, iconY, iconSize, iconSize), brassTexture);
+                    GUI.DrawTexture(new Rect(rect.x + 2, iconY + 2, iconSize - 4, iconSize - 4), icon);
+                }
+                else
+                {
+                    var colour = GUI.color;
+                    if (key == FirstMatchHudIcons.Pop) GUI.color = PopSwatch(); // AI-377b: population wears the seat colour
+                    GUI.DrawTexture(new Rect(rect.x, iconY, iconSize, iconSize), painted);
+                    GUI.color = colour;
+                }
                 rect.xMin += iconColumn;
             }
             else if (titleWidth > rect.width)
@@ -2275,6 +2287,7 @@ namespace AshAndIron.Game
         Color32[] miniLand,miniPixels;int[] miniSeen;MatchState miniState;int miniTick,miniKnownCells;
         Texture2D miniEdge;
         readonly Texture2D[] seatDots=new Texture2D[FirstMatchSeatColour.Count];
+        Color PopSwatch()=>Color.Lerp(FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam)),Color.white,.35f);
         Texture2D PopSwatchTexture(){FirstMatchSeatColour.Observe(state);return SeatDot(FirstMatchSeatColour.Of(FirstMatchRaces.PlayerTeam));} // AI-377b
         Texture2D SeatDot(int c){var t=seatDots[c];if(t==null){var k=FirstMatchAtlasArt.SeatColour(c);t=seatDots[c]=Solid(Color.Lerp(k,Color.white,.15f));}return t;}
         void DrawMiniActor(Rect map,MatchUnit unit)

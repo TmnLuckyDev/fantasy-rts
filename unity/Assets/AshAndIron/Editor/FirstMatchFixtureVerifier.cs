@@ -477,6 +477,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyHeroRoom(autoKeys); // AI-459
         VerifyMenuHalls(autoKeys); // AI-452
         VerifyKindTap(autoKeys); // AI-306
+        VerifyHudIcons(autoKeys); // AI-463
         VerifyWallPieces(autoKeys); // AI-400g
         VerifyComputerWaves(autoKeys); // AI-398 (one call per line merges cleanly)
         VerifyComputerTowers(autoKeys); // AI-445
