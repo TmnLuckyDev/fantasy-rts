@@ -104,6 +104,10 @@ namespace AshAndIron.Game
             return number.xMax <= button.xMax - 2f;
         }
 
+        // A two-word name on one line that would come closer than SideMargin to the button's edge stands on two lines instead ("Arrow Storm").
+        public const float SideMargin = 8f;
+        public static bool Wraps(string text, float wide, float buttonWidth) => wide > buttonWidth - 2f * SideMargin && text.IndexOf(' ') > 0 && text.IndexOf('\n') < 0;
+
         public const int Size = 64;
         static readonly Dictionary<string, Texture2D> cache = new Dictionary<string, Texture2D>();
 

@@ -10,6 +10,7 @@ namespace AshAndIron.Game
         static readonly Dictionary<string, string> titled = new Dictionary<string, string>();
         static readonly Dictionary<string, string[]> wordLines = new Dictionary<string, string[]>();
         static readonly Dictionary<string, (string word, string number)> counts = new Dictionary<string, (string, string)>();
+        static readonly Dictionary<string, string> wrapped = new Dictionary<string, string>();
         readonly GUIContent measured = new GUIContent();
         GUIStyle wordStyle;
 
@@ -39,6 +40,12 @@ namespace AshAndIron.Game
                     GUI.Label(below, counted.word, wordStyle); GUI.Label(beside, counted.number, wordStyle);
                     return hit;
                 }
+            }
+            measured.text = text;
+            if (FirstMatchHudIcons.Wraps(text, style.CalcSize(measured).x - style.padding.horizontal, rect.width))
+            {
+                if (!wrapped.TryGetValue(text, out var two)) wrapped[text] = two = text.Replace(' ', '\n');
+                text = two;
             }
             if (!wordLines.TryGetValue(text, out var lines)) wordLines[text] = lines = text.Split('\n');
             float widest = 0f;
