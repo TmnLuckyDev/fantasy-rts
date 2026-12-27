@@ -229,7 +229,7 @@ namespace AshAndIron.Game.Rules
         static Stats SiegeRow() => new Stats(Role.Siege, Role.Elite, 165, 28, 3, 185, 13, 32, FirstMatchTroops.ArcherSight, 245, 95, 0, 230, FirstMatchEconomy.BarracksInitialHitPoints, DefaultBuildRadius);
 
         static Stats ScoutRow() => Unit(Role.Scout, FirstMatchScout.Hp, 0, 0, 0, FirstMatchScout.Radius, Cd, FirstMatchScout.Sight, FirstMatchScout.GoldCost, FirstMatchScout.TrainTicks);
-        public const int HallHitPoints = 2250, HallShotPower = 7, HallShotCells = 3, HallShotTicks = 20, OgreCleavePercent = 20;
+        public const int HallHitPoints = 2000, HallShotPower = 7, HallShotCells = 3, HallShotTicks = 20, OgreCleavePercent = 20;
 
         static Stats HallRow() => Structure(Role.Headquarters, HallHitPoints, 5, 30, 6, 0, 0, 0, FirstMatchEconomy.BarracksInitialHitPoints, 30);
         static Stats BarracksRow() => Structure(Role.Barracks, FirstMatchEconomy.BarracksMaxHitPoints, 3, 25, FirstMatchTroops.RangeSight, FirstMatchEconomy.BarracksWoodCost,
