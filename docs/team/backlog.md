@@ -28,7 +28,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-470 Online matches that survive trouble (M)
 
 - Player: When the network drops or the other player leaves, you see what happened and are never stuck.
-- Left: Audit by Codex first (codex/round-20261227c), then fixes.
+- Left: Audit done (ai-470-online-audit.md). Small fixes in test: a rejected guest leaves the room, a wrong or full code can be edited, the guest is told when the host has left. Left, worst first: clear message and end on a checksum mismatch (M), a time limit when the other player leaves during start (M, with AI-467), a connection and slow-game message in the match (M), coming back into a match after a reload or a locked phone (L).
 - Depends on: None
 
 ### AI-469 A big fight you can read (M)
@@ -98,7 +98,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-301 Choose your hero loadout (L)
 
 - Player: Set your hero's skills before a match, also online.
-- Left: Data, validation and profile store are merged (98d52ea); Twelve of twenty Human and Orc skills have rules in both simulations (live f9a027c3, off without a loadout; ai-301d-skills.md). Eight wait for numbers: cast ranges for 27, 28, 29, 35, 38, 39, the slow of 22, and what disengages means for 37. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
+- Left: Data, validation and profile store are merged (98d52ea); Twelve of twenty Human and Orc skills have rules in both simulations (live f9a027c3, off without a loadout; ai-301d-skills.md). Eight wait for numbers: cast ranges for 27, 28, 29, 35, 38, 39, the slow of 22, and what disengages means for 37. Codex proposes a value for each, a Standard kit and rank 2 in ai-301-numbers-proposal.md; the user is asked. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
 - Depends on: AI-270
 
 ### AI-107 Practice lessons (L)
