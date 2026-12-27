@@ -13,7 +13,7 @@ public static partial class FirstMatchFixtureVerifier
         try
         {
             FirstMatchAtlasArt.Force(true);
-            FirstMatchMotion.FixedFrame = FirstMatchRoofFade.FadeSeconds / 2f;
+            FirstMatchMotion.FixedFrame = FirstMatchRoofFade.FadeSeconds; // one drawn frame is a whole fade
             float Drawn(int team, bool attacking, out MatchState s, out MatchUnit house)
             {
                 s = ArtMatch(MatchSetup.Human, MatchSetup.Orc); s.units.RemoveAll(u => !FirstMatchSimulation.IsHeadquarters(u)); s.buildings.Clear();

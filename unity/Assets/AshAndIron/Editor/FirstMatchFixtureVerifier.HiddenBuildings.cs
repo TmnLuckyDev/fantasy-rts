@@ -32,7 +32,7 @@ public static partial class FirstMatchFixtureVerifier
         try
         {
             FirstMatchAtlasArt.Force(true);
-            FirstMatchMotion.FixedFrame = FirstMatchRoofFade.FadeSeconds / 2f;
+            FirstMatchMotion.FixedFrame = FirstMatchRoofFade.FadeSeconds; // one drawn frame is a whole fade
             var front = new Rect(0, 0, 4, 4);
             True(FirstMatchRoofFade.Hides(front, 10, new Rect(1, 1, 2, 2), 11) && !FirstMatchRoofFade.Hides(front, 10, new Rect(1, 3, 2, 3), 11)
                 && !FirstMatchRoofFade.Hides(front, 10, new Rect(1, 1, 2, 2), 9) && !FirstMatchRoofFade.Hides(front, 10, new Rect(1, 1, 2, 2), 10), "hidden_buildings: only a building mostly hidden behind counts");
