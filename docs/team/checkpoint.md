@@ -39,7 +39,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Running (Claude):** AI-465 landmarks (.tmp/ai-424, c/ai-465-landmarks). Five of six are accepted; the First Land arch is being redone because it covered units in the pass.
 - **Codex:** all three queued cards are done and its one restart is used; nothing is running. Reports: [ai-052-after-undead.md](ai-052-after-undead.md), [art-on-demand-plan.md](art-on-demand-plan.md), [codex-review-20261227b.md](codex-review-20261227b.md).
 - **Claude's one extra round (14:27) is used.** No further round without a new yes.
-- **Asked the user:** may the main building shoot weakly, and may Human and Orc get one trait each? Both wait for Codex' measurements. (The eight hero skill numbers were approved 2026-12-27.) Recommended not to change Elf before the user has played.
+- **Asked the user:** nothing open for now. (Approved 2026-12-27: hall shot, hall 2250 hit points and Ogre cleave, AI-480; the eight hero skill numbers.) Recommended not to change Elf before the user has played.
 - **Render:** deploy the newest tested main when the site opens again (about 2027-01-01), without asking again; `Content-Encoding: br` together with it.
 - **Exact next action:** merge AI-465 when the new arch is ready, run `gate.sh`, look at the pictures, then main.
 
