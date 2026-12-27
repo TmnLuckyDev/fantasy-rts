@@ -98,7 +98,7 @@ namespace AshAndIron.Game
         public static MatchMedals Earn(MedalRecord r, MatchState s, bool online)
         {
             var result = new MatchMedals();
-            if (online || s == null || s.outcome.Length == 0) return result;
+            if (online || s == null || s.outcome.Length == 0 || FirstMatchGoal.Practice.Applies(s)) return result;
             var settings = FirstMatchSettings.SettingsOf(s);
             if (MatchSettingsForm.IsCustom(settings)) { result.Line = CustomLine; return result; }
             var setup = FirstMatchRaces.SetupOf(s); string race = setup.playerRace; int level = LevelOf(setup.difficulty);

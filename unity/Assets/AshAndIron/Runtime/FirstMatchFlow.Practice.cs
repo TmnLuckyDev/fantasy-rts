@@ -6,6 +6,43 @@ namespace AshAndIron.Game
 {
     public sealed partial class FirstMatchFlow
     {
+        internal const string PracticeOfferKey = "AshAndIron.Setup.PracticeDismissed";
+        readonly Func<bool> startPractice;
+        public bool PracticeOffered { get; private set; }
+
+        bool IsNewPlayer()
+        {
+            if (store.Has(PracticeOfferKey) || Info.Valid || Info.Corrupt) return false;
+            foreach (var key in new[] { FirstMatchSetup.Key, FirstMatchSetup.MapKey, FirstMatchSetup.SettingsKey,
+                FirstMatchMedals.Key, FirstMatchMedals.CorruptKey, FirstMatchComfort.TextKey,
+                FirstMatchComfort.ColoursKey, FirstMatchComfort.CalmKey, FirstMatchSoundRules.PrefsKey })
+                if (store.Has(key)) return false;
+            foreach (var race in FirstMatchRaces.AllRaceIds)
+                if (store.Has(HeroKeyPrefix + race)) return false;
+            foreach (var map in FirstMatchSetup.Maps)
+                foreach (var difficulty in FirstMatchSetupScreen.Difficulties)
+                    if (store.Has(FirstMatchResultScreen.BestKey(map, difficulty))) return false;
+            return true;
+        }
+
+        public void SkipPractice()
+        {
+            if (SetupVisible && PracticeOffered && !ConfirmVisible) DismissPracticeOffer();
+        }
+
+        internal void DismissPracticeOffer()
+        {
+            PracticeOffered = false;
+            if (!store.Has(PracticeOfferKey)) store.Set(PracticeOfferKey, "1");
+        }
+
+        public bool EnterPractice(float now)
+        {
+            if (!SetupVisible || ConfirmVisible || startPractice == null || !Accept(now) || !startPractice()) return false;
+            DismissPracticeOffer();
+            return true;
+        }
+
         Action leaveCompletedPractice;
         MatchSetup practiceLaunchChoice;
 
@@ -28,7 +65,7 @@ namespace AshAndIron.Game
             return true;
         }
 
-        internal bool PlayPracticeEasy(float now)
+        public bool PlayPracticeEasy(float now)
         {
             if (!PracticeCompleteVisible || ConfirmVisible || !Accept(now)) return false;
             ToastText = "";

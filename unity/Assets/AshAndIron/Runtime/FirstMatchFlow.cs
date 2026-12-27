@@ -28,9 +28,11 @@ namespace AshAndIron.Game
         SaveInfo info; bool dirty = true;
         float toastUntil, lockUntil = float.MinValue;
 
-        public FirstMatchFlow(ISetupStore store, ISaveProbe probe, Action startNew, Action resume, Func<MatchState> getState)
+        public FirstMatchFlow(ISetupStore store, ISaveProbe probe, Action startNew, Action resume, Func<MatchState> getState, Func<bool> startPractice = null)
         {
             this.store = store; this.probe = probe; this.startNew = startNew; this.resume = resume; this.getState = getState;
+            this.startPractice = startPractice;
+            PracticeOffered = IsNewPlayer();
             Choice = FirstMatchSetup.Load(store);
             MapId = FirstMatchSetup.LoadMap(store);
             medals = FirstMatchMedals.Load(store); // AI-472: before any result can store a best time
@@ -202,7 +204,7 @@ namespace AshAndIron.Game
             Launching = true; try { startNew(); } finally { Launching = false; }
             var after = getState(); dirty = true; ConfirmVisible = false;
             if (after == null || ReferenceEquals(before, after)) { Toast("Could not start a new match."); return false; }
-            SetupVisible = false; return true;
+            SetupVisible = false; DismissPracticeOffer(); return true;
         }
 
         public bool Resume(float now)
@@ -293,9 +295,7 @@ namespace AshAndIron.Game
 
         public bool Draw(HudLayout h, MatchState state, float now)
         {
-            var e = Event.current;
-            if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
-            if (ComfortVisible && !SetupVisible && state != null && state.outcome.Length > 0) ComfortVisible = false; // AI-473: the result screen wins
+            if (ResultVisible) MatchHowVisible = ComfortVisible = false;
             if (PracticeCompleteVisible) { DrawPracticeComplete(h, now); return true; }
             if (!(SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
@@ -387,13 +387,14 @@ namespace AshAndIron.Game
         // AI-182d: HOW TO PLAY. A tap outside the panel or BACK closes it.
         void DrawHow(HudLayout h, float now)
         {
-            Backdrop(h); var l = FirstMatchSetupScreen.ComputeHow(h); var p = l.Panel; var e = Event.current;
+            Backdrop(h); var l = FirstMatchSetupScreen.ComputeHow(h, SetupVisible); var p = l.Panel; var e = Event.current;
             if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { CloseHow(now); e.Use(); return; }
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
             GUI.Label(l.Title, FirstMatchSetupScreen.HowTitle, lobbyHeader);
             for (int i = 0; i < l.Lines.Length; i++) GUI.Label(l.Lines[i], FirstMatchSetupScreen.HowLines[i], cardBlurb);
+            if (SetupVisible && Btn(l.Practice, FirstMatchSetupScreen.PracticeLabel, lobbySecondary) && EnterPractice(now)) return;
             if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) CloseHow(now);
         }
         void CloseHow(float now) { if (MatchHowVisible) CloseMatchHow(now); else HowVisible = false; }
@@ -401,7 +402,7 @@ namespace AshAndIron.Game
         void DrawSetup(HudLayout h, float now)
         {
             var offered = FirstMatchSetup.Offered(); // AI-161p: one card per registered race, Phaser order
-            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn, offered.Count, OnlineAvailable);
+            Backdrop(h); var l = FirstMatchSetupScreen.Compute(h, HasSave, CanReturn, offered.Count, OnlineAvailable, PracticeOffered);
             var en = GUI.enabled; if (ConfirmVisible) GUI.enabled = false;
             int tf = Mathf.RoundToInt(l.TitleFont); lobbyTitle.fontSize = tf; lobbyShadow.fontSize = tf;
             if (l.ShowTitle) // AI-203b: no title ghosting behind the panel when there is no room
@@ -424,6 +425,8 @@ namespace AshAndIron.Game
             { int was = lobbyHeader.fontSize; if (l.Header.width > 0 && lobbyHeader.CalcSize(LobbyTitle).x > l.Medals.x - l.Header.x - 6) lobbyHeader.fontSize = fuLobby; // AI-472: the medal button takes its place
               GUI.Label(new Rect(l.Header.x, l.Header.y, l.Medals.x - l.Header.x - 4, l.Header.height), LobbyTitle, lobbyHeader); lobbyHeader.fontSize = was; }
             bool how = Btn(l.Help, "HOW TO PLAY", lobbyWrap), list = MedalButton(l.Medals);
+            if (PracticeOffered && Btn(l.Practice, FirstMatchSetupScreen.PracticeLabel, lobbySelected) && EnterPractice(now)) { GUI.enabled = en; return; }
+            if (PracticeOffered && Btn(l.Skip, FirstMatchSetupScreen.SkipLabel, lobbySecondary)) SkipPractice();
             for (int i = 0; i < offered.Count; i++)
             {
                 var r = l.Cards[i]; string race = offered[i]; int ri = FirstMatchRaces.RaceIndex(race); bool on = Choice.playerRace == race, locked = race == MatchSetup.Orc && !FirstMatchSetup.OrcPlayable;
@@ -447,7 +450,7 @@ namespace AshAndIron.Game
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
             }
             if (l.Hero.height > 0 && DrawHeroCard(l.Hero) && OpenHero(now)) { GUI.enabled = en; return; } // AI-459
-            if (how) { HowVisible = true; GUI.enabled = en; return; }
+            if (how && Accept(now)) { HowVisible = true; GUI.enabled = en; return; }
             if (list && OpenMedals(now)) { GUI.enabled = en; return; } // AI-472
             bool done = false;
             if (HasSave) { if (Btn(l.Resume, "RESUME", lobbyPrimary, true)) { Resume(now); done = true; } if (!done && Btn(l.Play, "NEW MATCH", lobbySecondary)) { Play(now); done = true; } }
