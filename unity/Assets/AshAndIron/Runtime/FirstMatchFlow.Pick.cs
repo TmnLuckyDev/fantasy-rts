@@ -61,6 +61,14 @@ namespace AshAndIron.Game
             t.SetPixels32(pixels); t.Apply(); return lands[map] = t;
         }
 
+        // Wrapped words on a low card or button (320 px wide phones): a smaller letter until every line is whole. Returns the size to put back.
+        static int ShrinkToHeight(Rect r, string text, GUIStyle style)
+        {
+            int was = style.fontSize; var content = new GUIContent(text);
+            while (style.fontSize > 8 && style.CalcHeight(content, r.width) > r.height) style.fontSize--;
+            return was;
+        }
+
         // The label in one line, smaller when it would be cut.
         static void Fit(Rect r, string text, GUIStyle style)
         {
