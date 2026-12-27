@@ -3288,7 +3288,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var t = new AshAndIron.Game.FirstMatchTouch(); t.Frame(TS((1, TouchPhase.Began, 100, 300)), 0f, NoHud); t.Frame(TS((1, TouchPhase.Moved, 160, 300)), .1f, NoHud);
         True(t.BoxDragging && t.PanPixels == Vector2.zero, "SELECT off: a one-finger touch drag draws a box and never pans");
         True(src.Contains("if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);") && src.Contains("if(Input.GetMouseButton(FirstMatchPointer.Middle)&&mousePanGesture.Move(point.x,point.y,out var px,out var py))Pan(new Vector2(px,py));"), "two fingers and the middle button pan");
-        True(src.Contains("selectMode=false;"), "a new match starts with SELECT off");
+        True(src.Contains("ResetNewMatchInput();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.Practice.cs").Contains("selectMode = false;"), "a new match starts with SELECT off");
     }
 
     private static void VerifySelectAppendToggle()
@@ -5704,7 +5704,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 13.1f, ref until), "after 3 s the confirmation expired and the tap re-arms it");
         until = -1f; True(AshAndIron.Game.FirstMatchCommandCard.NewTap(true, 10f, ref until), "after the outcome one tap starts a match");
         var src = RuntimeSource();
-        True(src.Contains("if(flow!=null||FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil)){menuOpen=false;MenuPauseUpkeep();RequestNewMatch();}") && src.Contains("void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}") && CountOf(src, "NewMatch();") - CountOf(src, "RequestNewMatch();") == 2 && src.Contains("state=FirstMatchSetup.Start("), "NEW reaches NewMatch only through RequestNewMatch and the Start path; the simulation start is the AI-092 FirstMatchSetup.Start adapter (was 3 before AI-092 replaced the direct FirstMatchSimulation.NewMatch call)");
+        True(src.Contains("if(flow!=null||FirstMatchCommandCard.NewTap(MatchView.Outcome!=ViewOutcome.None,Time.unscaledTime,ref newUntil)){menuOpen=false;MenuPauseUpkeep();RequestNewMatch();}") && src.Contains("void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}") && CountOf(src, "NewMatch();") - CountOf(src, "RequestNewMatch();") == 2 && src.Contains("state=handoff??FirstMatchSetup.Start("), "NEW reaches NewMatch only through RequestNewMatch and the Start path; the simulation start is the AI-092 FirstMatchSetup.Start adapter (was 3 before AI-092 replaced the direct FirstMatchSimulation.NewMatch call)");
         True(src.Contains("||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))") && src.Contains("if(menuOpen){menuOpen=false;newUntil=-1f;return;}"), "the open sheet is HUD, and a tap on the land closes it without an order");
         True(src.Contains("Debug.Log(\"AI087_MENU item=\"+it+\" tick=\"+state.tick);menuShut=Time.unscaledTime;") && src.Contains("const float MenuGrace=.3f;"), "a fast tap on SAVE, PAUSE or RESUME that closes the sheet does not reach the land (AI-087 playtest leak)");
         foreach (var v in CardViews) { var h = ViewHud(v); True(h.SheetRect.yMin >= h.Top.yMax && h.SheetRect.yMax <= h.Bottom.y, v.w + "x" + v.h + " the sheet sits between the bars"); }
@@ -9684,7 +9684,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(AshAndIron.Game.FirstMatchSetup.Start(OrcPlayer(), out _)), "Start(setup) = Start(setup, null)");
         var setup = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchSetup.cs").Replace("\r\n", "\n"); var rt = RuntimeSource(); var flow = FlowSource();
         True(setup.Contains("return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);") && !setup.Contains("FirstMatchSimulation.NewMatch(s);") && !setup.Contains("NewMatch()"), "site 1: Start calls NewMatch(setup, settings)");
-        True(rt.Contains("state=FirstMatchSetup.Start(flow!=null?flow.Choice:new AshAndIron.Game.Rules.MatchSetup(),flow!=null?flow.LaunchSettings:null,out _);") && CountOf(rt, "FirstMatchSetup.Start(") == 1, "site 2: NewStateWithoutSaving passes the settings preference");
+        True(rt.Contains("state=handoff??FirstMatchSetup.Start(choice,flow?.LaunchSettings,out _);") && CountOf(rt, "FirstMatchSetup.Start(") == 1, "site 2: NewStateWithoutSaving passes the settings preference");
         True(flow.Contains("Settings = FirstMatchSetup.LoadSettings(store, out var reset, out bankOverrides);") && flow.Contains("public MatchSettings StartSettings => againSettings ?? MenuSettings;"), "the flow loads the preference and starts with it");
         True(flow.Contains("againSettings = s != null ? FirstMatchSettings.SettingsOf(s) : null;"), "site 3: PLAY AGAIN uses SettingsOf(s)");
         True(setup.Contains("i.Map = FirstMatchSettings.MapName(FirstMatchSettings.SettingsOf(s).map);"), "site 4: the Resume card uses MapName(SettingsOf(s).map)");
