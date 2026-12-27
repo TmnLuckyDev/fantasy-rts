@@ -343,7 +343,7 @@ namespace AshAndIron.Game
         }
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
-        public const float FlashWhite = .48f, CrowdFlash = .28f; // AI-476: the seat's parts keep their colour (TeamSprite); .7 still made white cut-outs of the unmasked bodies
+        public const float FlashWhite = .36f, CrowdFlash = .25f; // AI-476: the seat's parts keep their colour (TeamSprite); .48 and .7 made pale cut-outs of the unmasked bodies
         static Material UnitMaterial(Atlas a, int team, bool flash, bool rim = false, bool calm = false)
         {
             var seat = FirstMatchSeatColour.Of(team);
