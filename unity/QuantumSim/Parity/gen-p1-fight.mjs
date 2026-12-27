@@ -1,4 +1,4 @@
-// AI-331: writes the eight P1 fight scripts (AI-221 format, AIREPLAY 1, `spawn <seat> <Role> <x> <y>` header rows) for the AI-320/340/341 rules the Quantum port now carries:
+// AI-331: writes the ten P1 fight scripts (AI-221 format, AIREPLAY 1, `spawn <seat> <Role> <x> <y>` header rows) for the AI-320/340/341 rules the Quantum port now carries:
 // auto-acquire, leash and home walk, worker retaliation (the fight overlay), target priority (class, separation, hp, id) and no arrow overkill. First Land, human Orc seats not thinking
 // (`nocomputer`). Orders start at tick 3 and every spawned group starts out of sight of the enemy: the oracle's persisted fog is stale for units spawned at tick 0.
 // node unity/QuantumSim/Parity/gen-p1-fight.mjs
@@ -79,4 +79,16 @@ function write(file, ticks, sp, cmds, rows = []) {
   const sp = new Spawns(12);
   const f = sp.add(0, 'Blade', [[20, 12]]), a = sp.add(1, 'Ranged', [[23, 12]]), g = sp.add(1, 'Blade', [[20, 14]]);
   write('p1-fight-chase-return.replay', 400, sp, [M(0, 0, f[0], 0, 0, 'Stop'), M(0, 1, a[0], 0, 0, 'Stop'), M(0, 1, g[0], 0, 0, 'Stop')], ['defend 3 ' + f[0] + ' 13 12']);
+}
+// AI-466: a Defend runs out 9 cells from home: the Footman walks home without taking a target it would drop again.
+{
+  const sp = new Spawns(12);
+  const f = sp.add(0, 'Blade', [[20, 12]]), a = sp.add(1, 'Ranged', [[23, 12]]), g = sp.add(1, 'Blade', [[18, 14]]);
+  write('p1-fight-chase-far.replay', 400, sp, [M(0, 0, f[0], 0, 0, 'Stop'), M(0, 1, a[0], 0, 0, 'Stop'), M(0, 1, g[0], 0, 0, 'Stop')], ['defend 3 ' + f[0] + ' 11 12']);
+}
+// AI-466: a direct Attack in the middle of an attack-move chase forgets the anchor.
+{
+  const sp = new Spawns(12);
+  const f = sp.add(0, 'Blade', [[9, 12]]), g = sp.add(1, 'Blade', [[12, 12]]);
+  write('p1-fight-chase-attack.replay', 400, sp, [M(0, 1, g[0], 28, 12, 'Move'), M(0, 0, f[0], 25, 12, 'Advance'), M(40, 0, f[0], 0, 0, 'Attack', g[0])]);
 }

@@ -87,3 +87,43 @@ The Raid limit in Quantum has no script of its own (the computer runs only in th
 ## Exact next action
 
 The coordinator merges `c/ai-454-chase`, replaces the pins baseline, and runs the two-client online match planned for the next release.
+
+## AI-466: fixes from the review of the chase limit (2026-12-27)
+
+Branch `c/ai-466-chase-fixes`, from main f2d2c6b4. Findings: [codex-review-20261227b.md](codex-review-20261227b.md).
+
+| Finding | Reproduced | Change |
+| --- | --- | --- |
+| 1. Walk home follows an old group goal (Quantum) | Yes, in the Skirmish basic test: home (6,11), ended at (45,11) still on Move | `EndFight` clears `NavAgent.Group` when it starts the walk home |
+| 2. A one-tick gap in range clears the attack-move anchor | By code and by the fixture set-up (one anchor required through at least five gaps) | The anchor goes only with a step of the soldier's own route that ends closer to the goal than both the cell it left and the anchor. Pursuit steps never count. Both engines; same for the raid |
+| 3. Expiring Defend takes a target and drops it | Fixture set-up (Footman 9 cells from home) | More than 8 cells from home (the idle overlay's limit) it takes no target and walks home |
+| 4. Direct Attack keeps the old anchor | Fixture | The accepted Attack clears it; the stride count is untouched |
+| 5. Undead text | | `deviation-register.md` and the Undead fixture header say 25 |
+
+One exception to finding 2: a computer raider that has finished its route and holds at the enemy base has no step left to take, so there the anchor still goes on position (closer to the base than the anchor, no enemy within 3 cells). Without it the raider kept the anchor for the rest of the match.
+
+Room version `ai466-1`. Fixtures: four cases in `VerifyChaseLimit` (`AI466_` lines) and the walk home in `WorldSkirmishTest` basic. Parity: `p1-fight-chase-far.replay` (finding 3) and `p1-fight-chase-attack.replay` (finding 4). Finding 1 exists only under the Skirmish ruleset, and finding 2 needs cells set by hand, so neither has a replay.
+
+### Skirmish goldens
+
+The same four as for AI-454 changed. Compared tick by tick with the Quantum rule files of f2d2c6b4:
+
+| Golden | First difference |
+| --- | --- |
+| movement-first-land | Tick 260: a soldier walking home leaves the old group goal (finding 1). |
+| combat-first-land | Tick 98: the anchor waits for a route step (finding 2). Tick 247: a soldier 8.06 cells from home walks home after a Defend (finding 3). |
+| combat-ashford | Tick 100: finding 2. Tick 151: finding 1. |
+| combat-pinewatch | Tick 41: an Attack order clears the anchor (finding 4); state only, same positions at tick 700. |
+
+### Checks on the final code
+
+- `RunOpeningEconomy` with throwing asserts: exit 0, marker present (`unity/Logs/ai466-fix.log`). One trace hash re-pinned (Pikeman, Footman and Archer script).
+- Pins against the 1034-line `.tmp/pins-current.txt`: no changed or removed line, 4 new `AI466_` lines.
+- `WORLD_PARITY_OK scripts=55` (`unity/Logs/ai466-world-parity.txt`).
+- Skirmish: `-skirmishPhase all` gives `AI248A_SKIRMISH_OK` (`unity/Logs/ai466-skirm.log`).
+
+### Not verified
+
+Two online clients, a phone, a browser build, matches against the computer. The raid variants run only in the legacy simulation.
+
+Seen but not changed: `SeparateIdle` in Quantum also issues a plain Move without clearing an older group goal; it is not part of this review.

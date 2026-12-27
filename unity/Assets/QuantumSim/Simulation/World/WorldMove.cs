@@ -120,27 +120,31 @@ namespace Quantum
         {
             var nav = Nav(f);
             var target = RaidTarget(f, a, u); // AI-241: the nearest hostile combat unit within RaidAcquireCells, else the enemy Hall once the route is done and it is seen
-            if (target == null && u->FightHome != 0 && u->FightTarget == 0)
-            {   // AI-454: as in AdvanceTick; a raid's destination is the enemy base (First Land: the next waypoint)
-                int gx = RaidWaypointX[Math.Min(u->Work, 3)], gy = 13; if (nav.Route) nav.Base(1 - u->Team, out gx, out gy);
-                DropAnchor(f, a, u, gx, gy);
-            }
             if (target != null)
             {
                 if (Reaches(f, u, u->X, u->Y, target)) { if (u->Cooldown == 0) Strike(f, a, u, target); return; }
                 if (u->FightHome == 0 && WorldRules.IsCombat(target->Role)) u->FightHome = HomeOf(f, u); // AI-454
                 u->TargetX = target->X; u->TargetY = target->Y; Walk(f, a, u); return;
             }
-            if (u->Work >= 4) return;
+            if (u->Work >= 4)
+            {   // AI-466: as in the oracle, a finished route has no step left to take
+                if (MayDropAnchor(f, a, u))
+                {
+                    int gx = RaidWaypointX[3], gy = 13; if (nav.Route) nav.Base(1 - u->Team, out gx, out gy);
+                    int stride = AnchorStride(f), h = u->FightHome - 1;
+                    if (D2(u->X, u->Y, gx, gy) < D2(h % stride, h / stride, gx, gy)) u->FightHome = 0;
+                }
+                return;
+            }
             if (!nav.Route)
             {
                 u->TargetX = RaidWaypointX[u->Work]; u->TargetY = 13;
-                if (u->X == u->TargetX && u->Y == u->TargetY) u->Work++; else Walk(f, a, u);
+                if (u->X == u->TargetX && u->Y == u->TargetY) u->Work++; else Walk(f, a, u, -1, MayDropAnchor(f, a, u));
                 return;
             }
             nav.Base(1 - u->Team, out int bx, out int by);
             u->TargetX = bx; u->TargetY = by;
-            if ((u->X - bx) * (u->X - bx) + (u->Y - by) * (u->Y - by) <= RaidAcquireCells * RaidAcquireCells) u->Work = 4; else Walk(f, a, u);
+            if ((u->X - bx) * (u->X - bx) + (u->Y - by) * (u->Y - by) <= RaidAcquireCells * RaidAcquireCells) u->Work = 4; else Walk(f, a, u, -1, MayDropAnchor(f, a, u));
         }
     }
 }

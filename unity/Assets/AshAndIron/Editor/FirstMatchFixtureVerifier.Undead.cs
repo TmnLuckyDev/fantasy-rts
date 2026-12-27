@@ -62,7 +62,7 @@ public static partial class FirstMatchFixtureVerifier
     { var u = FirstMatchSimulation.Add(s, id, team, kind, x, y, FirstMatchRaces.SpawnHp(kind)); Refog(s); return u; }
 
     // undead_rows_match_ts: every Undead row against the spec table (section 4, from units.ts / economy.ts / race-rules.ts), the TS source lines
-    // they come from, own ids for Scout / Wall / Siege / Warship, shared Settlement and Transport Ship, the producer overrides, gathering x0.9.
+    // they come from, own ids for Scout / Wall / Siege / Warship, shared Settlement and Transport Ship, the producer overrides and the gathering factor (race-rules.ts says 0.9; since AI-464 an Undead load in Unity is the base 25).
     private static void VerifyAi161cUndeadRows()
     {
         var units = File.ReadAllText("../src/shared/units.ts"); var rules = File.ReadAllText("../src/shared/race-rules.ts");
