@@ -76,27 +76,54 @@ namespace AshAndIron.Game
             var members = GroupMembers(number);
             if (members == null) return false;
 
-            var view = MatchView;
-            groupSelection.Clear();
-            if (FirstMatchGroup.IsGroup(selectedGroup))
-            {
-                foreach (int id in selectedGroup)
-                    if (TryGroupUnit(view, id, out _) && !groupSelection.Contains(id)) groupSelection.Add(id);
-            }
-            else if (TryGroupUnit(view, selected, out _)) groupSelection.Add(selected);
-
+            CollectGroupSelection(combatOnly: false);
             groupSelection.Sort();
             if (SameGroupMembers(members, groupSelection)) return false;
+            MoveSelectedGroupMembers(number);
+            members.Clear();
+            members.AddRange(groupSelection);
+            SaveGroups();
+            return true;
+        }
+
+        // Adds live own combat units to an occupied slot, retaining its surviving members and passengers.
+        bool AddSelectedTroops(int number)
+        {
+            if (!CanUseGroups) return false;
+            var members = GroupMembers(number);
+            if (members == null || members.Count == 0) return false;
+
+            CollectGroupSelection(combatOnly: true);
+            groupSelection.RemoveAll(members.Contains);
+            if (groupSelection.Count == 0) return false;
+
+            MoveSelectedGroupMembers(number);
+            members.AddRange(groupSelection);
+            members.Sort();
+            SaveGroups();
+            return true;
+        }
+
+        void CollectGroupSelection(bool combatOnly)
+        {
+            var view = MatchView;
+            groupSelection.Clear();
+            foreach (int id in FirstMatchSelection.Current(selectedGroup, selected))
+                if (TryGroupUnit(view, id, out var unit) &&
+                    (!combatOnly || FirstMatchRaces.IsCombat(unit.Kind)) &&
+                    !groupSelection.Contains(id))
+                    groupSelection.Add(id);
+        }
+
+        // A unit belongs to one slot, as with assignment.
+        void MoveSelectedGroupMembers(int number)
+        {
             for (int n = 1; n <= ArmyGroupCount; n++)
             {
                 if (n == number) continue;
                 var other = state.armyGroups.Members(n);
                 foreach (int id in groupSelection) other.Remove(id);
             }
-            members.Clear();
-            members.AddRange(groupSelection);
-            SaveGroups();
-            return true;
         }
 
         // Selects the available members, or returns Centre for an exact match so the caller can move the camera.

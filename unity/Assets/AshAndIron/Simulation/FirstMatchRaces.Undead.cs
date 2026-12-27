@@ -5,7 +5,7 @@ namespace AshAndIron.Game.Rules
     // Transport Ship stay shared. Producer overrides: the Bone Archer trains at the Crypt (Barracks), the Necromancer at the Dark Sanctum (Smithy);
     // the Bone Arsenal (Range) trains only the Grave Marksman. Skeleton Warrior 60 gold 76 ticks, Bone Archer 72 gold 96 ticks, Dread Warship
     // 207 gold 167 wood. Pace round(9 * 77 / Phaser speed); the Bone Catapult 9 * 47 / 52 = 8 (D-161-02). Radius and sight copy the Human row of
-    // the same role. Gathering x0.9 on every resource. Raise the Fallen (cooldown 240, radius 125) is the Necromancer's ability (FirstMatchCorpses).
+    // the same role. Loads are the base 25 (AI-464, user decision 2026-12-27; Phaser gathers x0.9). Raise the Fallen (cooldown 240, radius 125) is the Necromancer's ability (FirstMatchCorpses).
     // AI-161d: Ghoul +5 vs workers, Grave Chill (Malachar) and Grave Might (Vorrak).
     public static partial class FirstMatchRaces
     {
@@ -14,9 +14,6 @@ namespace AshAndIron.Game.Rules
             OssuaryWall = "Ossuary Wall", BoneCatapult = "Bone Catapult", Fleshworks = "Fleshworks", Abomination = "Abomination", Vorrak = "Vorrak the Deathlord",
             Malachar = "Malachar the Lich", GraveMarksman = "Grave Marksman", DrownedPier = "Drowned Pier", DreadWarship = "Dread Warship", Necromancer = "Necromancer";
 
-        // Gathering x0.9 (race-rules.ts gathering, match.ts:1424-1426 Math.round): a load of an Undead team, any other team unchanged. Called by the
-        // shared race load hook LoadAmount (FirstMatchRaces.Dwarf.cs) from GatherTick.
-        public static int UndeadLoad(MatchState s, int team, int baseAmount) => RaceOf(s, team) == Undead ? (baseAmount * 90 + 50) / 100 : baseAmount;
 
         // AI-161d (match.ts:1959): a Ghoul's ordinary hit deals +5 to a worker.
         public const int GhoulWorkerBonus = 5;

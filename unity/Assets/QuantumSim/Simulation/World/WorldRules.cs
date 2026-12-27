@@ -42,9 +42,9 @@ namespace Quantum
         public static bool IsHero(int role) => role == Vanguard || role == Pathfinder;
         public static bool IsCombat(int role) => role == Blade || role == Polearm || role == Ranged || role == Siege || role == Heavy || role == Vanguard || role == Pathfinder || role == Marksman || role == Warship;
 
-        // FirstMatchRaces.LoadAmount: a Dwarf stone load is round(base * 1.15), an Undead load round(base * 0.9) (halves up), every other load is the base. Integer form of the oracle's
-        // Math.Round(.., AwayFromZero) and (base * 90 + 50) / 100.
+        // FirstMatchRaces.LoadAmount: a Dwarf stone load is round(base * 1.15) (halves up), every other load is the base (AI-464: Undead too). Integer form of the oracle's
+        // Math.Round(.., AwayFromZero).
         public static int LoadAmount(int race, int resource, int baseAmount) =>
-            resource == Stone && race == Dwarf ? (baseAmount * 115 + 50) / 100 : race == Undead ? (baseAmount * 90 + 50) / 100 : baseAmount;
+            resource == Stone && race == Dwarf ? (baseAmount * 115 + 50) / 100 : baseAmount;
     }
 }

@@ -20,15 +20,17 @@ namespace AshAndIron.Game
             public readonly string Id;
             readonly string cardState;
             readonly int producer, site;
-            public CardTouch(string id, CommandCard card)
+            public readonly bool ArmyShortcut;
+            public CardTouch(string id, CommandCard card, bool armyShortcut = false)
             {
                 Id = id;
+                ArmyShortcut = armyShortcut;
                 cardState = card.State;
                 producer = card.Producer;
                 site = card.Site;
             }
             public bool Matches(CommandCard card) =>
-                Id != null && card != null && card.State == cardState && card.Producer == producer && card.Site == site && card.Has(Id);
+                Id != null && card != null && card.State == cardState && card.Producer == producer && card.Site == site && (ArmyShortcut || card.Has(Id));
         }
 
         bool IsCardButton(string id) =>
@@ -40,6 +42,7 @@ namespace AshAndIron.Game
         {
             if (state == null || card == null || (flow != null && flow.Blocking)) return default;
             var h = Hud();
+            if (ArmyShortcutHit(h, point)) return new CardTouch(FirstMatchCommandCard.Army, card, armyShortcut: true);
             if (!h.ToPixels(h.UpperRow).Contains(point) && !h.ToPixels(h.LowerRow).Contains(point) && !(placing.Active && h.ToPixels(h.Stop).Contains(point))) return default;
             if (sheet != SheetKind.None && h.ToPixels(FirstMatchSheet.Compute(h, sheet).Panel).Contains(point)) return default;
             if (menuOpen && h.ToPixels(MenuArea()).Contains(point)) return default; // the MENU sheet sits over the card
@@ -84,7 +87,8 @@ namespace AshAndIron.Game
             if (groupPress > 0) { lastTouch = Time.unscaledTime; GroupUp(point); return; }
             if (tilePress) { lastTouch = Time.unscaledTime; ArmyTileUp(point); return; }
             MoveCardTouch(point);
-            if (cardPress.Id != null && cardPress.Id == CardTouchAt(point).Id && cardPress.Matches(card))
+            var release = cardPress.Id == null ? default : CardTouchAt(point);
+            if (cardPress.Id != null && cardPress.Id == release.Id && cardPress.ArmyShortcut == release.ArmyShortcut && cardPress.Matches(card))
                 cardTouches.Enqueue(cardPress);
             cardPress = default;
         }
@@ -94,7 +98,8 @@ namespace AshAndIron.Game
             while (cardTouches.Count > 0)
             {
                 var tap = cardTouches.Dequeue();
-                if (state != null && (flow == null || !flow.Blocking) && tap.Matches(card) && IsCardButton(tap.Id))
+                if (state != null && (flow == null || !flow.Blocking) && tap.Matches(card) && IsCardButton(tap.Id) &&
+                    (!tap.ArmyShortcut || ArmyShortcutCount() > 0))
                     CardTap(tap.Id);
             }
         }
@@ -104,7 +109,7 @@ namespace AshAndIron.Game
             CancelEconomyPress();
             economyNativeTouch = false;
             cardTouches.Clear();
-            groupPress = groupTap = 0;
+            groupPress = groupTap = groupAdd = 0;
             tilePress = tileTapped = false;
             cardPress = default;
         }

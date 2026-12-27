@@ -763,6 +763,12 @@ namespace AshAndIron.Game
             var ids=FirstMatchGroup.Army(state);
             Debug.Log("AI029_GROUP_SELECT units="+ids.Length+" tick="+state.tick);
             if(ids.Length==0){Reject(NoArmyNotice(state),0,0,false);return;}
+            CancelMouseGestures();
+            Disarm();
+            CloseUnitMenus();
+            ForgetDeposit();
+            cardTab="";
+            siteSel=enemySel=-1;
             FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);
             notice=ids.Length==1?"Only one "+Find(ids[0]).kind+". Selected it.":"Army selected: "+ids.Length+" units. Tap the ground to move.";
         }

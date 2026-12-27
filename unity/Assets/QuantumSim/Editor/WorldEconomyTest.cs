@@ -51,8 +51,8 @@ namespace AshAndIron.QuantumSpike.Editor
                     var nav = WorldNav.Get(f.Global->WMap);
                     for (int id = 1; id <= 20; id++) { var u = Unit(f, id); Check(u != null && nav.Passable(u->X, u->Y), p[0] + ": unit " + id + " stands on open ground"); }
                 }
-            Check(WorldRules.LoadAmount(WorldRules.Dwarf, WorldRules.Stone, 25) == 29 && WorldRules.LoadAmount(WorldRules.Dwarf, WorldRules.Gold, 25) == 25 && WorldRules.LoadAmount(WorldRules.Undead, WorldRules.Wood, 25) == 23
-                && WorldRules.LoadAmount(WorldRules.Elf, WorldRules.Stone, 25) == 25 && WorldRules.LoadAmount(WorldRules.Orc, WorldRules.Gold, 25) == 25, "race load hooks: Dwarf stone 29, Undead 23, others 25");
+            Check(WorldRules.LoadAmount(WorldRules.Dwarf, WorldRules.Stone, 25) == 29 && WorldRules.LoadAmount(WorldRules.Dwarf, WorldRules.Gold, 25) == 25 && WorldRules.LoadAmount(WorldRules.Undead, WorldRules.Wood, 25) == 25
+                && WorldRules.LoadAmount(WorldRules.Elf, WorldRules.Stone, 25) == 25 && WorldRules.LoadAmount(WorldRules.Orc, WorldRules.Gold, 25) == 25, "race load hooks: Dwarf stone 29, others 25");
 
             // 2. both seats act, a foreign id is refused, a Hall and a blade cannot gather
             using (var e = WorldParity.Make(Setup("first-land", "human", "orc", true)))
