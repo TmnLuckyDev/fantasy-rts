@@ -51,7 +51,7 @@ namespace AshAndIron.Game
         {
             int level = Medals.Level(race); if (level == 0) return;
             float size = raceIcon.width * .62f;
-            Icon(new Rect(raceIcon.xMax - size * .6f, raceIcon.yMax - size * .7f, size, size), level == 1 ? "medal-1" : level == 2 ? "medal-2" : "medal-3");
+            Icon(new Rect(raceIcon.xMax + 2 - size, raceIcon.yMax - size * .8f, size, size), level == 1 ? "medal-1" : level == 2 ? "medal-2" : "medal-3");
         }
 
         static Texture2D medalFill, medalPlate;

@@ -150,7 +150,7 @@ namespace AshAndIron.Game
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - w) * .5f, room = h.Height - h.InsetT - h.InsetB - 20;
-            float titleH = fu * 2.8f, verdictH = fu * 2.6f, smallH = fu * 1.3f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
+            float titleH = fu * 2.55f, verdictH = fu * 2.6f, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
             float buttonsH = 8 + control + (third ? 8 + control : 0), noteH = note ? fu * 2.6f : 0, rowFull = fu * 1.45f, rowLeast = fu * 1.15f, artLeast = 48, artMost = 150;
             float fixedH = titleH + verdictH + 2 * smallH + medalH + lineH + buttonsH + noteH + 10;
             float row = Mathf.Clamp((room - fixedH - artLeast) / 9f, rowLeast, rowFull), art = Mathf.Clamp(room - fixedH - 9 * row, artLeast, artMost);
