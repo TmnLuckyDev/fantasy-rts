@@ -33,13 +33,14 @@ namespace Quantum
         }
 
         // Clears the overlay. A combat unit that is away from home walks back on a plain Move; a worker keeps its own order.
-        static void EndFight(Frame f, WorldUnit* u)
+        static void EndFight(Frame f, Actors* a, WorldUnit* u)
         {
             int h = u->FightHome - 1; u->FightTarget = 0; u->FightHome = 0; u->FightUntil = 0;
             if (h < 0 || u->Role == WorldRules.Worker || (u->Order != Idle && u->Order != Guard)) return;
             int stride = AnchorStride(f), hx = h % stride, hy = h / stride;
             if (u->X == hx && u->Y == hy) return;
             u->Order = Move; u->TargetX = hx; u->TargetY = hy; u->Work = 0; ClearHold(f, u);
+            if (a->Agent != null) a->Agent->Group = 0; // AI-466: an older group order's goal is not the way home (a->Agent is this unit's)
             u->FightHome = h + 1; // AI-454: a Move that still has a home is the walk back; it may answer a hit (CallDefenders)
         }
 
@@ -57,9 +58,10 @@ namespace Quantum
             if (u->FightHome == 0) return;
             int stride = AnchorStride(f), h = u->FightHome - 1;
             if (u->X == h % stride && u->Y == h / stride) { u->FightHome = 0; return; }
-            var next = PickAcquire(f, a, u, true); // filtered before the ranking, so an enemy too far off hides no nearer one
+            // AI-466: the fight that follows is the idle overlay, which drops its target once the unit is more than LeashCells from home.
+            var next = D2(u->X, u->Y, h % stride, h / stride) > LeashCells * LeashCells ? null : PickAcquire(f, a, u, true); // filtered before the ranking, so an enemy too far off hides no nearer one
             if (next != null) { u->FightTarget = next->Id; u->FightUntil = f.Global->Tick + EngageTicks; } // the overlay, with the same home
-            else EndFight(f, u);
+            else EndFight(f, a, u);
         }
 
         // ---- candidate queries ------------------------------------------------------------------------------------------------------------
@@ -140,7 +142,7 @@ namespace Quantum
                     var next = PickAcquire(f, a, u);
                     if (next != null) { u->FightTarget = next->Id; u->FightUntil = tick + EngageTicks; t = FightTargetOf(f, a, u); }
                 }
-                if (t == null) { EndFight(f, u); return false; }
+                if (t == null) { EndFight(f, a, u); return false; }
             }
             if (!worker && IsRangedRole(u->Role) && Covered(f, a, t)) { var alt = PickAcquire(f, a, u); if (alt != null && alt != t && !Covered(f, a, alt)) { u->FightTarget = alt->Id; t = alt; } }
             int order = u->Order, work = u->Work, tx = u->TargetX, ty = u->TargetY;

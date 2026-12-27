@@ -9,6 +9,8 @@ namespace AshAndIron.Game
     {
         static readonly Dictionary<string, string> titled = new Dictionary<string, string>();
         static readonly Dictionary<string, string[]> wordLines = new Dictionary<string, string[]>();
+        static readonly Dictionary<string, (string word, string number)> counts = new Dictionary<string, (string, string)>();
+        static readonly Dictionary<string, string> wrapped = new Dictionary<string, string>();
         readonly GUIContent measured = new GUIContent();
         GUIStyle wordStyle;
 
@@ -25,6 +27,26 @@ namespace AshAndIron.Game
         {
             var icon = Painted ? FirstMatchHudIcons.Get(key) : null;
             if (icon == null) return Btn(rect, text, style);
+            if (!counts.TryGetValue(text, out var counted)) counts[text] = counted = FirstMatchHudIcons.SplitCount(text, out var w, out var n) ? (w, n) : (null, null);
+            if (counted.word != null)
+            {
+                measured.text = counted.word; float wordWide = style.CalcSize(measured).x - style.padding.horizontal;
+                measured.text = counted.number; float numberWide = style.CalcSize(measured).x - style.padding.horizontal;
+                if (FirstMatchHudIcons.PlaceCounted(rect, wordWide, numberWide, style.fontSize, out var picture, out var below, out var beside))
+                {
+                    bool hit = Btn(rect, "", style);
+                    DrawIcon(picture, icon, style);
+                    WordStyle(style);
+                    GUI.Label(below, counted.word, wordStyle); GUI.Label(beside, counted.number, wordStyle);
+                    return hit;
+                }
+            }
+            measured.text = text;
+            if (FirstMatchHudIcons.Wraps(text, style.CalcSize(measured).x - style.padding.horizontal, rect.width))
+            {
+                if (!wrapped.TryGetValue(text, out var two)) wrapped[text] = two = text.Replace(' ', '\n');
+                text = two;
+            }
             if (!wordLines.TryGetValue(text, out var lines)) wordLines[text] = lines = text.Split('\n');
             float widest = 0f;
             for (int i = 0; i < lines.Length; i++) { measured.text = lines[i]; widest = Mathf.Max(widest, style.CalcSize(measured).x - style.padding.horizontal); }
@@ -32,15 +54,25 @@ namespace AshAndIron.Game
             int how = FirstMatchHudIcons.Place(rect, widest, lines.Length, size, out var at, out var words);
             if (how == 0) return Btn(rect, text, style);
             bool tapped = Btn(rect, "", style);
+            DrawIcon(at, icon, style);
+            WordStyle(style);
+            float line = words.height / lines.Length;
+            for (int i = 0; i < lines.Length; i++) GUI.Label(new Rect(words.x, words.y + i * line, words.width, line), lines[i], wordStyle);
+            return tapped;
+        }
+
+        void DrawIcon(Rect at, Texture icon, GUIStyle style)
+        {
             var colour = GUI.color;
             if (style == systemButtonStyle) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * .45f); // a button that cannot act now
             GUI.DrawTexture(at, icon, ScaleMode.ScaleToFit);
             GUI.color = colour;
+        }
+
+        void WordStyle(GUIStyle style)
+        {
             if (wordStyle == null) wordStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = true, clipping = TextClipping.Overflow, padding = new RectOffset() };
-            wordStyle.font = style.font; wordStyle.fontStyle = style.fontStyle; wordStyle.fontSize = size; wordStyle.normal.textColor = style.normal.textColor;
-            float line = words.height / lines.Length;
-            for (int i = 0; i < lines.Length; i++) GUI.Label(new Rect(words.x, words.y + i * line, words.width, line), lines[i], wordStyle);
-            return tapped;
+            wordStyle.font = style.font; wordStyle.fontStyle = style.fontStyle; wordStyle.fontSize = style.fontSize; wordStyle.normal.textColor = style.normal.textColor;
         }
     }
 }

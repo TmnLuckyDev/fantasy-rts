@@ -475,7 +475,7 @@ namespace Quantum
             }
         }
 
-        static void Walk(Frame f, Actors* a, WorldUnit* u, int workReach = -1)
+        static void Walk(Frame f, Actors* a, WorldUnit* u, int workReach = -1, bool route = false)
         {
             cs.WalkCalled = true;
             WorldFog.NoteWalk(f, u); // AI-240: includes ticks spent accumulating a stride.
@@ -498,10 +498,11 @@ namespace Quantum
             int stride = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0; // AI-361
             if (WorldRules.IsCombat(u->Role) || u->FightTarget != 0)
             {
-                cs.Moves.Add(new CombatMove { Unit = u, X = nx, Y = ny, StrideDebt = stride });
+                cs.Moves.Add(new CombatMove { Unit = u, X = nx, Y = ny, StrideDebt = stride, Route = route });
                 return;
             }
             u->Movement = stride;
+            if (route) DropAnchor(f, u, nx, ny);
             int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy);
         }
 
@@ -570,7 +571,7 @@ namespace Quantum
             return true;
         }
 
-        struct CombatMove { public WorldUnit* Unit; public int X, Y, StrideDebt; }
+        struct CombatMove { public WorldUnit* Unit; public int X, Y, StrideDebt; public bool Route; }
 
         // AI-425: choose the leading claim by origin (row, column, then ID for a stack).
         // Odd and even ticks prefer opposite ends of that order, independent of traversal.
@@ -601,6 +602,7 @@ namespace Quantum
                 // Two friends that chose the same free passage lane from the snapshot: one takes it, the other keeps holding its stride.
                 if (lead != u && (u->Order == Move || u->Order == Advance) && u->Movement < Pace(f, u) + PassageWaitTicks && IsChoke(f, move.X, move.Y)) continue;
                 u->Movement = move.StrideDebt;
+                if (move.Route) DropAnchor(f, u, move.X, move.Y);
                 int ox = u->X, oy = u->Y; u->X = move.X; u->Y = move.Y; NoteMoved(a, u, ox, oy);
             }
             cs.Moves.Clear();

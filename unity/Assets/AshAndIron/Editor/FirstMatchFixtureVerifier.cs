@@ -4440,7 +4440,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void WalkOnce(AshAndIron.Game.MatchState s, AshAndIron.Game.MatchUnit u)
     {
         u.movement = FirstMatchSimulation.Pace(u) - 1;
-        typeof(FirstMatchSimulation).GetMethod("Walk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { s, u, -1 });
+        typeof(FirstMatchSimulation).GetMethod("Walk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { s, u, -1, false });
     }
 
     private static void VerifyDefendBlockedClearsFields()
@@ -5131,7 +5131,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("passive=4500:none:999313ee7a3485ab", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land start cells (was 799e05fe9b61daa7)
         Equal("opening=4500:none:7f491da005a3a5ef", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 186bcd06a995e8e4)
         Equal("hall=4500:none:9f39f7c2163c7e6f", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 308314c5b0259113)
-        Equal("troops=4500:none:ce91f3092774134a", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
+        Equal("troops=4500:none:2720834a75b6d318", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
