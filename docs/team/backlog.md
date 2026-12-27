@@ -22,7 +22,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-480 A main building that can hold out (M)
 
 - Player: Your base gives light fire at attackers and stands longer, and Orc Ogres hit two enemies at once.
-- Left: Approved by the user 2026-12-27: hall shot 7 damage within 3 cells once a second, hall 1500 to 2250 hit points for all races (the user asked for more, the number is the coordinator's), Ogre cleave 20 percent. Codex builds it after AI-301d2 (.tmp/codex-ai-425, codex/ai-480-hall-ogre). Then gate-full, new room version ai480-1.
+- Left: Approved by the user 2026-12-27: hall shot 7 damage within 3 cells once a second, hall 1500 to 2000 hit points for all races (the user asked for more; 2250 was measured and left quick attacks 2 of 40 wins against 8 today, 2000 leaves 6), Ogre cleave 20 percent. Codex builds it after AI-301d2 (.tmp/codex-ai-425, codex/ai-480-hall-ogre). Then gate-full, new room version ai480-1.
 - Depends on: None
 
 ### AI-479 Pick map and opponent from a list (S)
