@@ -32,6 +32,7 @@ namespace AshAndIron.Game
             flow.Show();
             flow.SetupVisible = false;
             paused = false;
+            if (PracticeInBackground) PausePracticeForBackground();
         }
 
         void ResetPracticeRuntime()

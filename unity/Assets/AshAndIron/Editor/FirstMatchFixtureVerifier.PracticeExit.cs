@@ -131,7 +131,7 @@ public static partial class FirstMatchFixtureVerifier
                 Equal(MatchSetup.Easy, FirstMatchRaces.SetupOf(saved).difficulty, "save keeps the match's Easy difficulty");
                 flow.Show();
             }
-            keys.AppendLine("PracticeExitAndEasyHandoff=1");
+            keys.Append(" PracticeExitAndEasyHandoff=1");
         }
         finally
         {

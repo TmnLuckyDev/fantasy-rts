@@ -88,7 +88,7 @@ namespace AshAndIron.Game
             }
             else
             {
-                if (!save.Valid || !(probe is FileSaveProbe file) || file.RestorePreviousForReplacement()) return true;
+                if (!save.FromPrevious || !(probe is FileSaveProbe file) || file.RestorePreviousForReplacement()) return true;
                 Toast("Could not recover the previous save.");
             }
             ConfirmVisible = false;
