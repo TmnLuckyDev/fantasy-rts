@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-463**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-465**.
 
 ## Summary (2026-12-23)
 
@@ -19,10 +19,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-454 Soldiers return to their order after a short chase (M)
+### AI-463 Icons for resources and commands (M)
 
-- Player: An army on attack-move does not follow raiders back across the map
-- Left: Reproduced (48 cells). In rework on c/ai-454-chase (.tmp/ai-400f): the review of 2026-12-27 found that the limit moves along when the enemy runs the same way, and that ReturnHome ranks before it filters. Changed skirmish goldens must be explained
+- Player: Gold, wood, stone and the main commands have clear painted icons, and the menu shows the races with the game's own pictures.
+- Left: Score plan 12. Agent running (.tmp/ai-400d, c/ai-463-icons).
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)

@@ -1,0 +1,25 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 900
+every 10
+spawn 0 Blade 20 12
+spawn 1 Blade 27 12
+spawn 0 Blade 11 4
+spawn 0 Blade 11 5
+spawn 1 Blade 21 4
+spawn 0 Blade 12 21
+spawn 1 Blade 23 21
+spawn 1 Ranged 30 22
+spawn 0 Blade 12 8
+spawn 1 Blade 22 8
+cmd 3 0 Issue 12 28 12 0 0 0 Advance
+cmd 3 1 Issue 13 2 12 0 0 0 Move
+cmd 3 1 Issue 16 13 4 0 0 0 Move
+cmd 3 1 Issue 18 15 21 0 0 0 Move
+cmd 3 1 Issue 21 15 8 0 0 0 Move
+cmd 30 0 Issue 20 0 0 0 0 21 Attack
+cmd 45 1 Issue 21 30 8 0 0 0 Move
+cmd 60 1 Issue 18 30 21 0 0 0 Move
+cmd 90 1 Issue 16 30 4 0 0 0 Move
+cmd 120 1 Issue 19 14 22 0 0 0 Move
