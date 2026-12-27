@@ -40,7 +40,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-476 Hits you can feel (M)
 
 - Player: Soldiers clearly strike, are hit and fall, and the hero's skill looks powerful.
-- Left: Step 6 of review-20261227-overall.md (combat effects 4). Lunge, flash and fall exist since AI-455 but reviewers do not notice them; painted units have no lunge. After AI-469, drawing only.
+- Left: Step 6 of review-20261227-overall.md (combat effects 4). Lunge, flash and fall exist since AI-455 but reviewers do not notice them; painted units have no lunge. After AI-469, drawing only. Agent running (.tmp/ai-400f, c/ai-476-hits).
 - Depends on: None
 
 ### AI-475 A big map you can use and calm messages (M)
