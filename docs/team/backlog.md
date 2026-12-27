@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-465**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-466**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 3 | 0 | 3 | 0 |
+| Next | 4 | 0 | 4 | 0 |
 | Later | 9 | 0 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 5 | 14 | 7 |
+| **Total open** | **27** | 5 | 15 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-465 A landmark on every map (M)
+
+- Player: Every map has one place you recognise and can steer by.
+- Left: User choice 2026-12-27: Ashford Classic a half-sunk mill wheel in the river, Ashford Expanded a ring of seven standing stones, Pinewatch Vale a giant dead white pine, Ironbreak Pass a broken giant chain between two ridges, Twinmere Basin a drowned bell tower in the mere, First Land a broken stone arch over the track. Agent running (.tmp/ai-424, c/ai-465-landmarks).
+- Depends on: AI-456
 
 ### AI-463 Icons for resources and commands (M)
 
