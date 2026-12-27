@@ -42,7 +42,7 @@ namespace AshAndIron.Game
         public static float GhostAlpha(float age) => age >= GhostHold + GhostFade ? 0f : Mathf.Clamp01(1f - (age - GhostHold) / GhostFade);
 
         // The share of the seat colour on an enemy's body; the own side keeps all of it.
-        public const float EnemyPaint = .45f;
+        public const float EnemyPaint = .8f; // AI-477: .45 (AI-455) made red Orcs brown and green in a fight; shapes and the own side's rim now keep the heap readable
 
         // With this many units striking or struck, numbers and impacts get fewer and smaller.
         public const int CrowdAt = 12, CrowdNumbers = 2;
