@@ -172,6 +172,7 @@ namespace AshAndIron.QuantumSim.Driver
                 }
                 finally
                 {
+                    if (oldClient != null && oldClient.InRoom) await oldClient.LeaveRoomAsync(false, false); // AI-481: give the seat up
                     if (oldClient != null && oldClient.State != ClientState.Disconnected)
                         await oldClient.DisconnectAsync();
                 }
@@ -211,7 +212,8 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 IsVisible = false, IsOpen = true, MaxPlayers = 2,
                 Plugins = new[] { "QuantumPlugin" }, CustomRoomProperties = args.CustomProperties,
-                BroadcastPropsChangeToAll = true
+                BroadcastPropsChangeToAll = true,
+                PlayerTtl = MatchRejoin.SeatReservationSeconds * 1000 // AI-481: these options replace the matchmaking arguments
             };
             var defaults = AsyncConfig.Global;
             args.AsyncConfig = new AsyncConfig

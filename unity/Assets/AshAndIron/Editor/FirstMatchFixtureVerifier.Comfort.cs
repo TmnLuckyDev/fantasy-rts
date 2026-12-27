@@ -13,7 +13,7 @@ public static partial class FirstMatchFixtureVerifier
         var had = new bool[3]; var was = new int[3];
         for (var i = 0; i < 3; i++) { had[i] = PlayerPrefs.HasKey(keys3[i]); was[i] = PlayerPrefs.GetInt(keys3[i], 0); PlayerPrefs.DeleteKey(keys3[i]); }
         var logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false;
-        try { ComfortSaved(); ComfortLayouts(); ComfortColours(); }
+        try { ComfortSaved(); ComfortLayouts(); PracticeOfferLayouts(); ComfortColours(); }
         finally
         {
             for (var i = 0; i < 3; i++) { if (had[i]) PlayerPrefs.SetInt(keys3[i], was[i]); else PlayerPrefs.DeleteKey(keys3[i]); }
@@ -65,6 +65,47 @@ public static partial class FirstMatchFixtureVerifier
             var build = FirstMatchSheet.Compute(h, SheetKind.Build);
             foreach (var r in build.Rows) True(Inside(r) && r.height * h.Scale / 2f >= 42f, "comfort: build tiles fit" + at);
             True(Inside(build.Info) && build.Info.height >= 3 * font * 1.2f, "comfort: the build information keeps three lines" + at);
+        }
+        FirstMatchComfort.LargeText = false;
+    }
+
+    static void PracticeOfferLayouts()
+    {
+        foreach (bool large in new[] { false, true })
+        {
+            FirstMatchComfort.LargeText = large;
+            foreach (var px in new[] { new Vector2(320, 568), new Vector2(360, 640), new Vector2(412, 915) })
+            foreach (float density in new[] { 1f, 2f })
+            {
+                var h = FirstMatchHud.Compute(px.x * density, px.y * density, new Rect(0, 0, px.x * density, px.y * density), density);
+                float font = FirstMatchHud.FontUnits(h.Scale);
+                string at = $" at {px}, large={large}, density={density}";
+                bool Contains(Rect p, Rect r) => r.width > 0 && r.height > 0 && r.xMin >= p.xMin - .01f && r.xMax <= p.xMax + .01f &&
+                    r.yMin >= p.yMin - .01f && r.yMax <= p.yMax + .01f;
+                var screen = new Rect(0, 0, h.Width, h.Height);
+                var how = FirstMatchSetupScreen.ComputeHow(h, true);
+                True(Contains(screen, how.Panel) && Contains(how.Panel, how.Practice) && Contains(how.Panel, how.Back), "practice help fits" + at);
+                True(!Meet(how.Practice, how.Back) && how.Lines[how.Lines.Length - 1].yMax <= how.Back.yMin &&
+                    LabelFits(FirstMatchSetupScreen.PracticeLabel, how.Practice, font + 2), "practice help buttons fit without overlap" + at);
+                foreach (bool save in new[] { false, true })
+                {
+                    var lobby = FirstMatchSetupScreen.Compute(h, save, false, 5, true, true);
+                    var regular = FirstMatchSetupScreen.Compute(h, save, false, 5, true);
+                    True(Contains(screen, lobby.Panel) && Contains(screen, lobby.Footer), "practice lobby fits" + at);
+                    True(Mathf.Abs(lobby.Play.y - regular.Play.y) < .01f && lobby.Play.x == regular.Play.x &&
+                        lobby.Play.size == regular.Play.size, "offer preserves PLAY position and size" + at);
+                    if (save)
+                        True(Contains(lobby.Panel, lobby.Resume) && Mathf.Abs(lobby.Resume.y - regular.Resume.y) < .01f &&
+                            lobby.Resume.size == regular.Resume.size && !Meet(lobby.Play, lobby.Resume), "offer preserves RESUME" + at);
+                    True(Contains(lobby.Panel, lobby.Practice) && Contains(lobby.Panel, lobby.Skip) && !Meet(lobby.Practice, lobby.Skip) &&
+                        !Meet(lobby.Medals, lobby.Help) && lobby.Help.yMax <= lobby.Practice.yMin + .01f &&
+                        lobby.Practice.yMax <= lobby.Cards[0].yMin + .01f, "offer fits between the header and cards" + at);
+                    True(LabelFits(FirstMatchSetupScreen.PracticeLabel, lobby.Practice, font + 2) &&
+                        LabelFits(FirstMatchSetupScreen.SkipLabel, lobby.Skip, font + 2), "offer labels fit" + at);
+                    foreach (var card in lobby.Cards)
+                        True(card.height >= 40f && card.yMax <= lobby.Play.yMin + .01f, $"race cards fit above PLAY (save={save}, h={card.height}, card bottom={card.yMax}, play={lobby.Play.yMin})" + at);
+                }
+            }
         }
         FirstMatchComfort.LargeText = false;
     }

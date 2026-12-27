@@ -469,7 +469,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyTapPickBody(); VerifyBaseAlert(); VerifySeatColours(); VerifyGatherClips(); VerifyZoomFar(); VerifyQuantumGatherView(); // AI-308, AI-319, AI-325, AI-327
         var autoKeys = new System.Text.StringBuilder();
         VerifyHudTidy(autoKeys);
-        VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifyOnlineTrouble(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); VerifyComfort(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
+        VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifyOnlineTrouble(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); VerifyComfort(autoKeys); VerifyStartView(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
         VerifyQuickWins(autoKeys); // AI-457, AI-458
         VerifyFightRead(autoKeys); // AI-455
         VerifyBigFight(autoKeys); // AI-469
@@ -478,6 +478,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyPracticeScenario(autoKeys); // AI-107a
         PracticeGoalsFollowAppliedState(autoKeys); // AI-107b
         PracticeExitAndEasyHandoff(autoKeys); // AI-107c
+        PracticeOfferIsNewPlayerOnly(autoKeys); // AI-107d
         VerifyHeroPick(autoKeys); // AI-459
         VerifyHeroRoom(autoKeys); // AI-459
         VerifyMenuHalls(autoKeys); // AI-452
@@ -3199,7 +3200,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
@@ -4183,7 +4184,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(180, s.bank[1], "wood untouched");
         var src = RuntimeSource(); var body = Between(src, "void CancelPlacement()", "bool TrySelectFoundation(");
         True(!body.Contains("TryBuild") && !body.Contains("Save();") && !body.Contains("bank["), "CancelPlacement never builds, saves or spends");
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && Between(src, "void EscapeKey()", "void SelectEnemy(").Contains("Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && Between(src, "void EscapeKey()", "void SelectEnemy(").Contains("Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
         True(src.Contains("case FirstMatchCommandCard.Cancel:if(st==\"placing\")CancelPlacement();"), "a placement CANCEL slot still cancels");
         True(src.Contains("if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)||SelectedWorkers().Length==0){CancelPlacement();return;}"), "losing the worker or the match cancels placement");
     }
@@ -4782,7 +4783,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 26, 13); var hall = s.units.Find(b => b.id == 7); hall.fightUntil = int.MaxValue; // AI-480: this hall must not shoot, the test measures drawing
             int strikes = 0; fx.Observe(s, 0); long bytes = 0; int measured = 0;
-            for (int i = 0; i < 4000 && s.outcome.Length == 0; i++)
+            for (int i = 0; i < 6000 && s.outcome.Length == 0; i++)
             {
                 int c = strikes; FirstMatchSimulation.Step(s, NoThink, (id, t) => c++); strikes = c;
                 bool window = s.tick > 700 && hall.hp > 60;
@@ -7030,7 +7031,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         long heapBefore = GC.GetTotalMemory(false);
         for (int rep = 0; rep < 5; rep++) foreach (var (sx, sy, tx, ty) in pairs) nav.FindPath(sx, sy, tx, ty, route);
         long heapDelta = GC.GetTotalMemory(false) - heapBefore;
-        long heapProbe = GC.GetTotalMemory(false); var heapJunk = new byte[64 * 1024]; bool heapWorks = GC.GetTotalMemory(false) - heapProbe > 0 && heapJunk.Length > 0;
+        bool heapWorks = false; for (int attempt = 0; attempt < 8 && !heapWorks; attempt++) { long heapProbe = GC.GetTotalMemory(false); var heapJunk = new byte[1024 * 1024]; heapWorks = GC.GetTotalMemory(false) - heapProbe > 0 && heapJunk.Length > 0; } // a collection in between can hide one probe
         long probe = GC.GetAllocatedBytesForCurrentThread(); var junk = new int[256]; bool counterWorks = GC.GetAllocatedBytesForCurrentThread() - probe > 0 && junk.Length == 256;
         Debug.Log("AI137_NAV_BUDGET pairs=" + pairs.Count + " passes=3" + " p95_ms=" + p95.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " max_ms=" + max.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " max_expanded=" + maxExpanded + " alloc_bytes=" + allocated + " alloc_counter=" + (counterWorks ? 1 : 0) + " heap_delta=" + heapDelta + " heap_counter=" + (heapWorks ? 1 : 0));
         True(p95 < 0.5, "nav p95 query time on Classic is under 0.5 ms");
@@ -7740,7 +7741,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         var s = FirstMatchSimulation.NewMatch(Diff(MatchSetup.Normal, orcPlayer)); string kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 1), role);
         site = new AshAndIron.Game.MatchUnit { id = 90, team = 1, kind = kind, x = 11, y = 13, hp = foundation ? FirstMatchTroops.FoundationHp(kind) : FirstMatchTroops.BuildMaxHp(kind), order = foundation ? "Building" : "Ready" };
-        if (role == Role.Headquarters) { site = FirstMatchSimulation.Find(s, 7); site.x = 11; site.y = 13; } else s.buildings.Add(site);
+        if (role == Role.Headquarters) { site = FirstMatchSimulation.Find(s, 7); site.x = 11; site.y = 13; site.fightUntil = int.MaxValue; /* AI-480: the scene is about razing; two Blades alone lose to a hall that shoots */ } else s.buildings.Add(site);
         FirstMatchVisibility.Recompute(s.humanVisibility, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
         return s;
     }

@@ -94,7 +94,7 @@ namespace AshAndIron.Game
             BuildWorld();StartSound(); // AI-054
             FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
-            else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state); // AI-092 hook 2
+            else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state,StartPractice); // AI-092 hook 2
             else if (MatchSaveStore.HasAny(SavePath))
             {
                 if(LoadSave()){paused=true;notice=FirstMatchHud.LoadedNotice(state.outcome);}
@@ -204,6 +204,7 @@ namespace AshAndIron.Game
             DrainCardTouches();
             FirstMatchAtlasArt.PumpMenuHalls(); // AI-452: does nothing unless a race card asked
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
+            if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
             MenuPauseUpkeep(); // AI-457
             if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
@@ -224,7 +225,6 @@ namespace AshAndIron.Game
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
             if(state==null)return;
             SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
-            if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();
             if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
@@ -459,7 +459,7 @@ namespace AshAndIron.Game
                 bool opaque=!FirstMatchSimulation.IsHeadquarters(u)&&drawn.Contains(screen)&&OpaqueAt(sr,screen); // a Hall is a building: its roof goes to BuildingBodyAt, which snaps the order to it
                 if((!opaque&&!rect.Contains(screen))||Covered(u,cover))continue; // AI-392
                 var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
-                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=opaque?FirstMatchTapPick.Join(rect,drawn):rect,feetY=presentation.SortDepth(u.id,feet.y),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true,opaque=opaque});
+                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=opaque?FirstMatchTapPick.Join(rect,drawn):rect,feetY=FirstMatchTapPick.Depth(sr,presentation.SortDepth(u.id,feet.y)),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true,opaque=opaque});
             }
             var id=FirstMatchTapPick.Unit(bodies,screen);
             if(id>=0)foreach(var u in state.units)if(u.id==id){hit=u;break;}

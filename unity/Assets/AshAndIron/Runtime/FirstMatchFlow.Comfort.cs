@@ -23,7 +23,7 @@ namespace AshAndIron.Game
             if (row == 0) FirstMatchComfort.LargeText = !FirstMatchComfort.LargeText;
             else if (row == 1) FirstMatchComfort.ClearColours = !FirstMatchComfort.ClearColours;
             else if (row == 2) FirstMatchComfort.Calm = !FirstMatchComfort.Calm;
-            else SelectSound(FirstMatchSoundRules.Next(FirstMatchSoundRules.Level));
+            else FirstMatchSoundRules.Level = FirstMatchSoundRules.Next(FirstMatchSoundRules.Level);
             Debug.Log("AI473_COMFORT large=" + (FirstMatchComfort.LargeText ? 1 : 0) + " clear=" + (FirstMatchComfort.ClearColours ? 1 : 0) + " calm=" + (FirstMatchComfort.Calm ? 1 : 0) + " sound=" + FirstMatchSoundRules.Level);
         }
 

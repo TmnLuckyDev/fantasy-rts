@@ -34,10 +34,11 @@ public static partial class FirstMatchFixtureVerifier
             TroubleMismatch();
             TroubleHandoff();
             TroubleStart();
+            TroubleHostGone();
             TroubleGeometry();
         }
         finally { Debug.unityLogger.logEnabled = logged; }
-        keys.Append(" online_trouble=1");
+        keys.Append(" online_trouble=1 host_gone=1");
     }
 
     private static void TroubleWatch()
@@ -128,6 +129,22 @@ public static partial class FirstMatchFixtureVerifier
         Equal(RoomPhase.Failed, driver.Phase, "online_trouble: the lobby shows the failed room");
         Equal(OpeningStart.PeerLeft, FirstMatchOnlineScreen.StatusLine(driver.Phase, true, driver.Players, false, false, driver.Error), "online_trouble: with its one sentence");
         driver.Update(.1f); True(driver.Phase == RoomPhase.Failed && !driver.Running && driver.View.Outcome == ViewOutcome.None, "online_trouble: and nobody has won");
+    }
+
+    // AI-478: a room the creator has left is over for a guest at once. The lobby call itself needs Photon and is not covered here.
+    private static void TroubleHostGone()
+    {
+        True(RoomHost.Gone(false, 0, RoomPhase.Waiting, true, false) && RoomHost.Gone(false, 0, RoomPhase.Lobby, true, false), "host_gone: a guest of a left room is told at once");
+        True(!RoomHost.Gone(false, 0, RoomPhase.Lobby, true, true), "host_gone: a creator still seated, away for a moment or not, keeps the room");
+        True(!RoomHost.Gone(true, 0, RoomPhase.Lobby, true, false) && !RoomHost.Gone(false, 1, RoomPhase.Lobby, true, false) && !RoomHost.Gone(false, 0, RoomPhase.Running, true, false), "host_gone: not the creator, a rematch or a running match");
+        True(!RoomHost.Gone(false, 0, RoomPhase.Lobby, false, false), "host_gone: a room with no record is left alone");
+        Equal(RoomHost.Left, FirstMatchOnlineScreen.StatusLine(RoomPhase.Waiting, false, 1, false, false, ""), "host_gone: the sentence of a guest alone");
+        const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
+        var driver = new QuantumMatchDriver();
+        typeof(QuantumMatchDriver).GetField("room", F).SetValue(driver, true);
+        typeof(QuantumMatchDriver).GetMethod("AbandonStart", F).Invoke(driver, new object[] { RoomHost.Left });
+        True(driver.Phase == RoomPhase.Failed && !driver.IsHost, "host_gone: the guest's room has failed, so the lobby offers EDIT CODE");
+        Equal(RoomHost.Left, FirstMatchOnlineScreen.StatusLine(driver.Phase, false, driver.Players, false, false, driver.Error), "host_gone: with that sentence");
     }
 
     private static void TroubleGeometry()

@@ -83,7 +83,7 @@ namespace AshAndIron.Game
             var terrain = mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
             if (terrain == null && mapId != FirstMatchSettings.FirstLand) return;
             int w = terrain == null ? FirstMatchVisibility.Width : terrain.Map.Width, h = terrain == null ? FirstMatchVisibility.Height : terrain.Map.Height;
-            if (ahead == null) ahead = new FirstMatchTerrainArt.Job(w, h, terrain?.Map, true);
+            if (ahead == null) { ahead = new FirstMatchTerrainArt.Job(w, h, terrain?.Map, true); ahead.HideAll(); }
             else if (!ahead.Done) ahead.Step(System.Diagnostics.Stopwatch.GetTimestamp() + (long)(AheadMs * System.Diagnostics.Stopwatch.Frequency / 1000));
             else if (aheadFog == null) aheadFog = new FirstMatchSoftFog(w, h);
         }
@@ -187,7 +187,12 @@ namespace AshAndIron.Game
             var ready = env != null && aheadMap == worldMap ? ahead : null; // AI-468
             var had = ready == null ? "no" : ready.Done ? "all" : "part";
             ready?.Step(long.MaxValue);
-            terrainTexture = ready != null ? ready.Texture() : FirstMatchTerrainArt.Paint(fogW, fogH, map, env != null);
+            var job = ready ?? new FirstMatchTerrainArt.Job(fogW, fogH, map, env != null);
+            job.HideAll(); // AI-478: only explored cells are painted
+            job.Step(long.MaxValue);
+            groundCopies = (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
+            terrainTexture = job.Texture(!groundCopies);
+            job.Pixels = null; this.ground = job; groundWhole = false;
             CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
@@ -205,6 +210,29 @@ namespace AshAndIron.Game
             canvas.transform.localScale = new Vector3(fogW, fogH, 1);
             Kill(canvas.GetComponent<Collider>());
             canvas.GetComponent<Renderer>().sharedMaterial = terrainMaterial;
+        }
+
+        // AI-478: the ground learns what the seat has explored. Only the blocks round a newly learnt cell are painted and sent to the texture.
+        FirstMatchTerrainArt.Job ground; Texture2D groundStage; Color32[] groundBlock; bool groundCopies, groundWhole;
+        void RevealGround(int[] visibility)
+        {
+            if (ground == null) return;
+            groundWhole = visibility == null;
+            int count = ground.Reveal(visibility, knownSites);
+            if (count == 0) return;
+            const int tile = FirstMatchTerrainArt.Job.Tile;
+            if (groundBlock == null) groundBlock = new Color32[tile * tile];
+            if (groundCopies && groundStage == null) groundStage = new Texture2D(tile, tile, TextureFormat.RGBA32, true) { name = "ground block" };
+            for (var n = 0; n < count; n++)
+            {
+                ground.PaintDirty(n, groundBlock, out var x0, out var y0);
+                if (!groundCopies) { terrainTexture.SetPixels32(x0, y0, tile, tile, groundBlock); continue; }
+                groundStage.SetPixels32(groundBlock); groundStage.Apply(true, false);
+                // the block's own smaller sizes go with it where it starts on their grid; the camera never shows the ground smaller than a quarter
+                for (var level = 0; level < 3 && level < terrainTexture.mipmapCount && x0 % (1 << level) == 0 && y0 % (1 << level) == 0; level++)
+                    Graphics.CopyTexture(groundStage, 0, level, 0, 0, tile >> level, tile >> level, terrainTexture, 0, level, x0 >> level, y0 >> level);
+            }
+            if (!groundCopies) terrainTexture.Apply(true, false);
         }
 
         static MapTile FirstLandTile(int x, int y) =>
@@ -865,6 +893,7 @@ namespace AshAndIron.Game
             }
             if (visibility == null)
             {
+                if (!groundWhole) RevealGround(null);
                 if (!fogRenderer.enabled) { if (env != null && !envFogSeen) { envFogSeen = true; env.Refresh(null, fogW, fogH); } return; }
                 envFogSeen = true; env?.Refresh(null, fogW, fogH);
                 fogRenderer.enabled = false;
@@ -887,6 +916,7 @@ namespace AshAndIron.Game
             }
             if (fogLast == null) fogLast = new int[visibility.Length];
             Array.Copy(visibility, fogLast, visibility.Length);
+            RevealGround(visibility);
             foreach (var landmark in landmarks)
             {
                 var state = FirstMatchVisibility.At(visibility, fogW, fogH, landmark.x, landmark.y);
