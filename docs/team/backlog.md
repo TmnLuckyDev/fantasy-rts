@@ -28,7 +28,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-478 Less black at the start (S)
 
 - Player: The match opens on a view full of land, and the fog looks painted instead of dead black.
-- Left: Step 7 of review-20261227-overall.md (terrain 4). After AI-468, which works in the same files. Hidden mines and forest must stay hidden.
+- Left: Step 7 of review-20261227-overall.md (terrain 4). After AI-468, which works in the same files. Hidden mines and forest must stay hidden. Together with the findings of codex-review-20261227d.md (rock still readable, classic art gives away mines, a room whose host has left). Agent running (.tmp/ai-424, c/ai-478-fog).
 - Depends on: None
 
 ### AI-477 Know your troops by their shape (M)
@@ -109,7 +109,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-052 Openings and mixed armies worth choosing (M)
 
 - Player: Scouting and army mix change what you should do.
-- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead workers carry 25 since AI-464. Measured again after that (ai-052-after-undead.md): Undead is about even with Human and Orc, still weak against Dwarf and Elf; Elf wins 83 to 96 percent and the chase limit did not change that. Even the largest Elf reduction tried leaves it at 75 to 83 percent, so much of the lead probably comes from the bots. Asked the user: try Elf melee 8 to 9 ticks per step, or play first. Counters measured 2026-12-27 (ai-052-counters-proposal.md): a bonus triangle of 25 to 60 percent does not give every race a real choice and makes some races weaker, so the rules stay. Codex measures three smaller ideas (codex/ai-052-trait-lab).
+- Left: Measured 2026-12-27 with starting heroes (ai-052-race-table.md): bots win 81 to 100 percent with Elf, 8 to 38 percent with Undead, and early attacks won 6 of 320. Undead workers carry 25 since AI-464. Measured again after that (ai-052-after-undead.md): Undead is about even with Human and Orc, still weak against Dwarf and Elf; Elf wins 83 to 96 percent and the chase limit did not change that. Even the largest Elf reduction tried leaves it at 75 to 83 percent, so much of the lead probably comes from the bots. Asked the user: try Elf melee 8 to 9 ticks per step, or play first. Counters measured 2026-12-27 (ai-052-counters-proposal.md): a bonus triangle of 25 to 60 percent does not give every race a real choice and makes some races weaker, so the rules stay. Three smaller ideas measured (ai-052-three-ideas.md): yes recommended for a weak hall shot (7 damage, 3 cells, once a second) and a 20 percent Ogre cleave, no for spears against swords. The user is asked.
 - Depends on: AI-145
 - Merges: AI-061
 
