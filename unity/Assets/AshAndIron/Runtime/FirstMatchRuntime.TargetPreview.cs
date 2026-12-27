@@ -116,12 +116,13 @@ namespace AshAndIron.Game
             var ids = TapSelection();
             var actors = FirstMatchPointer.Actors(state, ids);
             if (!actors.Any) return default;
-            // Do not hit-test on black land, even for art whose screen bounds overhang it.
-            if (!FirstMatchKnownDeposits.Explored(state, x, y))
-                return new TargetPreview { Mark = PreviewMark.Move, X = x, Y = y };
-
             var pick = PickWorldTap(x, y, screen, false, false, false);
             var order = ResolveTouch(pick, ids, actors, screen, clock, pixels, slack).Order;
+            // Black land always shows the same mark. The one exception is the own start mine and quarry: they are drawn there and a tap
+            // gathers from them (a Gather order never names a deposit the seat does not know, FirstMatchPointer.DepositCellAt).
+            if (!FirstMatchKnownDeposits.Explored(state, x, y) && order.Kind != PointerOrderKind.Gather)
+                return new TargetPreview { Mark = PreviewMark.Move, X = x, Y = y };
+
             var preview = new TargetPreview { X = order.X, Y = order.Y, Target = order.Target };
             switch (order.Kind)
             {

@@ -92,7 +92,13 @@ public static partial class FirstMatchFixtureVerifier
             Array.Clear(s.humanVisibility, 0, s.humanVisibility.Length);
             p.Select(2);
             foreach (var cell in new[] { (14, 11), (10, 10), (enemy.x, enemy.y), (headquarters.x, headquarters.y), (2, 9), (33, 9), (2, 17), (33, 17), (9, 18), (26, 18) })
-                Equal(("Move", cell.Item1, cell.Item2, 0), ReadTargetPreview(p, cell.Item1, cell.Item2), "target_preview: unexplored contents never change the mark");
+            {
+                // the own start mine and quarry are drawn on black land and a tap gathers from them, so the mark says so; nothing else does
+                string own = cell == (seat == 1 ? 33 : 2, 9) ? "Gold" : cell == (seat == 1 ? 26 : 9, 18) ? "Stone" : "Move";
+                Equal((own, cell.Item1, cell.Item2, 0), ReadTargetPreview(p, cell.Item1, cell.Item2), $"target_preview seat {seat}: only the own start mine and quarry change the mark on unexplored land, {cell}");
+                sink.Sent.Clear(); p.Touch(cell.Item1, cell.Item2);
+                Equal(own == "Move" ? "Move" : "Gather", sink.Sent.Count == 1 ? sink.Sent[0].Extra : "none", $"target_preview seat {seat}: release on unexplored land does what the mark says, {cell}"); p.Select(2);
+            }
             p.Select(5); sink.Sent.Clear(); p.Touch(enemy.x, enemy.y);
             Equal("Move", sink.Sent[0].Extra, "target_preview: a hidden enemy is ground on release");
         }
