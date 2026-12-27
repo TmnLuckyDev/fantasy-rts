@@ -459,7 +459,7 @@ namespace AshAndIron.Game
                 bool opaque=!FirstMatchSimulation.IsHeadquarters(u)&&drawn.Contains(screen)&&OpaqueAt(sr,screen); // a Hall is a building: its roof goes to BuildingBodyAt, which snaps the order to it
                 if((!opaque&&!rect.Contains(screen))||Covered(u,cover))continue; // AI-392
                 var feet=new Vector2(u.x,u.y);if(presentation.TryGetRenderedPosition(u.id,out var rf))feet=rf;
-                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=opaque?FirstMatchTapPick.Join(rect,drawn):rect,feetY=presentation.SortDepth(u.id,feet.y),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true,opaque=opaque});
+                bodies.Add(new TapBody{id=u.id,order=sr.sortingOrder,rect=opaque?FirstMatchTapPick.Join(rect,drawn):rect,feetY=FirstMatchTapPick.Depth(sr,presentation.SortDepth(u.id,feet.y)),feetScreen=gameCamera.WorldToScreenPoint(new Vector3(feet.x,.4f,feet.y)),painted=true,opaque=opaque});
             }
             var id=FirstMatchTapPick.Unit(bodies,screen);
             if(id>=0)foreach(var u in state.units)if(u.id==id){hit=u;break;}

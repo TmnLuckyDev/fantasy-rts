@@ -15,6 +15,18 @@ namespace AshAndIron.Game.View
         public static string Failure(int players, float now, float deadline) => players < 2 ? PeerLeft : now >= deadline ? TooLong : null;
     }
 
+    // AI-478: only the creator can start a first round, so a room the creator has left is over for whoever is in it or joins it afterwards.
+    public static class RoomHost
+    {
+        public const string Property = "by";      // a room property written at creation: the creator's actor number
+        public const int CreatorActor = 1;        // the server numbers the players of a new room from 1, so the creator is always 1
+        public const string Left = "The host left. Cancel and ask for a new code.";
+        // Only for a guest of a first round that is not running: a rematch is a new room with swapped seats, and a running match has its own rule.
+        // `seated` says whether an actor is still in the room, away for a moment or not.
+        public static bool Gone(bool host, int round, RoomPhase phase, bool hasCreator, bool seated) =>
+            !host && round == 0 && phase != RoomPhase.Running && hasCreator && !seated;
+    }
+
     // A room code: 5 characters from an alphabet without the ambiguous ones (no I, L, O, 0, 1), typed on a keypad or read aloud.
     public static class RoomCodes
     {

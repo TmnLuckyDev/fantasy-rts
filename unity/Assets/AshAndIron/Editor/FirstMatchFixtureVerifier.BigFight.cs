@@ -49,9 +49,18 @@ public static partial class FirstMatchFixtureVerifier
                 True(Mathf.Abs(seenFrom.x - stood.x) < 30f && Mathf.Abs(seenFrom.y - stood.y) < 30f, "big_fight: the raised picture stays on its spot, " + (seenFrom - stood));
                 var mark = root.Find(AshAndIronPresentation.HeroMarkName);
                 True(mark != null && mark.gameObject.activeSelf, "big_fight: and carries its mark");
+                // AI-478: the tap is ranked by where each body is drawn: a recoiling raised hero behind a soldier loses the tap to it.
+                var soldier = ViewSprite(stage, mine[1].id); var heroAt = h.transform.position; var soldierAt = soldier.transform.position;
+                h.transform.position = new Vector3(heroAt.x, heroAt.y, 10f - FirstMatchFightRead.HeroLift + .1f); soldier.transform.position = new Vector3(soldierAt.x, soldierAt.y, 9.05f);
+                var spot = new Vector2(100, 100);
+                var bodies = new List<TapBody> {
+                    new TapBody { id = hero.id, order = h.sortingOrder, rect = new Rect(50, 50, 100, 100), feetY = FirstMatchTapPick.Depth(h, 9f), feetScreen = spot, painted = true, opaque = true },
+                    new TapBody { id = mine[1].id, order = h.sortingOrder, rect = new Rect(50, 50, 100, 100), feetY = FirstMatchTapPick.Depth(soldier, 9.05f), feetScreen = spot, painted = true, opaque = true } };
+                Equal(mine[1].id, FirstMatchTapPick.Unit(bodies, spot), "tap_drawn: the soldier drawn in front takes the tap");
+                h.transform.position = heroAt; soldier.transform.position = soldierAt;
             }
         }
         finally { FirstMatchMotion.FixedFrame = 0f; FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
-        keys.Append(" big_fight=1");
+        keys.Append(" big_fight=1 tap_drawn=1");
     }
 }

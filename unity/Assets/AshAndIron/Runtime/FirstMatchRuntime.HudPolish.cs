@@ -128,6 +128,8 @@ namespace AshAndIron.Game
             if (hall != null) { x = hall.x; y = hall.y; } else terrain.Base(FirstMatchRaces.PlayerTeam, out x, out y);
             gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, y - CameraGroundForward);
             ClampCamera();
+            FrameStart(); // AI-478: a new match shows as much of the explored land as it can
+            ClampCamera();
         }
 
         // The rally line and flag stay on the land: both ends are cut to the band between the top and bottom bars (screen pixels, y down).

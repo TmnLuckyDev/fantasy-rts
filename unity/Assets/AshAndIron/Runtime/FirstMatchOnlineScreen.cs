@@ -78,7 +78,7 @@ namespace AshAndIron.Game
             {
                 case AshAndIron.Game.View.RoomPhase.Connecting: return "Connecting to the game servers...";
                 case AshAndIron.Game.View.RoomPhase.Failed: return error.Length > 0 ? error : "Something went wrong.";
-                case AshAndIron.Game.View.RoomPhase.Waiting: return host ? "Waiting for your opponent. Send them the code above." : players < 2 ? "The host left. Cancel and ask for a new code." : "Checking the room...";
+                case AshAndIron.Game.View.RoomPhase.Waiting: return host ? "Waiting for your opponent. Send them the code above." : players < 2 ? AshAndIron.Game.View.RoomHost.Left : "Checking the room...";
                 case AshAndIron.Game.View.RoomPhase.Lobby: return localReady ? "You are ready. Waiting for your opponent to be ready." : opponentReady ? "Your opponent is ready. Tap READY to start." : "Your opponent joined. Tap READY when you are.";
                 case AshAndIron.Game.View.RoomPhase.Starting: return "Both ready. Starting the match...";
                 case AshAndIron.Game.View.RoomPhase.Running: return "Starting the match...";
