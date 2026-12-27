@@ -1,0 +1,14 @@
+# AI-471 · Intermittent roof fade fixture
+
+**Status:** Fix committed in `9c14a3c6`. Unity gate pending. Owner is Codex. The AI-456 report records the original failure. Acceptance depends on the coordinator’s full fixture run.
+
+`hidden_buildings` flipped an Undead Crypt to the Human seat immediately before checking its attacked alpha. The atlas lookup keys on kind and owning race, so that flip replaced the painted Crypt with its classic sprite. From the sprite bounds, atlas data and fixture camera, the painted Crypt covers about 72% of the Graveyard behind it and the classic fallback about 14%. `Hides` requires 55%. The synthetic frames call `RenderUnits` directly, leaving the Crypt visible and the attack order in place. The fade then survives only on the previous 1.5-second hold. Three draws can each subtract the same Unity `Time.unscaledDeltaTime`, yielding alpha 1 if their deltas total at least 1.5 seconds, or .85 while the hold lasts. The failed run’s delta was unrecorded. Roof history belongs to each stage, and the relevant lookups and overlap checks give the same answer regardless of collection order. The earlier assertions already showed that the roof fade was enabled. The combat wall clock has no observed hit pose in this staged draw.
+
+The ownership flip is fixture-only. A player can see an attacked building return to full opacity once it stops hiding anything and the hold expires. In play, Unity advances the hold once per rendered frame.
+
+- `HiddenBuildings` uses an Undead mirror with the enemy Crypt on its actual seat from the first draw. Both it and `AttackedBuilding` scope a fixed step of half the .2-second fade, restoring the previous setting even on failure. Two steps cover the full fade range. Frame counts and alpha assertions are unchanged.
+- Related fixtures reviewed. `AttackedBuilding` had two synthetic draws followed by exact alpha checks and is fixed here. `FightRead` samples the live clock separately from `ObserveCombat` and later uses that sample for pose assertions. `MeleeRead` reuses live clock reads in its synthetic-frame cost measurement. `CrowdedBase` already pins the frame delta and restores its overrides to defaults. Those three were left as found.
+
+**Checks:** `git diff --check` passed. A single-worker .NET 5 build of `OracleRunner` passed. Roslyn compiled both changed fixture partials and `FirstMatchRoofFade` against the oracle assembly, Unity 6000.6.5f1 CoreModule and temporary stubs for the remaining project types. The complete Unity Runtime and Editor assemblies, rendering, fixture keys and pins remain unverified. No Unity process or player build ran.
+
+**Exact next action:** Run `FirstMatchFixtureVerifier.RunOpeningEconomy` once in Unity 6000.6.5f1 and compare its pins with the coordinator’s baseline, checking `hidden_buildings=1` and `attacked_building=1`.
