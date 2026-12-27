@@ -69,7 +69,7 @@ public static class FirstMatchWebBuild
         AssetDatabase.SaveAssets();
     }
 
-    // AI-290: size settings applied on every Web build (experiment switch AI290_OFF=strip,size,exc,lto to skip one for measurements).
+    // AI-290: size settings applied on every Web build (experiment switch AI290_OFF=strip,size,exc to skip one for measurements).
     static void ApplySizeSettings()
     {
         var off = "," + (Environment.GetEnvironmentVariable("AI290_OFF") ?? "") + ",";
@@ -78,8 +78,9 @@ public static class FirstMatchWebBuild
         if (!off.Contains(",size,")) PlayerSettings.SetIl2CppCodeGeneration(web, Il2CppCodeGeneration.OptimizeSize);
         if (!off.Contains(",exc,")) PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
         PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
-        // AI-461: link-time optimised for download size (a Library setting, not ProjectSettings); a much slower link step.
-        if (!off.Contains(",lto,")) UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
+        // AI-461: set on every build, since the value stays in the Library. Never an LTO mode: with DiskSizeLTO the page crashed
+        // (RuntimeError: unreachable) each time an online match started, while everything offline still worked.
+        UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSize;
         // AI-290b (user approved 2026-12-21): no "Made with Unity" splash; the page goes straight to the lobby.
         PlayerSettings.SplashScreen.show = false;
         PlayerSettings.SplashScreen.showUnityLogo = false;
