@@ -1,19 +1,19 @@
 # AI-461: smaller Web download
 
-2026-12-26. Branch `c/ai-461-download` (from main `24c95640`), code commit `6d465b83`.
+2026-12-27. Branch `c/ai-461-download`, code commit `6d465b83`, main `0376c4f3` (AI-462) merged in `7d935188`.
 
 ## Result
 
-22.5 MB is now 18.7 MB (-3.8 MB, -17 %). **The goal of 16 MB is not reached**, and I found no way to reach it inside this card without a clear cost.
+22.5 MB is now 18.7 MB (-3.8 MB, -17 %; decimal MB, all files of the build). **The goal of 16 MB is not reached**, and I found no way to reach it inside this card without a clear cost.
 
 | File (bytes) | Before (main, gzip) | After |
 | --- | ---: | ---: |
-| `Web.data.unityweb` | 13,749,968 | 12,498,062 |
-| `Web.wasm.unityweb` | 8,626,392 | 5,981,138 |
+| `Web.data.unityweb` | 13,749,968 | 12,500,683 |
+| `Web.wasm.unityweb` | 8,626,392 | 5,975,021 |
 | `Web.framework.js.unityweb` | 80,055 | 70,083 |
 | `Web.loader.js` (now holds the Brotli decoder) | 48,779 | 118,806 |
 | `index.html` | 9,479 | 9,479 |
-| **Total** | **22,514,673** | **18,677,568** |
+| **Total** | **22,514,673** | **18,674,072** |
 
 Changes:
 
@@ -30,7 +30,7 @@ The notes of AI-292 (checkpoint) say the public static site sends `.unityweb` fi
 
 ## Load times
 
-Time until Unity is ready, fresh profile, headless Chromium at 360x640, median of 3, local server. The "slow" rows emulate 10 Mbit/s with 4x CPU slowdown.
+Measured before the AI-462 merge (file sizes differ by under 0.05 %). Time until Unity is ready, fresh profile, headless Chromium at 360x640, median of 3, local server. The "slow" rows emulate 10 Mbit/s with 4x CPU slowdown.
 
 | Server | Before | After |
 | --- | ---: | ---: |
@@ -45,11 +45,28 @@ Frame time in a running match at 4x CPU slowdown, four alternating pairs: 40.9 m
 
 ## Checks
 
-- Clean Web build: `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=18677568`.
+On the merged tree (`7d935188`):
+
+- Clean Web build: `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=18674072`.
+- Fixtures: `AI004_OPENING_FIXTURES_SUCCEEDED`, 864 pin lines, identical to `.tmp/pins-current.txt`.
 - Browser, 360x640, with and without the header: menu, PLAY NOW, painted art (86 atlas loads), save, reload, RESUME, `?art=classic`, no console errors.
-- Start picture with the hero set to Aldren: hero list, menu and match start are identical to main, 0 different pixels. ("Pick for me" chooses a random hero, so unpinned runs differ in that one unit.)
-- Fixtures on `6d465b83`: `AI004_OPENING_FIXTURES_SUCCEEDED`, 864 pin lines, identical to `.tmp/pins-current.txt`.
-- Pictures and scripts: `unity/Logs/ai461/` (not committed).
+
+## No visible pixel changed
+
+`cmp.mjs` unpacks `data.unity3d` of the main build and of the final build and compares every shipped texture by name:
+
+- 331 textures in both. 149 are byte-identical (all team masks among them).
+- 182 differ: all 118 colour atlases and 64 shadow textures. 47,957,088 pixels compared: **0 differ where alpha is above 0, and no alpha value changed.** 23,007,653 fully transparent pixels changed their hidden colour.
+
+Edges cannot pick up the hidden colour: every atlas is sampled with point filtering and has no mipmaps (the importer, and `filter=Point` in the load lines), so no sample mixes neighbouring texels. The portraits and lobby halls are rendered through `TeamSprite`, which discards transparent texels, so the filtered render textures get the same input as before.
+
+In the game, the pre-merge build against main, hero set to Aldren: hero list and lobby are identical (0 different pixels). Seven match views (start, hall selected, army, workers, recruit) look the same; their pixel counts differ by animation timing, about as much as two runs of main differ from each other, so the texture comparison above is the proof, not the screenshots. The mouse wheel steps in the script did not change the zoom, so zoomed views were not compared.
+
+Pictures and scripts: `unity/Logs/ai461/` (not committed).
+
+## Seen on the way (also on main, not changed)
+
+After picking a hero in the list, the first tap on PLAY NOW did not start the match in the scripted runs; the second did. Without a hero pick one tap is enough. Worth a small card; not checked by hand.
 
 ## What fills the download
 
@@ -71,7 +88,8 @@ Textures are 255 of 257 MB of uncompressed user assets (colour atlases about 180
 - A real phone, Safari/iOS and Firefox (the JavaScript Brotli path there).
 - An online match (needs the app id; the coordinator runs it). No Photon file or setting changed.
 - The public host's header setup; the public site was not loaded.
-- Pixels of the other four races (only Human against Orc was compared) and an Android build (the importer change applies to all platforms).
+- The other four races on screen (their textures are covered by the comparison above) and an Android build (the importer change applies to all platforms).
+- A zoomed-in view in the browser.
 
 ## Next action
 
