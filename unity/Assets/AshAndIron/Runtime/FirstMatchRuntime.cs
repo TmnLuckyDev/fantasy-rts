@@ -201,6 +201,7 @@ namespace AshAndIron.Game
             FirstMatchAtlasArt.PumpMenuHalls(); // AI-452: does nothing unless a race card asked
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             MenuPauseUpkeep(); // AI-457
+            if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             if(Input.touchCount>0)
             {
@@ -218,7 +219,7 @@ namespace AshAndIron.Game
             }
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
             if(state==null)return;
-            SyncWorld();
+            SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
             if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();
             if(Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP

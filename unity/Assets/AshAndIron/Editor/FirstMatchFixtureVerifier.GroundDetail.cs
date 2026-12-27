@@ -72,14 +72,27 @@ public static partial class FirstMatchFixtureVerifier
             Equal(rocks, bodies.Count, "ground_detail: every rock cell of " + id + " has its stone");
 
             object[] first = { w, h, map, true, 0, 0 }, second = { w, h, map, true, 0, 0 };
-            var ground = (Color32[])paint.Invoke(null, first); var ground2 = (Color32[])paint.Invoke(null, second);
+            var ground = (Color32[])paint.Invoke(null, first); var ground2 = PaintedByRows(w, h, map); // AI-468: as the menu paints it, a bit at a time
+            True(ground2.Length == ground.Length, "ground_ahead: the same size painted a row at a time on " + id);
             int gw = (int)first[4], gh = (int)first[5];
             True(gw <= 1280 && gh <= 1280 && gw == w * (gw / w), "ground_detail: painted ground size of " + id + " is " + gw + "x" + gh);
-            for (var i = 0; i < ground.Length; i++) True(ground[i].Equals(ground2[i]), "ground_detail: the same ground twice on " + id);
+            for (var i = 0; i < ground.Length; i++) True(ground[i].Equals(ground2[i]), "ground_ahead: the same ground painted in one go and a row at a time on " + id);
 
             for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { True(tiles[y * w + x] == map.TileAt(x, y), "ground_detail: the map is unchanged"); if (map.Walkable(x, y)) after++; }
             Equal(walkable, after, "ground_detail: what is passable is unchanged on " + id);
         }
-        keys.Append(" ground_detail=1");
+        keys.Append(" ground_detail=1 ground_ahead=1");
+    }
+
+    static Color32[] PaintedByRows(int w, int h, FirstMatchMapData map)
+    {
+        var type = typeof(FirstMatchGroundDetail).Assembly.GetType("AshAndIron.Game.FirstMatchTerrainArt").GetNestedType("Job", System.Reflection.BindingFlags.NonPublic);
+        var job = System.Activator.CreateInstance(type, w, h, map, true);
+        var done = type.GetProperty("Done");
+        var steps = 0;
+        while (!(bool)done.GetValue(job)) { type.GetMethod("Step").Invoke(job, new object[] { 0L }); steps++; }
+        var pixels = (Color32[])type.GetField("Pixels").GetValue(job);
+        True(steps == (int)type.GetField("Height").GetValue(job), "ground_ahead: a step whose time has passed paints one row");
+        return pixels;
     }
 }

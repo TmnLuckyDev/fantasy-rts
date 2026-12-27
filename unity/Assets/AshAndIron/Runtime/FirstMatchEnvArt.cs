@@ -23,7 +23,7 @@ namespace AshAndIron.Game
 
         sealed class Sheet
         {
-            public Texture2D colour, shadowTex; public SheetData data; public Sprite[][] sprites; public Sprite[] shadows; public List<int> defaults = new List<int>();
+            public Texture2D colour, shadowTex; public SheetData data; public string[] names; public Sprite[][] sprites; public Sprite[] shadows; public List<int> defaults = new List<int>();
             public int Index(string n) { for (var i = 0; i < data.variants.Length; i++) if (data.variants[i].name == n) return i; return -1; }
         }
 
@@ -127,10 +127,9 @@ namespace AshAndIron.Game
             var sheet = Load("rocks");
             var variant = sheet.Index(stone.variant == 0 ? "rock_s" : stone.variant == 1 ? "rock_m" : "rock_l");
             var p = new Prop { kind = Kind.Rock, cx = stone.cx, cy = stone.cy, sheet = sheet, variant = Mathf.Max(0, variant), tint = stone.tint, mirror = stone.mirror };
-            Build(p, stone.x, stone.z, YOrder);
+            Build(p, stone.x, stone.z, YOrder, !stone.filler);
             var scale = Upp(sheet);
             p.body.transform.localScale = new Vector3(scale * stone.width, scale * stone.height, scale);
-            if (stone.filler) { UnityEngine.Object.DestroyImmediate(p.shadow.gameObject); p.shadow = null; }
         }
 
         // AI-465: the map's landmark, when the atlas art has it. A standing piece sorts and hides units like a tree; a flat one lies under them.
@@ -141,9 +140,8 @@ namespace AshAndIron.Game
             {
                 var variant = sheet.Index(piece.art); if (variant < 0) continue;
                 var p = new Prop { kind = Kind.Landmark, cx = piece.seen.x, cy = piece.seen.y, sheet = sheet, variant = variant, mirror = piece.mirror };
-                Build(p, piece.x, piece.z, piece.Flat ? DecorOrder : YOrder);
-                if (piece.Flat) { UnityEngine.Object.DestroyImmediate(p.shadow.gameObject); p.shadow = null; }
-                else if (!FirstMatchRoofFade.Compare && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
+                Build(p, piece.x, piece.z, piece.Flat ? DecorOrder : YOrder, !piece.Flat);
+                if (!piece.Flat && !FirstMatchRoofFade.Compare && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
             }
         }
 
@@ -156,20 +154,25 @@ namespace AshAndIron.Game
             Build(p, x, y, DecorOrder);
         }
 
-        void Build(Prop p, float x, float y, int order)
+        // AI-468: a prop with no shadow of its own gets none, instead of one that is made and destroyed at once; a map start makes thousands.
+        void Build(Prop p, float x, float y, int order, bool shadowed = true)
         {
-            var go = new GameObject(p.sheet.data.variants[p.variant].name + " env prop");
+            var names = p.sheet.names ??= new string[p.sheet.data.variants.Length];
+            var go = new GameObject(names[p.variant] ??= p.sheet.data.variants[p.variant].name + " env prop");
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(x, GroundY, y); go.transform.rotation = camera.transform.rotation;
+            go.transform.SetPositionAndRotation(new Vector3(x, GroundY, y), camera.transform.rotation);
             var sc = Upp(p.sheet); go.transform.localScale = Vector3.one * sc;
             p.body = go.AddComponent<SpriteRenderer>(); p.body.sprite = SpriteOf(p.sheet, p.variant, 0); p.body.sortingOrder = order; p.body.enabled = false; p.body.flipX = p.mirror;
             // AI-448: painted trees and rocks hide units, so they write the occlusion stencil like buildings do (AI-377b had removed it for the halo the
             // outline shader drew around units in front; that halo is gone). Mines, quarries and flat decor do not.
             if ((p.kind == Kind.Tree || p.kind == Kind.Rock) && !FirstMatchRoofFade.Compare && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
             if (FirstMatchAtlasArt.YSort) p.body.spriteSortPoint = SpriteSortPoint.Pivot; // sort by the foot, not the sprite centre
-            var sh = new GameObject("shadow"); sh.transform.SetParent(go.transform, false);
-            p.shadow = sh.AddComponent<SpriteRenderer>(); p.shadow.sortingOrder = order == YOrder ? ShadowOrder : DecorShadowOrder; p.shadow.enabled = false;
-            ApplyShadow(p);
+            if (shadowed)
+            {
+                var sh = new GameObject("shadow"); sh.transform.SetParent(go.transform, false);
+                p.shadow = sh.AddComponent<SpriteRenderer>(); p.shadow.sortingOrder = order == YOrder ? ShadowOrder : DecorShadowOrder; p.shadow.enabled = false;
+                ApplyShadow(p);
+            }
             props.Add(p);
         }
 
