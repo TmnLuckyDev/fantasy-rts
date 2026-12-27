@@ -32,6 +32,8 @@ namespace AshAndIron.Game
             public Kind kind; public int cx, cy, resource = -1, variant, frame; public Sheet sheet; public SpriteRenderer body, shadow; public bool depleted, blocked, hidden, mirror;
             public int stump; // decor stump variant shown on a felled tree
             public float tint = 1f; // AI-456: ridge stones differ a little in light
+            public bool filler; public FirstMatchGroundDetail.Stone stone; public int seed; // AI-468: a stone's second cell and its shape as far as known
+            public RectInt covers; // AI-468: a landmark piece: every cell its picture lies over
         }
 
         static readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>();
@@ -122,14 +124,30 @@ namespace AshAndIron.Game
         }
 
         // AI-456: one stone of a ridge as FirstMatchGroundDetail.Ridge places it. It is seen with its own rock cell; a filler has no shadow.
-        public void AddStone(FirstMatchGroundDetail.Stone stone)
+        public void AddStone(FirstMatchGroundDetail.Stone stone, int seed = 0)
         {
             var sheet = Load("rocks");
-            var variant = sheet.Index(stone.variant == 0 ? "rock_s" : stone.variant == 1 ? "rock_m" : "rock_l");
-            var p = new Prop { kind = Kind.Rock, cx = stone.cx, cy = stone.cy, sheet = sheet, variant = Mathf.Max(0, variant), tint = stone.tint, mirror = stone.mirror };
+            var p = new Prop { kind = Kind.Rock, cx = stone.cx, cy = stone.cy, sheet = sheet, variant = RockVariant(sheet, stone), tint = stone.tint, mirror = stone.mirror,
+                filler = stone.filler, stone = stone, seed = seed };
             Build(p, stone.x, stone.z, YOrder, !stone.filler);
-            var scale = Upp(sheet);
+            Size(p, stone);
+        }
+
+        static int RockVariant(Sheet sheet, FirstMatchGroundDetail.Stone stone) => Mathf.Max(0, sheet.Index(stone.variant == 0 ? "rock_s" : stone.variant == 1 ? "rock_m" : "rock_l"));
+        static void Size(Prop p, FirstMatchGroundDetail.Stone stone)
+        {
+            var scale = Upp(p.sheet);
             p.body.transform.localScale = new Vector3(scale * stone.width, scale * stone.height, scale);
+        }
+
+        // AI-468: a stone beside open land is drawn as if that land were rock until the seat has explored it.
+        void Reshape(Prop p, Func<int, int, bool> explored)
+        {
+            var stone = FirstMatchGroundDetail.AsKnown(p.stone, p.seed, explored);
+            var variant = RockVariant(p.sheet, stone);
+            if (variant != p.variant) { p.variant = variant; p.body.sprite = SpriteOf(p.sheet, variant, 0); if (p.shadow != null) ApplyShadow(p); }
+            p.body.transform.position = new Vector3(stone.x, GroundY, stone.z);
+            Size(p, stone);
         }
 
         // AI-465: the map's landmark, when the atlas art has it. A standing piece sorts and hides units like a tree; a flat one lies under them.
@@ -142,7 +160,20 @@ namespace AshAndIron.Game
                 var p = new Prop { kind = Kind.Landmark, cx = piece.seen.x, cy = piece.seen.y, sheet = sheet, variant = variant, mirror = piece.mirror };
                 Build(p, piece.x, piece.z, piece.Flat ? DecorOrder : YOrder, !piece.Flat);
                 if (!piece.Flat && !FirstMatchRoofFade.Compare && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
+                p.covers = Covered(p.body, piece.x, piece.z);
             }
+        }
+
+        // AI-468: the cells that a picture's frame lies over on screen, as the camera (pitched PitchDegrees) shows the ground.
+        const float PitchDegrees = 68f;
+        public static RectInt Covered(SpriteRenderer body, float x, float z)
+        {
+            var sprite = body.sprite; var scale = body.transform.localScale.x; var sin = Mathf.Sin(PitchDegrees * Mathf.Deg2Rad);
+            float left = -sprite.pivot.x / sprite.pixelsPerUnit * scale, right = (sprite.rect.width - sprite.pivot.x) / sprite.pixelsPerUnit * scale;
+            if (body.flipX) (left, right) = (-right, -left);
+            float low = -sprite.pivot.y / sprite.pixelsPerUnit * scale, high = (sprite.rect.height - sprite.pivot.y) / sprite.pixelsPerUnit * scale;
+            int x0 = Mathf.FloorToInt(x + left + .5f), x1 = Mathf.FloorToInt(x + right + .5f), z0 = Mathf.FloorToInt(z + low / sin + .5f), z1 = Mathf.FloorToInt(z + high / sin + .5f);
+            return new RectInt(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
         }
 
         // Low decor on empty grass (never a fence, crate or barrel: those are not scatter). Weighted: bushes and tufts most, flowers some, stones rare.
@@ -188,13 +219,21 @@ namespace AshAndIron.Game
         // Fog and visibility: shown when the cell is explored (or the fog is off) and no building covers the decor; dimmed when only remembered.
         // AI-446: `known` cells (the own start mine and quarry) show their mine or quarry as remembered while still unexplored.
         public static readonly Color Remembered = new Color(.65f, .69f, .67f); // AI-462: props out of sight, as light as the fog over the ground
+        public FirstMatchGroundDetail.Layer Ground; // AI-468: the flat detail follows the same fog
+
         public void Refresh(int[] visibility, int w, int h)
         {
+            Ground?.Show(visibility, w, h, known);
+            bool Explored(int x, int y) => visibility == null || x < 0 || y < 0 || x >= w || y >= h || FirstMatchVisibility.At(visibility, w, h, x, y) != 0;
             foreach (var p in props)
             {
                 var s = visibility == null ? 2 : FirstMatchVisibility.At(visibility, w, h, p.cx, p.cy);
                 if (s == 0 && (p.kind == Kind.Mine || p.kind == Kind.Quarry) && known.Contains(new Vector2Int(p.cx, p.cy))) s = 1;
                 var on = s != 0 && !p.blocked;
+                if (on && p.filler) on = Explored(p.stone.ox, p.stone.oy); // AI-468: a joint shows that both cells are rock
+                if (on && p.kind == Kind.Landmark)
+                    for (var y = p.covers.yMin; y < p.covers.yMax && on; y++) for (var x = p.covers.xMin; x < p.covers.xMax && on; x++) on = Explored(x, y);
+                if (on && p.stone.open != 0) Reshape(p, Explored);
                 var c = s == 2 ? Color.white : Remembered;
                 p.body.enabled = on; p.body.color = new Color(c.r * p.tint, c.g * p.tint, c.b * p.tint, c.a);
                 if (p.shadow != null) { p.shadow.enabled = on; p.shadow.color = c; }

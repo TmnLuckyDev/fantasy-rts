@@ -48,13 +48,27 @@ namespace AshAndIron.Game
             public bool Done => row >= Height;
 
             public Job(int cols, int rows, FirstMatchMapData map, bool atlas)
+                : this(cols, rows, Read(cols, rows, map), map == null ? "First Land" : map.Name, map == null, atlas) { }
+
+            static MapTile[] Read(int cols, int rows, FirstMatchMapData map)
             {
-                this.cols = cols; this.rows = rows; this.atlas = atlas; firstLand = map == null;
-                name = (map == null ? "First Land" : map.Name) + " painted ground";
-                cells = new MapTile[cols * rows];
+                var read = new MapTile[cols * rows];
                 for (int y = 0; y < rows; y++)
                 for (int x = 0; x < cols; x++)
-                    cells[y * cols + x] = map == null ? FirstLand(x, y) : map.TileAt(x, y);
+                    read[y * cols + x] = map == null ? FirstLand(x, y) : map.TileAt(x, y);
+                return read;
+            }
+
+            internal Job(int cols, int rows, MapTile[] tiles, string mapName, bool firstLand, bool atlas)
+            {
+                this.cols = cols; this.rows = rows; this.atlas = atlas; this.firstLand = firstLand;
+                name = mapName + " painted ground";
+                cells = (MapTile[])tiles.Clone();
+                // AI-468: the painted ground lies still under the fog, so a sample that blends its neighbours would show a hidden deposit from the explored
+                // side. A mine, a quarry or a forest is painted as grass here; its earth or floor is a piece of FirstMatchGroundDetail, seen with its own cell.
+                if (atlas)
+                    for (int i = 0; i < cells.Length; i++)
+                        if (cells[i] == MapTile.Mine || cells[i] == MapTile.Quarry || cells[i] == MapTile.Forest) cells[i] = MapTile.Grass;
 
                 // AI-456: the painted ground is sampled finer, so its edges are lines and not fades; the classic ground is as it was.
                 samples = atlas ? Mathf.Clamp(1280 / Mathf.Max(cols, rows), 6, 10) : Mathf.Clamp(1024 / Mathf.Max(cols, rows), 2, SamplesPerCell);
@@ -145,10 +159,10 @@ namespace AshAndIron.Game
         static void PaintRow(Color32[] pixels, int at, int width, int samples, MapTile[] cells, byte[] kind, int cols, int rows, float wy, int py, bool firstLand)
         {
             var look = Look;
-            Paint3 grassA = new Paint3(look.GrassA), grassB = new Paint3(look.GrassB), grassDry = new Paint3(look.GrassDry), forestFloor = new Paint3(look.ForestFloor),
+            Paint3 grassA = new Paint3(look.GrassA), grassB = new Paint3(look.GrassB), grassDry = new Paint3(look.GrassDry),
                 roadPaint = new Paint3(look.Road), verge3 = new Paint3(look.Verge), dirtPaint = new Paint3(look.Dirt), rockPaint = new Paint3(look.Rock),
                 rockFoot = new Paint3(look.RockFoot), bridgePaint = new Paint3(look.Bridge), deep = new Paint3(look.WaterDeep), shallow = new Paint3(look.Shallow), sand = new Paint3(look.Sand);
-            Paint3 freshPaint = new Paint3(72, 94, 46), wornPaint = new Paint3(78, 76, 46), woodHem = new Paint3(24, 36, 24), pathEdge = new Paint3(78, 60, 40),
+            Paint3 freshPaint = new Paint3(72, 94, 46), wornPaint = new Paint3(78, 76, 46), pathEdge = new Paint3(78, 60, 40),
                 trodden = new Paint3(160, 136, 96), outline = new Paint3(20, 19, 22), cragLight = new Paint3(108, 102, 96), cragDark = new Paint3(48, 46, 50),
                 wetBank = new Paint3(70, 60, 40), surf = new Paint3(160, 196, 190);
             int cellRow = (int)wy * cols;
@@ -164,7 +178,7 @@ namespace AshAndIron.Game
                 {
                     jag = Noise(wx * 3.1f + 9f, wy * 3.3f + 21f) - .5f; jag2 = Noise(wx * 2.9f + 63f, wy * 2.8f + 44f) - .5f;
                 }
-                float water = 0, road = 0, forest = 0, bridge = 0, dirt = 0, rock = 0;
+                float water = 0, road = 0, bridge = 0, rock = 0;
                 if ((here & Open) == 0)
                 {
                     float gx = wx + (n2 - .5f) * .55f + jag * .24f - .5f, gy = wy + (n3 - .5f) * .55f + jag2 * .24f - .5f;
@@ -178,10 +192,7 @@ namespace AshAndIron.Game
                         {
                             case MapTile.Water: water += w; break;
                             case MapTile.Road: road += w; break;
-                            case MapTile.Forest: forest += w; break;
                             case MapTile.Bridge: bridge += w; break;
-                            case MapTile.Mine:
-                            case MapTile.Quarry: dirt += w; break;
                         }
                     }
                     // Rock follows its cells more tightly than the soft borders: a ridge has to look impassable exactly where it is.
@@ -201,12 +212,6 @@ namespace AshAndIron.Game
                 c = Mix(c, freshPaint, fresh * .55f);
                 c = Mix(c, wornPaint, worn * .55f);
                 float dab = Dab(wx, wy) * dabStrength * (1 - Mathf.Clamp01(water * 4));
-                float wood = forest + jag * .2f;
-                if (wood > .2f)
-                {
-                    c = Mix(c, forestFloor, Ease(Mathf.Clamp01((wood - .28f) / .34f)));
-                    c = Mix(c, woodHem, Rim(wood, .36f, .1f) * .55f); // the shaded hem of a wood
-                }
                 if (firstLand)
                 {
                     float track = Mathf.Abs(wy - (12.9f + Mathf.Sin(wx * .19f) * .85f));
@@ -221,7 +226,6 @@ namespace AshAndIron.Game
                     c = Mix(c, pathEdge, Rim(paved, .45f, .07f) * .7f); // the worn earth edge of a path
                     c = Mix(c, trodden, Ease(Mathf.Clamp01((patch - .58f) / .06f)) * Ease(Mathf.Clamp01((paved - .58f) / .2f)) * .45f);
                 }
-                c = Mix(c, dirtPaint, Ease(Mathf.Clamp01((dirt + jag * .25f - .32f) / .16f)));
                 // Cliffs: a near black outline, a dark foot and a broken plateau, so the unwalkable ground is one body with an edge.
                 float stone = rock + jag2 * .1f;
                 if (stone > .3f)

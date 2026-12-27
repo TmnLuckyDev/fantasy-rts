@@ -147,21 +147,29 @@ namespace AshAndIron.Game
         // Footprints are handled at run time (FirstMatchEnvArt.Observe hides decor within 3 cells of any building).
         void ScatterDecor(int w, int h, FirstMatchMapData map)
         {
+            foreach (var spot in DecorSpots(w, h, map == null ? (System.Func<int, int, MapTile>)FirstLandTile : map.TileAt, map == null)) env.AddDecor(spot.x, spot.y, spot.hash);
+        }
+
+        // AI-468: a deposit beside counts as grass here: decor missing round a hidden mine or wood would give it away.
+        public static List<(float x, float y, int hash)> DecorSpots(int w, int h, System.Func<int, int, MapTile> tile, bool firstLand)
+        {
+            var spots = new List<(float, float, int)>();
             for (var y = 2; y < h - 2; y++) for (var x = 2; x < w - 2; x++)
             {
                 var hash = FirstMatchEnvArt.Hash(x, y, 9);
-                if (hash % 16 != 0) continue;
+                if (hash % 16 != 0 || tile(x, y) != MapTile.Grass) continue;
                 var ok = true;
                 for (var dy = -2; dy <= 2 && ok; dy++) for (var dx = -2; dx <= 2 && ok; dx++)
                 {
-                    var tx = x + dx; var ty = y + dy;
-                    if (map == null) ok = FirstMatchPath.IsPassable(tx, ty) && !(ty == 17 && (tx <= 5 || tx >= 30)) && !((tx == 2 || tx == 33) && ty >= 8 && ty <= 10) && !((tx == 9 || tx == 26) && ty >= 17 && ty <= 19) && !(tx == 17 || tx == 18);
-                    else ok = map.TileAt(tx, ty) == MapTile.Grass;
+                    var near = tile(x + dx, y + dy);
+                    ok = near == MapTile.Grass || near == MapTile.Mine || near == MapTile.Quarry || near == MapTile.Forest;
+                    if (firstLand && (x + dx == 17 || x + dx == 18)) ok = false;
                 }
-                if (ok && map == null) ok = Mathf.Abs(y - (12.9f + Mathf.Sin(x * .19f) * .85f)) > 2.2f; // off the worn track
+                if (ok && firstLand) ok = Mathf.Abs(y - (12.9f + Mathf.Sin(x * .19f) * .85f)) > 2.2f; // off the worn track
                 if (!ok) continue;
-                env.AddDecor(x + ((hash >> 8) % 7 - 3) * .1f, y + ((hash >> 12) % 7 - 3) * .1f, hash);
+                spots.Add((x + ((hash >> 8) % 7 - 3) * .1f, y + ((hash >> 12) % 7 - 3) * .1f, hash));
             }
+            return spots;
         }
 
         void BuildPaintedGround(string mapName, FirstMatchMapData map)
@@ -207,9 +215,9 @@ namespace AshAndIron.Game
         {
             var since = System.Diagnostics.Stopwatch.GetTimestamp();
             var decals = FirstMatchGroundDetail.Scatter(tile, fogW, fogH, seed, firstLand);
-            FirstMatchGroundDetail.Build(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material);
+            env.Ground = new FirstMatchGroundDetail.Layer(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material); // AI-468: drawn as explored
             var stones = FirstMatchGroundDetail.Ridge(tile, fogW, fogH, seed);
-            foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone); // AI-465: a landmark's foot stays in view
+            foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone, seed); // AI-465: a landmark's foot stays in view
             CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
         }
 
