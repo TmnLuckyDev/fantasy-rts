@@ -4776,7 +4776,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var fx = NewFx();
         try
         {
-            var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 26, 13); var hall = s.units.Find(b => b.id == 7);
+            var s = Arena(); Troop(s, 40, 0, FirstMatchTroops.Archer, 26, 13); var hall = s.units.Find(b => b.id == 7); hall.fightUntil = int.MaxValue; // AI-480: this hall must not shoot, the test measures drawing
             int strikes = 0; fx.Observe(s, 0); long bytes = 0; int measured = 0;
             for (int i = 0; i < 4000 && s.outcome.Length == 0; i++)
             {
@@ -5136,10 +5136,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // AI-454 re-pin of the four hashes: soldiers walk back to their cell, chase anchors are in the state (were ffa73646f82f51ff, c3dbc468af993862, fc181c6e4ad79b25, 5d4c92da98f0e305).
     private static void VerifyRacesDefaultIdentity()
     {
-        Equal("passive=4500:none:999313ee7a3485ab", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land start cells (was 799e05fe9b61daa7)
-        Equal("opening=4500:none:7f491da005a3a5ef", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 186bcd06a995e8e4)
-        Equal("hall=4500:none:9f39f7c2163c7e6f", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 308314c5b0259113)
-        Equal("troops=4500:none:2720834a75b6d318", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
+        Equal("passive=4500:none:928b6e378b0815d8", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-480 re-pin: halls start with 2000 hit points. // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land start cells (was 799e05fe9b61daa7)
+        Equal("opening=4500:none:b64855e5015a0c3d", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-480 re-pin: halls start with 2000 hit points. // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 186bcd06a995e8e4)
+        Equal("hall=4500:none:fbe42d0e7833b3a9", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-480 re-pin: halls start with 2000 hit points. // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 308314c5b0259113)
+        Equal("troops=4500:none:a827733ffd38db05", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-480 re-pin: halls start with 2000 hit points. // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -5741,7 +5741,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 2: seats block, NewMatch(MatchSetup), player-seat build and train ----
     // ToJson(NewMatch()) on the parent 912756d (before the seats block): SHA-256 and length. The default JSON with the
     // "seats" member removed must still equal it (the AI-080 strip-and-pin pattern).
-    private const string Ai093S2NewMatchGolden = "7654b81483a5f03c09be039cdea4355a361817d750ec8413eaa8562e1dbd9eb1"; // AI-211: re-pinned for the 180/110/60 bank (was 8c1cf4db..., 4419 bytes) // AI-393: First Land start cells (was 1d31b18f...)
+    private const string Ai093S2NewMatchGolden = "d28f5a679394cc42b239a550ba766d43a1391f2c2e918e017ee70de93d09a83b"; // AI-480 re-pin: halls start with 2000 hit points. // AI-211: re-pinned for the 180/110/60 bank (was 8c1cf4db..., 4419 bytes) // AI-393: First Land start cells (was 1d31b18f...)
     private const int Ai093S2NewMatchBytes = 4423;
     private const string Ai093S2DefaultSeats = ",\"seats\":{\"version\":1,\"races\":[\"human\",\"orc\"],\"difficulty\":\"normal\"}";
 
@@ -6254,7 +6254,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // ---- AI-093 step 0 ----
     // The pre-move build saved the opening script at tick 400 and continued it to 1000; this SHA-256 of that JSON was recorded
     // from the build before the move (Runtime/FirstMatchRuntime.cs held the types). The moved types must give the same bytes.
-    private const string StateMoveGolden = "d161c2b49637c1afec8d9f46758d3a32f95dd8b14e1accbc53fa22be988498d0"; // AI-378 re-pin: door spawn, default rally, separation. // D-268-03 harvest timing. // AI-361 re-pin: diagonal pace. // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was a50b14aa...)
+    private const string StateMoveGolden = "51582760a5cde77d9b019312df29b0b4eb88da43eb6b530a07155965ffb9f610"; // AI-480 re-pin: halls start with 2000 hit points. // AI-378 re-pin: door spawn, default rally, separation. // D-268-03 harvest timing. // AI-361 re-pin: diagonal pace. // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was a50b14aa...)
 
     private static string Sha256Hex(string text)
     {
