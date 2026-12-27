@@ -268,11 +268,12 @@ namespace AshAndIron.Game
         {
             view.SetActive(visible);
             builders.Restore(entity.id); // AI-410
+            var painted = AtlasKind(entity); // AI-469: asked once a frame
             var logical = new Vector2(entity.x, entity.y);
             var rendered = motion.Sample(entity.id, logical, nextPosition, stepProgress, visible, advanceMotion);
-            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), AtlasKind(entity));
+            var pose = fx.Pose(entity.id, FirstMatchCombatFx.Clock(Time.unscaledTime), painted);
             var drawn = rendered + motion.SpreadOf(entity.id); // AI-317: crowd spread moves the whole view (sprite, ring, bar, y-sort); `rendered` stays the walk distance source
-            if (entity.order == "Gather" && entity.harvestSite > 0 && entity.resource == 0 && entity.work > 0 && entity.cargo == 0 && AtlasKind(entity))
+            if (entity.order == "Gather" && entity.harvestSite > 0 && entity.resource == 0 && entity.work > 0 && entity.cargo == 0 && painted)
             {   // AI-330: an atlas gold gatherer swings on the dirt in front of the mine door (darker value behind the pick), not on the stone flank; drawn only, the sim cell is untouched
                 FirstMatchDeposits.Decode(entity.harvestSite, out var sx, out var sy);
                 var t = Mathf.SmoothStep(0f, 1f, (entity.work - 1 + renderTick % 1f) / 6f);
@@ -291,7 +292,7 @@ namespace AshAndIron.Game
                 var next = SpriteFor(entity);
                 if (next != null) renderer.sprite = next;
                 var structure = IsStructure(entity);
-                var dense = structure || !AtlasKind(entity) ? 0f : motion.DenseOf(entity.id); // AI-469: painted units in a crowded fight
+                var dense = structure || !painted ? 0f : motion.DenseOf(entity.id); // AI-469: painted units in a crowded fight
                 pose.rim = !structure && entity.team == FirstMatchRaces.PlayerTeam && motion.RimOf(entity.id);
                 var scale = structure ? (FirstMatchRaces.IsHeadquarters(entity.kind) ? 1.8f : 1.55f) : 1.25f;
                 art.localPosition = new Vector3(pose.dx, (structure ? 1.35f : .8f) + pose.dy, pose.dz);
@@ -301,18 +302,19 @@ namespace AshAndIron.Game
                     : entity.order == "Building"
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
-                renderer.color = !structure && AtlasKind(entity) ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-455: a painted unit flashes white by material, not red
+                renderer.color = !structure && painted ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-455: a painted unit flashes white by material, not red
                 if (entity.team != FirstMatchRaces.PlayerTeam && dense > 0f) // AI-469: the enemy a shade darker, sides told apart by value
                 { var v = Mathf.Lerp(1f, FirstMatchFightRead.EnemyShade, dense); var col = renderer.color; renderer.color = new Color(col.r * v, col.g * v, col.b * v, col.a); }
                 if (worker != null)
-                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
+                    insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, painted);
                 // AI-302b/c. AI-421: a gold worker fading out of the mine stays painted (the worker's alpha is on the renderer), not the classic sprite.
-                if (AtlasKind(entity))
+                if (painted)
                 {
                     FirstMatchAtlasArt.Apply(art, renderer, entity, SeatRace(entity), logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
                     if (!structure)
                     {
-                        var body = BodyScale(entity); art.localScale *= body; FirstMatchAtlasArt.Shrunk(entity.id, body);
+                        var body = dense > 0f && FirstMatchRaces.IsCombat(entity.kind) && !FirstMatchRaces.IsHero(entity.kind) && !FirstMatchRaces.IsShip(entity.kind) ? Mathf.Lerp(1f, FirstMatchFightRead.SmallBody, dense) : 1f;
+                        art.localScale *= body; motion.SetBody(entity.id, body); FirstMatchAtlasArt.Shrunk(entity.id, body);
                         // AI-469: the hero sorts as if nearer: toward the camera only, so the picture stays where it is (orthographic)
                         if (dense > .05f && FirstMatchRaces.IsHero(entity.kind)) { art.position -= camera.transform.forward * (FirstMatchFightRead.HeroLift / Mathf.Max(.1f, camera.transform.forward.z)); raised.Add(entity.id); }
                         else raised.Remove(entity.id);
@@ -324,15 +326,15 @@ namespace AshAndIron.Game
                     FirstMatchAtlasArt.ApplyBuilding(art, renderer, entity, SeatRace(entity), entity.order == "Building" ? Mathf.Clamp01(entity.work / (float)buildMax) : -1f, entity.hp / (float)hpMax, camera, pose, FirstMatchAtlasArt.DryPort(seats, entity.kind, entity.x, entity.y));
                     RingBehind(view.transform.Find("selection ring"), art, renderer);
                 }
-                if (!structure && AtlasKind(entity)) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
-                if (AtlasKind(entity) && !structure && view.transform.Find("selection ring") is Transform atlasRing)
+                if (!structure && painted) FirstMatchAtlasArt.Silhouette(art, renderer, entity.team, !insideMine && entity.hp > 0); // AI-319
+                if (painted && !structure && view.transform.Find("selection ring") is Transform atlasRing)
                 {
                     if (FirstMatchRaces.IsShip(entity.kind)) // AI-400d: round the hull, centred on the foot pivot
                     { atlasRing.localScale = new Vector3(FirstMatchAtlasArt.ShipRingWidth, FirstMatchAtlasArt.ShipRingDepth, 1); atlasRing.localPosition = new Vector3(0, .02f, 0); }
                     else atlasRing.localScale = new Vector3(UnitRingWidth, UnitRingDiameter, 1) * FirstMatchAtlasArt.RingScale(entity.kind, SeatRace(entity)); // AI-302j: the ring follows the per-kind draw_scale
                 }
                 // AI-410: a working builder is drawn in front of its own painted site
-                if (worker != null && AtlasKind(entity) && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
+                if (worker != null && painted && FirstMatchAtlasArt.YSort && FirstMatchBuilderView.Site(seats, entity, drawn - motion.SpreadOf(entity.id)) is MatchUnit site && AtlasBuilding(site))
                     builders.Lift(entity.id, camera, view.transform, art, site.y);
             }
             if (art != null && IsStructure(entity)) roofs.Paint(seats, entity, camera, art, motion.Fighting, motion.OwnFighting); // AI-397, AI-423, AI-448
@@ -349,8 +351,7 @@ namespace AshAndIron.Game
         }
 
         // AI-469: a body in a crowd is drawn a little smaller, never a hero and never a ship or a worker.
-        public float BodyScale(MatchUnit u) => IsStructure(u) || !FirstMatchRaces.IsCombat(u.kind) || FirstMatchRaces.IsHero(u.kind) || FirstMatchRaces.IsShip(u.kind) || !AtlasKind(u)
-            ? 1f : Mathf.Lerp(1f, FirstMatchFightRead.SmallBody, motion.DenseOf(u.id));
+        public float BodyScale(MatchUnit u) => motion.BodyOf(u.id); // as last drawn: 1 outside a crowd
 
         // AI-469: one calm gold mark over the own hero while it fights.
         public const string HeroMarkName = "hero mark";

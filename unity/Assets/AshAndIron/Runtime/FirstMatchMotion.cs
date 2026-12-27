@@ -16,7 +16,7 @@ namespace AshAndIron.Game
             public bool visible;
             public Vector2 spread, spreadGoal; public bool still, fanned; public float room; // AI-397: the free room the held spot had when taken
             public int cellX, cellY; // the cell the held spot belongs to
-            public float dense; public bool rim; // AI-469: how crowded the fight around this unit is, 0 to 1, eased
+            public float dense, wanted, body = 1f; public bool rim; // AI-469: how crowded the fight around this unit is, 0 to 1, eased
             public float stillFor, walkFor, fight; public bool own; // AI-397: seconds standing, seconds walking, seconds of fight left after the last foe near; AI-448: the player's unit
             public Vector2 drawn; public bool fresh = true; // AI-415: where the unit was last drawn; fresh = place it at once
             public Vector2 cell; public readonly List<Vector2> trail = new List<Vector2>(); // AI-415: cells entered that the drawing has not passed yet
@@ -100,6 +100,8 @@ namespace AshAndIron.Game
 
         public Vector2 SpreadOf(int entityId) => tracks.TryGetValue(entityId, out var t) ? t.spread : Vector2.zero;
         public float DenseOf(int entityId) => tracks.TryGetValue(entityId, out var t) ? t.dense : 0f; // AI-469
+        public float BodyOf(int entityId) => tracks.TryGetValue(entityId, out var t) ? t.body : 1f;
+        public void SetBody(int entityId, float body) { if (tracks.TryGetValue(entityId, out var t)) t.body = body; }
         public bool RimOf(int entityId) => tracks.TryGetValue(entityId, out var t) && t.rim;
 
         // AI-317: presentation-only crowd spread. Standing units whose drawn spots lie within StackCells of another unit ease out onto a golden-angle ring
@@ -246,23 +248,27 @@ namespace AshAndIron.Game
         }
 
         // AI-469: eased, so a body never jumps in size when a neighbour arrives or falls. Drawing only.
+        public const int DensityEvery = 4;
+        int densityFrame;
         void Density(IList<MatchUnit> units, float dt)
         {
+            var count = densityFrame++ % DensityEvery == 0; // the size eases over half a second, so the neighbours are counted now and then
             var rate = 1f - Mathf.Exp(-dt / FirstMatchFightRead.DenseSeconds);
             foreach (var u in units)
             {
                 if (!tracks.TryGetValue(u.id, out var t)) continue;
-                var target = 0f;
-                if (t.fight > 0f && t.visible && u.hp > 0)
+                if (!(t.fight > 0f && t.visible && u.hp > 0)) t.wanted = 0f;
+                else if (count)
                 {
-                    var at = t.rendered + t.spread; var near = 0;
-                    for (var i = 0; i < Fighting.Count; i++)
+                    var at = t.rendered + t.spread; var near = 0; const int Enough = 2 + (int)FirstMatchFightRead.DenseFull;
+                    for (var i = 0; i < Fighting.Count && near < Enough; i++)
                     {
                         float x = (Fighting[i].x - at.x) / FirstMatchFightRead.NearX, z = (Fighting[i].y - at.y) / FirstMatchFightRead.NearZ;
                         if (x * x + z * z < 1f) near++;
                     }
-                    target = Mathf.Clamp01((near - 2) / FirstMatchFightRead.DenseFull); // itself and one foe are a duel, not a crowd
+                    t.wanted = Mathf.Clamp01((near - 2) / FirstMatchFightRead.DenseFull); // itself and one foe are a duel, not a crowd
                 }
+                var target = t.wanted;
                 t.dense = Mathf.Lerp(t.dense, target, rate);
                 if (Mathf.Abs(t.dense - target) < .004f) t.dense = target;
                 t.rim = t.dense > (t.rim ? FirstMatchFightRead.RimOff : FirstMatchFightRead.RimOn);
