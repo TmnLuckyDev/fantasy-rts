@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 09:40 / Coordinator (Claude): weekly limit reset, work resumed
+
+- **User decision:** go on, start Codex too, and give Claude and Codex one extra round each after their 5-hour usage is spent. Claude: one scheduled wake-up at 14:27 in this session only. Codex: `run.ps1 -runs 1,2` restarts once after a usage limit. No round after that without a new yes.
+- **Public site:** still suspended by Render (quota). The user has not yet chosen between waiting, paying and another host. Nothing is deployed until then. Main is ahead of the site with AI-459, AI-460 and AI-462.
+- **Claude running:** AI-461 smaller download (.tmp/ai-400d, c/ai-461-download, 6d465b83 plus report) and AI-454 chase limit (.tmp/ai-400f, c/ai-454-chase, 021ac771 plus uncommitted code).
+- **Codex running, without Unity:** AI-306 target preview (.tmp/codex-ai-428, codex/ai-306-target-preview) and AI-052 race table (.tmp/codex-ai-425, codex/ai-052-race-table; measurements only).
+- **Exact next action:** when a report comes, review the diff, merge in `.tmp/ai-270`, run `gate.sh` (AI-454: `gate-full.sh`). Codex work gets a Claude review before the merge.
+
 ### 2026-12-26 14:30 / Coordinator (Claude): hero from the start is on main; the public site is suspended by Render
 
 - **Public site down:** Render suspended every service on the account at 13:37 Copenhagen time with "Monthly Quota Exceeded". ash-and-iron-unity has sent 5359 MB since 1 December, 3920 MB of it on 23 and 24 December. Not a fault in the game. Only the user can decide about plan, payment or another host. Do not run `release.ps1`, live checks or browser tests against the public site until the user has decided.
