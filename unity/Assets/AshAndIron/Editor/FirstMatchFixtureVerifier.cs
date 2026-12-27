@@ -6402,7 +6402,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     // WorldTapAt(x, y, append, mouse) is the clean left click after the ray hit, MouseOrderAt(x, y) the clean right release.
     private sealed class InputProbe : IDisposable
     {
-        const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
         static readonly Type T = typeof(AshAndIron.Game.FirstMatchRuntime);
         readonly GameObject root; readonly AshAndIron.Game.FirstMatchRuntime rt;
         public InputProbe(AshAndIron.Game.MatchState s)

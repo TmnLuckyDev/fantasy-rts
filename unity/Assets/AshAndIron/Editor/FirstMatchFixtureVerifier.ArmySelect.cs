@@ -121,7 +121,7 @@ public static partial class FirstMatchFixtureVerifier
         }
 
         p.Select(60, 61); GroupGesture(4, Vector2.zero);
-        Equal("60,61", string.Join(",", state.armyGroups.Members(4)), "army_select: tap still saves into an empty slot");
+        Equal("60,61", string.Join(",", state.armyGroups.four), "army_select: tap still saves into an empty slot");
         p.Select(62); GroupGesture(1, Vector2.zero);
         FirstMatchSimulation.Find(world, 61).hp = 0;
         RefreshView();
@@ -135,7 +135,7 @@ public static partial class FirstMatchFixtureVerifier
         GroupGesture(3, swipe);
         Equal(0, p.Runtime.Group(3).Count, "army_select: a swipe never creates a group");
         GroupGesture(4, swipe);
-        Equal("60,62", string.Join(",", state.armyGroups.Members(4)),
+        Equal("60,62", string.Join(",", state.armyGroups.four),
             "army_select: retain survivor, prune dead member, add new troop once and reject worker, opponent and building");
         Equal(0, p.Runtime.Group(1).Count, "army_select: new member moves from its old slot");
         Equal("60,61,62,63,64,65", Sel(p), "army_select: adding keeps the active selection");
@@ -145,7 +145,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal("60,62", Sel(p), "army_select: occupied tap still recalls");
         Equal(GroupSelectResult.Centre, p.Runtime.Select(4), "army_select: repeat recall still requests centering");
         p.Select(63); GroupGesture(4, Vector2.zero, hold: true);
-        Equal("63", string.Join(",", state.armyGroups.Members(4)), "army_select: hold still replaces, including workers");
+        Equal("63", string.Join(",", state.armyGroups.four), "army_select: hold still replaces, including workers");
         Equal(afterLoss, JsonUtility.ToJson(world), "army_select: group gestures issue no orders");
     }
 }
