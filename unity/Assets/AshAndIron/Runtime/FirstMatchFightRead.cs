@@ -6,7 +6,7 @@ namespace AshAndIron.Game
     public static class FirstMatchFightRead
     {
         // Cells the painted sprite moves: a melee strike goes at the target, a shot kicks back.
-        public const float Reach = .55f, ShotKick = -.26f;
+        public const float Reach = .46f, ShotKick = -.26f;
         // AI-476: a melee fighter draws back just before its next blow, then steps into it: the whole travel is WindBack + Reach.
         public const float WindBack = .22f, WindSeconds = .22f, UnwindSeconds = .15f;
         // AI-476: degrees the body leans around its feet: into the blow, back while drawing, away when struck, back with a bow.

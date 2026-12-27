@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     // the HUD). The sign's shape tells what kind of skill it is, its colour is the ring's. Drawing only; the shapes are made once.
     public sealed partial class FirstMatchCombatFx
     {
-        public const float CastSeconds = 1f, CastGrow = .25f, CastNameSeconds = 1.5f, CastGround = 5.2f, CastSign = 1.5f, CastRise = .8f;
+        public const float CastSeconds = 1f, CastGrow = .25f, CastNameSeconds = 1.5f, CastGround = 5.2f, CastSign = 1.9f, CastRise = .8f;
         public enum Sign { Might, Ward, Gust, Volley, Bloom }
         public static Sign SignOf(string id)
         {
@@ -55,7 +55,7 @@ namespace AshAndIron.Game
             else
             {
                 var up = camRot * Vector3.up;
-                it.tr.position = it.p0 + up * (HeroMarkUp + .5f + (ReducedMotion ? 0f : CastRise * grow)); it.tr.rotation = camRot * Quaternion.Euler(0f, 0f, turn);
+                it.tr.position = it.p0 + up * (HeroMarkUp + 1f + (ReducedMotion ? 0f : CastRise * grow)); it.tr.rotation = camRot * Quaternion.Euler(0f, 0f, turn);
                 it.tr.localScale = Vector3.one * it.a * Mathf.Lerp(.5f, 1f, grow);
             }
             it.sr.color = new Color(it.color.r, it.color.g, it.color.b, it.b * fade);

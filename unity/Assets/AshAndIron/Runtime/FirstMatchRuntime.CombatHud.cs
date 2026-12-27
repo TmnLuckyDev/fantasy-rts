@@ -159,7 +159,7 @@ namespace AshAndIron.Game
             castStyle.fontSize = Mathf.RoundToInt(FirstMatchHud.FontUnits(h.Scale) * 1.2f);
             var at = CombatPoint(h, view.transform.position.x, view.transform.position.z, view.transform.position.y);
             float w = castStyle.fontSize * 12f, height = castStyle.fontSize * 1.4f;
-            var box = new Rect(Mathf.Clamp(at.x - w / 2f, land.xMin, Mathf.Max(land.xMin, land.xMax - w)), at.y + .35f * UnitsPerWorld(h), w, height); // under the feet: the sign has the air above
+            var box = new Rect(Mathf.Clamp(at.x - w / 2f, land.xMin, Mathf.Max(land.xMin, land.xMax - w)), at.y + .9f * UnitsPerWorld(h), w, height); // under the feet and clear of the fighters: the sign has the air above
             if (at.z <= 0 || !land.Contains(box.center)) return;
             var before = GUI.color; var a = Mathf.Min(1f, left * 3f);
             GUI.color = new Color(0f, 0f, 0f, a);

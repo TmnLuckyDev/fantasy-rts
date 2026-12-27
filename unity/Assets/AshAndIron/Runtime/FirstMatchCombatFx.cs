@@ -443,7 +443,7 @@ namespace AshAndIron.Game
             var delay = ranged ? ArrowTicks((best.x - st.x) * (best.x - st.x) + (best.y - st.y) * (best.y - st.y)) * TickSeconds : ContactSeconds;
             Aim(st, best, out st.vx, out st.vz, out var apart);
             st.wound = st.foe == best.id && now - st.strikeAt < 3f; st.foe = best.id; // AI-476: only a second blow at the same foe was drawn back for
-            st.reach = Mathf.Min(FirstMatchFightRead.Reach, Mathf.Max(.35f, apart * .6f));
+            st.reach = Mathf.Min(FirstMatchFightRead.Reach, Mathf.Max(.35f, apart * .46f));
             st.strikeAt = now; st.sdx = dx; st.sdz = dz;
             best.hitAt = now + delay; best.hdx = dx; best.hdz = dz; best.kx = st.vx; best.kz = st.vz;
             if (!ranged) Emit(SoundCue.Sword, Visible(best) ? best : st); // AI-054
