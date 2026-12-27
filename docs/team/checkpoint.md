@@ -22,6 +22,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 15:11 / Coordinator (Claude): ability icons and chase corrections on main
+
+- **On main, not deployed:** AI-463 ability icons and AI-466 corrections to the chase limit, together through `gate-full.sh`: fixture, 55 parity scripts, skirmish goldens, build check and online rematch green. Room version `ai466-1`. Not tried on a real phone.
+- **Running (Claude):** AI-465 landmarks (.tmp/ai-424, c/ai-465-landmarks). Five of six are accepted; the First Land arch is being redone because it covered units in the pass.
+- **Codex:** all three queued cards are done and its one restart is used; nothing is running. Reports: [ai-052-after-undead.md](ai-052-after-undead.md), [art-on-demand-plan.md](art-on-demand-plan.md), [codex-review-20261227b.md](codex-review-20261227b.md).
+- **Claude's one extra round (14:27) is used.** No further round without a new yes.
+- **Asked the user:** start the pilot of AI-467, loading race art on demand? Recommended not to change Elf before the user has played.
+- **Render:** deploy the newest tested main when the site opens again (about 2027-01-01), without asking again; `Content-Encoding: br` together with it.
+- **Exact next action:** merge AI-465 when the new arch is ready, run `gate.sh`, look at the pictures, then main.
+
 ### 2026-12-27 13:50 / Coordinator (Claude): terrain and icons on main
 
 - **On main, not deployed:** AI-456 sharper terrain and AI-463 painted icons. Fixture without changed pins, build check (19.12 MB) and online rematch green for both; seen in the browser at 360x640. Not tried on a real phone: match start takes longer because the ground is painted then.

@@ -4,6 +4,8 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-463 Icons for resources, commands and abilities:** DONE 2026-12-27, not deployed. Soldiers on the race cards. Report: [ai-463-icons.md](ai-463-icons.md).
+- **AI-466 Small corrections to the chase limit:** DONE 2026-12-27, not deployed. Findings 1 to 5 of [codex-review-20261227b.md](codex-review-20261227b.md) fixed. Report: [ai-454-chase.md](ai-454-chase.md).
 - **AI-456 Terrain pass, first slice:** DONE 2026-12-27 (6edc5591), not deployed. Sharper varied ground, banks, and ridges that read as one mass. Match start takes somewhat longer; check on a phone. Landmarks continue as AI-465. Report: [ai-456-terrain.md](ai-456-terrain.md).
 - **AI-464 Undead workers carry 25 per load, as the other races (was 23):** DONE 2026-12-27 (0ee75e46), not deployed. User decision after the bot study in [ai-052-race-table.md](ai-052-race-table.md).
 - **AI-454 Soldiers return to their order after a short chase:** DONE 2026-12-27 (bfbc3256), not deployed. Report: [ai-454-chase.md](ai-454-chase.md).

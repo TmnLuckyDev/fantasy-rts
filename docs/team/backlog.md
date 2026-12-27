@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 6 | 1 | 4 | 1 |
+| Next | 4 | 0 | 3 | 1 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 6 | 15 | 7 |
+| **Total open** | **26** | 5 | 14 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -25,23 +25,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Plan by Codex: art-on-demand-plan.md. One LZ4 AssetBundle per race; pilot with Human first (about 1.6 MB), then all five (about 7 MB more). Needs loading and retry before a match, a ready gate for both players online, and other headers on the host. Estimates, not yet built. Wait for the user's go.
 - Depends on: None
 
-### AI-466 Small corrections to the chase limit (S)
-
-- Player: Soldiers go straight home after a chase, also online, and cannot be led away by an enemy that slips out of reach for a moment.
-- Left: Findings 1 to 5 in codex-review-20261227b.md. Agent running (.tmp/ai-400f, c/ai-466-chase-fixes).
-- Depends on: None
-
 ### AI-465 A landmark on every map (M)
 
 - Player: Every map has one place you recognise and can steer by.
 - Left: User choice 2026-12-27: Ashford Classic a half-sunk mill wheel in the river, Ashford Expanded a ring of seven standing stones, Pinewatch Vale a giant dead white pine, Ironbreak Pass a broken giant chain between two ridges, Twinmere Basin a drowned bell tower in the mere, First Land a broken stone arch over the track. Agent running (.tmp/ai-424, c/ai-465-landmarks).
 - Depends on: AI-456
-
-### AI-463 Icons for resources and commands (M)
-
-- Player: Gold, wood, stone and the main commands have clear painted icons, and the menu shows the races with the game's own pictures.
-- Left: Resource and command icons and soldiers on the race cards are on main (2026-12-27, ai-463-icons.md). Left: icons for the hero and unit abilities, long ability names that touch the button edge, readable Army and Workers icons (agent running, .tmp/ai-400d).
-- Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
 
