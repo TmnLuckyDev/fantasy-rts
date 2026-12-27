@@ -54,9 +54,10 @@ namespace AshAndIron.Game
             // in the north-west mere, near its east shore
             [FirstMatchSettings.TwinmereBasin] = new Landmark("The drowned bell tower", default,
                 Stand("tower", 73f, 56.2f, 72, 56, 3, 2)),
-            // the two feet stand on the rock at both sides of the middle pass; what fell lies flat on the track
+            // a ruined gate: the broken arch stands seen from the front on the rock north of the middle pass, a low broken pier on the rock south
+            // of it, and what fell lies flat on the track; nothing standing is drawn over walkable ground
             [FirstMatchSettings.FirstLand] = new Landmark("The broken arch", new RectInt(17, 8, 2, 2),
-                Stand("arch_s", 17.5f, 9.15f, 17, 9, 2, 1), Stand("arch_n", 17.5f, 14.75f, 17, 15, 2, 1),
+                Stand("arch_s", 17.5f, 8.8f, 17, 9, 2, 1), Stand("arch_n", 17.5f, 14.8f, 17, 15, 2, 1),
                 Lie("arch_rubble", 17.6f, 12.3f)),
         };
 
