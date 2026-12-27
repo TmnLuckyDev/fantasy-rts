@@ -60,13 +60,13 @@ namespace AshAndIron.Game
         [Serializable] class AtlasData { public int cell; public float draw_scale; public int[] pivot_px; public ClipData[] clips; public ShadowData shadow; }
 
         const float GlideWalks = .5f, GlideTurns = 1f; // AI-415: cells a second
-        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public bool wasDead; public Transform shadow; public Atlas atlas; public string kind, race; }
+        sealed class Unit { public int facing = 0; public int lastCooldown; public Vector2 heading, lastRendered; public bool haveHeading, haveRendered, wasWalking, wasDir; public int gate = -1; public float gateT, gateDist; public float phase, walkTime, lastMove = -9f, cand = -1, candSince;  public float shrink = 1f; public bool wasDead; public Transform shadow; public Atlas atlas; public string kind, race; }
 
         // One loaded atlas: texture pair, JSON, lazily cut sprites and one material per seat. Loaded on first use of a kind, only when the atlas art is on.
         sealed class Atlas
         {
             public string name; public Texture2D colour, mask; public AtlasData data; public Sprite[][][] sprites; public readonly Material[] mats = new Material[FirstMatchSeatColour.Count];
-            public readonly Material[] twins = new Material[FirstMatchSeatColour.Count * 4]; // AI-455: unit materials with less paint and/or the hit flash
+            public readonly Material[] twins = new Material[FirstMatchSeatColour.Count * 8]; // AI-455: unit materials with less paint and/or the hit flash
             public bool ship; public Sprite[] dry, walls; public Dictionary<(int clip, int cut), Sprite> cuts; public int idle, walk, attack, death, gather = -1, gatherWood = -1, gatherMine = -1, build = -1, repair = -1; public Sprite shadowSprite; public Texture2D shadow;
         }
 
@@ -344,16 +344,17 @@ namespace AshAndIron.Game
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
         public const float FlashWhite = .35f; // .7 turned a struck soldier into a white cut-out
-        static Material UnitMaterial(Atlas a, int team, bool flash)
+        static Material UnitMaterial(Atlas a, int team, bool flash, bool rim = false)
         {
             var seat = FirstMatchSeatColour.Of(team);
             var muted = team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam;
-            if (!muted && !flash) return a.mats[seat];
-            var at = seat * 4 + (muted ? 1 : 0) + (flash ? 2 : 0);
+            rim &= !muted; // AI-469
+            if (!muted && !flash && !rim) return a.mats[seat];
+            var at = seat * 8 + (muted ? 1 : 0) + (flash ? 2 : 0) + (rim ? 4 : 0);
             if (a.twins[at] == null)
             {
-                var m = new Material(a.mats[seat]) { name = "TeamSprite " + a.name + (muted ? " muted" : "") + (flash ? " flash" : "") + " seat " + seat };
-                m.SetFloat("_Paint", muted ? FirstMatchFightRead.EnemyPaint : 1f); m.SetFloat("_Flash", flash ? FlashWhite : 0f);
+                var m = new Material(a.mats[seat]) { name = "TeamSprite " + a.name + (muted ? " muted" : "") + (flash ? " flash" : "") + (rim ? " rim" : "") + " seat " + seat };
+                m.SetFloat("_Paint", muted ? FirstMatchFightRead.EnemyPaint : 1f); m.SetFloat("_Flash", flash ? FlashWhite : 0f); m.SetFloat("_Rim", rim ? 1f : 0f);
                 a.twins[at] = m;
             }
             return a.twins[at];
@@ -582,7 +583,7 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f);
+            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f, pose.rim);
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;
             art.localPosition = new Vector3(pose.dx, FootY + pose.dy, pose.dz);
@@ -812,12 +813,15 @@ namespace AshAndIron.Game
         public static float IdleWidth(string kind, string race) { var a = Get(kind, race); if (a == null) return 0f; var f = a.data.clips[a.idle].frames; return Mathf.Max(f.S[0].w, f.E[0].w, f.N[0].w) / Ppu * ScaleOf(a); }
         public static float BarTop(string kind, string race = "human") { var a = Get(kind, race); return a == null ? 1.4f : (a.data.pivot_px[1] - a.data.clips[a.idle].frames.S[0].oy) / Ppu * ScaleOf(a); }
 
+        // AI-469: a unit drawn smaller in a crowd falls at that size, it does not grow as it dies.
+        public static void Shrunk(int id, float by) { if (units.TryGetValue(id, out var u)) u.shrink = by; }
+
         // Death ghost: the death clip on the same seat material. Returns false when the atlas is off or the unit has no state.
         public static bool TryDeath(int id, string kind, out int facing, out int index, out float scale)
         {
             facing = 0; index = 0; scale = 1f;
             if (!Enabled || !units.TryGetValue(id, out var u) || u.kind != kind) return false; // only units drawn with the atlas get its death clip
-            facing = u.facing; index = UnitKeys.IndexOf(u.atlas.name); scale = ScaleOf(u.atlas);
+            facing = u.facing; index = UnitKeys.IndexOf(u.atlas.name); scale = ScaleOf(u.atlas) * u.shrink;
             units.Remove(id);
             return true;
         }

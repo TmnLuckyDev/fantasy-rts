@@ -10,6 +10,7 @@ namespace AshAndIron.Game
     public struct CombatPose
     {
         public float dx, dy, dz, sx, sy, flash, dark; // dark stays 0: Phaser draws no damaged building art
+        public bool rim; // AI-469: the own side's light outline in a crowd
         public static CombatPose Identity => new CombatPose { sx = 1, sy = 1 };
     }
 
