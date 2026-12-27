@@ -120,12 +120,14 @@ public static partial class FirstMatchFixtureVerifier
             var extra = HallOgreUnit(s, foe, FirstMatchRaces.Grunt, 19, 13);
             var untouched = HallOgreUnit(s, foe, FirstMatchRaces.Grunt, 19, 12);
             var outside = HallOgreUnit(s, foe, FirstMatchRaces.Grunt, 20, 12);
+            s.units.Remove(extra);
+            s.units.Add(extra); // An unloaded unit returns at the end of the list.
             int hp = primary.hp;
             FirstMatchTerrain.RecomputeFog(s);
             Equal("", FirstMatchSimulation.Issue(s, seat, ogre.id, "Attack", primary.x, primary.y, primary.id), "order the Ogre's primary hit");
             FirstMatchSimulation.Step(s, NoThink);
             True(primary.hp < hp, "Ogre hit its primary");
-            Equal(hp - FirstMatchCombat.Scaled(hp - primary.hp, 20), extra.hp, "one adjacent enemy takes 20 percent");
+            Equal(hp - FirstMatchCombat.Scaled(hp - primary.hp, FirstMatchRaces.OgreCleavePercent), extra.hp, "one adjacent enemy takes 20 percent");
             Equal((hp, hp, hp), (own.hp, untouched.hp, outside.hp), "allies, second adjacent enemies and farther enemies stay untouched");
         }
     }

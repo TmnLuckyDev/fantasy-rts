@@ -115,7 +115,7 @@ Both scenarios run on First Land with two human seats. One-tick checkpoints capt
 
 ## AI-296 outcome scripts
 
-`p1-outcome-hall` records Victory when the enemy Hall and a Peasant die on tick 357. `p1-outcome-draw` records Draw when both Halls and a Peasant die on tick 300. Both write every tick. AI-480 moved the Peasant orders to match the longer Hall assaults.
+`p1-outcome-hall` records Victory when the enemy Hall and a Peasant die on tick 320. `p1-outcome-draw` records Draw when both Halls and a Peasant die on tick 266. Both write every tick. AI-480b retimed the Peasant orders for the 2,000 HP halls.
 
 `p1-outcome-surrender*` (AI-270, `Surrender` carries no ids): `-surrender` (seat 1 gives up on tick 21, a later surrender is refused), `-surrender-both` (both on one tick: Draw), `-surrender-hall-winner` and `-surrender-hall-loser` (the `p1-outcome-hall` script with a surrender on the death tick: a surrender by the side whose Hall stands makes it a Draw, by the side whose Hall falls changes nothing and the reason stays `headquarters`).
 

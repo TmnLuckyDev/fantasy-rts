@@ -42,4 +42,4 @@ cmd 2 1 Issue 26 0 0 0 0 1 Attack
 cmd 2 1 Issue 27 0 0 0 0 1 Attack
 cmd 2 1 Issue 28 0 0 0 0 1 Attack
 cmd 2 1 Issue 29 0 0 0 0 1 Attack
-cmd 166 0 IssueGroup 2 16 4 0 0 0 Move
+cmd 132 0 IssueGroup 2 16 4 0 0 0 Move

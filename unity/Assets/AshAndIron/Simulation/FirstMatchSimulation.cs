@@ -1583,14 +1583,17 @@ namespace AshAndIron.Game.Rules
                 int splash = FirstMatchKits.CleaveDamage(s, a.team, a.kind, damage); // AI-301d
                 bool ogre = a.kind == FirstMatchRaces.Ogre;
                 if (ogre) splash = FirstMatchCombat.Scaled(damage, FirstMatchRaces.OgreCleavePercent);
+                MatchUnit secondary = null;
                 for (int i = 0; splash > 0 && i < s.units.Count; i++)
                 {
                     var e = s.units[i];
                     if (e == b || e.team == a.team || e.hp <= 0 || (ogre && !FirstMatchRaces.Of(e.kind).IsUnit) ||
                         Math.Abs(e.x - b.x) > 1 || Math.Abs(e.y - b.y) > 1) continue;
-                    ApplyDamage(s, a.team, a.kind, e, splash, a.id);
-                    if (ogre) break;
+                    if (!ogre) ApplyDamage(s, a.team, a.kind, e, splash, a.id);
+                    // Quantum walks actors by ID. The oracle can append a lower ID after ferry unloading.
+                    else if (secondary == null || e.id < secondary.id) secondary = e;
                 }
+                if (secondary != null) ApplyDamage(s, a.team, a.kind, secondary, splash, a.id);
             }
             foreach (var (a, b, _) in strikes)
             {
