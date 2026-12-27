@@ -57,6 +57,8 @@ namespace AshAndIron.Game
             var setup = FirstMatchRaces.SetupOf(s); string o = s.outcome;
             if (s.outcomeReason == "opponent_left") return "Your opponent left the match.";
             if (s.outcomeReason == "connection_lost") return "Connection lost. The match has no result.";
+            if (s.outcomeReason == "mismatch") return "The two games no longer match. This match has no result."; // AI-470
+            if (s.outcomeReason == "left") return "You left the match. It has no result.";
             if (s.outcomeReason == "surrender")
             {
                 if (o == "Victory") return "Your opponent surrendered.";
@@ -68,7 +70,9 @@ namespace AshAndIron.Game
         }
 
         // The headline: a lost connection is no result, not a draw.
-        public static string Headline(MatchState s) => s.outcomeReason == "connection_lost" ? "NO RESULT" : s.outcome.ToUpperInvariant();
+        public static string Headline(MatchState s) => s.outcomeReason == "connection_lost" || Untrusted(s) ? "NO RESULT" : s.outcome.ToUpperInvariant();
+        // AI-470: an end that is not the game's: the two games differ, or this player left a match that had stopped. No rematch is offered.
+        public static bool Untrusted(MatchState s) => s.outcomeReason == "mismatch" || s.outcomeReason == "left";
 
         // The column header of a seat: its race name ("HUMAN" / "ORC").
         public static string Column(MatchState s, int team) => FirstMatchSetup.Name(FirstMatchRaces.RaceOf(s, team)).ToUpperInvariant();

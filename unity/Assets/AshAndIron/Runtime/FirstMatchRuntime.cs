@@ -1279,7 +1279,8 @@ namespace AshAndIron.Game
             DrawDeselect(h); // AI-433
             DrawGroups(h); // AI-434
             DrawRally(h);
-            DrawGoal(h); // AI-419
+            if(!stall.Show)DrawGoal(h); // AI-419; the connection banner takes its place
+            DrawTrouble(h); // AI-470
             if(sheet!=SheetKind.None)DrawSheet(h);
             if(menuOpen){if(OnlineMatch)DrawOnlineMenu(h);else DrawMenu(h);}
             if(placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&GhostLabelText().Length>0)DrawGhostLabel(h);
