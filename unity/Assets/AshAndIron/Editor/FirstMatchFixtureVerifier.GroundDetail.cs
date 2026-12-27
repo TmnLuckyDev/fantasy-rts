@@ -52,6 +52,8 @@ public static partial class FirstMatchFixtureVerifier
             {
                 var tile = map.TileAt(d.cx, d.cy);
                 True(Mathf.Abs(d.x - d.cx) <= .5f && Mathf.Abs(d.z - d.cy) <= .5f, "ground_detail: detail stays in its cell on " + id);
+                var reach = d.size * .5f - .001f;
+                True(d.x - reach >= -.5f && d.z - reach >= -.5f && d.x + reach <= w - .5f && d.z + reach <= h - .5f, "ground_detail: nothing hangs over the edge of " + id);
                 True(tile != MapTile.Mine && tile != MapTile.Quarry && tile != MapTile.Bridge, "ground_detail: mines, quarries and bridges stay bare on " + id);
                 var rubble = d.tile >= FirstMatchGroundDetail.Rubble && d.tile < FirstMatchGroundDetail.Reeds;
                 True(rubble == (tile == MapTile.Rock), "ground_detail: rubble on rock and nowhere else on " + id);

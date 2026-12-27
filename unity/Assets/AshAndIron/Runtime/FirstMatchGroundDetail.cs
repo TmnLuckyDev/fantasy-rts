@@ -163,6 +163,17 @@ namespace AshAndIron.Game
                         break;
                 }
             }
+            // Nothing hangs over the map's edge, where there is no fog to cover it, and detail fades out with the ground there.
+            for (var i = 0; i < decals.Count; i++)
+            {
+                var d = decals[i];
+                var reach = d.size * .5f;
+                d.x = Mathf.Clamp(d.x, reach - .5f, cols - .5f - reach);
+                d.z = Mathf.Clamp(d.z, reach - .5f, rows - .5f - reach);
+                d.alpha *= Mathf.Clamp01((Mathf.Min(Mathf.Min(d.x + .5f, cols - .5f - d.x), Mathf.Min(d.z + .5f, rows - .5f - d.z)) - reach) * 1.35f);
+                decals[i] = d;
+            }
+            decals.RemoveAll(d => d.alpha < .02f);
             return decals;
         }
 
