@@ -478,7 +478,11 @@ namespace AshAndIron.Game
         readonly byte[] grain, cells; // grain per texel: the edge's waver (low 3 bits) and the mist tone (high 5 bits); cells: the painted state
         readonly bool[] dirty;
         static readonly float[] keep = Keep(), blur = Blur();
-        static readonly Color32[] mist = Mist();
+        // AI-478: the unexplored look. Development builds can ask for the other one with ?fog=vellum.
+        public static string Style = FirstMatchAtlasArt.DevBuild && (Application.absoluteURL ?? "").Contains("fog=vellum") ? "vellum" : "mist";
+        static readonly Color32[] mistTones = Mist(new Color32(30, 40, 52, 255), new Color32(43, 55, 70, 255), new Color32(60, 74, 90, 255));
+        static readonly Color32[] vellumTones = Mist(new Color32(34, 30, 27, 255), new Color32(50, 43, 36, 255), new Color32(70, 60, 47, 255));
+        readonly Color32[] mist = Style == "vellum" ? vellumTones : mistTones;
 
         public FirstMatchSoftFog(int cols, int rows)
         {
@@ -494,8 +498,10 @@ namespace AshAndIron.Game
             {
                 float wx = (x + .5f) / SamplesPerCell, wy = (y + .5f) / SamplesPerCell;
                 float waver = Mathf.Clamp01(Mathf.PerlinNoise(wx * 1.1f + 13.7f, wy * 1.1f + 5.1f) * 1.8f - .4f);
-                // broad clouds with a slanting stroke through them
-                float tone = Mathf.PerlinNoise(wx * .23f + 2.3f, wy * .27f + 8.9f) * 1.1f + Mathf.PerlinNoise((wx + wy) * .5f + 21f, (wx - wy) * .9f + 4f) * .3f - .2f;
+                // AI-478: broad soft banks, and wisps bent by them so that they curl; from the position alone
+                float bank = Mathf.PerlinNoise(wx * .19f + waver * .5f + 2.3f, wy * .28f + 8.9f);
+                float wisp = Mathf.PerlinNoise(wx * .27f + bank * 1.5f + 21f, wy * .5f - bank * 1.2f + 4f);
+                float tone = (bank - .5f) * .9f + (wisp - .5f) * .7f + .5f;
                 grain[y * Width + x] = (byte)((int)(waver * (Levels - 1) + .5f) | (int)(Mathf.Clamp01(tone) * (Tones - 1) + .5f) << 3);
             }
         }
@@ -553,8 +559,8 @@ namespace AshAndIron.Game
         Color32 Hidden(int tx, int ty, int i, float u)
         {
             float wx = (tx + .5f) / SamplesPerCell, wy = (ty + .5f) / SamplesPerCell;
-            float edge = Mathf.Clamp01(Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy)) / 2f);
-            var colour = Color32.Lerp(FirstMatchTerrainArt.Horizon, mist[grain[i] >> 3], u * edge);
+            float edge = .4f + .6f * Mathf.Clamp01(Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy)) / 1.5f); // AI-478: not flat black along the map edge
+            var colour = Color32.Lerp(FirstMatchTerrainArt.Horizon, mist[grain[i] >> 3], edge * (.45f + .55f * u)); // AI-478: a darker rim against the land
             colour.a = 255;
             return colour;
         }
@@ -608,10 +614,14 @@ namespace AshAndIron.Game
             return table;
         }
 
-        static Color32[] Mist()
+        static Color32[] Mist(Color32 deep, Color32 middle, Color32 light)
         {
             var tones = new Color32[Tones];
-            for (int i = 0; i < Tones; i++) tones[i] = Color32.Lerp(new Color32(17, 26, 34, 255), new Color32(31, 42, 53, 255), i / (Tones - 1f));
+            for (int i = 0; i < Tones; i++)
+            {
+                float t = i / (Tones - 1f);
+                tones[i] = t < .5f ? Color32.Lerp(deep, middle, t * 2) : Color32.Lerp(middle, light, t * 2 - 1);
+            }
             return tones;
         }
     }
