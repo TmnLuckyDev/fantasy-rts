@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace AshAndIron.Game
 {
@@ -93,7 +94,9 @@ namespace AshAndIron.Game
         void DrawBigMinimap(HudLayout h)
         {
             if (!BigMinimapShown(h)) return;
-            var rect = h.MiniBig; DrawMiniRim(rect); var map = MiniRect(MiniInner(rect)); GUI.DrawTexture(map, MiniTexture());
+            var rect = h.MiniBig; DrawMiniRim(rect); var map = MiniRect(MiniInner(rect)); var picture = MiniTexture();
+            UseMiniWindow();
+            GUI.DrawTextureWithTexCoords(map, picture, new Rect(miniView.x / W, miniView.y / H, miniView.width / W, miniView.height / H));
             DrawMiniLandmarks(map);
             foreach (var b in state.buildings) DrawMiniActor(map, b);
             foreach (var u in state.units) DrawMiniActor(map, u); // AI-439: the army on top of the buildings
@@ -108,10 +111,30 @@ namespace AshAndIron.Game
             if (e.type == EventType.MouseUp) miniBigDrag = false;
         }
         bool miniBigDrag;
+        // AI-462: miniView is the part of the map drawn by the minimap being drawn or pressed (the large MAP view: all of it). miniWindow is
+        // the small minimap's explored part; it holds still under a finger, and an armed order widens it to the whole map so a far spot can be aimed at.
+        Rect miniView, miniWindow; MatchState miniWindowState; int miniWindowKnown;
+        void UseMiniWindow()
+        {
+            if (!ReferenceEquals(miniWindowState, state) || miniKnownCells < miniWindowKnown) { miniWindow = default; miniWindowState = state; }
+            miniWindowKnown = miniKnownCells;
+            bool held = miniBigDrag || mapTouchPress || mapMousePress || miniFinger >= 0 && miniBigTouch;
+            if (!held || miniWindow.width <= 0)
+                miniWindow = FirstMatchMiniMap.Window(miniWindow, FirstMatchMiniMap.Known(miniSeen, W, H, MiniKnownMarks()), W, H);
+            miniView = MapWide ? new Rect(0, 0, W, H) : miniWindow;
+        }
+        // What the seat knows outside its explored cells: its own start mine and quarry, and the enemy headquarters once found.
+        List<Vector2Int> MiniKnownMarks()
+        {
+            var marks = new List<Vector2Int>();
+            foreach (var d in FirstMatchKnownDeposits.MapMarks(state)) marks.Add(new Vector2Int(d.X, d.Y));
+            if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int x, out int y)) marks.Add(new Vector2Int(x, y));
+            return marks;
+        }
         void MiniPan(Rect map, Vector2 p)
         {
-            float x = Mathf.Clamp((p.x - map.x) / map.width * W, 0, W - 1), z = Mathf.Clamp((1 - (p.y - map.y) / map.height) * H, 0, H - 1);
-            gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
+            var at = FirstMatchMiniMap.ToWorld(map, miniView.width > 0 ? miniView : new Rect(0, 0, W, H), p);
+            gameCamera.transform.position = new Vector3(Mathf.Clamp(at.x, 0, W - 1), gameCamera.transform.position.y, Mathf.Clamp(at.y, 0, H - 1) - CameraGroundForward);
         }
         // AI-446: gold mines (gold) and quarries (pale grey) once this seat has explored them (FirstMatchKnownDeposits).
         // AI-431: the enemy headquarters (red) only once this seat has explored it; it then stays marked, also out of sight.
@@ -127,10 +150,18 @@ namespace AshAndIron.Game
         // AI-439: deposits are small dim diamonds, so the armies are the loud thing on the map.
         public const float MiniDepositSize = 6f; // a diamond: half the area of a square this wide
         public static readonly Color32 MiniGold = new Color32(172, 142, 62, 255), MiniStone = new Color32(146, 152, 166, 255);
-        void MiniDeposit(Rect map, int cx, int cy, Texture2D art) => GUI.DrawTexture(new Rect(map.x + (cx + .5f) / W * map.width - MiniDepositSize * .5f, map.y + (1 - (cy + .5f) / H) * map.height - MiniDepositSize * .5f, MiniDepositSize, MiniDepositSize), art);
-        void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill, Texture2D edge = null)
+        // AI-462: a mark outside the drawn part is left out; an attack mark or an order ping is held just inside the edge instead.
+        bool MiniOn(Rect map, Vector2 at) => map.Contains(at);
+        Vector2 MiniInside(Rect map, int cx, int cy, float size)
         {
-            var dot = new Rect(map.x + (cx + .5f) / W * map.width - size * .5f, map.y + (1 - (cy + .5f) / H) * map.height - size * .5f, size, size);
+            var at = FirstMatchMiniMap.ToMap(map, miniView, cx, cy); float half = size * .5f;
+            return new Vector2(Mathf.Clamp(at.x, map.x + half, map.xMax - half), Mathf.Clamp(at.y, map.y + half, map.yMax - half));
+        }
+        void MiniDeposit(Rect map, int cx, int cy, Texture2D art) { var at = FirstMatchMiniMap.ToMap(map, miniView, cx, cy); if (MiniOn(map, at)) GUI.DrawTexture(new Rect(at.x - MiniDepositSize * .5f, at.y - MiniDepositSize * .5f, MiniDepositSize, MiniDepositSize), art); }
+        void MiniMark(Rect map, int cx, int cy, float size, Texture2D fill, Texture2D edge = null) { var at = FirstMatchMiniMap.ToMap(map, miniView, cx, cy); if (MiniOn(map, at)) MiniMarkAt(at, size, fill, edge); }
+        void MiniMarkAt(Vector2 at, float size, Texture2D fill, Texture2D edge = null)
+        {
+            var dot = new Rect(at.x - size * .5f, at.y - size * .5f, size, size);
             GUI.DrawTexture(new Rect(dot.x - 2, dot.y - 2, dot.width + 4, dot.height + 4), edge ?? miniEdge); GUI.DrawTexture(dot, fill);
         }
         // AI-405/419: the minimap mark of the alert: a pulsing yellow ring round each live attack the player cannot see (the enemy headquarters is a square).
@@ -140,7 +171,8 @@ namespace AshAndIron.Game
             {
                 if (OnScreen(a.X, a.Y)) continue;
                 float size = 13 + 6 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
-                GUI.DrawTexture(new Rect(map.x + (a.X + .5f) / W * map.width - size * .5f, map.y + (1 - (a.Y + .5f) / H) * map.height - size * .5f, size, size), AttackMarkArt());
+                var at = MiniInside(map, a.X, a.Y, 19f);
+                GUI.DrawTexture(new Rect(at.x - size * .5f, at.y - size * .5f, size, size), AttackMarkArt());
             }
         }
         // AI-376: developer-only (editor and development builds): ?zoom=close|normal|far sets the camera once per match, ?zoomstats=1 logs AI376_ZOOM every 3 s (visible sprites, mean frame ms).
@@ -174,8 +206,9 @@ namespace AshAndIron.Game
                 var p = ray.GetPoint(distance); minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x); minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z); hit = true;
             }
             if (!hit) return;
-            float x0 = map.x + Mathf.Clamp01(minX / W) * map.width, x1 = map.x + Mathf.Clamp01(maxX / W) * map.width;
-            float y0 = map.y + (1 - Mathf.Clamp01(maxZ / H)) * map.height, y1 = map.y + (1 - Mathf.Clamp01(minZ / H)) * map.height;
+            var from = FirstMatchMiniMap.ToMap(map, miniView, minX, maxZ); var to = FirstMatchMiniMap.ToMap(map, miniView, maxX, minZ);
+            float x0 = Mathf.Clamp(from.x, map.x, map.xMax), x1 = Mathf.Clamp(to.x, map.x, map.xMax);
+            float y0 = Mathf.Clamp(from.y, map.y, map.yMax), y1 = Mathf.Clamp(to.y, map.y, map.yMax);
             var col = GUI.color; GUI.color = Color.white;
             GUI.DrawTexture(new Rect(x0, y0, Mathf.Max(1, x1 - x0), 1), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(x0, y1, Mathf.Max(1, x1 - x0), 1), Texture2D.whiteTexture);
@@ -193,11 +226,12 @@ namespace AshAndIron.Game
             if (miniFinger != t.fingerId) return;
             if (outer.width <= 0) { miniFinger = -1; return; }
             var map = MiniRect(MiniInner(outer));
+            if (t.phase == TouchPhase.Began) miniView = miniBigTouch ? (MapWide ? new Rect(0, 0, W, H) : miniWindow) : new Rect(0, 0, W, H); // AI-462: the mapping of what is under the finger
+            if (miniView.width <= 0) miniView = new Rect(0, 0, W, H);
             var p = new Vector2(t.position.x / h.Scale, h.Height - t.position.y / h.Scale);
             if (MapTouch(t.phase, p, map) && t.phase != TouchPhase.Canceled)
             {
-                float x = Mathf.Clamp01((p.x - map.x) / map.width) * (W - 1), z = Mathf.Clamp01(1 - (p.y - map.y) / map.height) * (H - 1);
-                gameCamera.transform.position = new Vector3(x, gameCamera.transform.position.y, z - CameraGroundForward);
+                MiniPan(map, p);
             }
             if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) miniFinger = -1;
         }

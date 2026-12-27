@@ -82,6 +82,33 @@ namespace AshAndIron.Game
             return position;
         }
 
+        // AI-462: the land between the bars always holds an explored cell, at least ExploredInset cells inside it, so the camera cannot end up on
+        // nothing but black. The smallest move that does it; only the explored cells count, so nothing unexplored steers the camera.
+        public const float ExploredInset = 4f;
+        public static Vector3 KeepExplored(Vector3 position, float pitch, float size, float screenW, float screenH, float bottomPx, float topPx, int[] fog, int mapW, int mapH)
+        {
+            if (fog == null || fog.Length != mapW * mapH) return position;
+            float sin = Mathf.Sin(pitch * Mathf.Deg2Rad), forward = position.y * Mathf.Cos(pitch * Mathf.Deg2Rad) / sin;
+            float unit = 2f * size / Mathf.Max(1f, screenH), halfW = unit * screenW * .5f;
+            float low = (bottomPx - screenH * .5f) * unit / sin, high = (screenH * .5f - topPx) * unit / sin;
+            float ix = Mathf.Min(ExploredInset, halfW), iz = Mathf.Min(ExploredInset, (high - low) * .5f);
+            float left = position.x - halfW + ix, right = position.x + halfW - ix, near = position.z + forward + low + iz, far = position.z + forward + high - iz;
+            int cx = Mathf.RoundToInt((left + right) * .5f), cy = Mathf.RoundToInt((near + far) * .5f);
+            if (cx >= 0 && cy >= 0 && cx < mapW && cy < mapH && cx >= left && cx <= right && cy >= near && cy <= far && fog[cy * mapW + cx] > 0) return position; // the usual case
+            float best = float.MaxValue, mx = 0, mz = 0;
+            for (int i = 0; i < fog.Length; i++)
+            {
+                if (fog[i] <= 0) continue;
+                int x = i % mapW, y = i / mapW;
+                float dx = x < left ? x - left : x > right ? x - right : 0, dz = y < near ? y - near : y > far ? y - far : 0, d = dx * dx + dz * dz;
+                if (d >= best) continue;
+                best = d; mx = dx; mz = dz;
+                if (d == 0) break;
+            }
+            position.x += mx; position.z += mz;
+            return position;
+        }
+
         static float InMap(float centre, float low, float high, int cells)
         {
             float min = -.5f - low, max = cells - .5f - high;

@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 0 | 0 | 0 | 0 |
-| Next | 5 | 0 | 5 | 0 |
+| Next | 4 | 0 | 4 | 0 |
 | Later | 9 | 0 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 5 | 16 | 7 |
+| **Total open** | **27** | 5 | 15 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -23,12 +23,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: The game starts sooner, and the site can serve more visits each month
 - Left: Proposal 15 of score-improvement-plan.md; about 22 MB now, and Render suspended the site for its monthly quota. In progress on c/ai-461-download
-- Depends on: None
-
-### AI-462 Minimap and explored land are easier to read (M)
-
-- Player: You can see at a glance what you have explored
-- Left: Proposals 10 and 11 of score-improvement-plan.md. In progress on c/ai-462-map
 - Depends on: None
 
 ### AI-454 Soldiers return to their order after a short chase (M)

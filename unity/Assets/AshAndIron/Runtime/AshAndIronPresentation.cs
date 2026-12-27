@@ -779,7 +779,7 @@ namespace AshAndIron.Game
                 var state = FirstMatchVisibility.At(visibility, fogW, fogH, landmark.x, landmark.y);
                 if (state == 0 && knownSites.Contains(new Vector2Int(landmark.x, landmark.y))) state = 1;
                 landmark.renderer.enabled = state != 0;
-                landmark.renderer.color = state == 2 ? Color.white : new Color(.48f, .52f, .50f);
+                landmark.renderer.color = state == 2 ? Color.white : FirstMatchEnvArt.Remembered;
             }
             env?.Refresh(visibility, fogW, fogH);
             var since = System.Diagnostics.Stopwatch.GetTimestamp();

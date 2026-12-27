@@ -13,9 +13,14 @@ namespace AshAndIron.Game
         public static bool Armed(string arm) => arm == FirstMatchCommandCard.ArmMove || arm == FirstMatchCommandCard.ArmAdvance;
 
         // The map cell under a point of the drawn map (GUI coordinates, y down); the frame around the map reads as its edge.
-        public static Vector2Int Cell(Rect map, Vector2 p, int width, int height) => new Vector2Int(
-            Mathf.Clamp(Mathf.FloorToInt((p.x - map.x) / map.width * width), 0, width - 1),
-            Mathf.Clamp(Mathf.FloorToInt((1 - (p.y - map.y) / map.height) * height), 0, height - 1));
+        public static Vector2Int Cell(Rect map, Vector2 p, int width, int height) => Cell(map, p, new Rect(0, 0, width, height), width, height);
+
+        // AI-462: the same on a minimap that shows only `window` of the map.
+        public static Vector2Int Cell(Rect map, Vector2 p, Rect window, int width, int height)
+        {
+            var w = FirstMatchMiniMap.ToWorld(map, window, p);
+            return new Vector2Int(Mathf.Clamp(Mathf.FloorToInt(w.x + .5f), 0, width - 1), Mathf.Clamp(Mathf.FloorToInt(w.y + .5f), 0, height - 1));
+        }
     }
 
     public sealed partial class FirstMatchRuntime
@@ -79,7 +84,7 @@ namespace AshAndIron.Game
             e.Use(); return true;
         }
 
-        void MapOrder(Rect map, Vector2 p) { var c = FirstMatchMapOrder.Cell(map, p, W, H); MapOrderAt(c.x, c.y); }
+        void MapOrder(Rect map, Vector2 p) { var c = FirstMatchMapOrder.Cell(map, p, miniView, W, H); MapOrderAt(c.x, c.y); }
 
         // The same order a ground tap on that cell gives with Move or Attack Move armed (ArmedTap), disarming when it is accepted.
         void MapOrderAt(int x, int y)
@@ -95,7 +100,7 @@ namespace AshAndIron.Game
         void DrawMiniPing(Rect map)
         {
             if (Time.unscaledTime >= mapPingUntil) return;
-            MiniMark(map, mapPing.x, mapPing.y, 5 + 4 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 8f)), greenTexture, Texture2D.whiteTexture);
+            var at = MiniInside(map, mapPing.x, mapPing.y, 9f); MiniMarkAt(at, 5 + 4 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 8f)), greenTexture, Texture2D.whiteTexture);
         }
     }
 }

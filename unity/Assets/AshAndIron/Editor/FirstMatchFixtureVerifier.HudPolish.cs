@@ -121,7 +121,9 @@ public static partial class FirstMatchFixtureVerifier
             p.Set("gameCamera", c); p.Set("density", false); p.Set("hud", h); p.Set("hudW", Screen.width); p.Set("hudH", Screen.height); p.Set("hudSafe", Screen.safeArea);
             float zoom = Mathf.Max(12.8f, 7f / Mathf.Max(.1f, (float)Screen.width / Screen.height));
             c.orthographicSize = zoom; c.transform.position = new Vector3(-400, 28, -400); p.Call("ClampCamera");
-            Near(FirstMatchRuntime.ClampToMap(new Vector3(-400, 28, -400), 68, zoom, 412, 839, h.BottomPixels, h.TopPixels, 88, 40), c.transform.position, "hud_polish: the runtime clamps a pan into the black");
+            var onMap = FirstMatchRuntime.ClampToMap(new Vector3(-400, 28, -400), 68, zoom, 412, 839, h.BottomPixels, h.TopPixels, 88, 40); // AI-462: and then onto explored land
+            var lit = FirstMatchRuntime.KeepExplored(onMap, 68, zoom, 412, 839, h.BottomPixels, h.TopPixels, p.Get<MatchState>("state").humanVisibility, 88, 40);
+            Near(FirstMatchRuntime.ClampToMap(lit, 68, zoom, 412, 839, h.BottomPixels, h.TopPixels, 88, 40), c.transform.position, "hud_polish: the runtime clamps a pan into the black");
             c.orthographicSize = 30f; c.transform.position = new Vector3(60, 28, 20);
             p.Call("NewStateWithoutSaving");
             var s = p.Get<MatchState>("state"); var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
