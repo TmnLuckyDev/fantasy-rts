@@ -3200,7 +3200,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
@@ -4184,7 +4184,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(180, s.bank[1], "wood untouched");
         var src = RuntimeSource(); var body = Between(src, "void CancelPlacement()", "bool TrySelectFoundation(");
         True(!body.Contains("TryBuild") && !body.Contains("Save();") && !body.Contains("bank["), "CancelPlacement never builds, saves or spends");
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape))EscapeKey();") && Between(src, "void EscapeKey()", "void SelectEnemy(").Contains("Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && Between(src, "void EscapeKey()", "void SelectEnemy(").Contains("Deselect();") && src.Contains("if(placing.Active){CancelPlacement();return;}\n            Debug.Log(\"AI070_SELECT mode=deselect"), "Escape cancels placement before it clears the selection");
         True(src.Contains("case FirstMatchCommandCard.Cancel:if(st==\"placing\")CancelPlacement();"), "a placement CANCEL slot still cancels");
         True(src.Contains("if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)||SelectedWorkers().Length==0){CancelPlacement();return;}"), "losing the worker or the match cancels placement");
     }
@@ -7031,7 +7031,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         long heapBefore = GC.GetTotalMemory(false);
         for (int rep = 0; rep < 5; rep++) foreach (var (sx, sy, tx, ty) in pairs) nav.FindPath(sx, sy, tx, ty, route);
         long heapDelta = GC.GetTotalMemory(false) - heapBefore;
-        long heapProbe = GC.GetTotalMemory(false); var heapJunk = new byte[64 * 1024]; bool heapWorks = GC.GetTotalMemory(false) - heapProbe > 0 && heapJunk.Length > 0;
+        bool heapWorks = false; for (int attempt = 0; attempt < 8 && !heapWorks; attempt++) { long heapProbe = GC.GetTotalMemory(false); var heapJunk = new byte[1024 * 1024]; heapWorks = GC.GetTotalMemory(false) - heapProbe > 0 && heapJunk.Length > 0; } // a collection in between can hide one probe
         long probe = GC.GetAllocatedBytesForCurrentThread(); var junk = new int[256]; bool counterWorks = GC.GetAllocatedBytesForCurrentThread() - probe > 0 && junk.Length == 256;
         Debug.Log("AI137_NAV_BUDGET pairs=" + pairs.Count + " passes=3" + " p95_ms=" + p95.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " max_ms=" + max.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " max_expanded=" + maxExpanded + " alloc_bytes=" + allocated + " alloc_counter=" + (counterWorks ? 1 : 0) + " heap_delta=" + heapDelta + " heap_counter=" + (heapWorks ? 1 : 0));
         True(p95 < 0.5, "nav p95 query time on Classic is under 0.5 ms");
