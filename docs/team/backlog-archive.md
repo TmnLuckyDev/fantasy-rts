@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-454 Soldiers return to their order after a short chase:** DONE 2026-12-27 (bfbc3256), not deployed. Report: [ai-454-chase.md](ai-454-chase.md).
 - **AI-461 A smaller download: DONE 2026-12-27 on main bb818e8d, not deployed (Render is suspended).** 19.1 MB instead of 22.5 (Brotli, clean empty pixels). The 16 MB goal was not reached. The LTO link mode of the first version crashed every online match and is out. At the next release the site's Content-Encoding for .unityweb must change from gzip to br; release.ps1 stops otherwise.
 - **AI-462 Minimap and explored land are easier to read: DONE 2026-12-26 on main dabe99db, not deployed (Render is suspended).** The minimap shows the explored part up to twice as large and widens in steps, explored land is lighter, the camera always keeps some explored land on screen. The user should judge the shade on a phone.
 - **AI-460 A calmer screen with larger buttons: DONE 2026-12-26 on main dbc6525f, not deployed (Render is suspended).** At 360x640 the HUD covers 24 % with nothing selected (44 % before) and 40 % with an army (52 %); buttons are 48 px; one message at a time.

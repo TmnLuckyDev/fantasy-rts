@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-27 11:45 / Coordinator (Claude): chase limit on main
+
+- **On main, not deployed:** bfbc3256 with AI-454: soldiers on Attack Move, Defend or idle go back to their order when an enemy leads them too far away. Fixture green, 53 parity scripts equal, four skirmish goldens changed because of the new rule (reasons in [ai-454-chase.md](ai-454-chase.md)), online rematch ok, new pin baseline of 935 lines. Not seen in a real fight by a person. In the small bot test the computer is about as strong as before (Normal, attacking: 9 of 30 wins, before 11).
+- **Running:** AI-456 terrain, first slice (.tmp/ai-424, c/ai-456-terrain); AI-463 icons (.tmp/ai-400d, c/ai-463-icons); Codex: AI-306 whole army and replenish (.tmp/codex-ai-428, codex/ai-306-army, no Unity).
+- **Asked the user:** Undead worker load 23 to 25; what to do about Render (site suspended).
+- **Exact next action:** review and merge the reports in `.tmp/ai-270`, run `gate.sh`, then main. One Claude wake-up is set for 14:27.
+
 ### 2026-12-27 11:40 / Coordinator (Claude): target preview and smaller download on main
 
 - **On main, not deployed:** bb818e8d with AI-306 target preview (Codex), AI-461 smaller download (19.1 MB) and the quick PLAY NOW fix. Fixture green, new pin baseline, build check ok, online rematch ok, rings and quick start seen in the browser. Not tried on a real phone.
