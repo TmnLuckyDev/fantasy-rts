@@ -42,12 +42,12 @@ namespace AshAndIron.Game
         public bool HasSave => Info.Valid && !Info.Terminal;
         public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && s.outcome.Length == 0; } }
         public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && s.outcome.Length > 0; } }
-        public bool Blocking => SetupVisible || ResultVisible || MatchHowVisible || Time.unscaledTime < lockUntil;
+        public bool Blocking => SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible || Time.unscaledTime < lockUntil;
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
         public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }
         public bool CloseMatchHow(float now) { if (!MatchHowVisible || !Accept(now)) return false; MatchHowVisible = false; return true; } // the lock keeps the closing tap off the land
-        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; HeroVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; HeroVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -217,6 +217,7 @@ namespace AshAndIron.Game
         public bool Back(float now)
         {
             if (OnlineVisible) { OnlineBack(); return true; } // AI-253a
+            if (ComfortVisible) { CloseComfort(now); return true; } // AI-473
             if (MatchHowVisible) { CloseMatchHow(now); return true; }
             if (ConfirmVisible) { CancelConfirm(); return true; }
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
@@ -287,9 +288,10 @@ namespace AshAndIron.Game
         {
             var e = Event.current;
             if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && Back(now)) e.Use();
-            if (!(SetupVisible || ResultVisible || MatchHowVisible)) return false;
+            if (ComfortVisible && !SetupVisible && state != null && state.outcome.Length > 0) ComfortVisible = false; // AI-473: the result screen wins
+            if (!(SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
-            if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -461,7 +463,7 @@ namespace AshAndIron.Game
             GUI.Label(l.Title, FirstMatchSettingsScreen.Title, dialogTitle);
             for (int i = 0; i < MatchSettingsForm.Rows; i++)
             {
-                GUI.Label(l.Labels[i], MatchSettingsForm.Names[i], label);
+                label.wordWrap = FirstMatchComfort.LargeText; GUI.Label(l.Labels[i], MatchSettingsForm.Names[i], label);
                 Frame(l.Values[i], Form.Row == i ? redTex : brassTex, insetFill);
                 GUI.Label(l.Values[i], MatchSettingsForm.ValueText(i, Form.Value(i)), valueStyle);
                 Stepper(l.Minus[i], "-", i, -1, now, e); Stepper(l.Plus[i], "+", i, 1, now, e);
@@ -472,7 +474,7 @@ namespace AshAndIron.Game
             if (ToastActive) GUI.Box(l.Message, ToastText, toastStyle);
             else if (Form.Message.Length > 0) GUI.Label(l.Message, Form.Message, errorStyle);
             else GUI.Label(l.Message, MatchSettingsForm.Hint, info2);
-            if (GUI.Button(l.Sound, FirstMatchSoundRules.ButtonLabel, button)) SelectSound(FirstMatchSoundRules.Next(FirstMatchSoundRules.Level)); // AI-054
+            if (GUI.Button(l.Sound, FirstMatchComfort.ButtonText, button)) { OpenComfort(now); return; } // AI-473: sound is on that page
             if (GUI.Button(l.Reset, "RESET", button)) { ResetSettings(now); return; }
             if (GUI.Button(l.Save, "SAVE", buttonOn)) { SaveSettings(now); return; }
             if (GUI.Button(l.Close, "CLOSE", button)) CloseSettings(now);

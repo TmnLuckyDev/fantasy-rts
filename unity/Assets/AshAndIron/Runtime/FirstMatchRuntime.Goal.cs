@@ -78,7 +78,7 @@ namespace AshAndIron.Game
             {
                 int step = FirstMatchCombatHud.ArrowStep(angle);
                 if (chevronArt[step] == null) chevronArt[step] = FirstMatchCombatHud.MakeTexture(FirstMatchGoal.ChevronPixels(angle), FirstMatchCombatHud.ArrowTextureSize);
-                float nudge = 4f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)), rad = angle * Mathf.Deg2Rad;
+                float nudge = FirstMatchComfort.Calm ? 0f : 4f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)), rad = angle * Mathf.Deg2Rad;
                 GUI.DrawTexture(new Rect(arrow.x + Mathf.Cos(rad) * nudge, arrow.y + Mathf.Sin(rad) * nudge, arrow.width, arrow.height), chevronArt[step]);
             }
             GUI.color = before;

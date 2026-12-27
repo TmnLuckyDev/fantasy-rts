@@ -54,12 +54,13 @@ namespace AshAndIron.Game
         }
         // AI-182b: the compact panel. The cost line "90 wood · 45 stone"; on an unlocked tile the missing resource is tinted #FFA78C (the number stays).
         public const string Short = "#FFA78C";
+        public const string CostJoin = " \u00b7 ";
         public static string TileCostLine(MatchState s, string kind, bool tint)
         {
             var p = new List<string>(); int w = FirstMatchTroops.BuildWood(kind), st = FirstMatchTroops.BuildStone(kind);
             if (w > 0) p.Add(tint && s.bank[1] < w ? "<color=" + Short + ">" + w + " wood</color>" : w + " wood");
             if (st > 0) p.Add(tint && s.bank[2] < st ? "<color=" + Short + ">" + st + " stone</color>" : st + " stone");
-            return string.Join(" \u00b7 ", p);
+            return string.Join(CostJoin, p);
         }
         // "Requires Town Hall Level 2" (no full stop) for a locked tile; "" when unlocked.
         public static string TileLock(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "Requires Town Hall Level " + FirstMatchProgression.BuildingTier(kind) : "";
@@ -228,7 +229,7 @@ namespace AshAndIron.Game
                 bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (BuildTiles + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
                 float pw = portrait ? inner - 2 * m : Mathf.Min(600, inner * .5f);
                 float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, portrait ? avail - (fu * 7f + 10) : avail); // AI-432: the tiles give up height for the six lines
-                float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, Mathf.Max(c, BuildRowH)); // AI-392: shorter rows, more map; never under 48 dp
+                float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, Mathf.Max(c, FirstMatchComfort.LargeText ? 68f : BuildRowH)); // AI-392: shorter rows, more map; never under 48 dp
                 float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
                 l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
                 float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;

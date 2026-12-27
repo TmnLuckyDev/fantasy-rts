@@ -23,11 +23,11 @@ namespace AshAndIron.Game
             if (colour == null || mask == null || json == null) return null;
             var a = new Atlas { name = "sitekit", colour = colour, mask = mask, data = JsonUtility.FromJson<AtlasData>(json.text) };
             a.sprites = new Sprite[a.data.clips.Length][][];
-            for (var s = 0; s < FirstMatchSeatColour.Count; s++)
+            for (var s = 0; s < FirstMatchSeatColour.Slots; s++)
             {
                 var m = new Material(shader) { name = "TeamSprite sitekit seat " + s };
                 m.SetTexture("_MainTex", colour); m.SetTexture("_MaskTex", mask);
-                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", s == 3 ? 0f : 1f); m.SetFloat("_StencilRef", 1f);
+                m.SetColor("_Shadow", Seats[s][0]); m.SetColor("_Base", Seats[s][1]); m.SetColor("_Light", Seats[s][2]); m.SetFloat("_Dark", DarkSeat(s) ? 1f : 0f); m.SetFloat("_StencilRef", 1f);
                 a.mats[s] = m;
             }
             return siteKit = a;

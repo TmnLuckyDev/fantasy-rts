@@ -469,7 +469,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyTapPickBody(); VerifyBaseAlert(); VerifySeatColours(); VerifyGatherClips(); VerifyZoomFar(); VerifyQuantumGatherView(); // AI-308, AI-319, AI-325, AI-327
         var autoKeys = new System.Text.StringBuilder();
         VerifyHudTidy(autoKeys);
-        VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
+        VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); VerifyComfort(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
         VerifyQuickWins(autoKeys); // AI-457, AI-458
         VerifyFightRead(autoKeys); // AI-455
         VerifyHeroStart(autoKeys); // AI-459
@@ -907,7 +907,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var done = AshAndIron.Game.FirstMatchHud.SystemButtons(true);
         True(done.Length == 1 && done[0] == "NEW", "finished match shows NEW only");
         var live = AshAndIron.Game.FirstMatchHud.SystemButtons(false);
-        True(live.Length == 5 && live[0] == "RESUME", "a running match keeps Resume");
+        True(live.Length == 6 && live[0] == "RESUME", "a running match keeps Resume");
         var n = AshAndIron.Game.FirstMatchHud.LoadedNotice("Defeat");
         True(n.StartsWith("Defeat") && !n.Contains("Resume"), "finished match notice states the outcome without Resume");
         True(AshAndIron.Game.FirstMatchHud.LoadedNotice("").Contains("Resume"), "running saved match still says Resume");
@@ -5633,7 +5633,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             True(LabelFits(AshAndIron.Game.FirstMatchHud.SelectLabel(true, h.Scale), bare.SelectMode, font), tag + "SELECT label fits");
             True(RuntimeSource().Contains("FirstMatchPointer.Left&&rect.Contains(Event.current.mousePosition)"), tag + "minimap uses the full target");
             foreach (var r in h.Sheet) Target(r, "sheet button");
-            True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[4], font) && LabelFits("MAIN MENU", h.Sheet[4], font) && LabelFits("HOW TO PLAY", h.Sheet[2], font) && LabelFits("SOUND: OFF", h.Sheet[1], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
+            True(LabelFits("MENU", h.Menu, font) && LabelFits("NEW?", h.Sheet[5], font) && LabelFits("MAIN MENU", h.Sheet[5], font) && LabelFits("HOW TO PLAY", h.Sheet[3], font) && LabelFits("COMFORT", h.Sheet[2], font) && LabelFits("SOUND: OFF", h.Sheet[1], font) && LabelFits("RESUME", h.Sheet[0], font), tag + "MENU and sheet labels fit");
             True(bare.Idle.xMax + 4 <= bare.SelectMode.x + .01f && bare.SelectMode.xMax + 4 <= bare.Card3[0].x + .01f && h.Selection.xMax <= h.Width - h.InsetR - AshAndIron.Game.FirstMatchHud.Margin + .01f, tag + "strip controls keep 4 units apart");
             foreach (var st in states)
             {
@@ -5684,7 +5684,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyCardMenuSheet()
     {
-        Equal("RESUME,SOUND,HOW,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false)), "MENU opens RESUME, SOUND, HOW TO PLAY, SAVE and MAIN MENU");
+        Equal("RESUME,SOUND,COMFORT,HOW,SAVE,NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(false)), "MENU opens RESUME, SOUND, COMFORT, HOW TO PLAY, SAVE and MAIN MENU");
         Equal("NEW", string.Join(",", AshAndIron.Game.FirstMatchHud.SystemButtons(true)), "after the outcome only NEW");
         float until = -1f;
         False(AshAndIron.Game.FirstMatchCommandCard.NewTap(false, 10f, ref until), "a first NEW tap alone does not start a match");

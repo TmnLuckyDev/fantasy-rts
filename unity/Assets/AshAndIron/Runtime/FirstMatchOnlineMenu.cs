@@ -4,7 +4,7 @@ namespace AshAndIron.Game
 {
     // AI-270: the MENU of an online match and the small opponent line. Pure layout (HUD layout units) and words. The match keeps running under the menu.
     // Top button: RESUME, or YES, SURRENDER once asked. Bottom button: SURRENDER, or KEEP PLAYING once asked, so a double tap never surrenders.
-    public struct OnlineMenuLayout { public Rect Panel, Title, Clock, Body, Top, Bottom; }
+    public struct OnlineMenuLayout { public Rect Panel, Title, Clock, Body, Top, Bottom, Comfort; }
 
     public static class FirstMatchOnlineMenu
     {
@@ -16,14 +16,15 @@ namespace AshAndIron.Game
             var l = new OnlineMenuLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, pad = 14, pw = Mathf.Min(inner - 32, 300), w = pw - 2 * pad;
             float titleH = fu * 2f, clockH = fu * 1.5f, bodyH = fu * 2.8f, button = Mathf.Max(52, h.ControlH), g = 10;
-            float ph = pad + titleH + clockH + bodyH + g + button + g + button + pad;
+            float ph = pad + titleH + clockH + bodyH + g + button + g + button + g + button + pad; // AI-473: COMFORT under the other two
             float x = h.InsetL + (inner - pw) * .5f, y = Mathf.Max(h.Top.yMax + 4, (h.Top.yMax + h.Bottom.y - ph) * .5f);
             l.Panel = new Rect(x, y, pw, ph); y += pad;
             l.Title = new Rect(x + pad, y, w, titleH); y += titleH;
             l.Clock = new Rect(x + pad, y, w, clockH); y += clockH;
             l.Body = new Rect(x + pad, y, w, bodyH); y += bodyH + g;
             l.Top = new Rect(x + pad, y, w, button); y += button + g;
-            l.Bottom = new Rect(x + pad, y, w, button);
+            l.Bottom = new Rect(x + pad, y, w, button); y += button + g;
+            l.Comfort = new Rect(x + pad, y, w, button);
             return l;
         }
 

@@ -170,7 +170,7 @@ namespace AshAndIron.Game
             foreach (var a in attackAlert.Visible)
             {
                 if (OnScreen(a.X, a.Y)) continue;
-                float size = 13 + 6 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
+                float size = FirstMatchComfort.Calm ? 17f : 13 + 6 * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f));
                 var at = MiniInside(map, a.X, a.Y, 19f);
                 GUI.DrawTexture(new Rect(at.x - size * .5f, at.y - size * .5f, size, size), AttackMarkArt());
             }

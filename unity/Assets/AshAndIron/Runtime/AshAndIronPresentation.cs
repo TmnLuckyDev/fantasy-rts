@@ -298,7 +298,7 @@ namespace AshAndIron.Game
                     : entity.order == "Building"
                     ? new Color(1, 1, 1, Mathf.Lerp(.42f, 1f, Mathf.Clamp01(entity.work / 140f)))
                     : new Color(1, 1, 1, concealed ? .62f : 1f);
-                renderer.color = !structure && AtlasKind(entity) ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-455: a painted unit flashes white by material, not red
+                renderer.color = !structure && AtlasKind(entity) ? tint : FirstMatchComfort.Calm ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-473: calm has no hit flash; AI-455: a painted unit flashes white by material, not red
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, AtlasKind(entity));
                 // AI-302b/c. AI-421: a gold worker fading out of the mine stays painted (the worker's alpha is on the renderer), not the classic sprite.
@@ -467,21 +467,27 @@ namespace AshAndIron.Game
         public const float PaintedBarFill = .08f, OwnBarFill = .131f /* AI-444: an own bar is about 5 px high */, PaintedBarFrame = .022f, EnemyCap = .2f, StructureEnemyCap = .24f;
 
         // AI-439: own bars run green and yellow, never red; enemy bars are red at any health. team 0 is the local seat, also online.
-        public static Color BarColour(bool enemy, float f) => enemy ? new Color(.98f, .25f, .2f)
+        // AI-473: with clear side colours an own bar is light blue (near white when low) and an enemy bar dark orange.
+        public static Color BarColour(bool enemy, float f) => FirstMatchComfort.ClearColours ? (enemy ? new Color(.82f, .29f, .03f) : f > .25f ? new Color(.45f, .80f, 1f) : new Color(.90f, .97f, 1f))
+            : enemy ? new Color(.98f, .25f, .2f)
             : f > .5f ? new Color(.35f, .92f, .3f) : f > .25f ? new Color(1f, .82f, .2f) : new Color(1f, .64f, .14f);
 
-        static Sprite enemyCap;
+        static Sprite enemyCap, clearCap;
         public static Sprite EnemyCapSprite()
         {
-            if (enemyCap != null) return enemyCap;
+            bool clear = FirstMatchComfort.ClearColours; // AI-473
+            var made = clear ? clearCap : enemyCap;
+            if (made != null) return made;
             const int n = 32;
             var pixels = FirstMatchCombatHud.Raster(n, (dx, dy) =>
             {
                 float d = Mathf.Abs(dx) + Mathf.Abs(dy);
-                return d > .5f ? new Color32(20, 4, 4, 0) : d > .3f ? new Color32(20, 4, 4, 255) : new Color32(250, 64, 51, 255);
+                return d > .5f ? new Color32(20, 4, 4, 0) : d > .3f ? new Color32(20, 4, 4, 255) : clear ? new Color32(178, 58, 0, 255) : new Color32(250, 64, 51, 255);
             });
             var t = FirstMatchCombatHud.MakeTexture(pixels, n);
-            return enemyCap = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+            made = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), n);
+            if (clear) clearCap = made; else enemyCap = made;
+            return made;
         }
 
         void UpdateHpBar(GameObject view, MatchUnit entity)
@@ -524,6 +530,7 @@ namespace AshAndIron.Game
             {
                 var end = bar.GetChild(3 + i);
                 end.GetComponent<SpriteRenderer>().enabled = enemy;
+                if (enemy) end.GetComponent<SpriteRenderer>().sprite = EnemyCapSprite();
                 end.localScale = new Vector3(cap, cap, 1);
                 end.localPosition = new Vector3((i == 0 ? -1 : 1) * (w * .5f + frame), 0, 0);
             }
@@ -1035,7 +1042,7 @@ namespace AshAndIron.Game
             env?.Tick(Time.unscaledTime); // AI-312d: mine glow loop
             if (orderMarker == null || !orderMarker.enabled) return;
             if (Time.unscaledTime >= orderMarkerUntil) { orderMarker.enabled = false; return; }
-            var pulse = 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
+            var pulse = FirstMatchComfort.Calm ? 1f : 1f + .25f * Mathf.Sin((Time.unscaledTime - markerStart) * 18f);
             orderMarker.transform.localScale = new Vector3(markerBase * pulse, markerBase * pulse, 1f);
         }
 
