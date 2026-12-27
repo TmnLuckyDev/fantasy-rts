@@ -49,7 +49,7 @@ namespace AshAndIron.Game
         public bool PickHero(int pick, float now)
         {
             if (!HeroVisible || !Accept(now)) return false;
-            SelectHero(pick); HeroVisible = false; return true;
+            SelectHero(pick); HeroVisible = false; lockUntil = now + .06f; return true; // AI-459: a quick PLAY NOW after the choice counts
         }
 
         static Texture HeroPicture(string race, int pick)
