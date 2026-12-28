@@ -32,7 +32,7 @@ public static partial class FirstMatchFixtureVerifier
                 True(first > .97f, "big_fight: the size eases in, " + first);
                 Frames(120);
                 var small = art.BodyScale(mine[1]); var sprite = ViewSprite(stage, mine[1].id);
-                True(small < .95f && small >= FirstMatchFightRead.SmallBody, "big_fight: a body in the heap is smaller, " + small);
+                True(small < .95f && small >= FirstMatchFightRead.SmallWide, "big_fight: a body in the heap is smaller, " + small);
                 True(Mathf.Abs(sprite.transform.localScale.x - full * small) < .001f, "big_fight: and drawn at that size");
                 True(sprite.sharedMaterial.GetFloat("_Rim") == 1f && ViewSprite(stage, theirs[1].id).sharedMaterial.GetFloat("_Rim") == 0f, "big_fight: only the own side has the light outline");
                 True(ViewSprite(stage, theirs[1].id).color.r < .9f && sprite.color.r == 1f, "big_fight: the enemy is a shade darker");

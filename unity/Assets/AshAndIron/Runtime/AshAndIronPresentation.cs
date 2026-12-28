@@ -375,7 +375,7 @@ namespace AshAndIron.Game
                     FirstMatchAtlasArt.Apply(art, renderer, entity, SeatRace(entity), logical, nextPosition, drawn, camera, pose, FirstMatchCombatFx.Clock(Time.unscaledTime));
                     if (!structure)
                     {
-                        var body = dense > 0f && FirstMatchRaces.IsCombat(entity.kind) && !FirstMatchRaces.IsHero(entity.kind) && !FirstMatchRaces.IsShip(entity.kind) ? Mathf.Lerp(1f, FirstMatchFightRead.SmallBody, dense) : 1f;
+                        var body = dense > 0f && FirstMatchRaces.IsCombat(entity.kind) && !FirstMatchRaces.IsHero(entity.kind) && !FirstMatchRaces.IsShip(entity.kind) ? Mathf.Lerp(1f, FirstMatchRaces.RoleOf(entity.kind) == Role.Blade ? FirstMatchFightRead.SmallWide : FirstMatchFightRead.SmallBody, dense) : 1f;
                         art.localScale *= body; motion.SetBody(entity.id, body); FirstMatchAtlasArt.Shrunk(entity.id, body);
                         // AI-469: the hero sorts as if nearer: toward the camera only, so the picture stays where it is (orthographic)
                         if (dense > .05f && FirstMatchRaces.IsHero(entity.kind)) { art.position -= camera.transform.forward * (FirstMatchFightRead.HeroLift / Mathf.Max(.1f, camera.transform.forward.z)); raised.Add(entity.id); }

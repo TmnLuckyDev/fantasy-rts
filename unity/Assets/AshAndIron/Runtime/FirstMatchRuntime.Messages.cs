@@ -19,7 +19,7 @@ namespace AshAndIron.Game
                 if (top + high <= h.Height * .5f - HallAbove * Mathf.Max(1f, PagePixelRatio()) / h.Scale) return new Rect(h.Toast.x, top, h.Toast.width, high);
             }
             if (MessageLow) { var r = h.Toast; r.yMin = r.yMax - Mathf.Max(r.height, height); return r; }
-            float under = lowChip.width > 0 ? lowChip.yMax + 2 : 0;
+            float under = Mathf.Max(lowChip.width > 0 ? lowChip.yMax + 2 : 0, practiceLineBottom > 0 ? practiceLineBottom + 2 : 0); // AI-107e
             return FirstMatchGoal.Slot(h, BigMinimapShown(h), OnlineMatch, Mathf.Max(h.Toast.height, height), under);
         }
 

@@ -57,6 +57,23 @@ namespace AshAndIron.Game
             return Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
         }
 
+        // AI-477: a painted sword, spear or bow soldier is his body and shield; the weapon reaches far outside it. finger (the body rect of a tap) is made
+        // from the body box of the drawn frame, as BoundsRect makes it from the whole frame, so the air round a weapon is not the soldier; body is that box
+        // on screen. Visible pixels count as before, except a spear over its owner's head (the caller), which gives way to a body. Others: false.
+        public static bool Troop(Camera camera, SpriteRenderer r, string kind, ref Rect finger, out Rect body)
+        {
+            body = default; var role = FirstMatchRaces.RoleOf(kind);
+            if ((role != Role.Blade && role != Role.Polearm && role != Role.Ranged) || !FirstMatchAtlasArt.BodyBox(r.sprite, out var b)) return false;
+            float x0 = r.flipX ? -b.xMax : b.xMin, x1 = r.flipX ? -b.xMin : b.xMax; var t = r.transform; var size = t.lossyScale;
+            var centre = t.TransformPoint(new Vector3((x0 + x1) * .5f, b.center.y, 0)); var right = camera.transform.right * ((x1 - x0) * .5f * size.x);
+            var up = camera.transform.up * (b.height * .5f * size.y * Mathf.Abs(camera.transform.up.y));
+            var p = (Vector2)camera.WorldToScreenPoint(centre - right - up); var q = (Vector2)camera.WorldToScreenPoint(centre + right + up);
+            finger = Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
+            p = camera.WorldToScreenPoint(t.TransformPoint(new Vector3(x0, b.yMin, 0))); q = camera.WorldToScreenPoint(t.TransformPoint(new Vector3(x1, b.yMax, 0)));
+            body = Rect.MinMaxRect(Mathf.Min(p.x, q.x), Mathf.Min(p.y, q.y), Mathf.Max(p.x, q.x), Mathf.Max(p.y, q.y));
+            return true;
+        }
+
         // AI-469: the rect scaled about a screen point (the sprite's foot pivot).
         public static Rect Grow(Rect r, Vector2 about, float by) => Rect.MinMaxRect(about.x + (r.xMin - about.x) * by, about.y + (r.yMin - about.y) * by, about.x + (r.xMax - about.x) * by, about.y + (r.yMax - about.y) * by);
 

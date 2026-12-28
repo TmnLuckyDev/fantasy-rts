@@ -108,10 +108,11 @@ public static partial class FirstMatchFixtureVerifier
         Dictionary<int, GameObject> Views => P.Get<Dictionary<int, GameObject>>("views");
         public Rect Body(MatchUnit u)
         {
-            var b = Views[u.id].transform.Find("painted sprite").GetComponent<SpriteRenderer>().bounds;
+            var sr = Views[u.id].transform.Find("painted sprite").GetComponent<SpriteRenderer>(); var b = sr.bounds;
             var r = Cam.transform.right * b.extents.x; var up = Cam.transform.up * b.extents.y;
             var a = (Vector2)Cam.WorldToScreenPoint(b.center - r - up); var c = (Vector2)Cam.WorldToScreenPoint(b.center + r + up);
-            return Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+            var body = Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+            FirstMatchTapPick.Troop(Cam, sr, u.kind, ref body, out _); return body; // AI-477: as the runtime takes the tap
         }
         public void TapScreen(Vector2 screen)
         {
