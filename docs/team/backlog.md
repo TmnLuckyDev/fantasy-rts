@@ -6,12 +6,12 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 7 | 4 | 3 | 0 |
+| Now | 4 | 2 | 2 | 0 |
 | Next | 2 | 0 | 2 | 0 |
 | Later | 7 | 0 | 4 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **30** | 9 | 16 | 5 |
+| **Total open** | **27** | 7 | 15 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -40,24 +40,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: On Normal and Hard the enemy hero learns and uses its three skills, so heroes meet on equal terms.
 - Left: Part 301l of AI-301. Rank 1 of the approved Standard kit only. Easy keeps the signature skill only. Agent running (.tmp/ai-410, c/ai-486-computer-kit).
 - Depends on: AI-301i
-
-### AI-485 Healers and necromancers march with the army (S)
-
-- Player: One tap on ARMY also takes your Druids and Necromancers, and they follow at the back.
-- Left: FirstMatchGroup.Army counts only units that attack, so ARMY leaves them at home. Built; in the joined test.
-- Depends on: None
-
-### AI-484 Orcs look clean from the side (S)
-
-- Player: Orc soldiers show clear red or blue cloth and green skin from every side, not brown and green patches.
-- Left: Seen 2026-12-28 in the staged 20 against 20 (.tmp/ai-424/.tmp-lab/ai477/paint-zoom.png). Bake only. Built; in the joined test.
-- Depends on: AI-477
-
-### AI-483 See what each soldier can do (M)
-
-- Player: In the recruit list each soldier has one short line: long reach, fast, tough, hits two.
-- Left: Combat choice scored 4 in review-20261227-overall.md. Words only from the live rule tables. No "good against": ai-052-counters-proposal.md shows today's rules have no counters. Built; in the joined test.
-- Depends on: AI-052
 
 ## Next
 

@@ -4,6 +4,9 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-485 Healers and necromancers march with the army:** DONE 2026-12-28 on main (9a93c1b1), not deployed. The MEND and RAISE button beside the hero's follows as AI-485b (c/ai-485b-second-ability).
+- **AI-484 Orcs look clean from the side:** DONE 2026-12-28 on main (9a93c1b1), not deployed.
+- **AI-483 See what each soldier can do:** DONE 2026-12-28 on main (9a93c1b1), not deployed. One true line per soldier in the recruit list.
 - **AI-107 Practice lessons:** DONE 2026-12-28 on main (1bfd60f9). AI-107a to AI-107e: practice match with its menu offer, and all eight findings of the practice check fixed. Not deployed yet.
 - **AI-477 Know your troops by their shape:** DONE 2026-12-28 on main (1bfd60f9). Fifteen troop drawings with clearer outlines, enemy side colour in fights 80 percent. Not deployed yet.
 - **AI-470 Online matches that survive trouble:** DONE 2026-12-27. Room errors, banners and dead matches here; coming back into a match in AI-481 and AI-482.

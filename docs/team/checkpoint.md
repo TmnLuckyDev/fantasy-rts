@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-28 14:25 / Coordinator (Claude): AI-483, AI-484, AI-485 on main
+
+- **On main, not deployed (9a93c1b1, tested as c537ceba):** fixture, pins (1112 lines, one Human atlas size changed), build check green. Preview 4220 updated.
+- **Online rematch under load:** the strict script failed because the match opened at tick 145 to 150 (limit 120). The earlier approved build opened just as late in three alternating runs each (134 to 150) with the processor at 100 percent, so it is load, not the change. The whole match and rematch passed with the limit at 260 in a temporary copy: equal checksums, right results. Repeat the strict script when the computer is quiet, before the next deploy.
+- **In test (`.tmp/ai-270`, 490f0e2b):** `gate-full.sh heroes`, hero skill buttons, output `.tmp/gate-heroes-run.txt`. `softfix.sh` had no failures.
+- **Running:** AI-485b, AI-486, AI-136, AI-487, AI-488, AI-489 (worktrees in the entry below).
+- **Exact next action:** read gate `heroes`; live cases reload, cut20 and guestLobby with `rejoin.mjs`; merge.
+
 ### 2026-12-28 12:25 / Coordinator (Claude): six agents running, hero buttons joined
 
 - **In test (`.tmp/ai-270`, c537ceba):** gate `joined2` (AI-483, AI-484, AI-485), output `.tmp/gate-joined2-run.txt`. `softfix.sh` showed no failures.
