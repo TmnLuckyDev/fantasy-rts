@@ -13,10 +13,10 @@ namespace AshAndIron.Game
         {
             switch (id)
             {
-                case "war-cry": case "grave-might": case "siege-command": return Sign.Might;
-                case "shield-wall": case "stoneheart-aura": return Sign.Ward;
-                case "windstride": return Sign.Gust;
-                case "arrow-storm": case "moonshot": case "steady-aim": return Sign.Volley;
+                case "war-cry": case "grave-might": case "siege-command": case "rallying-horn": case "blood-rush": case "fire-pot": return Sign.Might;
+                case "shield-wall": case "stoneheart-aura": case "brace": case "banner-plant": case "caltrop-line": return Sign.Ward;
+                case "windstride": case "pace-breaker": return Sign.Gust;
+                case "arrow-storm": case "moonshot": case "steady-aim": case "quickdraw": case "hurled-axe": return Sign.Volley;
                 default: return Sign.Bloom;
             }
         }

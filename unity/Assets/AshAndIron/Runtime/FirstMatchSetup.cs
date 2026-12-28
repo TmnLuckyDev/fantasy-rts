@@ -76,6 +76,7 @@ namespace AshAndIron.Game
         {
             s = FirstMatchOrcShowcase.SeatOverride(s); // AI-319: dev-only ?seat=
             toast = Support(s);
+            s.standardKit = true; // AI-301i: every normal match carries the Standard kit
             return toast.Length > 0 ? null : FirstMatchSimulation.NewMatch(s, settings);
         }
 

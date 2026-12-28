@@ -111,6 +111,7 @@ namespace AshAndIron.QuantumSim.Driver
                 WorldProgression = r.Progression
             };
             cfg.WorldHeroes = r.Heroes; // AI-459
+            cfg.WorldStandardKit = true; // AI-301i: a normal match
             if (r.PopulationCap > 0) cfg.WorldPopulationCap = r.PopulationCap;
             if (r.Starting != null && r.Starting.Length >= 3) cfg.WorldStarting = new[] { r.Starting[0], r.Starting[1], r.Starting[2] };
             Run(cfg);
@@ -387,7 +388,7 @@ namespace AshAndIron.QuantumSim.Driver
 
         static RuntimeConfig RoomConfig(RoomSetup s)
         {
-            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1", WorldHeroes = s.Heroes };
+            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1", WorldHeroes = s.Heroes, WorldStandardKit = true };
             if (s.Cap > 0) cfg.WorldPopulationCap = s.Cap;
             if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
             return cfg;
