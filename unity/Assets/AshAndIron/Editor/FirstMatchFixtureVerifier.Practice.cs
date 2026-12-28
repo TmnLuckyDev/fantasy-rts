@@ -183,4 +183,127 @@ public static partial class FirstMatchFixtureVerifier
         True(goal.Complete, "last gold delivery credits all early milestones");
         keys.Append(" PracticeGoalsFollowAppliedState=1");
     }
+
+    // AI-107e: what the screen marks is what the tap does, through the runtime's own touch path.
+    static void PracticeMarksWorkAsShown(StringBuilder keys)
+    {
+        FirstMatchMapSource.Install();
+        var s = FirstMatchSetup.StartPractice();
+        var art = NewArt(out var camObject); var cam = camObject.GetComponent<UnityEngine.Camera>(); cam.orthographic = true;
+        var target = new UnityEngine.RenderTexture(UnityEngine.Screen.width, UnityEngine.Screen.height, 16); cam.targetTexture = target;
+        var ground = new UnityEngine.GameObject("AI-107e ground"); var box = ground.AddComponent<UnityEngine.BoxCollider>();
+        box.center = new UnityEngine.Vector3(18, -.5f, 11); box.size = new UnityEngine.Vector3(400, 1, 400);
+        try
+        {
+            using (var p = new InputProbe(s))
+            {
+                p.Set("gameCamera", cam); p.Set("presentation", art); p.Set("touch", new FirstMatchTouch()); p.Set("desktopInput", false);
+                p.Call("AdoptPractice");
+                var frame = p.Get<System.Collections.Generic.List<TouchSample>>("touchFrame"); var placing = p.Get<FirstMatchPlacement>("placing");
+                HudLayout Hud() => (HudLayout)p.Ret("Hud");
+                void Look(float x, float z)
+                {   // the middle of the screen on this ground cell
+                    cam.orthographicSize = 9;
+                    var hud = Hud(); // the land between the tall bars
+                    var ray = cam.ScreenPointToRay(new UnityEngine.Vector3(UnityEngine.Screen.width * .5f, (hud.BottomPixels + UnityEngine.Screen.height - hud.TopPixels) * .5f));
+                    cam.transform.position += new UnityEngine.Vector3(x, 0, z) - ray.GetPoint(-ray.origin.y / ray.direction.y);
+                    UnityEngine.Physics.SyncTransforms();
+                }
+                UnityEngine.Rect Mark() { p.Call("RefreshCard"); return (UnityEngine.Rect)p.Ret("PracticeMark", Hud()); }
+                string Words() { Mark(); return (string)p.Ret("PracticeWords"); }
+                void Tick() { FirstMatchSimulation.Step(s); p.Call("PracticeAfterTick"); }
+                void TapMark()
+                {
+                    var mark = Mark(); True(mark.width > 0, "practice_marks: there is a mark for '" + Words() + "'");
+                    var at = Hud().ToPixels(mark).center;
+                    frame.Clear(); frame.Add(new TouchSample { Id = 1, Phase = UnityEngine.TouchPhase.Began, Pos = at }); p.Call("TouchFrame");
+                    frame.Clear(); frame.Add(new TouchSample { Id = 1, Phase = UnityEngine.TouchPhase.Ended, Pos = at }); p.Call("TouchFrame");
+                    p.Get<System.Action>("pendingPlacementUpdate")?.Invoke(); p.Call("PlacementUpkeep");
+                }
+                var workers = s.units.FindAll(u => u.team == 0 && FirstMatchSimulation.IsWorker(u));
+                var hero = s.units.Find(u => u.team == 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Vanguard);
+
+                Look(9, 11);
+                Equal("", FirstMatchSimulation.Issue(s, 0, workers[0].id, "Gather", 0, 0, 0), "practice_marks: a worker mines");
+                for (int i = 0; i < 500 && s.stats.gathered[0] == 0; i++) Tick();
+                Tick();
+
+                // Step 2, at the moment it starts: the marked press builds the Barracks.
+                Look(11, 12);
+                p.Select(workers[1].id); p.Call("OpenSheet", SheetKind.Build, -1); p.Call("BuildTileTap", FirstMatchRaces.Barracks); p.Call("BuildButtonTap");
+                p.Set("sheetShut", -10f); p.Set("menuShut", -10f);
+                True(placing.Active, "practice_marks: placing the Barracks");
+                Equal("Press the mark, lift to build.", Words(), "practice_marks: the words while placing");
+                TapMark();
+                True(s.buildings.Exists(b => b.team == 0 && b.kind == FirstMatchRaces.Barracks), "practice_marks: the press on the mark is accepted: " + p.Get<string>("notice"));
+                False(placing.Active, "practice_marks: the wood is spent, so placing ends");
+                Equal(FirstMatchRaces.Barracks + " started.", p.Get<string>("notice"), "practice_marks: and says it has started");
+                Tick();
+                Equal("Your Barracks is being built.", Words(), "practice_marks: while it is built");
+                var barracks = s.buildings.Find(b => b.kind == FirstMatchRaces.Barracks);
+                var builder = s.units.Find(u => u.team == 0 && u.order == "Build");
+                Equal("", FirstMatchSimulation.Issue(s, 0, builder.id, "Stop", 0, 0, 0), "practice_marks: the builder is stopped");
+                Tick();
+                Equal("Send a Peasant to the Barracks.", Words(), "practice_marks: an abandoned site is said");
+                p.Select(builder.id); Look(barracks.x, barracks.y); TapMark();
+                Tick();
+                Equal("Your Barracks is being built.", Words(), "practice_marks: the mark sends the Peasant back: " + p.Get<string>("notice") + " screen=" + UnityEngine.Screen.width + "x" + UnityEngine.Screen.height);
+                for (int i = 0; i < 600 && barracks.order != "Ready"; i++) Tick();
+                Tick(); p.Call("Deselect"); p.Flush();
+
+                // Step 3: the list closes after the fifth order.
+                p.Call("OpenSheet", SheetKind.Recruit, -1);
+                Equal("Train five Footmen.", Words(), "practice_marks: recruiting");
+                p.Set("sheetShut", -10f);
+                p.Call("Recruit", FirstMatchRaces.Footman, 5);
+                Tick();
+                True(p.Get<SheetKind>("sheet") == SheetKind.None, "practice_marks: the fifth order closes the list");
+                Equal("Wait for your Footmen.", Words(), "practice_marks: and says to wait");
+                True(Mark().width == 0, "practice_marks: with no mark");
+                for (int i = 0; i < 800 && s.units.FindAll(u => u.team == 0 && u.hp > 0 && u.kind == FirstMatchRaces.Footman).Count < 5; i++) Tick();
+                Tick();
+
+                // Step 4: a Footman on the hero's cell does not take the marked tap.
+                Look(hero.x, hero.y);
+                Equal("Use your hero's War Cry.", Words(), "practice_marks: the War Cry step");
+                var footmen = s.units.FindAll(u => u.team == 0 && u.hp > 0 && u.kind == FirstMatchRaces.Footman);
+                foreach (var f in footmen) { f.order = "Idle"; f.x = hero.x; f.y = hero.y; f.targetX = f.x; f.targetY = f.y; }
+                p.Call("Deselect"); p.Flush(); Look(hero.x, hero.y); p.Set("tapClock", 100f);
+                TapMark();
+                Equal(hero.id, p.Selected, "practice_marks: the marked hero is picked: " + p.Get<string>("notice"));
+                False((bool)p.Ret("get_HoldHintEligible"), "practice_marks: no army-saving hint in practice");
+                Equal("", FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _), "practice_marks: War Cry");
+                Tick();
+
+                // Step 5: one soldier selected sends the player back to the army.
+                p.Select(footmen[0].id);
+                Equal("Select your army.", Words(), "practice_marks: one soldier is not the army");
+                True(Mark() == (UnityEngine.Rect)p.Ret("ArmyShortcutRect", Hud()), "practice_marks: ARMY is marked again");
+                p.Call("SelectArmy"); p.Flush();
+                Equal("Find and destroy the camp.", Words(), "practice_marks: the army is selected");
+                True(Mark().width > 0, "practice_marks: and a road mark is shown");
+                var camp = FirstMatchGoal.EnemyHall(s);
+                cam.transform.position += new UnityEngine.Vector3(60, 0, 0); UnityEngine.Physics.SyncTransforms();
+                var words = Words();
+                True(words == "Tap the small map." || words == "Tap MAP.", "practice_marks: an army off the screen: " + words);
+                True(camp != null, "practice_marks: the camp stands");
+            }
+
+            // Spending the Barracks' wood on something else leaves only the restart.
+            var spent = FirstMatchSetup.StartPractice(); spent.stats.gathered[0] = 1; spent.bank[1] = 0;
+            using (var p = new InputProbe(spent))
+            {
+                p.Set("gameCamera", cam); p.Set("presentation", art);
+                p.Call("AdoptPractice"); p.Call("PracticeAfterTick"); p.Call("RefreshCard");
+                var h = (HudLayout)p.Ret("Hud");
+                True((UnityEngine.Rect)p.Ret("PracticeMark", h) == h.Menu, "practice_marks: no wood marks MENU");
+                Equal("Not enough wood. Tap MENU to restart.", (string)p.Ret("PracticeWords"), "practice_marks: and says so");
+            }
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(ground); cam.targetTexture = null; DropArt(art, camObject); UnityEngine.Object.DestroyImmediate(target);
+        }
+        keys.Append(" PracticeMarksWorkAsShown=1");
+    }
 }

@@ -172,7 +172,7 @@ namespace AshAndIron.Game
 
         bool AnyGroupSaved { get { for (int n = 1; n <= ArmyGroupCount; n++) if (Group(n).Count > 0) return true; return false; } }
 
-        bool HoldHintEligible => armed.Length == 0 && !toast.Active(Time.unscaledTime) && DeselectShown && GroupsShown && !paused && ArmySelected && ArmyShortcutCount() == 0; // AI-475: never a second box beside an answer or the armed banner
+        bool HoldHintEligible => !IsPractice && armed.Length == 0 && !toast.Active(Time.unscaledTime) && DeselectShown && GroupsShown && !paused && ArmySelected && ArmyShortcutCount() == 0; // AI-475: never a second box beside an answer or the armed banner
         bool HoldHintVisible => Time.unscaledTime < holdHintUntil && HoldHintEligible;
 
         bool ConsumeHoldHint(Vector2 pixel, HudLayout h)

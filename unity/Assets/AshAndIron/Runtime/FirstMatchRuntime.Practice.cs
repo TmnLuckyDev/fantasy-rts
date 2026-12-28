@@ -87,6 +87,17 @@ namespace AshAndIron.Game
             recruitFinger = false;
         }
 
+        // AI-107e: the recruit list closes by itself when the fifth Footman is ordered; reopening it stays possible.
+        void PracticeAfterTick()
+        {
+            if (practice == null) return;
+            int before = practice.FootmenCommitted;
+            practice.AfterTick(placing.Active);
+            if (sheet == SheetKind.Recruit && practice.Step == FirstMatchGoal.PracticeStep.Recruit &&
+                before < FirstMatchGoal.Practice.FootmenNeeded && practice.FootmenCommitted >= FirstMatchGoal.Practice.FootmenNeeded)
+                CloseSheet();
+        }
+
         void FinishPractice()
         {
             paused = true;
