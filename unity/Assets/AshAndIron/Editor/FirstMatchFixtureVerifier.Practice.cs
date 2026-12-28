@@ -189,7 +189,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         FirstMatchMapSource.Install();
         var s = FirstMatchSetup.StartPractice();
-        var art = NewArt(out var camObject); var cam = camObject.GetComponent<UnityEngine.Camera>(); cam.orthographic = true;
+        var art = NewArt(out var camObject); var cam = camObject.GetComponent<UnityEngine.Camera>(); cam.orthographic = true; cam.transform.position = new UnityEngine.Vector3(0, 30, 0); // above the land, so a screen ray meets it
         var target = new UnityEngine.RenderTexture(UnityEngine.Screen.width, UnityEngine.Screen.height, 16); cam.targetTexture = target;
         var ground = new UnityEngine.GameObject("AI-107e ground"); var box = ground.AddComponent<UnityEngine.BoxCollider>();
         box.center = new UnityEngine.Vector3(18, -.5f, 11); box.size = new UnityEngine.Vector3(400, 1, 400);
@@ -259,6 +259,7 @@ public static partial class FirstMatchFixtureVerifier
                 Tick();
                 True(p.Get<SheetKind>("sheet") == SheetKind.None, "practice_marks: the fifth order closes the list");
                 Equal("Wait for your Footmen.", Words(), "practice_marks: and says to wait");
+                p.Set("sheetShut", -10f); // batch time stands still, so the closing grace never ends by itself
                 True(Mark().width == 0, "practice_marks: with no mark");
                 for (int i = 0; i < 800 && s.units.FindAll(u => u.team == 0 && u.hp > 0 && u.kind == FirstMatchRaces.Footman).Count < 5; i++) Tick();
                 Tick();
@@ -290,11 +291,11 @@ public static partial class FirstMatchFixtureVerifier
             }
 
             // Spending the Barracks' wood on something else leaves only the restart.
-            var spent = FirstMatchSetup.StartPractice(); spent.stats.gathered[0] = 1; spent.bank[1] = 0;
+            var spent = FirstMatchSetup.StartPractice(); spent.bank[1] = 0;
             using (var p = new InputProbe(spent))
             {
                 p.Set("gameCamera", cam); p.Set("presentation", art);
-                p.Call("AdoptPractice"); p.Call("PracticeAfterTick"); p.Call("RefreshCard");
+                p.Call("AdoptPractice"); spent.stats.gathered[0]++; p.Call("PracticeAfterTick"); p.Call("RefreshCard");
                 var h = (HudLayout)p.Ret("Hud");
                 True((UnityEngine.Rect)p.Ret("PracticeMark", h) == h.Menu, "practice_marks: no wood marks MENU");
                 Equal("Not enough wood. Tap MENU to restart.", (string)p.Ret("PracticeWords"), "practice_marks: and says so");
