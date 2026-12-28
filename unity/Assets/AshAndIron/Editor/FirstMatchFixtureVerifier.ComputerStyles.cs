@@ -60,13 +60,13 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchComputer.Hall(old).cargoType = (int)ComputerStrategy.Rush;
         Equal(ComputerStrategy.Balanced, FirstMatchComputer.StyleOf(old), "AI-136: an older save is the default");
 
-        // What is offered: nothing on First Land, no Rush or Expansion on Easy, and never for a second human or the practice match.
+        // What is offered: nothing on First Land, only Defensive beside the default on Easy, and never for a second human or the practice match.
         foreach (ComputerStrategy style in System.Enum.GetValues(typeof(ComputerStrategy)))
         {
             bool plain = style == ComputerStrategy.Balanced;
             Equal(plain, FirstMatchComputer.Offers(style, MatchSetup.Normal, FirstMatchSettings.FirstLand), "AI-136: First Land " + style);
             Equal(true, FirstMatchComputer.Offers(style, MatchSetup.Hard, FirstMatchSettings.AshfordOriginal), "AI-136: Hard " + style);
-            Equal(style != ComputerStrategy.Rush && style != ComputerStrategy.Expansion, FirstMatchComputer.Offers(style, MatchSetup.Easy, FirstMatchSettings.AshfordOriginal), "AI-136: Easy " + style);
+            Equal(plain || style == ComputerStrategy.Defensive, FirstMatchComputer.Offers(style, MatchSetup.Easy, FirstMatchSettings.AshfordOriginal), "AI-136: Easy " + style);
         }
         Equal(ComputerStrategy.Balanced, FirstMatchComputer.StyleOf(StyleStart(MatchSetup.Rush, MatchSetup.Easy)), "AI-136: a Rush chosen on Easy plays as the default");
         Equal("", FirstMatchSimulation.NewMatch(new MatchSetup { computerSeat1 = false, computerStyle = MatchSetup.Rush }, FirstMatchSettings.SkirmishDefaults()).seats.computerStyle, "AI-136: no style without a computer");
@@ -124,7 +124,7 @@ public static partial class FirstMatchFixtureVerifier
             var started = FirstMatchSetup.Start(f.Choice, f.StartSettings, out var toast);
             True(toast == "" && FirstMatchComputer.StyleOf(started) == ComputerStrategy.Rush, "AI-136: the match plays the chosen style");
             True(f.SelectDifficulty(MatchSetup.Easy) && f.OpenOpponentPick(5f), "AI-136: the sheet on Easy");
-            Equal(",defensive,counter", string.Join(",", f.StyleRows), "AI-136: no Rush or Expansion on Easy");
+            Equal(",defensive", string.Join(",", f.StyleRows), "AI-136: only Defensive beside Balanced on Easy");
             Equal("", f.StyleCurrent, "AI-136: Balanced is marked while the choice is not offered");
             True(!f.SelectStyle(MatchSetup.Rush, 6f), "AI-136: an unlisted style is refused");
             True(f.ClosePick(7f) && f.SelectMap(FirstMatchSettings.FirstLand) && f.OpenOpponentPick(9f), "AI-136: the sheet on First Land");
@@ -135,7 +135,7 @@ public static partial class FirstMatchFixtureVerifier
                 FirstMatchComfort.LargeText = big;
                 foreach (var size in new[] { new Vector2(320, 568), new Vector2(360, 640), new Vector2(412, 915), new Vector2(568, 320), new Vector2(640, 360), new Vector2(915, 412) })
                 foreach (var ratio in new[] { 1f, 2f })
-                foreach (var count in new[] { 3, 5 })
+                foreach (var count in new[] { 2, 5 })
                 {
                     var h = FirstMatchHud.Compute(size.x * ratio, size.y * ratio, new Rect(0, 0, size.x * ratio, size.y * ratio), ratio);
                     var l = FirstMatchPick.Compute(h, PickKind.Opponent, 5, false, count); float fu = FirstMatchHud.FontUnits(h.Scale), css = h.Scale / ratio;

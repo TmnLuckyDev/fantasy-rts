@@ -14,10 +14,10 @@ namespace AshAndIron.Game.Rules
         public static ComputerStrategy StyleFrom(string id) => id == MatchSetup.Rush ? ComputerStrategy.Rush : id == MatchSetup.Defensive ? ComputerStrategy.Defensive
             : id == MatchSetup.Counter ? ComputerStrategy.Counter : id == MatchSetup.Expansion ? ComputerStrategy.Expansion : ComputerStrategy.Balanced;
 
-        // Which styles a match may use. Easy has no Rush (a new player keeps a fair start) and no Expansion (its standing army is capped,
-        // so more workers would not be noticed).
+        // Which styles a match may use. Easy has Defensive only. No Rush: it killed a new player's workers and soldiers early. No Counter or
+        // Expansion: with Easy's capped standing army the player would hardly notice them.
         public static bool Offers(ComputerStrategy style, string difficulty, string map) =>
-            style == ComputerStrategy.Balanced || (map != FirstMatchSettings.FirstLand && (difficulty != MatchSetup.Easy || style == ComputerStrategy.Defensive || style == ComputerStrategy.Counter));
+            style == ComputerStrategy.Balanced || (map != FirstMatchSettings.FirstLand && (difficulty != MatchSetup.Easy || style == ComputerStrategy.Defensive));
 
         public static ComputerStrategy StyleOf(MatchState s)
         {
@@ -55,8 +55,8 @@ namespace AshAndIron.Game.Rules
                 return new Plan(p.Workers, p.FirstWaveTick + 1800, p.IntervalTicks + 600, p.Guard + (easy ? 2 : 4), p.Wave + (easy ? 0 : 3), p.QueueDepth, p.FarmSlack, p.AdvancedEconomy,
                     p.MarginPercent, p.HoldTicks, p.Target, p.Wave2 + (easy ? 0 : 3), p.Wave3 + (easy ? 0 : 3), p.Wave4 + (easy ? 0 : 3), p.Second, p.Third, p.Rest, p.HomeCap);
             if (style == ComputerStrategy.Counter) // waits for a clear advantage; strikes right after it has beaten an attack (StrikeBack)
-                return new Plan(p.Workers, p.FirstWaveTick + 900, p.IntervalTicks + 300, p.Guard, p.Wave + (easy ? 0 : 2), p.QueueDepth, p.FarmSlack, p.AdvancedEconomy,
-                    p.MarginPercent + 50, p.HoldTicks, p.Target, p.Wave2 + (easy ? 0 : 2), p.Wave3, p.Wave4, p.Second, p.Third, p.Rest, p.HomeCap);
+                return new Plan(p.Workers, p.FirstWaveTick + 900, p.IntervalTicks + 300, p.Guard, p.Wave + 2, p.QueueDepth, p.FarmSlack, p.AdvancedEconomy,
+                    p.MarginPercent + 50, p.HoldTicks, p.Target, p.Wave2 + 2, p.Wave3, p.Wave4, p.Second, p.Third, p.Rest, p.HomeCap);
             if (style == ComputerStrategy.Expansion) // workers first, a second and third production building early, then larger waves
                 return new Plan(p.Workers + 2, p.FirstWaveTick + 900, p.IntervalTicks, p.Guard, p.Wave, p.QueueDepth, p.FarmSlack + 1, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks,
                     p.Target + 6, p.Wave2 + 2, p.Wave3 + 4, p.Wave4 + 5, p.Second * 3 / 4, p.Third == int.MaxValue ? p.Second * 3 / 2 : p.Third * 3 / 4, p.Rest, p.HomeCap);
@@ -107,7 +107,7 @@ namespace AshAndIron.Game.Rules
         static System.Collections.Generic.IEnumerable<(Role, int, int, int, int)> StyledOrder(MatchState s, System.Collections.Generic.IEnumerable<(Role, int, int, int, int)> order)
         {
             foreach (var e in order) yield return e;
-            if (StyleOf(s) == ComputerStrategy.Counter && s.seats.difficulty != MatchSetup.Easy) yield return (Role.Range, 6, -3, 2, CounterRangeTick);
+            if (StyleOf(s) == ComputerStrategy.Counter) yield return (Role.Range, 6, -3, 2, CounterRangeTick);
         }
 
         // AI-264 / AI-459: the hero the computer fields (its starting hero and any replacement).
