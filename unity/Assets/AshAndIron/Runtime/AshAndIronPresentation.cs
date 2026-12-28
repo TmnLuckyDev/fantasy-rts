@@ -136,8 +136,8 @@ namespace AshAndIron.Game
             Prop("quarry-0", 26, 18, 1.68f);
             for (var i = 0; i < 3; i++)
             {
-                Prop("forest-" + i, 1.75f + i * .25f, 17 + (i % 2) * .4f, 1.3f); // AI-487 (N-5): the trees stand on the one cell that hides units
-                Prop("forest-" + i, 32.75f + i * .25f, 17 + (i % 2) * .4f, 1.3f);
+                Prop("forest-" + i, 1.85f + i * .15f, 17 + (i % 2) * .3f, 1.05f); // AI-487 (N-5): the trees stand on the one cell that hides units
+                Prop("forest-" + i, 32.85f + i * .15f, 17 + (i % 2) * .3f, 1.05f);
             }
             if (env != null) { ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null); env.AddLandmark(FirstMatchLandmarks.Of(FirstMatchSettings.FirstLand)); } // AI-465
             BuildFog();
