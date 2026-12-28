@@ -241,6 +241,15 @@ namespace AshAndIron.Game
 
         // AI-424: the state blocks the presentation reads besides the two lists: arrows in flight, corpses, deposits, research, heroes, walls and rally
         // flags. Pure copy; the fog is applied where each of them is drawn.
+        static void FillKits(MatchState s, ViewBlocks b)
+        {
+            var kits = s.kits ?? (s.kits = new MatchKits());
+            kits.version = b.KitHero[0] != 0 || b.KitHero[1] != 0 ? FirstMatchKits.Version : 0;
+            Array.Copy(b.KitHero, kits.hero, 2); Array.Copy(b.KitLearned, kits.learned, 2); Array.Copy(b.KitSkill, kits.skill, kits.skill.Length);
+            Array.Copy(b.KitReady, kits.ready, kits.ready.Length); Array.Copy(b.KitUntil, kits.until, kits.until.Length); Array.Copy(b.KitData, kits.data, kits.data.Length);
+            kits.burn = Array.IndexOf(kits.skill, FirstMatchKits.FirePot) >= 0 ? (int[])b.KitBurn.Clone() : null;
+        }
+
         static void FillBlocks(MatchState s, IMatchView v, ViewBlocks b)
         {
             var missiles = FirstMatchMissiles.Ensure(s); missiles.list.Clear();
@@ -269,6 +278,7 @@ namespace AshAndIron.Game
 
             var heroes = s.heroes ?? (s.heroes = new MatchHeroes());
             heroes.version = FirstMatchHeroes.Version; Array.Copy(b.HeroXp, heroes.xp, heroes.xp.Length);
+            FillKits(s, b); // AI-301i
 
             var fort = s.fort ?? (s.fort = new MatchFortify());
             fort.version = FirstMatchWalls.Version; fort.levels.Clear(); fort.jobs.Clear();

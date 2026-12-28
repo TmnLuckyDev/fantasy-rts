@@ -30,8 +30,12 @@ namespace AshAndIron.Game
                 case "raise": return new Color(.75f, .45f, 1f);
                 case "grave-chill": return new Color(.6f, .9f, 1f);
                 case "grave-might":
-                case "war-cry": return new Color(1f, .45f, .25f);
+                case "war-cry":
+                case "blood-rush":
+                case "hurled-axe":
+                case "fire-pot": return new Color(1f, .45f, .25f);
                 case "siege-command": return new Color(1f, .62f, .2f);
+                case "pace-breaker":
                 case "windstride": return new Color(.4f, 1f, .85f);
                 default: return new Color(1f, .85f, .35f); // shield, aim, Arrow Storm
             }
@@ -40,7 +44,8 @@ namespace AshAndIron.Game
         void ObserveAbilities(MatchState s, float now)
         {
             markCount = 0;
-            if (!FirstMatchFxArt.On) return;
+            if (!FirstMatchFxArt.On) { ClearKits(); return; }
+            ObserveKits(s, now); // AI-301i
             var timers = s.abilities?.timers;
             if (timers != null)
                 for (var i = 0; i < timers.Count; i++)
@@ -206,7 +211,7 @@ namespace AshAndIron.Game
 
         void ClearAbilities()
         {
-            markCount = 0;
+            markCount = 0; ClearKits();
             for (var i = 0; i < MarkSlots; i++) if (markItems[i] != null) markItems[i].sr.enabled = false;
         }
     }

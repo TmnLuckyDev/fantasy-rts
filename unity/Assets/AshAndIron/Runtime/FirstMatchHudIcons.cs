@@ -14,9 +14,10 @@ namespace AshAndIron.Game
             Cancel = "cancel", Select = "select", Map = "map", Menu = "menu", Base = "base", SendIdle = "sendidle", Rally = "rally", Upgrade = "upgrade",
             Research = "research", Split = "split", Fortify = "fortify", Resume = "resume", More = "more", Queue = "queue", Board = "board", Unload = "unload",
             // The abilities, one picture per kind of effect: a rally for others, arrows on an area, defence, healing, the dead raised, frost on an area, speed, the caster's own blows.
-            Cry = "cry", Volley = "volley", Shield = "shield", Heal = "heal", Raise = "raise", Chill = "chill", Haste = "haste", Aim = "aim";
+            Cry = "cry", Volley = "volley", Shield = "shield", Heal = "heal", Raise = "raise", Chill = "chill", Haste = "haste", Aim = "aim",
+            Caltrop = "caltrop", Flame = "flame"; // AI-301i
         public static readonly string[] All = { Gold, Wood, Stone, Pop, Attack, AttackMove, Move, Stop, Army, Workers, Recruit, Build, Repair, Retreat, Back, Explore,
-            Cancel, Select, Map, Menu, Base, SendIdle, Rally, Upgrade, Research, Split, Fortify, Resume, More, Queue, Board, Unload, Cry, Volley, Shield, Heal, Raise, Chill, Haste, Aim };
+            Cancel, Select, Map, Menu, Base, SendIdle, Rally, Upgrade, Research, Split, Fortify, Resume, More, Queue, Board, Unload, Cry, Volley, Shield, Heal, Raise, Chill, Haste, Aim, Caltrop, Flame };
 
         // The icon of a command card slot id; null = the button keeps its words only (training, building kinds). A unit ability's id is its name in capitals.
         public static string ForCommand(string id)
@@ -321,6 +322,11 @@ namespace AshAndIron.Game
                 case Aim:
                     p.Fill(Circle(30, 34, 24), Bone); p.Fill(Circle(30, 34, 16.5f), Red, 0f); p.Fill(Circle(30, 34, 9.5f), Bone, 0f); p.Fill(Circle(30, 34, 3.8f), Red, 0f);
                     Arrow(p, 59, 5, 32, 32, 2.8f, 13f, Yellow); return true;
+                case Caltrop: // AI-301i: two iron spikes
+                    p.Fill(Poly(6, 54, 20, 44, 24, 14, 30, 44, 42, 56, 26, 52), Bone); p.Fill(Poly(32, 34, 44, 28, 50, 6, 52, 28, 62, 38, 48, 34), 0xC8CDD2); return true;
+                case Flame: // AI-301i: a burning pot
+                    p.Fill(Poly(32, 4, 44, 22, 50, 14, 54, 34, 46, 44, 18, 44, 10, 32, 16, 18, 22, 26), Yellow); p.Fill(Poly(32, 22, 40, 36, 36, 44, 27, 44, 24, 34), Red, 0f);
+                    p.Fill(Poly(16, 44, 48, 44, 42, 60, 22, 60), 0x8A5A38); return true;
                 default: return PaintMedal(p, key); // AI-472
             }
         }

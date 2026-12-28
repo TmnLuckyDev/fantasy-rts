@@ -39,8 +39,26 @@ namespace Quantum
 
         static RulesTables.KitSkillRow KitEffect(string effect) => RulesTables.KitSkills[effect];
 
+        // AI-301i: the Standard kit of the seat's starting hero, as the loadout the config would carry; null without a starting hero.
+        static int[] StandardLoadout(Frame f, int team)
+        {
+            if (!f.RuntimeConfig.WorldStandardKit || !HeroStart(f)) return null;
+            string race = WorldRules.RaceIds[Race(f, team)];
+            int role = f.RuntimeConfig.WorldHeroes[team] == 1 ? WorldRules.Pathfinder : WorldRules.Vanguard;
+            foreach (var hero in RulesTables.KitHeroes.Values)
+            {
+                if (hero.Race != race || hero.Role != role) continue;
+                var kit = new int[LoadoutLength];
+                kit[0] = hero.Id; kit[1] = hero.Signature; kit[5] = 1;
+                for (int i = 0; i < hero.Standard.Count && i < KitSlots; i++) { kit[2 + i] = hero.Standard[i]; kit[6 + i] = 1; }
+                return kit;
+            }
+            return null;
+        }
+
         static void InitKit(Frame f, int team, int[] input)
         {
+            input ??= StandardLoadout(f, team);
             if (input == null || input.Length != LoadoutLength || input[9] != 0 || input[10] != 0) return;
             var hero = KitHeroById(input[0]);
             if (hero == null || hero.Race != WorldRules.RaceIds[Race(f, team)]) return;
@@ -197,6 +215,23 @@ namespace Quantum
                     if (i != 0) text.Append(',');
                     text.Append(values[i]);
                 }
+            }
+        }
+
+        // AI-301i: the kit rows for the view; leaves the (already cleared) arrays alone for a seat without a kit.
+        public static void ReadKits(Frame f, int[] hero, int[] learned, int[] skill, int[] ready, int[] until, int[] data, int[] burn)
+        {
+            for (int team = 0; team < 2; team++)
+            {
+                if (KitRow(f, HeaderKey(team), out var header) < 0) continue;
+                hero[team] = header.ReadyAt & 0xFF; learned[team] = header.ActiveUntil;
+                for (int i = 0; i < KitSlots; i++)
+                {
+                    var row = SlotRow(f, team, i); int at = team * KitSlots + i;
+                    skill[at] = (header.ReadyAt >> (8 * (i + 1))) & 0xFF; ready[at] = row.ReadyAt; until[at] = row.ActiveUntil; data[at] = KitData(f, team, i);
+                }
+                for (int pair = 0; pair < 2; pair++)
+                    if (KitRow(f, BurnKey(team, pair), out var b) >= 0) { burn[team * 4 + pair * 2] = b.ReadyAt; burn[team * 4 + pair * 2 + 1] = b.ActiveUntil; }
             }
         }
 

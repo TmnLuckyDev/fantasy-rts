@@ -62,8 +62,10 @@ namespace AshAndIron.Game
             return true;
         }
 
+        // AI-301i: while a skill is aimed, the finger may rest as long as it likes on the footprint preview; lifting it still casts.
+        public bool Patient;
         public bool CanTap(float x, float y, float time) =>
-            active && !invalid && !dragging && Dist(x, y) <= slop && time - startTime <= MaxTapSeconds;
+            active && !invalid && !dragging && Dist(x, y) <= slop && (Patient || time - startTime <= MaxTapSeconds);
 
         public bool Up(float x, float y, float time)
         {
