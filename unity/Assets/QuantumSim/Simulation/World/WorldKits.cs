@@ -39,8 +39,26 @@ namespace Quantum
 
         static RulesTables.KitSkillRow KitEffect(string effect) => RulesTables.KitSkills[effect];
 
+        // AI-301i: the Standard kit of the seat's starting hero, as the loadout the config would carry; null without a starting hero.
+        static int[] StandardLoadout(Frame f, int team)
+        {
+            if (!f.RuntimeConfig.WorldStandardKit || !HeroStart(f)) return null;
+            string race = WorldRules.RaceIds[Race(f, team)];
+            int role = f.RuntimeConfig.WorldHeroes[team] == 1 ? WorldRules.Pathfinder : WorldRules.Vanguard;
+            foreach (var hero in RulesTables.KitHeroes.Values)
+            {
+                if (hero.Race != race || hero.Role != role) continue;
+                var kit = new int[LoadoutLength];
+                kit[0] = hero.Id; kit[1] = hero.Signature; kit[5] = 1;
+                for (int i = 0; i < hero.Standard.Count && i < KitSlots; i++) { kit[2 + i] = hero.Standard[i]; kit[6 + i] = 1; }
+                return kit;
+            }
+            return null;
+        }
+
         static void InitKit(Frame f, int team, int[] input)
         {
+            input ??= StandardLoadout(f, team);
             if (input == null || input.Length != LoadoutLength || input[9] != 0 || input[10] != 0) return;
             var hero = KitHeroById(input[0]);
             if (hero == null || hero.Race != WorldRules.RaceIds[Race(f, team)]) return;

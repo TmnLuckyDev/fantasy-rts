@@ -40,7 +40,7 @@ namespace AshAndIron.Game.Rules
             {
                 var h = live.Heroes[i];
                 var pool = Array.FindAll(draft.Hero(h.Id).Pool, id => Array.IndexOf(Supported, id) >= 0);
-                heroes[i] = new HeroDef(h.Id, h.Key, h.Race, h.Kind, h.Role, h.Signature, h.Innate, pool);
+                heroes[i] = new HeroDef(h.Id, h.Key, h.Race, h.Kind, h.Role, h.Signature, h.Innate, pool, draft.Hero(h.Id).Standard);
             }
             var skills = new SkillDef[live.Skills.Length + Supported.Length];
             for (int i = 0; i < skills.Length; i++)
@@ -55,10 +55,18 @@ namespace AshAndIron.Game.Rules
         }
 
         // Match start: each seat's input is validated against its race; illegal, absent or signature-only input leaves the seat as today.
-        public static void Apply(MatchState s, HeroLoadout seat0, HeroLoadout seat1)
+        // AI-301i: with `standard` a seat without a loadout of its own takes the Standard kit of its starting hero; a match without one has no kit.
+        public static void Apply(MatchState s, HeroLoadout seat0, HeroLoadout seat1, bool standard = false)
         {
             s.kits = new MatchKits();
+            if (standard && FirstMatchSettings.HeroStart(s)) { seat0 ??= Standard(s, 0); seat1 ??= Standard(s, 1); }
             Seat(s, 0, seat0); Seat(s, 1, seat1);
+        }
+
+        static HeroLoadout Standard(MatchState s, int team)
+        {
+            var hero = Table.Hero(FirstMatchRaces.RaceOf(s, team), (int)(s.settings.heroes[team] == 1 ? Role.Pathfinder : Role.Vanguard));
+            return hero == null ? null : HeroLoadoutRules.StandardKit(Table, hero.Id);
         }
 
         static void Seat(MatchState s, int team, HeroLoadout input)

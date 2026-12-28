@@ -14,5 +14,6 @@ namespace AshAndIron.Game.Rules
         public string difficulty = Normal;         // "easy" | "normal" | "hard"
         public bool computerSeat1 = true;          // AI-222 (Q-P5): false = seat 1 is a second human; Step then never thinks for it
         [NonSerialized] public HeroLoadout loadout0, loadout1; // AI-301c: the chosen hero kit by seat, null = none. Not stored here (HeroProfileStore keeps it)
+        [NonSerialized] public bool standardKit;                // AI-301i: a seat without a loadout takes its starting hero's Standard kit (every normal match)
     }
 }

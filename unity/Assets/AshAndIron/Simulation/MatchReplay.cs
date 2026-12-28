@@ -31,6 +31,7 @@ namespace AshAndIron.Game.Rules
             b.Append("ticks ").Append(ticks.ToString(ic)).Append('\n').Append("every ").Append(every.ToString(ic)).Append('\n');
             if (settings.heroes.Length == 2) b.Append("heroes ").Append(Join(settings.heroes)).Append('\n'); // AI-459: absent = no starting hero
             Loadout(b, 0, setup.loadout0); Loadout(b, 1, setup.loadout1);
+            if (setup.standardKit) b.Append("kit standard\n"); // AI-301i: absent = no Standard kit, so earlier recordings are unchanged
             foreach (var c in list)
             {
                 b.Append("cmd ").Append(c.tick.ToString(ic)).Append(' ').Append(c.seat.ToString(ic)).Append(' ').Append(c.kind).Append(' ').Append(c.ids == null || c.ids.Length == 0 ? "-" : Join(c.ids)).Append(' ')
@@ -72,6 +73,7 @@ namespace AshAndIron.Game.Rules
                     if (h == null || h.Length != 2 || cmds.Count > 0) return "bad heroes line " + (i + 1);
                     set.heroes = h; continue;
                 }
+                if (rows[i] == "kit standard") { if (cmds.Count > 0) return "bad kit line " + (i + 1); setup.standardKit = true; continue; } // AI-301i
                 if (rows[i].StartsWith("loadout ")) // AI-301c
                 {
                     var p = rows[i].Split(' ');
