@@ -78,6 +78,7 @@ namespace AshAndIron.Game
         {
             if (Event.current.type != EventType.Repaint) return;
             goalWaits = MessageUp(h); // AI-475: one place, and a message comes before the goal
+            practiceLineBottom = 0;
             if (practice != null && ReferenceEquals(practiceOwner, state)) { DrawPracticeGoal(h); return; }
             GoalLayout(h, out var line, out var arrow, out float angle, out var bar);
             if (line.width <= 0 && bar.width <= 0) return;
@@ -108,60 +109,178 @@ namespace AshAndIron.Game
             GUI.color = before;
         }
 
+        // AI-107e: the lesson line and its one mark follow what is on the field now, in whatever order the player did things.
+        enum PracticeSpot { Plain, SmallMap, MapButton, Restart }
+        PracticeSpot practiceSpot;
+        int practiceMarkUnit;          // the unit the mark stands on: a tap inside the mark picks it
+        float practiceLineBottom;      // messages go under the lesson line
+        const float PracticeHome = 11, PracticePad = 14;
+
         void DrawPracticeGoal(HudLayout h)
         {
+            practiceLineBottom = 0;
             if (practice.Complete || gameCamera == null || menuOpen || paused) return;
-            var step = practice.Step;
-            string words = step switch
-            {
-                FirstMatchGoal.PracticeStep.Gather => "Send a worker to the mine.",
-                FirstMatchGoal.PracticeStep.Build => "Build a Barracks.",
-                FirstMatchGoal.PracticeStep.Recruit => "Train five Footmen.",
-                FirstMatchGoal.PracticeStep.WarCry => "Use your hero's War Cry.",
-                _ => "Find and destroy the camp."
-            };
             practiceStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip, normal = { textColor = new Color(.98f, .86f, .5f) } };
             practiceStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
-            var line = FirstMatchGoal.Slot(h, BigMinimapShown(h), false, practiceStyle.fontSize * 1.35f + 8,
-                lowChip.width > 0 ? lowChip.yMax + 2 : 0);
-            if (!goalWaits) DrawPiece(line);
-            if (!goalWaits) FitLabel(new Rect(line.x + 6, line.y, line.width - 12, line.height), words, practiceStyle);
+            var mark = PracticeMark(h);
+            var line = PracticeLine(h);
+            if (line.width > 0)
+            {
+                practiceLineBottom = line.yMax;
+                DrawPiece(line);
+                FitLabel(new Rect(line.x + 6, line.y, line.width - 12, line.height), PracticeWords(), practiceStyle);
+            }
 
-            var mark = PracticeMark(h, step);
             if (mark.width < 5 || mark.height < 5) return;
             var old = GUI.color;
-            GUI.color = new Color(1f, .9f, .46f);
-            const float edge = 2f;
+            var gold = new Color(1f, .9f, .46f);
+            if (practiceSpot == PracticeSpot.SmallMap)
+            {
+                // The small map has a gold rim of its own, so this mark is thick, dark-edged and pulses.
+                float beat = FirstMatchComfort.Calm ? 1f : .5f + .5f * Mathf.Sin(Time.unscaledTime * 6f), grow = 2f + 4f * beat;
+                var outer = new Rect(mark.x - grow, mark.y - grow, mark.width + 2 * grow, mark.height + 2 * grow);
+                GUI.color = new Color(.05f, .03f, .02f); PracticeFrame(new Rect(outer.x - 2, outer.y - 2, outer.width + 4, outer.height + 4), 8f);
+                GUI.color = Color.Lerp(Color.white, gold, beat); PracticeFrame(outer, 4f);
+            }
+            else { GUI.color = gold; PracticeFrame(mark, 2f); }
+            GUI.color = old;
+        }
+
+        static void PracticeFrame(Rect mark, float edge)
+        {
             GUI.DrawTexture(new Rect(mark.x, mark.y, mark.width, edge), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(mark.x, mark.yMax - edge, mark.width, edge), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(mark.x, mark.y + edge, edge, mark.height - 2 * edge), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(mark.xMax - edge, mark.y + edge, edge, mark.height - 2 * edge), Texture2D.whiteTexture);
-            GUI.color = old;
         }
 
-        Rect PracticeMark(HudLayout h, FirstMatchGoal.PracticeStep step)
+        // Zero while it would cover an open list's words: those matter more than the lesson's. The empty rim of the building
+        // information may lie under it.
+        Rect PracticeLine(HudLayout h)
         {
-            if (step == FirstMatchGoal.PracticeStep.Gather && practice.GatheringGold ||
-                step == FirstMatchGoal.PracticeStep.Recruit && practice.FootmenCommitted >= FirstMatchGoal.Practice.FootmenNeeded)
+            var line = FirstMatchGoal.Slot(h, BigMinimapShown(h), false, FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8,
+                lowChip.width > 0 ? lowChip.yMax + 2 : 0);
+            if (sheet == SheetKind.None) return line;
+            var layout = FirstMatchSheet.Compute(h, sheet);
+            if (line.Overlaps(layout.Panel)) return default;
+            if (sheet != SheetKind.Build) return line;
+            if (buildInfoKind.Length == 0) return line.Overlaps(FirstMatchSheet.InfoShown(h, layout, false)) ? default : line;
+            var style = TileCostStyle();
+            bool wrap = style.wordWrap;
+            style.wordWrap = true;
+            var words = layout.InfoText;
+            float tall = Mathf.Min(words.height, style.CalcHeight(new GUIContent(FirstMatchSheet.PickInfo(state, buildInfoKind)), words.width));
+            style.wordWrap = wrap;
+            words = new Rect(words.x, words.center.y - tall / 2, words.width, tall);
+            return line.Overlaps(words) || line.Overlaps(layout.Build) ? default : line;
+        }
+
+        // What the player has to do now. A lesson already earned can need an earlier action again (no gold left, the Barracks gone).
+        FirstMatchGoal.PracticeStep PracticeTask()
+        {
+            var step = practice.Step;
+            if (step != FirstMatchGoal.PracticeStep.Recruit || practice.FootmenCommitted >= FirstMatchGoal.Practice.FootmenNeeded) return step;
+            if (!practice.HasBarracks) return FirstMatchGoal.PracticeStep.Build;
+            return MatchView.Bank(0, 0) < FirstMatchTroops.GoldCost(FirstMatchRaces.Footman) ? FirstMatchGoal.PracticeStep.Gather : step;
+        }
+
+        // Spending or building something else can leave no way on: RESTART PRACTICE in the menu is the way out.
+        string PracticeStuck()
+        {
+            var task = PracticeTask();
+            if (task == FirstMatchGoal.PracticeStep.Build && !practice.HasBarracks)
+            {
+                if (MatchView.Bank(0, 1) < FirstMatchPlacement.WoodCost(FirstMatchRaces.Barracks)) return "Not enough wood. Tap MENU to restart.";
+                if (MatchView.Bank(0, 2) < FirstMatchPlacement.StoneCost(FirstMatchRaces.Barracks)) return "Not enough stone. Tap MENU to restart.";
+            }
+            if (task == FirstMatchGoal.PracticeStep.Recruit && practice.FootmenCommitted < FirstMatchGoal.Practice.FootmenNeeded &&
+                PopulationLimit(0) - MatchView.Used(0) - MatchView.Reserved(0) < FirstMatchTroops.Pop(FirstMatchRaces.Footman))
+                return "No room left. Tap MENU to restart.";
+            return null;
+        }
+
+        MatchUnit UnattendedBarracks()
+        {
+            var site = state.buildings.Find(b => b.team == 0 && b.hp > 0 && b.kind == FirstMatchRaces.Barracks);
+            if (site == null || site.order == "Ready") return null;
+            foreach (var u in state.units)
+                if (u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsWorker(u) && FirstMatchPlacement.WorkSites(state, u.id).Contains(site.id))
+                    return null;
+            return site;
+        }
+
+        bool PracticeArmySelected()
+        {
+            var chosen = FirstMatchSelection.Current(selectedGroup, selected);
+            foreach (int id in FirstMatchGroup.Army(state))
+                if (!chosen.Contains(id)) return false;
+            return true;
+        }
+
+        string PracticeWords()
+        {
+            if (practiceSpot == PracticeSpot.SmallMap) return desktopInput ? "Click the small map." : "Tap the small map.";
+            if (practiceSpot == PracticeSpot.MapButton) return overviewOpen ? "Close the map." : "Tap MAP.";
+            var stuck = PracticeStuck();
+            if (stuck != null) return stuck;
+            var task = PracticeTask();
+            if (placing.Active)
+                return task == FirstMatchGoal.PracticeStep.Build && placing.Kind == FirstMatchRaces.Barracks && !practice.HasBarracks
+                    ? desktopInput ? "Click the mark to build." : "Press the mark, lift to build." : "Tap STOP BUILDING.";
+            if (sheet != SheetKind.None && sheet != (task == FirstMatchGoal.PracticeStep.Recruit ? SheetKind.Recruit : task == FirstMatchGoal.PracticeStep.Build ? SheetKind.Build : SheetKind.None))
+                return "Close this list.";
+            switch (task)
+            {
+                case FirstMatchGoal.PracticeStep.Gather:
+                    return practice.Step != FirstMatchGoal.PracticeStep.Recruit ? "Send a worker to the mine."
+                        : practice.GatheringGold ? "Wait for more gold." : "Send a worker to the mine.";
+                case FirstMatchGoal.PracticeStep.Build:
+                    if (!practice.HasBarracks) return "Build a Barracks.";
+                    return UnattendedBarracks() != null ? "Send a Peasant to the Barracks." : "Your Barracks is being built.";
+                case FirstMatchGoal.PracticeStep.Recruit:
+                    return practice.FootmenCommitted >= FirstMatchGoal.Practice.FootmenNeeded ? "Wait for your Footmen." : "Train five Footmen.";
+                case FirstMatchGoal.PracticeStep.WarCry:
+                    return "Use your hero's War Cry.";
+                default:
+                    return PracticeArmySelected() ? "Find and destroy the camp." : "Select your army.";
+            }
+        }
+
+        Rect PracticeMark(HudLayout h)
+        {
+            practiceSpot = PracticeSpot.Plain;
+            practiceMarkUnit = 0;
+            var task = PracticeTask();
+            if (task == FirstMatchGoal.PracticeStep.Gather && practice.GatheringGold && sheet == SheetKind.None && !placing.Active && !overviewOpen ||
+                task == FirstMatchGoal.PracticeStep.Recruit && practice.FootmenCommitted >= FirstMatchGoal.Practice.FootmenNeeded && sheet == SheetKind.None && !placing.Active && !overviewOpen)
                 return default;
             if (overviewOpen) return PracticeMapButton(h);
             if (placing.Active)
             {
-                if (step != FirstMatchGoal.PracticeStep.Build || placing.Kind != FirstMatchRaces.Barracks || practice.HasBarracks)
+                if (task != FirstMatchGoal.PracticeStep.Build || placing.Kind != FirstMatchRaces.Barracks || practice.HasBarracks || PracticeStuck() != null)
                     return PracticeCardButton(h, FirstMatchCommandCard.StopBuilding);
                 return PracticeBuildGround(h);
             }
-            if (sheet != SheetKind.None) return PracticeSheetMark(h, step);
+            if (PracticeStuck() != null)
+            {
+                practiceSpot = PracticeSpot.Restart;
+                return h.Menu;
+            }
+            if (sheet != SheetKind.None) return PracticeSheetMark(h, task);
             if (EconomyShown) return default;
 
-            switch (step)
+            switch (task)
             {
                 case FirstMatchGoal.PracticeStep.Gather:
-                    if (SelectedWorkers().Length == 0) return PracticeWorker(h);
+                    if (!FreeWorkerSelected()) return PracticeWorker(h);
                     FirstMatchSimulation.DepositFor(state, 0, 0, out int mineX, out int mineY);
                     return PracticeWorldTarget(h, mineX, mineY, 48);
                 case FirstMatchGoal.PracticeStep.Build:
-                    if (practice.HasBarracks) return default;
+                    if (practice.HasBarracks)
+                    {
+                        var site = UnattendedBarracks();
+                        return site == null ? default : SelectedWorkers().Length > 0 ? PracticeWorldTarget(h, site.x, site.y, 56) : PracticeWorker(h);
+                    }
                     var build = PracticeCardButton(h, FirstMatchCommandCard.Build);
                     return build.width > 0 ? build : PracticeWorker(h);
                 case FirstMatchGoal.PracticeStep.Recruit:
@@ -170,17 +289,35 @@ namespace AshAndIron.Game
                     var cry = PracticeCardButton(h, FirstMatchCommandCard.WarCry);
                     if (cry.width > 0) return cry;
                     var hero = state.units.Find(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Vanguard);
-                    return hero == null ? default : PracticeWorldTarget(h, hero.x, hero.y, 48);
+                    if (hero == null) return default;
+                    var mark = PracticeUnit(h, hero, 48);
+                    return mark.width > 0 ? mark : PracticeCamera(h, hero.x, hero.y);
                 default:
                     return PracticeCampMark(h);
             }
         }
 
-        Rect PracticeSheetMark(HudLayout h, FirstMatchGoal.PracticeStep step)
+        bool FreeWorkerSelected()
+        {
+            foreach (int id in SelectedWorkers())
+                if (Find(id)?.order != "Build") return true;
+            return false;
+        }
+
+        // AI-107e: the hero may stand behind a Footman, so a tap inside the mark picks the marked unit. Practice only.
+        MatchUnit PracticeTapUnit(Vector2 screen)
+        {
+            if (practice == null || !ReferenceEquals(practiceOwner, state) || practice.Complete || gameCamera == null) return null;
+            var h = Hud();
+            var mark = PracticeMark(h);
+            return practiceMarkUnit > 0 && h.ToPixels(mark).Contains(screen) ? Find(practiceMarkUnit) : null;
+        }
+
+        Rect PracticeSheetMark(HudLayout h, FirstMatchGoal.PracticeStep task)
         {
             if (sheet == SheetKind.Build)
             {
-                if (step != FirstMatchGoal.PracticeStep.Build || practice.HasBarracks)
+                if (task != FirstMatchGoal.PracticeStep.Build || practice.HasBarracks)
                     return PracticeCardButton(h, FirstMatchCommandCard.Build);
                 var layout = FirstMatchSheet.Compute(h, sheet);
                 if (buildInfoKind == FirstMatchRaces.Barracks)
@@ -191,7 +328,8 @@ namespace AshAndIron.Game
             }
 
             if (sheet != SheetKind.Recruit) return FirstMatchSheet.Compute(h, sheet).Close;
-            if (step != FirstMatchGoal.PracticeStep.Recruit) return PracticeCardButton(h, FirstMatchCommandCard.Recruit);
+            if (task != FirstMatchGoal.PracticeStep.Recruit || practice.FootmenCommitted >= FirstMatchGoal.Practice.FootmenNeeded)
+                return PracticeCardButton(h, FirstMatchCommandCard.Recruit);
             int footman = RecruitRows().FindIndex(r => r.kind == FirstMatchRaces.Footman && r.locked.Length == 0);
             if (footman < 0) return default;
             var row = FirstMatchRecruit.Row(h, footman, recruitScroll);
@@ -211,64 +349,137 @@ namespace AshAndIron.Game
             return button.width > 0 ? button : DeselectShown ? h.Deselect : default;
         }
 
-        Rect PracticeMapButton(HudLayout h) => FirstMatchHud.AwarenessSlot(AwarenessButtons(h), 1);
-        Rect PracticeCamera(HudLayout h) => BigMinimapShown(h) ? h.MiniBig : placing.Active && StopInRow ? default : PracticeMapButton(h);
+        Rect PracticeMapButton(HudLayout h)
+        {
+            practiceSpot = PracticeSpot.MapButton;
+            return FirstMatchHud.AwarenessSlot(AwarenessButtons(h), 1);
+        }
+
+        // The thing to reach is off the screen: mark its spot on the small map, or the MAP button where there is none.
+        Rect PracticeCamera(HudLayout h, int x, int y)
+        {
+            if (BigMinimapShown(h))
+            {
+                var map = MiniRect(MiniInner(h.MiniBig));
+                var view = miniView.width > 0 ? miniView : new Rect(0, 0, W, H);
+                const float size = 24f;
+                float px = map.x + (x + .5f - view.x) / view.width * map.width, py = map.yMax - (y + .5f - view.y) / view.height * map.height;
+                practiceSpot = PracticeSpot.SmallMap;
+                return new Rect(Mathf.Clamp(px - size / 2, map.x, map.xMax - size), Mathf.Clamp(py - size / 2, map.y, map.yMax - size), size, size);
+            }
+            return placing.Active && StopInRow ? default : PracticeMapButton(h);
+        }
+
+        Rect PracticeSquare(HudLayout h, Vector2 pixel, float size)
+        {
+            if (IsHud(pixel)) return default;
+            float x = pixel.x / h.Scale, y = h.Height - pixel.y / h.Scale;
+            if (x < h.InsetL || x > h.Width - h.InsetR || y < h.Top.yMax || y > h.Bottom.y) return default;
+            // A target partly past the edge of the land keeps its mark, moved in.
+            return new Rect(Mathf.Clamp(x - size / 2, h.InsetL, h.Width - h.InsetR - size), Mathf.Clamp(y - size / 2, h.Top.yMax, h.Bottom.y - size), size, size);
+        }
 
         Rect PracticeGround(HudLayout h, int x, int y, float size)
         {
-            var p = CombatPoint(h, x, y, .4f);
-            if (p.z <= 0 || IsHud(new Vector2(p.x * h.Scale, (h.Height - p.y) * h.Scale))) return default;
-            var rect = new Rect(p.x - size / 2, p.y - size / 2, size, size);
-            return rect.xMin >= h.InsetL && rect.xMax <= h.Width - h.InsetR &&
-                rect.yMin >= h.Top.yMax && rect.yMax <= h.Bottom.y ? rect : default;
+            var p = gameCamera.WorldToScreenPoint(new Vector3(x, .4f, y));
+            return p.z <= 0 ? default : PracticeSquare(h, p, size);
+        }
+
+        // A unit's mark stands on the middle of its drawing, and a tap inside it picks that unit.
+        Rect PracticeUnit(HudLayout h, MatchUnit u, float size)
+        {
+            Rect mark = default;
+            if (views.TryGetValue(u.id, out var v) && v != null && v.activeInHierarchy)
+            {
+                var art = v.transform.Find("painted sprite");
+                var sr = art != null ? art.GetComponent<SpriteRenderer>() : null;
+                if (sr != null && sr.sprite != null) mark = PracticeSquare(h, FirstMatchTapPick.BoundsRect(gameCamera, sr).center, size);
+            }
+            if (mark.width <= 0) mark = PracticeGround(h, u.x, u.y, size);
+            if (mark.width > 0) practiceMarkUnit = u.id;
+            return mark;
         }
 
         Rect PracticeWorldTarget(HudLayout h, int x, int y, float size)
         {
             var mark = PracticeGround(h, x, y, size);
-            return mark.width > 0 ? mark : PracticeCamera(h);
+            return mark.width > 0 ? mark : PracticeCamera(h, x, y);
         }
 
+        // An idle worker first, so the one already mining is left alone; a builder last.
         Rect PracticeWorker(HudLayout h)
         {
-            foreach (var u in state.units)
-            {
-                if (u.team != 0 || u.hp <= 0 || !FirstMatchSimulation.IsWorker(u)) continue;
-                var mark = PracticeGround(h, u.x, u.y, 38);
-                if (mark.width > 0) return mark;
-            }
-            return h.Idle.width > 0 && FirstMatchViewBridge.IdleWorkers(MatchView).Length > 0 ? h.Idle : PracticeCamera(h);
+            MatchUnit any = null;
+            for (int pass = 0; pass < 3; pass++)
+                foreach (var u in state.units)
+                {
+                    if (u.team != 0 || u.hp <= 0 || !FirstMatchSimulation.IsWorker(u)) continue;
+                    if ((u.order == "Idle" ? 0 : u.order != "Build" ? 1 : 2) != pass) continue;
+                    any ??= u;
+                    var mark = PracticeUnit(h, u, 38);
+                    if (mark.width > 0) return mark;
+                }
+            if (h.Idle.width > 0 && FirstMatchViewBridge.IdleWorkers(MatchView).Length > 0) return h.Idle;
+            return any == null ? default : PracticeCamera(h, any.x, any.y);
         }
 
+        // Where to press so the Barracks is accepted. On a touch screen the silhouette stands above the finger (AI-432), so the mark
+        // is the finger's place and the building goes above it. The spot with the most room around the press wins, also for a player
+        // who drags the silhouette onto the mark itself.
         Rect PracticeBuildGround(HudLayout h)
         {
-            // The practice map starts with a clear pad at (11, 14). Find a nearby alternative if it is occupied.
             var workers = SelectedWorkers();
             if (workers.Length == 0) return default;
-            for (int ring = 0; ring <= 3; ring++)
-                for (int y = 14 - ring; y <= 14 + ring; y++)
-                    for (int x = 11 - ring; x <= 11 + ring; x++)
+            float lift = desktopInput ? 0f : FingerLift * h.Scale, slack = 14f * h.Scale;
+            Rect best = default;
+            int bestScore = -1;
+            for (int ring = 0; ring <= 5 && bestScore < 5; ring++)
+                for (int y = (int)PracticePad - ring; y <= PracticePad + ring && bestScore < 5; y++)
+                    for (int x = (int)PracticeHome - ring; x <= PracticeHome + ring && bestScore < 5; x++)
                     {
-                        if (Mathf.Max(Mathf.Abs(x - 11), Mathf.Abs(y - 14)) != ring ||
-                            !FirstMatchSimulation.TeamSeesCell(state, 0, x, y) ||
-                            FirstMatchPlacement.Check(state, placing.Kind, x, y).Length != 0) continue;
-                        var mark = PracticeGround(h, x, y, 42);
-                        if (mark.width == 0) continue;
+                        if (Mathf.Max(Mathf.Abs(x - PracticeHome), Mathf.Abs(y - PracticePad)) != ring ||
+                            FirstMatchPlacement.Check(state, FirstMatchRaces.Barracks, x, y).Length != 0) continue;
+                        var p = gameCamera.WorldToScreenPoint(new Vector3(x, 0, y));
+                        var finger = new Vector2(p.x, p.y - lift);
+                        var mark = p.z <= 0 ? default : PracticeSquare(h, finger, 42);
+                        // The press is judged at the middle of the mark, so a mark moved in from the edge does not count.
+                        if (mark.width == 0 || (h.ToPixels(mark).center - finger).sqrMagnitude > 4f || !PracticePress(finger, out int cx, out int cy) || cx != x || cy != y) continue;
                         var worker = Find(FirstMatchPlacement.PickWorker(state, workers, x, y));
-                        if (worker != null && FirstMatchTerrain.WorkerDistance(state, worker, x, y) >= 0) return mark;
+                        if (worker == null || FirstMatchTerrain.WorkerDistance(state, worker, x, y) < 0) continue;
+                        int score = 0;
+                        if (PracticeLegal(finger)) score++;
+                        foreach (var off in new[] { Vector2.left, Vector2.right, Vector2.up, Vector2.down })
+                            if (PracticePress(finger + off * slack, out int ox, out int oy) && FirstMatchPlacement.Check(state, FirstMatchRaces.Barracks, ox, oy).Length == 0) score++;
+                        if (score > bestScore) { best = mark; bestScore = score; }
                     }
-            return PracticeCamera(h);
+            return bestScore >= 0 ? best : PracticeCamera(h, (int)PracticeHome, (int)PracticePad);
         }
+
+        // The cell a press at this screen point builds on: the same lift and ground ray as PlaceFinger and the world tap.
+        bool PracticePress(Vector2 finger, out int x, out int y)
+        {
+            x = y = 0;
+            var at = desktopInput ? finger : PlaceSpot(finger);
+            if (IsHud(finger) || IsHud(at) || !GroundHit(gameCamera.ScreenPointToRay(at), out var hit)) return false;
+            x = Mathf.RoundToInt(hit.point.x); y = Mathf.RoundToInt(hit.point.z);
+            return true;
+        }
+
+        bool PracticeLegal(Vector2 pixel) => GroundHit(gameCamera.ScreenPointToRay(pixel), out var hit) &&
+            FirstMatchPlacement.Check(state, FirstMatchRaces.Barracks, Mathf.RoundToInt(hit.point.x), Mathf.RoundToInt(hit.point.z)).Length == 0;
 
         Rect PracticeCampMark(HudLayout h)
         {
+            // Anything less than the whole army goes back to the ARMY button, so one soldier is never sent alone.
+            if (!PracticeArmySelected())
+                return ArmyShortcutCount() > 0 ? ArmyShortcutRect(h) : PracticeCardOrDeselect(h, FirstMatchCommandCard.Army);
             MatchUnit lead = null;
             foreach (int id in FirstMatchSelection.Current(selectedGroup, selected))
             {
                 var u = Find(id);
-                if (u != null && u.team == 0 && u.hp > 0 && u.kind == FirstMatchRaces.Footman && (lead == null || u.x > lead.x)) lead = u;
+                if (u != null && u.team == 0 && u.hp > 0 && (lead == null || u.x > lead.x)) lead = u;
             }
-            if (lead == null) return PracticeCardOrDeselect(h, FirstMatchCommandCard.Army);
+            if (lead == null) return default;
             var camp = practice.VisibleCamp;
             if (camp != null) return PracticeWorldTarget(h, camp.x, camp.y, 62);
 
@@ -280,13 +491,18 @@ namespace AshAndIron.Game
                 {
                     int x = lead.x + forward * dx, y = roadY + towardLead * dy;
                     if ((x != lead.x || y != lead.y) && FirstMatchSimulation.TeamSeesCell(state, 0, x, y) &&
-                        FirstMatchTerrain.IsPassable(state, x, y))
+                        FirstMatchTerrain.IsPassable(state, x, y) && !OwnUnitBeside(x, y))
                     {
                         var mark = PracticeGround(h, x, y, 38);
                         if (mark.width > 0) return mark;
                     }
                 }
-            return PracticeCamera(h);
+            return PracticeGround(h, lead.x, lead.y, 38).width > 0
+                ? PracticeCamera(h, Mathf.Min(lead.x + 6, approachX), roadY) : PracticeCamera(h, lead.x, lead.y);
         }
+
+        // A mark on the ground never stands on a soldier: a tap there would select that one instead of walking the army.
+        bool OwnUnitBeside(int x, int y) =>
+            state.units.Exists(u => u.team == 0 && u.hp > 0 && Mathf.Abs(u.x - x) <= 1 && Mathf.Abs(u.y - y) <= 1);
     }
 }

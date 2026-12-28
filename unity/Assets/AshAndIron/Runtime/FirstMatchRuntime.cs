@@ -556,6 +556,7 @@ namespace AshAndIron.Game
             var cover=armed==FirstMatchCommandCard.ArmAttack?null:CoverAt(tapScreen); // AI-392: a unit hidden here cannot win; an armed ATTACK still reaches it
             var nearest=NearestAt(x,y,out var d,armed==FirstMatchCommandCard.ArmAttack,cover);
             var body=BodyAt(tapScreen,0f,cover,armed==FirstMatchCommandCard.ArmAttack);
+            var marked=armed.Length==0&&!append&&IsPractice?PracticeTapUnit(tapScreen):null;if(marked!=null){body=marked;cover=null;} // AI-107e
             var contest=armed.Length==0&&!append?(cover!=null&&cover.team==0?cover:BuildingUnder(x,y,tapScreen)):null; // AI-389: the own building whose hit area holds the tap
             if(armed.Length==0&&(contest!=null||nearest==null)&&(body==null||FirstMatchSimulation.IsHeadquarters(body)))body=BodyAt(tapScreen,FirstMatchTouchFlow.TouchMarginPixels(Screen.dpi),cover)??body;
             if(body!=null){nearest=body;var bf=new Vector2(body.x,body.y);if(presentation!=null&&presentation.TryGetRenderedPosition(body.id,out var bfr))bf=bfr;d=FirstMatchSimulation.IsHeadquarters(body)?Mathf.Min(1.6f,Vector2.Distance(bf,new Vector2(x,y))):-1f;} // AI-389: -1 = the finger is on the unit, no building takes the tap
@@ -700,6 +701,7 @@ namespace AshAndIron.Game
             rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
             if(world&&!MarkBlocked(message,x,y))presentation?.ShowMarker(x,y,MarkerKind.Reject);
+            if(IsPractice)toast.Show(message,Time.unscaledTime); // AI-107e: the lesson line has the top line, so a refusal is a toast under it
         }
 
         void Issue(string order,int x,int y,int target)
@@ -986,7 +988,8 @@ namespace AshAndIron.Game
         {
             var need=FirstMatchCommandCard.CostNotice(state,kind);int n=placedCount;
             FinishPlacement(true);notice=(n>0?kind+" x"+n+" placed. ":"")+need;
-            if(n>0)toast.Mixed(notice,kind+" x"+n+" placed",need,Time.unscaledTime);else toast.Show(notice,Time.unscaledTime); // AI-405
+            if(n>0&&IsPractice){notice=kind+" started.";toast.Info(notice,Time.unscaledTime);} // AI-107e: what is left over is no shortage
+            else if(n>0)toast.Mixed(notice,kind+" x"+n+" placed",need,Time.unscaledTime);else toast.Show(notice,Time.unscaledTime); // AI-405
             Debug.Log("AI370_PLACE_SHORT kind="+kind.Replace(' ','_')+" placed="+n+" tick="+state.tick);
         }
 
@@ -1115,7 +1118,7 @@ namespace AshAndIron.Game
             queue.Drain(state);InvalidateView(); // AI-223: the queued orders apply at the start of the tick, before Step
             if(saveDue){saveDue=false;Save();}
             FirstMatchSimulation.Step(state,density?(Action<MatchState>)FirstMatchDensityFixture.Drive:null,(id,t)=>telemetry?.Strike(id,t),ObserveSimulationNotice);
-            practice?.AfterTick(placing.Active);
+            PracticeAfterTick();
             if(PracticeLessonComplete){FinishPractice();return;}
             ObserveIncome();
             if(FirstMatchFxShowcase.On){FirstMatchFxShowcase.Tick(state);FirstMatchFxShowcase.LateTick(state);} // AI-400f: developer ability captures
@@ -2235,7 +2238,8 @@ namespace AshAndIron.Game
         // AI-460: the one place for messages. A sheet, the menu and the large map say their own; an answer (BottomLine) takes the place first.
         void DrawMessage(HudLayout h,string line)
         {
-            if(line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;
+            // AI-107e: in practice the lesson line keeps this place; "Peasant selected" and the like are not shown.
+            if(IsPractice||line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;
             h.Notice=MessageRectFor(h,HeaderText(h),noticeStyle); // AI-475
             DrawPiece(h.Notice);
             GUI.Label(h.Notice,HeaderText(h),noticeStyle);
