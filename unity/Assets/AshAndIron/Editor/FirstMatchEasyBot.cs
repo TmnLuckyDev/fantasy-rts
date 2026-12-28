@@ -47,13 +47,18 @@ public static class FirstMatchEasyBot
         }
     }
 
-    public static MatchState Start(string difficulty) =>
-        FirstMatchSimulation.NewMatch(new MatchSetup { difficulty = difficulty }, FirstMatchSettings.SkirmishDefaults());
+    // AI-136: `opponent` (the computer's race, "" = Orc) and `style` choose what the Human script plays against.
+    // `heroes` gives each side the starting hero a match from the menu has (AI-459).
+    public static MatchState Start(string difficulty, string style = "", string opponent = "", bool heroes = false)
+    {
+        var settings = FirstMatchSettings.SkirmishDefaults(); if (heroes) settings.heroes = new[] { 0, 0 };
+        return FirstMatchSimulation.NewMatch(new MatchSetup { difficulty = difficulty, computerStyle = style, opponentRace = opponent }, settings);
+    }
 
     // attackAt >= 0 (AI-404): a late attack. The script stays home until that tick, then attacks with the average script's 16+ fighters whatever it sees.
-    public static Result Play(string difficulty, Skill skill, int offset, int limit = LimitTicks, int attackAt = -1)
+    public static Result Play(string difficulty, Skill skill, int offset, int limit = LimitTicks, int attackAt = -1, string style = "", string opponent = "", bool heroes = false)
     {
-        var s = Start(difficulty); var bot = new Bot(s, skill, offset, attackAt); var r = new Result(); const int c = FirstMatchRaces.ComputerTeam;
+        var s = Start(difficulty, style, opponent, heroes); var bot = new Bot(s, skill, offset, attackAt); var r = new Result(); const int c = FirstMatchRaces.ComputerTeam;
         var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u)); r.HallMin = home.hp;
         var raiding = new HashSet<int>(); var ever = new HashSet<int>(); int live = 0;
         while (s.tick < limit && s.outcome.Length == 0)

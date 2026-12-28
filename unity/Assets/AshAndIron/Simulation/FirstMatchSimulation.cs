@@ -1330,7 +1330,7 @@ namespace AshAndIron.Game.Rules
                 if (!MayChase(s, u, e)) continue; // AI-454: a raid is the computer's attack-move
                 if (Outranks(s, u, e, target)) target = e;
             }
-            if (target == null && FirstMatchDifficulty.WorkerPreference(s)) // AI-094 (D-130-06): Hard takes the nearest worker the raider sees, any distance, ties by lower id
+            if (target == null && (FirstMatchDifficulty.WorkerPreference(s) || FirstMatchComputer.HuntsWorkers(s))) // AI-136 Rush; AI-094 (D-130-06): Hard takes the nearest worker the raider sees, any distance, ties by lower id
             {
                 int bestW = int.MaxValue;
                 foreach (var e in s.units)

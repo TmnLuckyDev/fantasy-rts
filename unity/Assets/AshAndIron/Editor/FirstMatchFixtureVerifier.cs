@@ -512,6 +512,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyLandmarks(autoKeys); // AI-465
         VerifyMedals(autoKeys); // AI-472
         VerifyLists(autoKeys); // AI-479
+        VerifyComputerStyles(autoKeys); VerifyStylePicker(autoKeys); // AI-136
         VerifyUnitLines(autoKeys); // AI-483
         VerifySupportMarch(autoKeys); // AI-485
         VerifyFogLeak(autoKeys); // AI-468

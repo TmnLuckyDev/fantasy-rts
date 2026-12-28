@@ -1,20 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using AshAndIron.Game;
 
 namespace AshAndIron.Game.Rules
 {
-    public enum ComputerStrategy { Balanced, Rush, Defensive, Counter, Expansion }
-
     // AI-135 (D-133-06, D-133-03): the skirmish computer, Phaser server/computer.ts think() with progression off, ported for the
     // kinds Unity has. FirstMatchSimulation.ThinkComputer hands over here when
     // RulesetOf(s) == Skirmish; first-land keeps the AI-009 script byte for byte. Order as Phaser: workers, build, gather,
     // train, maneuver. Every write is to a computer-seat entity.
     // Checkpoint (Phaser ComputerCheckpoint, D-135-02, no save-format change): the computer Hall's `work` is nextAssault
     // (0 = the plan's first wave, so tick 0 and older saves read right) and its `cargo` the recruit count; the attacking set
-    // is the units on order "Raid" (a wave is never retasked). AI-264 saves the Human or Orc strategy in the skirmish Hall's
-    // cargoType (a worker-only field elsewhere). Zero encodes Balanced and is also what older saves have.
+    // is the units on order "Raid" (a wave is never retasked). The play style (AI-136) is in FirstMatchComputerStyle.cs.
     public static partial class FirstMatchComputer
     {
         public readonly struct Plan
@@ -39,7 +35,7 @@ namespace AshAndIron.Game.Rules
             Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800, 13, 12, 15, 18, 3600, 8400); // AI-373: workers 6 / 10 / 14 with the tier bonus; wave sizes grow, caps 10 / 13 / 18 (AI-390: Easy 4 workers, flat 5)
         // AI-350: wave strength. A wave leaves when its HP x damage sum beats the defence the computer sees by MarginPercent (Easy 200, Normal 150,
         // Hard 120), or HoldTicks after the wave was due (the timer fallback; the table above only changed by these two columns).
-        public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; var p = d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal; return Before ? Opening(p) : p; }
+        public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; var p = Styled(d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal, StyleOf(s), d); return Before ? Opening(p) : p; }
         // AI-373: the plan as it was before the escalation (no worker growth, no extra production, one wave size). Fixture-only A/B switch for the before/after
         // measurement: never set by the game, never saved or hashed; a fixture toggles it around a run and restores it.
         // det-ok: fixture-only switch, false in every real match.
@@ -71,37 +67,6 @@ namespace AshAndIron.Game.Rules
         public static MatchUnit Hall(MatchState s) => s.units.Find(u => u.team == FirstMatchRaces.ComputerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
         public static int NextAssault(MatchState s) { var h = Hall(s); return h == null || h.work <= 0 ? Of(s).FirstWaveTick : h.work; }
 
-        // File maps have fixed terrain and no random seed. Use their existing unsigned checksum as the map seed.
-        static ComputerStrategy StrategyForMap(MapTerrain terrain) =>
-            terrain != null && uint.TryParse(terrain.Map.Checksum, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint seed)
-                ? (ComputerStrategy)(seed % 5)
-                : ComputerStrategy.Balanced;
-
-        internal static void InitializeStrategy(MatchState s)
-        {
-            var terrain = FirstMatchTerrain.Of(s);
-            if (terrain == null || Later(FirstMatchRaces.RaceOf(s, FirstMatchRaces.ComputerTeam))) return;
-            var hall = Hall(s);
-            if (hall != null) hall.cargoType = (int)StrategyForMap(terrain);
-        }
-
-        static ComputerStrategy EnsureStrategy(MatchUnit hall, MapTerrain terrain)
-        {
-            var saved = (ComputerStrategy)hall.cargoType;
-            if (saved >= ComputerStrategy.Rush && saved <= ComputerStrategy.Expansion) return saved;
-            var strategy = StrategyForMap(terrain);
-            hall.cargoType = (int)strategy;
-            return strategy;
-        }
-
-        // AI-264 / AI-459: the hero the computer fields (its starting hero and any replacement).
-        internal static Role HeroRole(MatchState s)
-        {
-            var terrain = FirstMatchTerrain.Of(s); var hall = Hall(s);
-            bool counter = terrain != null && hall != null && !Later(FirstMatchRaces.RaceOf(s, FirstMatchRaces.ComputerTeam)) && EnsureStrategy(hall, terrain) == ComputerStrategy.Counter;
-            return counter ? Role.Pathfinder : Role.Vanguard;
-        }
-
         public static void Think(MatchState s)
         {
             const int team = FirstMatchRaces.ComputerTeam;
@@ -112,9 +77,10 @@ namespace AshAndIron.Game.Rules
             var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
             int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
             bool later = Later(race); // AI-161f: Dwarf, Elf and Undead use their own economy, production and ability rules.
-            var strategy = later ? ComputerStrategy.Balanced : EnsureStrategy(hall, terrain);
+            if (!later) EnsureMark(hall, s.settings.map);
+            var style = StyleOf(s); // AI-136
             int target = plan.Workers + ((later && race == FirstMatchRaces.Undead) || (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick) ? 1 : 0); // computer.ts:132
-            if (WaveIndex(hall) >= 2 || s.tick >= plan.FirstWaveTick + plan.HoldTicks) target = Math.Max(target, plan.Target + (target - plan.Workers)); // AI-373: the economy grows once the second wave has left (or the first is a hold overdue), so growth never starves the opening army (the bonus worker stays on top)
+            if (style == ComputerStrategy.Expansion || WaveIndex(hall) >= 2 || s.tick >= plan.FirstWaveTick + plan.HoldTicks) target = Math.Max(target, plan.Target + (target - plan.Workers)); // AI-373: the economy grows once the second wave has left (or the first is a hold overdue), so growth never starves the opening army (the bonus worker stays on top)
             if (workers.Count < target && hall.queued <= 0) FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Worker), out _);
             // AI-130i (computer.ts:137-140, 174-180, 190): with tiers on the computer orders the hall upgrade as soon as the next
             // level's buildings stand, and saves for it (no army, no research) until it is paid; then Weapons L1 and Armor L1.
@@ -195,7 +161,8 @@ namespace AshAndIron.Game.Rules
             int fx = 0, fy = 0; bool settle = plan.AdvancedEconomy && !s.buildings.Exists(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == Role.Settlement) && FarDeposit(s, out fx, out fy); // AI-192
             bool later = Later(race), waiting = false;
             var own = Hall(s); bool walled = Standing(s, Role.Wall) > 0;
-            foreach (var (role, ox, oy, count, start) in later ? RaceOrder(s, race, plan) : FirstMatchProgression.Enabled(s) ? Classic(TierOrder, plan) : Classic(BuildOrder, plan))
+            if (!needsFarm && TowersFirst(s, terrain, own, workers, race)) return; // AI-136: Defensive
+            foreach (var (role, ox, oy, count, start) in StyledOrder(s, later ? RaceOrder(s, race, plan) : FirstMatchProgression.Enabled(s) ? Classic(TierOrder, plan) : Classic(BuildOrder, plan)))
             {
                 if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
                 if (s.tick < start || (!later && role == Role.Elite && s.tick < EliteTick)) continue; // AI-187; AI-161f: the race order carries its own start tick
@@ -300,15 +267,15 @@ namespace AshAndIron.Game.Rules
             var army = new List<MatchUnit>(combat); army.AddRange(s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support));
             bool elf = race == FirstMatchRaces.Elf, undead = race == FirstMatchRaces.Undead, dwarf = race == FirstMatchRaces.Dwarf;
             int ranged = Count(army, Role.Ranged) + Count(army, Role.Marksman);
-            bool heavySeen = s.seats != null && s.seats.difficulty == MatchSetup.Hard && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
+            bool heavySeen = WatchesHeavies(s) && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
             int towers = SeenTowers(s, team, false);
             MatchUnit support = (elf || undead) && Count(army, Role.Support) < (undead && army.Count >= UndeadSecondSupportArmy ? 2 : 1) ? open.Find(b => TrainedAt(race, b).Contains(Role.Support)) : null;
             MatchUnit mortar = (dwarf || towers >= SiegeTowers) && Count(army, Role.Siege) < (towers >= SiegeTowers ? SiegeCap : 1) ? open.Find(b => TrainedAt(race, b).Contains(Role.Siege)) : null;
-            MatchUnit range = ranged * (elf ? 2 : heavySeen ? 4 : 3) < army.Count ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null;
+            MatchUnit range = WantsRanged(s, ranged, army.Count, elf ? 2 : heavySeen ? 4 : 3) ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null;
             MatchUnit elite = army.Count >= EliteArmy && Count(army, Role.Heavy) == 0 ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Elite) : null;
             MatchUnit crypt = undead ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) : null;
             var at = support ?? mortar ?? range ?? elite ?? crypt ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
-            var choices = at == crypt ? new List<Role>(CryptMix) : TrainedAt(race, at);
+            var choices = at == crypt ? new List<Role>(StyleOf(s) == ComputerStrategy.Counter ? CounterCryptMix : CryptMix) : TrainedAt(race, at);
             var role = at == support ? Role.Support : at == mortar ? Role.Siege : heavySeen && FirstMatchRaces.RoleOf(at.kind) == Role.Barracks ? Role.Polearm : choices[Math.Max(0, hall.cargo) % choices.Count];
             if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
                 (role != choices[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, choices[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
@@ -435,10 +402,10 @@ namespace AshAndIron.Game.Rules
                 (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || FirstMatchRaces.RoleOf(b.kind) == Role.Elite));
             if (open.Count == 0) return;
             int ranged = army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Ranged || FirstMatchRaces.RoleOf(u.kind) == Role.Marksman).Count; // computer.ts:206 (AI-192: the Marksman counts)
-            bool heavySeen = s.seats != null && s.seats.difficulty == MatchSetup.Hard && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
+            bool heavySeen = WatchesHeavies(s) && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
             var elite = open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Elite);
             MatchUnit mortar = elite != null && SeenTowers(s, team, false) >= SiegeTowers && army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege).Count < SiegeCap ? elite : null;
-            MatchUnit at = mortar ?? (ranged * (heavySeen ? 4 : 3) < army.Count ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null);
+            MatchUnit at = mortar ?? (WantsRanged(s, ranged, army.Count, heavySeen ? 4 : 3) ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null);
             at = at ?? (army.Count >= EliteArmy && !army.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Heavy) ? elite : null);
             at = at ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
             var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? (plan.AdvancedEconomy ? RangeMix : EasyRangeMix) : FirstMatchRaces.RoleOf(at.kind) == Role.Elite ? EliteMix : BarracksMix;
@@ -473,6 +440,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit intruder = Intruder(s, hall);
             if (intruder != null)
             {
+                StrikeBack(s, hall, due); // AI-136: Counter
                 foreach (var u in reserve) if ((u.order == "Idle" || (grouped && u.order == "Move" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells)) && Dist2(u, intruder) > HomeSkipCells * HomeSkipCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
                 // AI-373: a wave still within HomeRecallCells of the Hall turns back to the intruder (a wave far out keeps going).
                 foreach (var u in army) if (u.order == "Raid" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
@@ -505,6 +473,8 @@ namespace AshAndIron.Game.Rules
             int raidWork = 0;
             if (index >= 1 && FirstMatchComputerMemory.SoftTarget(s, team, out int sx, out int sy))
             { bx = sx; by = sy; raidWork = FirstMatchSimulation.SoftRaid; }
+            if (HuntsWorkers(s) && WorkerGround(s, terrain, hall, out var ground)) // AI-136: a Rush walks to the player's gold workers first
+            { bx = ground.x; by = ground.y; raidWork = FirstMatchSimulation.SoftRaid; }
             // AI-187 (computer.ts:345-350): 2+ seen towers near the enemy start hold the wave until an engine is ready or the reserve
             // covers guard + wave + 2 per tower; then engines lead and the wave grows by one per tower.
             int towers = 0;

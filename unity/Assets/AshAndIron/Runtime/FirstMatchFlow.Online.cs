@@ -105,7 +105,7 @@ namespace AshAndIron.Game
             var heroes = s.Heroes; // AI-459: both players' heroes, this seat's first
             m.heroes = heroes != null && heroes.Length == 2 ? new[] { heroes[slot], heroes[1 - slot] } : new[] { 0, 0 };
             var oldChoice = Choice; bool oldMirror = FirstMatchSetup.MirrorPlayable;
-            Choice = new MatchSetup { playerRace = s.RaceFor(slot), opponentRace = s.OtherRaceFor(slot), difficulty = oldChoice.difficulty };
+            Choice = new MatchSetup { playerRace = s.RaceFor(slot), opponentRace = s.OtherRaceFor(slot), difficulty = oldChoice.difficulty, computerStyle = oldChoice.computerStyle }; // AI-136: online has no computer
             FirstMatchSetup.MirrorPlayable = true; againSettings = m; PendingRoom = r;
             bool ok;
             try { ok = Launch(); } finally { Choice = oldChoice; FirstMatchSetup.MirrorPlayable = oldMirror; againSettings = null; PendingRoom = null; }

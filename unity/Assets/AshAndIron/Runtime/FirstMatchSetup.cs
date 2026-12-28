@@ -89,7 +89,7 @@ namespace AshAndIron.Game
         public static MatchSetup ChoiceOf(MatchSetup started)
         {
             var r = FirstMatchRaces.Resolve(started);
-            return new MatchSetup { playerRace = r.playerRace, opponentRace = r.opponentRace == Opposite(r.playerRace) ? MatchSetup.DefaultOpponent : r.opponentRace, difficulty = r.difficulty };
+            return new MatchSetup { playerRace = r.playerRace, opponentRace = r.opponentRace == Opposite(r.playerRace) ? MatchSetup.DefaultOpponent : r.opponentRace, difficulty = r.difficulty, computerStyle = r.computerStyle };
         }
 
         public static MatchSetup Load(ISetupStore store)
@@ -101,6 +101,7 @@ namespace AshAndIron.Game
             if (string.IsNullOrEmpty(s.difficulty)) s.difficulty = MatchSetup.Easy; // AI-457: a new player starts on Easy; a stored choice is kept
             else if (s.difficulty != MatchSetup.Easy && s.difficulty != MatchSetup.Normal && s.difficulty != MatchSetup.Hard) s.difficulty = MatchSetup.Normal;
             if (s.playerRace == MatchSetup.Orc && !OrcPlayable) s.playerRace = MatchSetup.Human;
+            s.computerStyle = FirstMatchComputer.StyleId(FirstMatchComputer.StyleFrom(s.computerStyle)); // AI-136: unknown = Balanced
             if (s.opponentRace == s.playerRace && !MirrorPlayable) s.opponentRace = ""; // AI-208: a stored mirror falls back to the default opponent
             return s;
         }
