@@ -218,6 +218,23 @@ namespace Quantum
             }
         }
 
+        // AI-301i: the kit rows for the view; leaves the (already cleared) arrays alone for a seat without a kit.
+        public static void ReadKits(Frame f, int[] hero, int[] learned, int[] skill, int[] ready, int[] until, int[] data, int[] burn)
+        {
+            for (int team = 0; team < 2; team++)
+            {
+                if (KitRow(f, HeaderKey(team), out var header) < 0) continue;
+                hero[team] = header.ReadyAt & 0xFF; learned[team] = header.ActiveUntil;
+                for (int i = 0; i < KitSlots; i++)
+                {
+                    var row = SlotRow(f, team, i); int at = team * KitSlots + i;
+                    skill[at] = (header.ReadyAt >> (8 * (i + 1))) & 0xFF; ready[at] = row.ReadyAt; until[at] = row.ActiveUntil; data[at] = KitData(f, team, i);
+                }
+                for (int pair = 0; pair < 2; pair++)
+                    if (KitRow(f, BurnKey(team, pair), out var b) >= 0) { burn[team * 4 + pair * 2] = b.ReadyAt; burn[team * 4 + pair * 2 + 1] = b.ActiveUntil; }
+            }
+        }
+
         public static string LearnSkill(Frame f, int team, int skill)
         {
             var hero = KitHero(f, team);

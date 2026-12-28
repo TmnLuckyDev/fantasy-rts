@@ -135,10 +135,10 @@ namespace AshAndIron.Game
             return count == alreadySelected && count == selectionCount ? 0 : count;
         }
 
-        static Rect ArmyShortcutRect(HudLayout h)
+        Rect ArmyShortcutRect(HudLayout h)
         {
             float right = h.Deselect.xMin - h.GapX;
-            float left = Mathf.Max(h.SelectMode.xMax + h.GapX, right - 100f);
+            float left = Mathf.Max(h.SelectMode.xMax + h.GapX, right - (SkillStripShown ? FirstMatchSkills.ArmyWidth : 100f)); // AI-301i
             return new Rect(left, h.Deselect.y, Mathf.Max(0f, right - left), h.Deselect.height);
         }
 
@@ -149,7 +149,7 @@ namespace AshAndIron.Game
         {
             if (placing.Active) return Hud().ToPixels(Hud().Stop).Contains(pixel);
             if (DeselectShown && SelectShown(Hud()) && Hud().ToPixels(Hud().SelectMode).Contains(pixel)) return true; // AI-460: SELECT ON over the land
-            return ArmyShortcutHit(Hud(), pixel) || DeselectShown && Hud().ToPixels(Hud().Deselect).Contains(pixel);
+            return SkillHit(pixel) || ArmyShortcutHit(Hud(), pixel) || DeselectShown && Hud().ToPixels(Hud().Deselect).Contains(pixel);
         }
 
         void DrawDeselect(HudLayout h)

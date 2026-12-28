@@ -397,7 +397,7 @@ namespace AshAndIron.Game
         HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio||hudLarge!=FirstMatchComfort.LargeText){hudLarge=FirstMatchComfort.LargeText;hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var m=state==null?hud:FirstMatchHud.WithMapShape(hud,W,H); // AI-443
             if(state!=null){bool up=PanelUp;TrackPanel(up);if(placing.Active)m=FirstMatchHud.Shrunk(m,true);else if(!up)m=FirstMatchHud.Shrunk(m,false);} // AI-460: nothing selected takes only what it uses
             if(placing.Active&&StopInRow){m.Stop=m.StopRow;return m;} // AI-432
-            return OrderMap(m);}
+            return WithSkills(OrderMap(m));}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
         bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||EconomyHit(p)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
@@ -1296,6 +1296,7 @@ namespace AshAndIron.Game
             DrawCard(h);
             DrawTrainStrip(h); // AI-303
             DrawDeselect(h); // AI-433
+            DrawSkills(h); // AI-301i
             DrawGroups(h); // AI-434
             DrawRally(h);
             Locked(false);
@@ -1510,6 +1511,7 @@ namespace AshAndIron.Game
         // The armed command consumes the clean world tap: an accepted order disarms, a miss or a rejection keeps it armed.
         void ArmedTap(int x,int y,MatchUnit nearest)
         {
+            if(FirstMatchSkills.Arm(armed)>0){SkillAimTap(FirstMatchSkills.Arm(armed),x,y);return;} // AI-301i
             if(armed==FirstMatchCommandCard.ArmRally){RallyTap(x,y);return;}
             if(armed==FirstMatchCommandCard.ArmRallyHere){SetArmyRally(x,y);return;} // AI-420
             var miss=FirstMatchCommandCard.ArmedOrder(state,armed,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,out var order,out var ids,out var tx,out var ty,out var target);
@@ -2246,7 +2248,7 @@ namespace AshAndIron.Game
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&(ghostReason.Length>0||!FirstMatchHudTidy.Learned("place"))?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
         bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
-        string BottomLine(HudLayout h)=>toast.Active(Time.unscaledTime)?(ToastShown(h)?toast.Text:""):armed.Length>0&&!FirstMatchHudTidy.Learned("arm")?Say(FirstMatchCommandCard.ArmBanner(armed)):"";
+        string BottomLine(HudLayout h)=>toast.Active(Time.unscaledTime)?(ToastShown(h)?toast.Text:""):armed.Length>0&&!FirstMatchHudTidy.Learned("arm")?Say(FirstMatchSkills.Arm(armed)>0?FirstMatchSkills.Banner(FirstMatchSkills.Arm(armed)):FirstMatchCommandCard.ArmBanner(armed)):"";
         bool AttackOwnsHeader()=>OffScreenAlert() is { } a&&AttackHeaderText(Hud(),a).Length>0;
         // AI-451: a second tap buys only while the question is still on screen; the question stays as long as the tap counts.
         bool BuyConfirmed(string kind,int amount)
