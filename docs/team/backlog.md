@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-485**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-486**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 3 | 2 | 1 | 0 |
+| Now | 4 | 3 | 1 | 0 |
 | Next | 2 | -1 | 3 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 6 | 15 | 6 |
+| **Total open** | **28** | 7 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-485 Healers and necromancers march with the army (S)
+
+- Player: One tap on ARMY also takes your Druids and Necromancers, and they follow at the back.
+- Left: FirstMatchGroup.Army counts only units that attack, so ARMY leaves them at home. Agent running (.tmp/ai-400f, c/ai-485-support).
+- Depends on: None
 
 ### AI-484 Orcs look clean from the side (S)
 
