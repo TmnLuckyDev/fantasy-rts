@@ -17,7 +17,7 @@
  ],
  "atlas": {
   "w": 512,
-  "h": 764,
+  "h": 768,
   "colour": "orc_spearman_atlas.png",
   "mask": "orc_spearman_atlas_mask.png"
  },
@@ -67,7 +67,7 @@
        0,
        0
       ],
-      "body_area": 1876,
+      "body_area": 1932,
       "body_bbox": [
        79,
        106,
@@ -86,7 +86,7 @@
        0,
        0
       ],
-      "body_area": 1877,
+      "body_area": 1938,
       "body_bbox": [
        79,
        106,
@@ -105,7 +105,7 @@
        0,
        0
       ],
-      "body_area": 1885,
+      "body_area": 1940,
       "body_bbox": [
        79,
        105,
@@ -124,7 +124,7 @@
        0,
        0
       ],
-      "body_area": 1877,
+      "body_area": 1938,
       "body_bbox": [
        79,
        106,
@@ -145,7 +145,7 @@
        0,
        0
       ],
-      "body_area": 1319,
+      "body_area": 1348,
       "body_bbox": [
        90,
        110,
@@ -164,7 +164,7 @@
        0,
        0
       ],
-      "body_area": 1321,
+      "body_area": 1349,
       "body_bbox": [
        90,
        109,
@@ -183,7 +183,7 @@
        0,
        0
       ],
-      "body_area": 1321,
+      "body_area": 1348,
       "body_bbox": [
        90,
        109,
@@ -202,7 +202,7 @@
        0,
        0
       ],
-      "body_area": 1321,
+      "body_area": 1349,
       "body_bbox": [
        90,
        109,
@@ -223,7 +223,7 @@
        0,
        0
       ],
-      "body_area": 1687,
+      "body_area": 1773,
       "body_bbox": [
        83,
        113,
@@ -242,7 +242,7 @@
        0,
        0
       ],
-      "body_area": 1669,
+      "body_area": 1759,
       "body_bbox": [
        83,
        113,
@@ -261,7 +261,7 @@
        0,
        0
       ],
-      "body_area": 1664,
+      "body_area": 1751,
       "body_bbox": [
        83,
        113,
@@ -280,7 +280,7 @@
        0,
        0
       ],
-      "body_area": 1669,
+      "body_area": 1759,
       "body_bbox": [
        83,
        113,
@@ -316,7 +316,7 @@
        0,
        0
       ],
-      "body_area": 1822,
+      "body_area": 1858,
       "body_bbox": [
        82,
        106,
@@ -335,7 +335,7 @@
        0,
        0
       ],
-      "body_area": 1825,
+      "body_area": 1857,
       "body_bbox": [
        82,
        106,
@@ -354,7 +354,7 @@
        0,
        0
       ],
-      "body_area": 1847,
+      "body_area": 1876,
       "body_bbox": [
        82,
        106,
@@ -373,7 +373,7 @@
        0,
        0
       ],
-      "body_area": 1832,
+      "body_area": 1859,
       "body_bbox": [
        82,
        106,
@@ -392,7 +392,7 @@
        0,
        0
       ],
-      "body_area": 1835,
+      "body_area": 1862,
       "body_bbox": [
        82,
        106,
@@ -411,7 +411,7 @@
        0,
        0
       ],
-      "body_area": 1837,
+      "body_area": 1871,
       "body_bbox": [
        82,
        106,
@@ -432,7 +432,7 @@
        0,
        0
       ],
-      "body_area": 1396,
+      "body_area": 1409,
       "body_bbox": [
        90,
        110,
@@ -451,7 +451,7 @@
        0,
        0
       ],
-      "body_area": 1368,
+      "body_area": 1379,
       "body_bbox": [
        90,
        109,
@@ -470,7 +470,7 @@
        0,
        0
       ],
-      "body_area": 1331,
+      "body_area": 1345,
       "body_bbox": [
        90,
        109,
@@ -489,7 +489,7 @@
        0,
        0
       ],
-      "body_area": 1371,
+      "body_area": 1383,
       "body_bbox": [
        90,
        110,
@@ -508,7 +508,7 @@
        0,
        0
       ],
-      "body_area": 1352,
+      "body_area": 1362,
       "body_bbox": [
        90,
        109,
@@ -527,7 +527,7 @@
        0,
        0
       ],
-      "body_area": 1353,
+      "body_area": 1374,
       "body_bbox": [
        90,
        109,
@@ -548,7 +548,7 @@
        0,
        0
       ],
-      "body_area": 1638,
+      "body_area": 1717,
       "body_bbox": [
        83,
        113,
@@ -567,7 +567,7 @@
        0,
        0
       ],
-      "body_area": 1646,
+      "body_area": 1731,
       "body_bbox": [
        83,
        113,
@@ -586,7 +586,7 @@
        0,
        0
       ],
-      "body_area": 1658,
+      "body_area": 1741,
       "body_bbox": [
        83,
        113,
@@ -605,7 +605,7 @@
        0,
        0
       ],
-      "body_area": 1635,
+      "body_area": 1719,
       "body_bbox": [
        83,
        113,
@@ -624,7 +624,7 @@
        0,
        0
       ],
-      "body_area": 1646,
+      "body_area": 1731,
       "body_bbox": [
        83,
        113,
@@ -643,7 +643,7 @@
        0,
        0
       ],
-      "body_area": 1658,
+      "body_area": 1741,
       "body_bbox": [
        83,
        113,
@@ -678,7 +678,7 @@
        0,
        0
       ],
-      "body_area": 1958,
+      "body_area": 2027,
       "body_bbox": [
        78,
        105,
@@ -697,7 +697,7 @@
        0,
        0
       ],
-      "body_area": 1919,
+      "body_area": 2005,
       "body_bbox": [
        77,
        106,
@@ -716,7 +716,7 @@
        0,
        -9
       ],
-      "body_area": 1662,
+      "body_area": 1721,
       "body_bbox": [
        79,
        109,
@@ -735,7 +735,7 @@
        0,
        0
       ],
-      "body_area": 1701,
+      "body_area": 1755,
       "body_bbox": [
        81,
        114,
@@ -754,7 +754,7 @@
        0,
        0
       ],
-      "body_area": 1841,
+      "body_area": 1866,
       "body_bbox": [
        81,
        108,
@@ -775,7 +775,7 @@
        0,
        0
       ],
-      "body_area": 1445,
+      "body_area": 1464,
       "body_bbox": [
        89,
        110,
@@ -794,7 +794,7 @@
        0,
        0
       ],
-      "body_area": 1435,
+      "body_area": 1451,
       "body_bbox": [
        88,
        111,
@@ -813,7 +813,7 @@
        -13,
        0
       ],
-      "body_area": 1597,
+      "body_area": 1619,
       "body_bbox": [
        89,
        112,
@@ -832,7 +832,7 @@
        -9,
        0
       ],
-      "body_area": 1581,
+      "body_area": 1601,
       "body_bbox": [
        88,
        110,
@@ -851,7 +851,7 @@
        0,
        0
       ],
-      "body_area": 1343,
+      "body_area": 1368,
       "body_bbox": [
        91,
        109,
@@ -872,7 +872,7 @@
        0,
        0
       ],
-      "body_area": 1678,
+      "body_area": 1762,
       "body_bbox": [
        79,
        115,
@@ -891,7 +891,7 @@
        0,
        0
       ],
-      "body_area": 1728,
+      "body_area": 1810,
       "body_bbox": [
        79,
        115,
@@ -910,7 +910,7 @@
        0,
        13
       ],
-      "body_area": 1636,
+      "body_area": 1758,
       "body_bbox": [
        84,
        118,
@@ -929,7 +929,7 @@
        0,
        13
       ],
-      "body_area": 1602,
+      "body_area": 1735,
       "body_bbox": [
        83,
        120,
@@ -948,7 +948,7 @@
        0,
        0
       ],
-      "body_area": 1666,
+      "body_area": 1758,
       "body_bbox": [
        83,
        112,
@@ -983,7 +983,7 @@
        0,
        0
       ],
-      "body_area": 1927,
+      "body_area": 2037,
       "body_bbox": [
        74,
        105,
@@ -1002,7 +1002,7 @@
        0,
        0
       ],
-      "body_area": 1655,
+      "body_area": 1761,
       "body_bbox": [
        71,
        124,
@@ -1021,7 +1021,7 @@
        0,
        0
       ],
-      "body_area": 1286,
+      "body_area": 1324,
       "body_bbox": [
        68,
        147,
@@ -1040,7 +1040,7 @@
        0,
        0
       ],
-      "body_area": 1397,
+      "body_area": 1411,
       "body_bbox": [
        93,
        142,
@@ -1052,17 +1052,17 @@
       "x": 215,
       "y": 714,
       "w": 50,
-      "h": 41,
+      "h": 43,
       "ox": 91,
-      "oy": 153,
+      "oy": 151,
       "shift": [
        0,
        0
       ],
-      "body_area": 811,
+      "body_area": 857,
       "body_bbox": [
        92,
-       154,
+       152,
        140,
        180
       ]
@@ -1080,7 +1080,7 @@
        0,
        0
       ],
-      "body_area": 1430,
+      "body_area": 1454,
       "body_bbox": [
        87,
        110,
@@ -1099,7 +1099,7 @@
        -13,
        0
       ],
-      "body_area": 1306,
+      "body_area": 1315,
       "body_bbox": [
        81,
        116,
@@ -1108,7 +1108,7 @@
       ]
      },
      {
-      "x": 1,
+      "x": 53,
       "y": 714,
       "w": 98,
       "h": 48,
@@ -1118,7 +1118,7 @@
        0,
        0
       ],
-      "body_area": 1433,
+      "body_area": 1465,
       "body_bbox": [
        99,
        134,
@@ -1137,7 +1137,7 @@
        0,
        0
       ],
-      "body_area": 1289,
+      "body_area": 1339,
       "body_bbox": [
        94,
        113,
@@ -1149,19 +1149,19 @@
       "x": 267,
       "y": 714,
       "w": 72,
-      "h": 33,
+      "h": 34,
       "ox": 94,
       "oy": 138,
       "shift": [
        0,
        0
       ],
-      "body_area": 784,
+      "body_area": 830,
       "body_bbox": [
        95,
        139,
        135,
-       170
+       171
       ]
      }
     ],
@@ -1177,7 +1177,7 @@
        0,
        0
       ],
-      "body_area": 1640,
+      "body_area": 1748,
       "body_bbox": [
        80,
        115,
@@ -1196,7 +1196,7 @@
        0,
        0
       ],
-      "body_area": 1877,
+      "body_area": 2013,
       "body_bbox": [
        76,
        110,
@@ -1215,7 +1215,7 @@
        0,
        0
       ],
-      "body_area": 1871,
+      "body_area": 2007,
       "body_bbox": [
        70,
        110,
@@ -1227,38 +1227,38 @@
       "x": 447,
       "y": 635,
       "w": 60,
-      "h": 57,
+      "h": 59,
       "ox": 56,
       "oy": 117,
       "shift": [
        0,
        0
       ],
-      "body_area": 1529,
+      "body_area": 1571,
       "body_bbox": [
        57,
        125,
        115,
-       173
+       175
       ]
      },
      {
-      "x": 101,
+      "x": 1,
       "y": 714,
       "w": 50,
-      "h": 48,
+      "h": 50,
       "ox": 67,
       "oy": 122,
       "shift": [
        0,
        0
       ],
-      "body_area": 796,
+      "body_area": 839,
       "body_bbox": [
        68,
        142,
        116,
-       169
+       171
       ]
      }
     ]
@@ -1267,8 +1267,8 @@
  ],
  "tools": {
   "technique": "AI-302h variant D: organic blobs + painted Cycles, 4x Lanczos, 112/35",
-  "exposure_gamma": 0.5732,
-  "contrast": 1.62,
+  "exposure_gamma": 0.5731,
+  "contrast": 1.54,
   "head_scale": 1.012
  }
 }
