@@ -31,7 +31,7 @@ public static partial class FirstMatchFixtureVerifier
     static void VerifyHeroLoadout(System.Text.StringBuilder keys)
     {
         loadoutCases = 0; var L = HeroTables.Live; var D = HeroTables.Draft; const int Ok = HeroLoadoutRules.Ok;
-        // Standard kit and Auto kit: every hero of the Live table gets exactly its signature (today's behaviour), the Draft pools get signature + first three.
+        // Standard kit and Auto kit: every hero of the Live table gets exactly its signature (today's behaviour), the Draft pools get signature + the named Standard three (AI-301i).
         foreach (var h in L.Heroes)
         {
             var kit = HeroLoadoutRules.StandardKit(L, h.Id); Equal(h.Signature, kit.Skills[0], "hero_loadout: standard signature " + h.Key); Equal(0, kit.Skills[1], "hero_loadout: standard has nothing else " + h.Key);
@@ -40,7 +40,7 @@ public static partial class FirstMatchFixtureVerifier
         }
         for (int i = 0; i < 4; i++)
         {
-            var h = D.Heroes[i]; var kit = HeroLoadoutRules.AutoKit(D, h.Id); var want = new[] { h.Signature, h.Pool[0], h.Pool[1], h.Pool[2] }; Array.Sort(want);
+            var h = D.Heroes[i]; var kit = HeroLoadoutRules.AutoKit(D, h.Id); var want = new[] { h.Signature, h.Standard[0], h.Standard[1], h.Standard[2] }; Array.Sort(want);
             LoadoutCase("auto kit " + h.Key, D, h.Race, h.Id, kit.Skills, kit.Ranks, Ok, want);
         }
         string hu = HeroTables.Human, or = HeroTables.Orc;
