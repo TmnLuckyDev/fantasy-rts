@@ -1,41 +1,65 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-486**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-490**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 4 | 3 | 1 | 0 |
-| Next | 1 | -1 | 2 | 0 |
+| Now | 7 | 4 | 3 | 0 |
+| Next | 2 | 0 | 2 | 0 |
 | Later | 7 | 0 | 4 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 7 | 14 | 5 |
+| **Total open** | **30** | 9 | 16 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
-## Next
+### AI-489 A match starts faster (M)
+
+- Player: Less waiting from PLAY NOW to the first order.
+- Left: The sharper ground of AI-456 made match start longer. Measure first, then remove the largest cost without changing the picture. No art on demand. Agent running (.tmp/ai-415, c/ai-489-match-start).
+- Depends on: None
+
+### AI-488 Small screens show everything (S)
+
+- Player: Low, wide windows and 320 px phones show every menu row and button whole.
+- Left: Lower lobby rows hidden in a short landscape window, the check mark over Valorian Crown at 320 px, +5 cut by a pixel in large text, and the open findings F3 to F7 of review-20261227-overall.md. Agent running (.tmp/ai-416, c/ai-488-small-screens).
+- Depends on: None
+
+### AI-487 Walls look like walls while they are built (S)
+
+- Player: A north-south wall under construction looks like a wall, not a row of posts.
+- Left: Last open part of AI-400, with a check of the First Land forest paint against concealment. Agent running (.tmp/ai-424, c/ai-487-wall-sites).
+- Depends on: None
+
+### AI-486 The computer uses its hero's new skills (M)
+
+- Player: On Normal and Hard the enemy hero learns and uses its three skills, so heroes meet on equal terms.
+- Left: Part 301l of AI-301. Rank 1 of the approved Standard kit only. Easy keeps the signature skill only. Agent running (.tmp/ai-410, c/ai-486-computer-kit).
+- Depends on: AI-301i
 
 ### AI-485 Healers and necromancers march with the army (S)
 
 - Player: One tap on ARMY also takes your Druids and Necromancers, and they follow at the back.
-- Left: FirstMatchGroup.Army counts only units that attack, so ARMY leaves them at home. Agent running (.tmp/ai-400f, c/ai-485-support).
+- Left: FirstMatchGroup.Army counts only units that attack, so ARMY leaves them at home. Built; in the joined test.
 - Depends on: None
 
 ### AI-484 Orcs look clean from the side (S)
 
 - Player: Orc soldiers show clear red or blue cloth and green skin from every side, not brown and green patches.
-- Left: Seen 2026-12-28 in the staged 20 against 20 (.tmp/ai-424/.tmp-lab/ai477/paint-zoom.png). Bake only. Agent running (.tmp/ai-424, c/ai-484-orc-side).
+- Left: Seen 2026-12-28 in the staged 20 against 20 (.tmp/ai-424/.tmp-lab/ai477/paint-zoom.png). Bake only. Built; in the joined test.
 - Depends on: AI-477
 
 ### AI-483 See what each soldier can do (M)
 
 - Player: In the recruit list each soldier has one short line: long reach, fast, tough, hits two.
-- Left: Combat choice scored 4 in review-20261227-overall.md. Words only from the live rule tables. No "good against": ai-052-counters-proposal.md shows today's rules have no counters. Agent running (.tmp/ai-400f, c/ai-483-counters).
+- Left: Combat choice scored 4 in review-20261227-overall.md. Words only from the live rule tables. No "good against": ai-052-counters-proposal.md shows today's rules have no counters. Built; in the joined test.
 - Depends on: AI-052
+
+## Next
 
 ### AI-449 The computer withstands an early rush (M)
 
@@ -92,7 +116,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-136 Computer personalities (offline and campaign) (M)
 
 - Player: Offline opponents play visibly different styles you can pick.
-- Left: Only the hero kind differs today; do the AI-297 ruling (explicit strategy setting), then rush, defensive, counter and expansion behaviour. Unbuilt, untested Codex draft in .tmp/codex-ai-297-unity (uncommitted, no longer applies cleanly; keep until used).
+- Left: Agent running since 2026-12-28 (.tmp/ai-404, c/ai-136-styles); today's behaviour stays the default. Only the hero kind differs today; do the AI-297 ruling (explicit strategy setting), then rush, defensive, counter and expansion behaviour. Unbuilt, untested Codex draft in .tmp/codex-ai-297-unity (uncommitted, no longer applies cleanly; keep until used).
 - Depends on: None
 - Merges: AI-297
 
