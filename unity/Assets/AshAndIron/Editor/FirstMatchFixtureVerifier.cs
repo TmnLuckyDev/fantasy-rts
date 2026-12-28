@@ -5756,6 +5756,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private const int Ai093S2NewMatchBytes = 4423;
     private const string Ai093S2DefaultSeats = ",\"seats\":{\"version\":1,\"races\":[\"human\",\"orc\"],\"difficulty\":\"normal\"}";
 
+    private const string Ai136DefaultStyle = ",\"computerStyle\":\"\""; // AI-136: the default style is stored as empty
+
     private static string StripSeats(string json)
     {
         var r = System.Text.RegularExpressions.Regex.Replace(json, ",\"seats\":\\{[^{}]*\\}", "");
@@ -5780,7 +5782,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         string a = JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), b = JsonUtility.ToJson(FirstMatchSimulation.NewMatch());
         Equal(b, a, "NewMatch(new MatchSetup()) == NewMatch()");
         Equal(b, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null)), "NewMatch(null) is the default setup and does not throw");
-        True(StripSettings(StripMissiles(a)).EndsWith(Ai093S2DefaultSeats + "}"), "the default JSON ends with seats {1, [human, orc], normal}"); // AI-105 / AI-091: settings and missiles stripped first
+        True(StripSettings(StripMissiles(a)).Replace(Ai136DefaultStyle, "").EndsWith(Ai093S2DefaultSeats + "}"), "the default JSON ends with seats {1, [human, orc], normal}"); // AI-105 / AI-091: settings and missiles stripped first
         var legacy = StripSeats(StripSettings(StripMissiles(a))).Replace(",\"fightTarget\":0,\"fightHome\":0,\"fightUntil\":0", ""); // AI-320: the three overlay fields are new; the rest equals the parent
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats has the parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats equals the parent's NewMatch() JSON");
@@ -8166,7 +8168,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), "NewMatch(setup) == NewMatch()");
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null, null)), "NewMatch(null, null) is the default and does not throw");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer(), FirstMatchSettings.Defaults())), "Orc player: the settings overload with Defaults() is the same state");
-        True(a.EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + Ai091DefaultMissiles + Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "member order stats, seats, settings, missiles, progression; the removed members equal the pinned default blocks"); // AI-091 appends missiles, AI-130 progression
+        True(a.Replace(Ai136DefaultStyle, "").EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + Ai091DefaultMissiles + Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "member order stats, seats, settings, missiles, progression; the removed members equal the pinned default blocks"); // AI-091 appends missiles, AI-130 progression
         var legacy = StripMissiles(StripSeats(StripSettings(a)));
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats and settings has the AI-093 parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats and settings equals the AI-093 parent's NewMatch() JSON");
