@@ -74,7 +74,7 @@ Axe Thrower .24/.27 -> .33/.40, Footman .40/.40 -> .41/.46, Pikeman .42/.54 -> .
 Thorn Guard .27/.27 -> .36/.47, Ghoul .22/.32 -> .27/.41. Front: Footman .48 -> .39 and Axe Thrower .25 -> .23, the rest as before or more.
 
 **Pictures (`.tmp-lab/ai477/`, not committed):** `sheet484.png` (sprites, walk and attack; top before, bottom after),
-`pair484.png` (Human against Orc at 360x640). My score for the Orcs' cleanness: single sprite 3 -> 7 of 10, in a packed fight
+`pair484.png` (Human against Orc at 360x640). My score for the Orcs' cleanness: single sprite 3 -> 6 of 10, in a packed fight
 3 -> 4. In a heap, green heads and hands of neighbours still sit on top of red backs and read as speckle.
 
 **Checks.** TapArea, TouchFlow, BigFight, TroopShapes, ArtByRace, ArtRelease, FightRead OK. Atlas and mask PNGs of the eight
