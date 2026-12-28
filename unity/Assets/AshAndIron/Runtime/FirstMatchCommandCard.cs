@@ -704,8 +704,7 @@ namespace AshAndIron.Game
             var r = FirstMatchRaces.Of(u.kind);
             if (r.Role == Role.Headquarters) return "Fires at nearby enemies";
             if (r.Damage <= 0 && !(r.IsUnit && Armor(s, u) > 0)) return "";
-            string trait = u.kind == FirstMatchRaces.Ogre ? " - Hits one nearby enemy too" : "";
-            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : "") + trait; // AI-191: its own line under HP
+            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : ""); // AI-191: its own line under HP (AI-483: the Ogre's second hit is the unit line below it)
         }
 
         public static string PanelHealth(MatchUnit u, int maxHp) =>
