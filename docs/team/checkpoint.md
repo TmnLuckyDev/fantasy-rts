@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-28 12:05 / Coordinator (Claude): troop shapes and practice fixes on main
+
+- **On main, not deployed (1bfd60f9, tested as 6c9c793f):** AI-477 troop shapes, brighter enemy side colour, AI-107e practice fixes. Gate `prac` green: fixture, build, online rematch. Pins 1112 lines. Preview 4220 updated. The practice fault that blocked a deploy is gone; this is the version to deploy when Render opens.
+- **In test (`.tmp/ai-270`, c537ceba = local branch `int/heroes`):** AI-484 Orcs from the side, AI-483 a line for each soldier, AI-485 healers and necromancers march with the army. `softfix.sh ai-270 joined2`, output `.tmp/soft-joined2.txt`.
+- **Running:** AI-301i hero skill buttons (.tmp/ai-400d, c/ai-301i-hero-buttons), rules change: needs `gate-full.sh` and its own online room version.
+- **Codex:** stopped by the user. No cards.
+- **Exact next action:** gate the version in test, try ARMY then ATTACK by touch with Elf and Undead, merge; then join AI-301i.
+
 ### 2026-12-28 10:50 / Coordinator (Claude): resumed after the usage reset
 
 - **Main:** unchanged since 820b36ce for the game; preview 4220 holds it. Do not deploy before AI-107e (the practice match marks a Barracks spot that is refused).

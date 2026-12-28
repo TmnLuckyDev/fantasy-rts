@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 4 | 3 | 1 | 0 |
-| Next | 2 | -1 | 3 | 0 |
-| Later | 8 | 0 | 4 | 4 |
+| Next | 1 | -1 | 2 | 0 |
+| Later | 7 | 0 | 4 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **28** | 7 | 15 | 6 |
+| **Total open** | **26** | 7 | 14 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -36,12 +36,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: In the recruit list each soldier has one short line: long reach, fast, tough, hits two.
 - Left: Combat choice scored 4 in review-20261227-overall.md. Words only from the live rule tables. No "good against": ai-052-counters-proposal.md shows today's rules have no counters. Agent running (.tmp/ai-400f, c/ai-483-counters).
 - Depends on: AI-052
-
-### AI-477 Know your troops by their shape (M)
-
-- Player: You see at a glance who is swordsman, pikeman and archer, also from behind.
-- Left: Agent running (.tmp/ai-424, c/ai-477-shapes).
-- Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
 
@@ -94,13 +88,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Set your hero's skills before a match, also online.
 - Left: All twenty Human and Orc skills have rules in both simulations. User yes 2026-12-28 to the Standard kit in ai-301-numbers-proposal.md (three skills for each of the four heroes, rank 1; other races keep their signature). Agent running on learn and cast buttons with that kit in every match, offline and online (.tmp/ai-400d, c/ai-301i-hero-buttons). Later: the computer uses its kit (301l), a picker for other kits (301g with handshake 301e), rank 2 numbers (not shown to the user yet).
 - Depends on: AI-270
-
-### AI-107 Practice lessons (L)
-
-- Player: New players can learn gather, build, attack and heroes without losing a match.
-- Left: AI-107a to AI-107d are on main. AI-107e check: can be finished, 6 of 10; the marked Barracks spot is refused and the lesson line disappears. Agent fixing all eight findings (.tmp/ai-410, c/ai-107e-practice).
-- Depends on: AI-050
-- Merges: AI-166
 
 ### AI-136 Computer personalities (offline and campaign) (M)
 

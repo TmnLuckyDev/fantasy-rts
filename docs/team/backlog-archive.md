@@ -4,6 +4,8 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-107 Practice lessons:** DONE 2026-12-28 on main (1bfd60f9). AI-107a to AI-107e: practice match with its menu offer, and all eight findings of the practice check fixed. Not deployed yet.
+- **AI-477 Know your troops by their shape:** DONE 2026-12-28 on main (1bfd60f9). Fifteen troop drawings with clearer outlines, enemy side colour in fights 80 percent. Not deployed yet.
 - **AI-470 Online matches that survive trouble:** DONE 2026-12-27. Room errors, banners and dead matches here; coming back into a match in AI-481 and AI-482.
 - **AI-482 Smoother return to an online match:** DONE 2026-12-27. Order buttons locked while reconnecting, honest late text, lobby place freed at once, user IDs private. Seven live cases passed.
 - **AI-479 Pick map and opponent from a list:** DONE 2026-12-27. All maps with size, land picture and one line; all opponents with one line; one tap picks.
