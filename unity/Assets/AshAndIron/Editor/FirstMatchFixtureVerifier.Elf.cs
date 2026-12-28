@@ -124,7 +124,7 @@ public static partial class FirstMatchFixtureVerifier
         var build = CardOf(s, new AshAndIron.Game.CardContext { Selection = L(2), BuildOpen = true });
         Equal("LEAFWEAVE ATELIER,LIVING WATCHTOWER,BRIAR WALL,BLADE CIRCLE,SEED GROVE,RANGER LODGE", string.Join(",", new[] { build.Slots[0], build.Slots[1], build.Slots[2], build.Slots[4], build.Slots[5], build.Slots[6] }), "the Elf build card");
         foreach (var id in new[] { build.Slots[0], build.Slots[1], build.Slots[2], build.Slots[4], build.Slots[5], build.Slots[6] }) True(AshAndIron.Game.FirstMatchCommandCard.IsBuildId(id) && FirstMatchRaces.OwnerRace(AshAndIron.Game.FirstMatchCommandCard.KindOf(id)) == E, id + " names an Elf building");
-        True(RuntimeSource().Contains("presentation?.ShowWallLine(wallCells,placing.Kind)") && RuntimeSource().Contains("if(card!=null&&id.Length>0&&id==card.UnitAbility){CastUnitAbilityTap(id);"), "the Runtime places the seat's wall line and dispatches the ability button");
+        True(RuntimeSource().Contains("presentation?.ShowWallLine(wallCells,placing.Kind)") && RuntimeSource().Contains("if(card!=null&&card.IsUnitAbility(id)){CastUnitAbilityTap(id);"), "the Runtime places the seat's wall line and dispatches the ability button");
 
         // Art: every Elf kind is painted (no placeholder) in the Elf ramp, team colour >= 8 px on every frame, and at least 4 grey levels.
         var tones = new HashSet<Color32>(AshAndIron.Game.FirstMatchKindArt.TeamTones(AshAndIron.Game.FirstMatchKindArt.Elf));
