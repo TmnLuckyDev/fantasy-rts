@@ -5610,7 +5610,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Same("TRAIN ARCHER", a => FirstMatchTroops.Train(a, 0, 41, AshAndIron.Game.FirstMatchCommandCard.TrainKind(AshAndIron.Game.FirstMatchCommandCard.TrainArcher), out _), b => FirstMatchTroops.Train(b, 0, 41, FirstMatchTroops.Archer, out _));
         Same("CANCEL Hall", a => { FirstMatchTroops.Train(a, 0, 1, FirstMatchScout.Kind, out _); FirstMatchTroops.CancelNewest(a, 0, 1, out _); }, b => { FirstMatchScout.Train(b, 0); FirstMatchScout.CancelNewest(b, 0); });
         var src = RuntimeSource();
-        True(src.Contains("case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;") && src.Contains("FirstMatchOrders.Plan(order,ids,x,y,target)"), "EXPLORE and the armed orders go through Execute");
+        True(src.Contains("case FirstMatchCommandCard.Explore:Disarm();Order(FirstMatchScout.ExploreOrder,FirstMatchCommandCard.Ids(state,FirstMatchSelection.Current(selectedGroup,selected),FirstMatchCommandCard.TypeScouts),0,0,0);break;") && src.Contains("FirstMatchCommandCard.Plan(state,order,ids,x,y,target)"), "EXPLORE and the armed orders go through Execute");
         True(src.Contains("case FirstMatchCommandCard.Gold:Issue(\"Gather\",0,1,0);break;") && src.Contains("case FirstMatchCommandCard.Stone:Issue(\"Gather\",2,1,0);break;"), "GOLD and STONE keep the AI-077 Gather route");
     }
 
