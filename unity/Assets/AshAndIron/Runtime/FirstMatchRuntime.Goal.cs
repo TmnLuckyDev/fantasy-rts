@@ -154,16 +154,25 @@ namespace AshAndIron.Game
             GUI.DrawTexture(new Rect(mark.xMax - edge, mark.y + edge, edge, mark.height - 2 * edge), Texture2D.whiteTexture);
         }
 
-        // Zero while an open list would be covered by it: the list's own words matter more than the lesson's.
+        // Zero while it would cover an open list's words: those matter more than the lesson's. The empty rim of the building
+        // information may lie under it.
         Rect PracticeLine(HudLayout h)
         {
             var line = FirstMatchGoal.Slot(h, BigMinimapShown(h), false, FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8,
                 lowChip.width > 0 ? lowChip.yMax + 2 : 0);
             if (sheet == SheetKind.None) return line;
             var layout = FirstMatchSheet.Compute(h, sheet);
-            bool covers = line.Overlaps(layout.Panel) ||
-                sheet == SheetKind.Build && line.Overlaps(FirstMatchSheet.InfoShown(h, layout, buildInfoKind.Length > 0));
-            return covers ? default : line;
+            if (line.Overlaps(layout.Panel)) return default;
+            if (sheet != SheetKind.Build) return line;
+            if (buildInfoKind.Length == 0) return line.Overlaps(FirstMatchSheet.InfoShown(h, layout, false)) ? default : line;
+            var style = TileCostStyle();
+            bool wrap = style.wordWrap;
+            style.wordWrap = true;
+            var words = layout.InfoText;
+            float tall = Mathf.Min(words.height, style.CalcHeight(new GUIContent(FirstMatchSheet.PickInfo(state, buildInfoKind)), words.width));
+            style.wordWrap = wrap;
+            words = new Rect(words.x, words.center.y - tall / 2, words.width, tall);
+            return line.Overlaps(words) || line.Overlaps(layout.Build) ? default : line;
         }
 
         // What the player has to do now. A lesson already earned can need an earlier action again (no gold left, the Barracks gone).
@@ -364,9 +373,10 @@ namespace AshAndIron.Game
         Rect PracticeSquare(HudLayout h, Vector2 pixel, float size)
         {
             if (IsHud(pixel)) return default;
-            var rect = new Rect(pixel.x / h.Scale - size / 2, h.Height - pixel.y / h.Scale - size / 2, size, size);
-            return rect.xMin >= h.InsetL && rect.xMax <= h.Width - h.InsetR &&
-                rect.yMin >= h.Top.yMax && rect.yMax <= h.Bottom.y ? rect : default;
+            float x = pixel.x / h.Scale, y = h.Height - pixel.y / h.Scale;
+            if (x < h.InsetL || x > h.Width - h.InsetR || y < h.Top.yMax || y > h.Bottom.y) return default;
+            // A target partly past the edge of the land keeps its mark, moved in.
+            return new Rect(Mathf.Clamp(x - size / 2, h.InsetL, h.Width - h.InsetR - size), Mathf.Clamp(y - size / 2, h.Top.yMax, h.Bottom.y - size), size, size);
         }
 
         Rect PracticeGround(HudLayout h, int x, int y, float size)
@@ -432,7 +442,8 @@ namespace AshAndIron.Game
                         var p = gameCamera.WorldToScreenPoint(new Vector3(x, 0, y));
                         var finger = new Vector2(p.x, p.y - lift);
                         var mark = p.z <= 0 ? default : PracticeSquare(h, finger, 42);
-                        if (mark.width == 0 || !PracticePress(finger, out int cx, out int cy) || cx != x || cy != y) continue;
+                        // The press is judged at the middle of the mark, so a mark moved in from the edge does not count.
+                        if (mark.width == 0 || (h.ToPixels(mark).center - finger).sqrMagnitude > 4f || !PracticePress(finger, out int cx, out int cy) || cx != x || cy != y) continue;
                         var worker = Find(FirstMatchPlacement.PickWorker(state, workers, x, y));
                         if (worker == null || FirstMatchTerrain.WorkerDistance(state, worker, x, y) < 0) continue;
                         int score = 0;
