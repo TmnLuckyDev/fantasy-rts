@@ -94,6 +94,7 @@ namespace AshAndIron.Game
             l.Body = new Rect(l.Panel.x + 4, l.Title.yMax + 2, w - 8, l.Panel.yMax - l.Title.yMax - 5);
             return l;
         }
+        public static int Lines(bool does, bool locked) => does || locked ? 3 : 2; // AI-483: name, what it does, price (and why not)
         public const float RowGap = 4f;
         public static float RowHeight(HudLayout h) => Mathf.Max(h.ControlH, FirstMatchHud.FontUnits(h.Scale) * 3.6f);
         public static float MaxScroll(HudLayout h, int rows) => Mathf.Max(0f, rows * (RowHeight(h) + RowGap) - RowGap - Layout(h).Body.height);
@@ -210,13 +211,29 @@ namespace AshAndIron.Game
                 string cost = gold + "g" + (wood > 0 ? " " + wood + "w" : "");
                 if (MatchView.Bank(0, 0) < gold || MatchView.Bank(0, 1) < wood) cost = "<color=#FFA78C>" + cost + "</color>";
                 float x = row.x + icon + 12, width = (locked ? row.xMax - 4 : FirstMatchRecruit.Plus(h, row, false).x - 4) - x;
-                int lines = locked ? 3 : 2; float y = row.y + (row.height - lines * line) * .5f;
+                string does = hero ? "" : FirstMatchUnitLines.Of(state, FirstMatchRaces.PlayerTeam, item.kind); // AI-483
+                int lines = FirstMatchRecruit.Lines(does.Length > 0, locked); float y = row.y + (row.height - lines * line) * .5f;
                 var nameStyle = TileNameStyle(); var costStyle = TileCostStyle(); int size = nameStyle.fontSize, small = costStyle.fontSize;
-                nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.Scale); nameStyle.normal.textColor = new Color(1f, .941f, .8f); costStyle.normal.textColor = new Color(.831f, .78f, .686f);
+                nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.Scale); nameStyle.normal.textColor = new Color(1f, .941f, .8f);
                 GUI.Label(new Rect(x, y, width, line), item.kind, nameStyle);
-                GUI.Label(new Rect(x, y + line, width, line), cost + (item.waiting > 0 ? "  -  " + item.waiting + " queued" : ""), costStyle);
+                if (does.Length > 0) { y += line; costStyle.normal.textColor = new Color(.945f, .765f, .46f); FitLabel(new Rect(x, y, width, line), does, costStyle); }
+                costStyle.normal.textColor = new Color(.831f, .78f, .686f);
+                string price = cost + (item.waiting > 0 ? "  -  " + item.waiting + " queued" : "");
+                y += line;
+                GUI.Label(new Rect(x, y, width, line), price, costStyle);
                 GUI.color = tone;
-                if (locked) GUI.Label(new Rect(x, y + line * 2, width, line), item.locked, TileLockStyle());
+                if (locked)
+                {
+                    var why = TileLockStyle(); int lockSize = why.fontSize;
+                    if (does.Length > 0) // a soldier's reason follows the price, so the row keeps its height
+                    {
+                        float after = costStyle.CalcSize(new GUIContent(price)).x;
+                        why.fontSize = costStyle.fontSize;
+                        FitLabel(new Rect(x + after, y, row.xMax - 4 - x - after, line), "  \u00b7  " + item.locked, why);
+                    }
+                    else GUI.Label(new Rect(x, y + line, width, line), item.locked, why);
+                    why.fontSize = lockSize;
+                }
                 nameStyle.fontSize = size; costStyle.fontSize = small;
                 if (locked) continue;
                 GUI.Box(FirstMatchRecruit.Plus(h, row, false), "+1", buttonStyle);
