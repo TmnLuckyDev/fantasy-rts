@@ -60,3 +60,22 @@ A person watching it move; phone and GPU; attack and death clips frame by frame 
 ## Next action
 
 Run the whole fixture on this branch once the base is green, then game-playtester watches Human against Orc 20 against 20 on a phone.
+
+# AI-484 Orc soldiers clean from the side (2026-12-28)
+
+**Cause.** Not quantising or the mask file. From the side and behind the Orcs showed many small parts of different materials
+(hide, leather, olive skin, cloth) crossing each other, little of it cloth after AI-477, and the baker's noise patches and
+per-part value jitter broke each part up further. Orc units now bake without that noise, the back, arms and flanks are one
+seat colour, and the skin is a purer green. Footman, Pikeman, Sylvan Archer, Thorn Guard and Ghoul got seat-colour backs,
+flaps or sleeves. Outlines unchanged.
+
+**Seat share (idle and walk, side / behind), before AI-477 -> now:** Grunt .23/.33 -> .34/.37, Spearman .31/.33 -> .32/.45,
+Axe Thrower .24/.27 -> .33/.40, Footman .40/.40 -> .41/.46, Pikeman .42/.54 -> .42/.55, Sylvan Archer .18/.25 -> .31/.36,
+Thorn Guard .27/.27 -> .36/.47, Ghoul .22/.32 -> .27/.41. Front: Footman .48 -> .39 and Axe Thrower .25 -> .23, the rest as before or more.
+
+**Pictures (`.tmp-lab/ai477/`, not committed):** `sheet484.png` (sprites, walk and attack; top before, bottom after),
+`pair484.png` (Human against Orc at 360x640). My score for the Orcs' cleanness: single sprite 3 -> 6 of 10, in a packed fight
+3 -> 4. In a heap, green heads and hands of neighbours still sit on top of red backs and read as speckle.
+
+**Checks.** TapArea, TouchFlow, BigFight, TroopShapes, ArtByRace, ArtRelease, FightRead OK. Atlas and mask PNGs of the eight
+units 598 -> 645 KB (+8%). Web build 19,343,965 bytes, data SHA-256 c5de02d3...294b9ce. Not run: whole fixture, real phone.
