@@ -36,8 +36,20 @@ namespace AshAndIron.Game
                 army.seen.Add(b.id);
                 if (Near(s, army.x, army.y, out int x, out int y)) orders.Add(FirstMatchOrders.Of(MatchCommandKind.RallySet, new[] { b.id }, x, y));
             }
+            // AI-485: the Dark Sanctum is not a rally building in the rules, so its new Necromancers are sent by an ordinary Move.
+            foreach (var u in s.units)
+                if (WalksByOrder(u) && !army.seen.Contains(u.id))
+                {
+                    army.seen.Add(u.id);
+                    if (Near(s, army.x, army.y, out int x, out int y)) orders.Add(FirstMatchOrders.Of(MatchCommandKind.Issue, new[] { u.id }, x, y, 0, "Move"));
+                }
             return orders;
         }
+
+        static bool WalksByOrder(MatchUnit u) => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchGroup.IsSupport(u) && FirstMatchRaces.Of(u.kind).Producer == Role.Smithy;
+
+        // Those already standing are left where they are, as the soldiers are.
+        public static void Keep(MatchState s) { foreach (var u in s.units) if (WalksByOrder(u) && !s.armyRally.seen.Contains(u.id)) s.armyRally.seen.Add(u.id); }
 
         static bool Near(MatchState s, int x, int y, out int nx, out int ny)
         {
@@ -82,6 +94,7 @@ namespace AshAndIron.Game
             }
             var army = state.armyRally;
             army.on = true; army.x = x; army.y = y; army.seen.Clear(); army.own.Clear();
+            FirstMatchArmyRally.Keep(state);
             var orders = FirstMatchArmyRally.Due(state);
             Disarm(); orderSeq++;
             notice = "Army rally set. New soldiers walk there.";
