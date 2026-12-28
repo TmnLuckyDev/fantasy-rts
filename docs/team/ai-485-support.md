@@ -13,6 +13,6 @@ Fighters only, unchanged: fight motion and crowd scale, attack alerts, rules (au
 
 **Evidence.** `support_march=1` (Elf and Undead, every order) with army_rally, army_select, recruit_sheet, army_groups and the HUD methods, run together with quick.sh. No Web build and no pictures; whole fixture not run.
 
-**Weak.** The walk on ATTACK is to a fixed cell: they do not follow a moving target, wait for slow fighters or avoid enemy shooters. A Necromancer trained while the rally is set and then loaded from an older save could be moved once.
+**Weak.** The walk on ATTACK is to a fixed cell: they do not follow a moving target, wait for slow fighters or avoid enemy shooters. Loading a save from before this change with the army rally on sends standing Necromancers there once.
 
 **Next.** Merge and run the full fixture once on the merged tree.
