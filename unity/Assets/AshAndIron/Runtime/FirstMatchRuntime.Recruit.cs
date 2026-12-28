@@ -188,6 +188,17 @@ namespace AshAndIron.Game
 
         MatchUnit RecruitProducer(int id) => state.buildings.Find(b => b.id == id) ?? Find(id);
 
+        // AI-483: the recruit list's line in the panel of a selected own soldier; left out when it does not fit at full size.
+        void DrawUnitLine(HudLayout h, MatchUnit unit)
+        {
+            string does = FirstMatchUnitLines.Of(state, unit.team, unit.kind);
+            if (does.Length == 0) return;
+            var style = TileCostStyle(); int size = style.fontSize; var color = style.normal.textColor;
+            style.fontSize = statusStyle.fontSize; style.normal.textColor = new Color(.945f, .765f, .46f);
+            if (style.CalcSize(new GUIContent(does)).x <= h.SelLine3.width) GUI.Label(new Rect(h.SelLine3.x, h.SelLine2.y, h.SelLine3.width, h.SelLine2.height), does, style);
+            style.fontSize = size; style.normal.textColor = color;
+        }
+
         void DrawRecruitSheet(HudLayout h, SheetLayout l)
         {
             DrawFrame(l.Panel);
