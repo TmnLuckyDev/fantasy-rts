@@ -737,7 +737,9 @@ namespace AshAndIron.Game
         static void DressWall(Transform art, SpriteRenderer renderer, MatchUnit e, Atlas a, float buildFrac, float hpFrac)
         {
             var clip = Stage(a, buildFrac, hpFrac);
-            if (buildFrac < 0f) renderer.sprite = WallSprite(a, clip, FirstMatchWallPieces.Mask(e.team, e.x, e.y)); // a site keeps the AI-440 dressing
+            var mask = FirstMatchWallPieces.Mask(e.team, e.x, e.y);
+            if (buildFrac < 0f) renderer.sprite = WallSprite(a, clip, mask);
+            else JoinWallSite(art, renderer, a, mask, SiteStage(buildFrac)); // AI-487, on top of the AI-440 dressing
             var level = buildFrac >= 0f ? 0 : FirstMatchWallPieces.DamageLevel(hpFrac);
             renderer.color *= FirstMatchWallPieces.DamageTint(level);
             var t = art.Find("wall cracks");
@@ -770,6 +772,58 @@ namespace AshAndIron.Game
             }
             plainWalls[sprite] = plain; return sprite;
         }
+        // AI-487: a site joins its neighbours too, so a line under construction reads as one low wall. Between a north and a south neighbour it is the
+        // baked curtain made lower (its walk moved down, its end face cut by as much); any other site loses the arms that lead nowhere, and one with a
+        // wall to the north also reaches up to it. Taps keep the area of the stage picture the site had before.
+        static readonly float[] WallSiteHeight = { .2f, .45f, .72f }; // share of the finished wall height, per stage
+        const int CurtainDepth = 57; // atlas rows one cell takes going north
+        public const string WallFaceName = "wall face", WallLinkName = "wall link";
+        static readonly Dictionary<(Sprite, int, int, int, int), Sprite> wallSlices = new Dictionary<(Sprite, int, int, int, int), Sprite>();
+        // Rows r0..r1 of a frame (atlas cell rows), x0..x1 of its width, drawn `drop` rows lower with the pivot left on the cell.
+        static Sprite Slice(Sprite whole, int pivotX, int pivotY, int ox, int oy, int r0, int r1, int drop, int x0, int x1)
+        {
+            var key = (whole, r0 * 1000 + r1, drop, x0, x1);
+            if (wallSlices.TryGetValue(key, out var made) && made != null) return made;
+            var rect = whole.rect; // the frame inside the atlas, bottom-left origin
+            made = Sprite.Create(whole.texture, new Rect(rect.x + x0, rect.y + rect.height - (r1 - oy), x1 - x0, r1 - r0),
+                new Vector2((pivotX - ox - x0) / (float)(x1 - x0), (r1 + drop - pivotY) / (float)(r1 - r0)), Ppu, 0, SpriteMeshType.FullRect);
+            made.name = whole.name + "-site" + r0 + "-" + drop;
+            return wallSlices[key] = made;
+        }
+        static void JoinWallSite(Transform art, SpriteRenderer renderer, Atlas a, int mask, int stage)
+        {
+            var root = art.Find(SiteName); if (root == null) return;
+            var tap = PlainWall(renderer.sprite); var px = a.data.pivot_px[0]; var py = a.data.pivot_px[1];
+            var outline = root.Find("outline").GetComponent<SpriteRenderer>();
+            var idle = Clip(a, "idle"); var ns = Clip(a, "ns_idle");
+            HidePart(root, WallFaceName); HidePart(root, WallLinkName);
+            Sprite curtain = null; var f = default(FrameData); var drop = 0;
+            if (ns >= 0)
+            {
+                curtain = SpriteAt(a, ns, 0, 0); f = SpriteFrame(a, ns);
+                drop = Mathf.RoundToInt((py - f.oy - CurtainDepth * .5f) * (1f - WallSiteHeight[stage]));
+            }
+            if (curtain != null && FirstMatchWallPieces.Curtain(mask))
+            {
+                outline.sprite = curtain;
+                renderer.sprite = Slice(curtain, px, py, f.ox, f.oy, f.oy, f.oy + CurtainDepth, drop, 0, f.w);
+                SitePart(root, WallFaceName, Slice(curtain, px, py, f.ox, f.oy, f.oy + CurtainDepth + drop, f.oy + f.h, 0, 0, f.w), renderer.sharedMaterial, Vector3.zero, Vector2.one, renderer).color = renderer.color;
+                plainWalls[renderer.sprite] = tap;
+                return;
+            }
+            outline.sprite = WallSprite(a, idle, mask);
+            if (curtain != null && (mask & FirstMatchWallPieces.North) != 0) // the north half of the lowered walk, behind the post
+                SitePart(root, WallLinkName, Slice(curtain, px, py, f.ox, f.oy, f.oy, f.oy + CurtainDepth / 2, drop, 0, f.w), renderer.sharedMaterial, new Vector3(0, 0, .002f), Vector2.one, renderer).color = renderer.color;
+            var cut = (FirstMatchWallPieces.CutWest(mask) ? 1 : 0) | (FirstMatchWallPieces.CutEast(mask) ? 2 : 0);
+            if (cut == 0) return;
+            var whole = renderer.sprite; var w = (int)whole.rect.width; var h = (int)whole.rect.height;
+            // the stage picture and the lower part of the finished one share the frame's left edge; their pivot says where the cell is
+            var centre = Mathf.RoundToInt(whole.pivot.x); var x0 = (cut & 1) != 0 ? Mathf.Max(0, centre - PostHalf) : 0; var x1 = (cut & 2) != 0 ? Mathf.Min(w, centre + PostHalf) : w;
+            var top = py - (h - Mathf.RoundToInt(whole.pivot.y));
+            renderer.sprite = Slice(whole, px, py, px - centre, top, top, top + h, 0, x0, x1);
+            plainWalls[renderer.sprite] = tap;
+        }
+
         // The whole piece behind a joined one: taps use it, so a wall's tap area does not change with its neighbours.
         public static Sprite PlainWall(Sprite drawn) => drawn != null && plainWalls.TryGetValue(drawn, out var p) && p != null ? p : drawn;
         // The placement ghost's piece for the line being drawn (null without an atlas).

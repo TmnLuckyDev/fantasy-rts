@@ -136,8 +136,8 @@ namespace AshAndIron.Game
             Prop("quarry-0", 26, 18, 1.68f);
             for (var i = 0; i < 3; i++)
             {
-                Prop("forest-" + i, 1.3f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
-                Prop("forest-" + i, 32.2f + i * .8f, 17 + (i % 2) * .55f, 1.65f);
+                Prop("forest-" + i, 1.75f + i * .25f, 17 + (i % 2) * .4f, 1.3f); // AI-487 (N-5): the trees stand on the one cell that hides units
+                Prop("forest-" + i, 32.75f + i * .25f, 17 + (i % 2) * .4f, 1.3f);
             }
             if (env != null) { ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null); env.AddLandmark(FirstMatchLandmarks.Of(FirstMatchSettings.FirstLand)); } // AI-465
             BuildFog();
@@ -237,7 +237,7 @@ namespace AshAndIron.Game
 
         static MapTile FirstLandTile(int x, int y) =>
             ((x == 2 || x == 33) && y == 9) ? MapTile.Mine : ((x == 9 || x == 26) && y == 18) ? MapTile.Quarry
-            : (((x >= 1 && x <= 3) || (x >= 32 && x <= 34)) && y == 17) ? MapTile.Forest : FirstMatchPath.IsPassable(x, y) ? MapTile.Grass : MapTile.Rock;
+            : ((x == 2 || x == 33) && y == 17) ? MapTile.Forest : FirstMatchPath.IsPassable(x, y) ? MapTile.Grass : MapTile.Rock;
 
         // AI-456: painted art only. Flat detail on the ground and the stones of the ridges, both from the cell types alone.
         void BuildGroundDetail(System.Func<int, int, MapTile> tile, int seed, bool firstLand)

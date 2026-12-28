@@ -13,7 +13,7 @@ namespace AshAndIron.Game
         public const float SiteGhostAlpha = .34f, SiteBackZ = .004f, SiteFrontZ = -.003f;
         static readonly float[] WallsUpTo = { 0f, .42f, .68f };   // share of the finished height that stands solid, per stage
         static readonly float[] PostsUpTo = { .4f, .68f, 1f };    // scaffold height as a share of the finished height, per stage
-        const float PostInset = 7f, FlagScale = 1.2f, WallFlagScale = .8f;
+        const float PostInset = 7f, FlagScale = 1.2f, WallFlagScale = .55f;
 
         static Atlas siteKit;
         static Atlas SiteKit()
