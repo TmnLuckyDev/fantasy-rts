@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-28 12:25 / Coordinator (Claude): six agents running, hero buttons joined
+
+- **In test (`.tmp/ai-270`, c537ceba):** gate `joined2` (AI-483, AI-484, AI-485), output `.tmp/gate-joined2-run.txt`. `softfix.sh` showed no failures.
+- **Joined next (`.tmp/ai-419`, local `int/heroes`, 3bca240c):** the same plus AI-301i hero skill buttons (f47ab553, parity 78 scripts, room version ai301i-1). `softfix.sh ai-419 heroes` running, then `gate-full.sh` and live online cases.
+- **Running, all from `int/heroes`:** AI-485b second ability button (.tmp/ai-400d: with the hero in the army the card hides RAISE and MEND), AI-486 computer uses its kit (.tmp/ai-410, from c/ai-301i-hero-buttons), AI-136 play styles (.tmp/ai-404), AI-487 wall sites (.tmp/ai-424, keep art/ and .tmp-lab/), AI-488 small screens (.tmp/ai-416), AI-489 match start (.tmp/ai-415).
+- **Exact next action:** read gate `joined2`, merge to main, then `gate-full.sh` for the hero buttons.
+
 ### 2026-12-28 12:05 / Coordinator (Claude): troop shapes and practice fixes on main
 
 - **On main, not deployed (1bfd60f9, tested as 6c9c793f):** AI-477 troop shapes, brighter enemy side colour, AI-107e practice fixes. Gate `prac` green: fixture, build, online rematch. Pins 1112 lines. Preview 4220 updated. The practice fault that blocked a deploy is gone; this is the version to deploy when Render opens.
