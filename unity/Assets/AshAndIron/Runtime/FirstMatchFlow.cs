@@ -46,6 +46,8 @@ namespace AshAndIron.Game
         public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length == 0; } }
         public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length > 0; } }
         public bool Blocking => SetupVisible || PracticeCompleteVisible || ResultVisible || MatchHowVisible || ComfortVisible || Time.unscaledTime < lockUntil;
+        // AI-489: only the double-tap lock holds the match: no menu or screen is in front of it.
+        public bool OnlyTapLock => Blocking && !(SetupVisible || PracticeCompleteVisible || ResultVisible || MatchHowVisible || ComfortVisible);
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
         public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }

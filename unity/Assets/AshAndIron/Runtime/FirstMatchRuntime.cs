@@ -134,7 +134,18 @@ namespace AshAndIron.Game
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
             PrepareTargetPreview();
             presentation=new AshAndIronPresentation(gameCamera,materials);
-            presentation.BuildWorld();
+            if(density||!FirstMatchFlow.Enabled)presentation.BuildWorld(); // AI-489: with a menu, the world of the chosen map is made behind it
+        }
+
+        // AI-489: while the menu is up, what a start needs: the map's ground, then its world, then the two races' art. A match that can be returned to
+        // keeps its world and its art. Pictures only: nothing here reads or changes a match.
+        void PrepareStart()
+        {
+            if(presentation==null)return;
+            if(flow.CanReturn){presentation.PrepareMap(flow.MapId);return;}
+            if(!presentation.PrepareMap(flow.MapId,true))return;
+            var setup=flow.HasSave&&flow.Info.Setup!=null?flow.Info.Setup:flow.Choice;
+            FirstMatchAtlasArt.PreloadStep(setup.playerRace,FirstMatchSetup.Opponent(setup));
         }
 
         // AI-144: the ground, props and fog follow the match's map. A map match opens on the player's Hall; First Land keeps its camera.
@@ -142,7 +153,7 @@ namespace AshAndIron.Game
         {
             if(presentation==null||gameCamera==null)return;
             var terrain=FirstMatchTerrain.Of(state);var id=terrain==null?FirstMatchSettings.FirstLand:state.settings.map;
-            if(presentation.WorldMap==id)return;
+            if(presentation.WorldMap==id){if(presentation.TakeUnused())CentreOnHome();return;}
             presentation.BuildWorld(id);
             var p=gameCamera.transform.position;
             CentreOnHome(); // AI-392
@@ -210,8 +221,13 @@ namespace AshAndIron.Game
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
             MenuPauseUpkeep(); // AI-457
-            if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
-            if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
+            if(flow!=null&&flow.SetupVisible)PrepareStart(); // AI-468, AI-489
+            if(flow!=null&&flow.Blocking)
+            {
+                accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();
+                if(flow.OnlyTapLock&&state!=null){SyncWorld();ClampCamera();RenderUnits();} // AI-489: the match is drawn while the tap lock runs; no input, no tick
+                return;
+            } // AI-092 hook 3
             bool locked=Rejoining;if(locked)LockOrders(); // AI-482
             if(Input.touchCount>0)
             {
