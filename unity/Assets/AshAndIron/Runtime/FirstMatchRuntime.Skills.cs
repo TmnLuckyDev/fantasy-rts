@@ -155,7 +155,7 @@ namespace AshAndIron.Game
             {
                 float a = i * Mathf.PI * 2f / count;
                 if (!ScreenSpot(centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius, 0, 0f, h, out var at)) continue;
-                if (at.y < h.Top.yMax || at.y > h.Bottom.y) continue;
+                if (at.y < h.Top.yMax || at.y > (SkillStripShown ? h.Deselect.y : h.Bottom.y)) continue; // not across the buttons
                 SkillDot(new Rect(at.x - size * .5f, at.y - size * .5f, size, size), colour);
             }
         }
