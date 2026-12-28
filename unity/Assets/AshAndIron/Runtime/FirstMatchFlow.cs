@@ -364,7 +364,8 @@ namespace AshAndIron.Game
             Color edge = down || selected ? Hex("#EFBD71") : primary ? Hex("#E8BD76") : Hex("#886E4D"); float bw = selected ? 2 : 1;
             GUI.DrawTexture(r, Grad(primary ? "#F8D894" : selected ? "#2A3A3E" : DarkFill, primary ? "#CE9452" : selected ? "#2A3A3E" : "#1D282B"), ScaleMode.StretchToFill);
             Outline(r, edge, bw);
-            GUI.Label(r, text, style);
+            int was = style.wordWrap ? style.fontSize : Fitting(r.width - 4, text, style); // AI-488: a one-line word is never cut
+            GUI.Label(r, text, style); style.fontSize = was;
             return GUI.Button(r, GUIContent.none, plain);
         }
 
@@ -424,7 +425,8 @@ namespace AshAndIron.Game
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
             { int was = lobbyHeader.fontSize; if (l.Header.width > 0 && lobbyHeader.CalcSize(LobbyTitle).x > l.Medals.x - l.Header.x - 6) lobbyHeader.fontSize = fuLobby; // AI-472: the medal button takes its place
-              GUI.Label(new Rect(l.Header.x, l.Header.y, l.Medals.x - l.Header.x - 4, l.Header.height), LobbyTitle, lobbyHeader); lobbyHeader.fontSize = was; }
+              var titleAt = new Rect(l.Header.x, l.Header.y, l.Medals.x - l.Header.x - 4, l.Header.height); Fitting(titleAt.width, LobbyTitle.text, lobbyHeader);
+              GUI.Label(titleAt, LobbyTitle, lobbyHeader); lobbyHeader.fontSize = was; }
             bool how = Btn(l.Help, "HOW TO PLAY", lobbyWrap), list = MedalButton(l.Medals);
             if (PracticeOffered && Btn(l.Practice, FirstMatchSetupScreen.PracticeLabel, lobbySelected) && EnterPractice(now)) { GUI.enabled = en; return; }
             if (PracticeOffered && Btn(l.Skip, FirstMatchSetupScreen.SkipLabel, lobbySecondary)) SkipPractice();
@@ -434,10 +436,10 @@ namespace AshAndIron.Game
                 var old = GUI.color; GUI.color = new Color(1, 1, 1, on ? 1f : .75f);
                 GUI.DrawTexture(r, ri == 0 ? Grad("#2D547B", "#232F41") : ri == 1 ? Grad("#713C36", "#362B31") : ri == 2 ? Grad("#6B5130", "#2F2A26") : ri == 3 ? Grad("#2F6347", "#22302A") : Grad("#4E3A6B", "#2A2533"), ScaleMode.StretchToFill);
                 var art = Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + race + "-headquarters-0"); // a race without the sprite draws no icon
-                float ic = l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, l.Compact ? r.center.y - ic * .5f : r.y + 8, ic, ic);
+                float ic = l.Icon > 0 ? l.Icon : l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, l.Compact ? r.center.y - ic * .5f : r.y + 8, ic, ic);
                 var hk = FirstMatchSetupScreen.HallKind(race); if (hk != null) art = FirstMatchKindArt.Build(hk, ri, 0); // AI-203: Dwarf, Elf and Undead draw their Hall
                 var painted = FirstMatchAtlasArt.MenuRacePicture(race); // AI-452, AI-463: the race's own soldier as the match draws it; the old icon until it is ready, and with ?art=classic
-                if (painted != null) GUI.DrawTexture(new Rect(icon.x - 3, icon.y - 3, icon.width + 6, icon.height + 6), painted, ScaleMode.ScaleToFit); /* AI-463: a soldier is a smaller shape than a hall */ else if (art != null) GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
+                if (painted != null) GUI.DrawTexture(new Rect(icon.x - 3, icon.y - 3, icon.width + 6, icon.height + 6), painted, ScaleMode.ScaleToFit); /* AI-463: a soldier is a smaller shape than a hall */ else if (art != null && !FirstMatchAtlasArt.MenuPictureComing(race)) /* AI-488: never a hall for a moment before the soldier */ GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
                 DrawMedalMark(icon, race, l.Narrow && !l.Compact); // AI-472: the highest difficulty won with this race
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
                 Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
@@ -445,7 +447,7 @@ namespace AshAndIron.Game
                 { int was = ShrinkToHeight(nameR, FirstMatchRaces.FactionName(race), lobbyName); GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName); lobbyName.fontSize = was; }
                 if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
                 GUI.color = old;
-                if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(l.Compact ? new Rect(r.xMax - 21, r.yMax - 21, 17, 17) : new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
+                if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(l.Compact ? new Rect(r.x + 2, r.y + 2, 17, 17) : /* AI-488: on the icon's corner, never over the name */ new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
                 else Outline(r, Hex("#886E4D"), 1);
                 if (locked) GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 18), "LOCKED  ·  SOON", cardState);
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
@@ -468,9 +470,9 @@ namespace AshAndIron.Game
             if (!done && Btn(l.Settings, FirstMatchSettingsScreen.MenuLabel(SettingsCustom, l.Settings.width < 300), lobbyWrap)) { OpenSettings(now); done = true; } // AI-106
             if (!done && OnlineAvailable && Btn(l.Online, "PLAY ONLINE", lobbySecondary)) { OpenOnline(now); done = true; } // AI-253a
             if (!done && !HasSave && CanReturn && Btn(l.Back, "BACK TO MATCH", lobbySecondary)) Back(now);
-            if (ToastActive) GUI.Label(l.Info, ToastText, errorStyle); else if (HasSave) GUI.Label(l.Info, FirstMatchSetupScreen.InfoLine(Info, SaveMatchup), info2);
-            string foot = "Solo vs " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)) + " computer · " + FirstMatchSetup.ShortName(MapId) + (l.Footer.width < 400 ? "" : " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules"); GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), foot, lobbyFootShadow);
-            GUI.Label(l.Footer, foot, lobbyFoot);
+            if (ToastActive) GUI.Label(l.Info, ToastText, errorStyle); else if (HasSave) { var line = FirstMatchSetupScreen.InfoLine(Info, SaveMatchup); int was = ShrinkToHeight(l.Info, line, info2); GUI.Label(l.Info, line, info2); info2.fontSize = was; }
+            string foot = "Solo vs " + FirstMatchSetup.Name(FirstMatchSetup.Opponent(Choice)) + " computer · " + FirstMatchSetup.ShortName(MapId) + (l.Footer.width < 400 ? "" : " · " + (SettingsCustom ? "Custom" : "Standard") + " match rules"); if (!(ToastActive && l.Info.y >= l.Footer.y)) { GUI.Label(new Rect(l.Footer.x, l.Footer.y + 1, l.Footer.width, l.Footer.height), foot, lobbyFootShadow);
+            GUI.Label(l.Footer, foot, lobbyFoot); }
             GUI.enabled = en;
             if (ConfirmVisible && !done) DrawConfirm(h, now);
         }
@@ -483,7 +485,7 @@ namespace AshAndIron.Game
             GUI.Label(l.Title, FirstMatchSettingsScreen.Title, dialogTitle);
             for (int i = 0; i < MatchSettingsForm.Rows; i++)
             {
-                label.wordWrap = FirstMatchComfort.LargeText; GUI.Label(l.Labels[i], MatchSettingsForm.Names[i], label);
+                label.wordWrap = true; GUI.Label(l.Labels[i], MatchSettingsForm.Names[i], label);
                 Frame(l.Values[i], Form.Row == i ? redTex : brassTex, insetFill);
                 GUI.Label(l.Values[i], MatchSettingsForm.ValueText(i, Form.Value(i)), valueStyle);
                 Stepper(l.Minus[i], "-", i, -1, now, e); Stepper(l.Plus[i], "+", i, 1, now, e);
@@ -494,7 +496,7 @@ namespace AshAndIron.Game
             if (ToastActive) GUI.Box(l.Message, ToastText, toastStyle);
             else if (Form.Message.Length > 0) GUI.Label(l.Message, Form.Message, errorStyle);
             else GUI.Label(l.Message, MatchSettingsForm.Hint, info2);
-            if (GUI.Button(l.Sound, FirstMatchComfort.ButtonText, button)) { OpenComfort(now); return; } // AI-473: sound is on that page
+            if (Fitted(l.Sound, FirstMatchComfort.ButtonText, button)) { OpenComfort(now); return; } // AI-473: sound is on that page
             if (GUI.Button(l.Reset, "RESET", button)) { ResetSettings(now); return; }
             if (GUI.Button(l.Save, "SAVE", buttonOn)) { SaveSettings(now); return; }
             if (GUI.Button(l.Close, "CLOSE", button)) CloseSettings(now);
@@ -513,6 +515,19 @@ namespace AshAndIron.Game
             GUI.Label(c.Title, FirstMatchSetupScreen.ConfirmTitle, dialogTitle); GUI.Label(c.Body, FirstMatchSetupScreen.ConfirmBody, dialogBody);
             if (GUI.Button(c.Keep, "KEEP SAVE", buttonOn)) { CancelConfirm(); return; }
             if (GUI.Button(c.Replace, "REPLACE", buttonDanger)) Confirm(now);
+        }
+
+        // AI-488: shrinks the style until the one-line text fits the width; returns the size to put back.
+        static int Fitting(float width, string text, GUIStyle style)
+        {
+            int was = style.fontSize; if (was <= 0) return was;
+            var content = new GUIContent(text);
+            while (style.fontSize > 9 && style.CalcSize(content).x > width) style.fontSize--;
+            return was;
+        }
+        static bool Fitted(Rect r, string text, GUIStyle style)
+        {
+            int was = Fitting(r.width - 4, text, style); bool hit = GUI.Button(r, text, style); style.fontSize = was; return hit;
         }
 
         void DrawCrest(Rect banner, bool isOrc)

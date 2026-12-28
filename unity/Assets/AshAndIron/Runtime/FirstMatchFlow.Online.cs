@@ -132,7 +132,7 @@ namespace AshAndIron.Game
             if (onlineStep == OnlineStep.Menu)
             {
                 GUI.Label(l.Title, FirstMatchOnlineScreen.MenuTitle, lobbyHeader);
-                GUI.Label(l.Info, FirstMatchOnlineScreen.Info(MapId), cardBlurb);
+                { var info = FirstMatchOnlineScreen.Info(MapId); int was = ShrinkToHeight(l.Info, info, cardBlurb); GUI.Label(l.Info, info, cardBlurb); cardBlurb.fontSize = was; } // AI-488
                 if (Btn(l.Primary, "CREATE ROOM", lobbyPrimary, true)) CreateRoom(now);
                 else if (Btn(l.Secondary, "JOIN ROOM", lobbySecondary)) { onlineStep = OnlineStep.Join; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=join-open"); }
                 else if (Btn(l.Tertiary, "BACK", lobbySecondary)) OnlineBack();
