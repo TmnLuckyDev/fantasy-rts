@@ -2199,6 +2199,7 @@ namespace AshAndIron.Game
                 string compact=hall.Length>0&&hall.Contains(", ")?hall.Substring(hall.IndexOf(", ",StringComparison.Ordinal)+2):primary.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," ");
                 FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
+            if(unit.team==FirstMatchRaces.PlayerTeam&&full==stats)DrawUnitLine(h,unit); // AI-483: the right column's second row is free
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
         Texture2D hpAmber,hpRed;

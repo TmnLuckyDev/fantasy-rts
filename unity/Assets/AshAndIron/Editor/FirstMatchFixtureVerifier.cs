@@ -512,6 +512,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyLandmarks(autoKeys); // AI-465
         VerifyMedals(autoKeys); // AI-472
         VerifyLists(autoKeys); // AI-479
+        VerifyUnitLines(autoKeys); // AI-483
         VerifyFogLeak(autoKeys); // AI-468
         VerifyMapMessages(autoKeys); // AI-475
         AshAndIron.Game.FirstMatchAtlasArt.Force(null); // AI-402
