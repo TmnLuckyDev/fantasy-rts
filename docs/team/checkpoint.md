@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-28 10:50 / Coordinator (Claude): resumed after the usage reset
+
+- **Main:** unchanged since 820b36ce for the game; preview 4220 holds it. Do not deploy before AI-107e (the practice match marks a Barracks spot that is refused).
+- **In test (`.tmp/ai-270`, 8cb45411, local branch `int/shapes`):** AI-477 troop shapes; enemy side colour in fights raised from 45 to 80 percent, because red Orcs looked brown. All tests run with `softfix.sh ai-270 shapes`. Expected pin change: AI302B_ATLAS_LOADED lines of 15 troops.
+- **Running:** AI-107e practice fixes (.tmp/ai-410), AI-483 a line for each soldier (.tmp/ai-400f, c/ai-483-counters), AI-484 Orcs from the side (.tmp/ai-424, c/ai-484-orc-side; keep its untracked art/ and .tmp-lab/).
+- **Codex:** stopped by the user. No cards.
+- **Exact next action:** join the three when they report, one full gate, then a new review of the scores.
+
 ### 2026-12-27 22:55 / Coordinator (Claude): large batch on main
 
 - **On main, not deployed (9f4ba389):** medals and end screen, comfort page, big map and messages, practice match with its menu offer, clearer hits, fog and start view, rejoin, halls with 2000 hit points that shoot, Ogre cleave. Online room version ai481-1. `gate-full.sh menus` green: fixture, 74 parity scripts, build, online rematch. Pins now 1081 lines, six skirmish goldens renewed. 

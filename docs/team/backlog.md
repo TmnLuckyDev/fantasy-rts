@@ -1,23 +1,29 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-484**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-485**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 2 | 1 | 1 | 0 |
+| Now | 3 | 2 | 1 | 0 |
 | Next | 2 | -1 | 3 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **26** | 5 | 15 | 6 |
+| **Total open** | **27** | 6 | 15 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
 ## Next
+
+### AI-484 Orcs look clean from the side (S)
+
+- Player: Orc soldiers show clear red or blue cloth and green skin from every side, not brown and green patches.
+- Left: Seen 2026-12-28 in the staged 20 against 20 (.tmp/ai-424/.tmp-lab/ai477/paint-zoom.png). Bake only. Agent running (.tmp/ai-424, c/ai-484-orc-side).
+- Depends on: AI-477
 
 ### AI-483 See what each soldier can do (M)
 
