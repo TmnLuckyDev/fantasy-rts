@@ -104,6 +104,8 @@ public static partial class FirstMatchFixtureVerifier
         Equal("", SkillCastAt(s, h, 28, cx + 3, cy), "kit_aim: caltrops cast");
         int data = s.kits.data[FirstMatchKits.SlotOf(s, 0, 28)];
         for (int i = -1; i <= 2; i++) Equal(new Vector2Int((data & 1023) + ((data >> 20 & 3) - 1) * i, (data >> 10 & 1023) + ((data >> 22 & 3) - 1) * i), cells[i + 1], "kit_aim: preview cell " + i);
+        var finger = new FirstMatchGesture(8f); finger.Down(0, 0, 0, false); False(finger.CanTap(0, 0, 2f), "kit_aim: a long press is no tap");
+        finger.Patient = true; True(finger.Up(0, 0, 2f), "kit_aim: while aiming the lift after a long look casts");
         keys.Append(" kit_aim=1");
 
         // Saves: an old save has no kit and loads without one; a kit and what was learned come back.

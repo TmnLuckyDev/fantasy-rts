@@ -86,12 +86,14 @@ namespace AshAndIron.Game
             var icon = new Rect(r.center.x - side * .5f, r.y + Mathf.Max(2f, (r.height - side - nameH) * .5f), side, side);
             var tex = FirstMatchHudIcons.Get(SkillIcon(b.Skill));
             var colour = GUI.color;
-            if (b.Face == FirstMatchSkills.Face.Locked || b.Face == FirstMatchSkills.Face.Cooling) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * .35f);
+            if (b.Face == FirstMatchSkills.Face.Locked || b.Face == FirstMatchSkills.Face.Cooling) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * (b.Face == FirstMatchSkills.Face.Locked ? .6f : .35f));
             if (tex != null) GUI.DrawTexture(icon, tex, ScaleMode.ScaleToFit);
             GUI.color = colour;
             FitLabel(new Rect(r.x + 1f, icon.yMax, r.width - 2f, nameH), Cased(FirstMatchSkills.Short(b.Skill)), skillName);
             string note = b.Face == FirstMatchSkills.Face.Cooling ? b.Seconds + "s" : b.Face == FirstMatchSkills.Face.Locked ? "Lv" + b.NeedsLevel : b.Face == FirstMatchSkills.Face.Passive ? "ON" : "";
-            if (note.Length > 0) Outlined(icon, note, b.Face == FirstMatchSkills.Face.Passive ? new Color(.65f, .95f, .55f) : Color.white);
+            // The level a locked skill waits for sits in the corner, so that the icon stays readable.
+            var spot = b.Face == FirstMatchSkills.Face.Locked ? new Rect(r.xMax - 25f, r.y + 1f, 23f, nameH) : icon;
+            if (note.Length > 0) Outlined(spot, note, b.Face == FirstMatchSkills.Face.Passive ? new Color(.65f, .95f, .55f) : Color.white);
             if (b.Face == FirstMatchSkills.Face.Learn) Plus(new Rect(r.xMax - 20f, r.y + 2f, 18f, 18f));
         }
 

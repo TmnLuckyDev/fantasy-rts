@@ -298,7 +298,7 @@ namespace AshAndIron.Game
         void TouchFrame()
         {
             FilterHoldHintTouches(Hud());
-            touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart,HoldAllowed);
+            touch.Gesture.Patient=FirstMatchSkills.Arm(armed)!=0;touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart,HoldAllowed);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*touch.ZoomRatio);}
