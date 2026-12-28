@@ -86,7 +86,7 @@ namespace AshAndIron.Game
             return true;
         }
 
-        // Adds live own combat units to an occupied slot, retaining its surviving members and passengers.
+        // Adds live own army units to an occupied slot, retaining its surviving members and passengers.
         bool AddSelectedTroops(int number)
         {
             if (!CanUseGroups) return false;
@@ -110,7 +110,7 @@ namespace AshAndIron.Game
             groupSelection.Clear();
             foreach (int id in FirstMatchSelection.Current(selectedGroup, selected))
                 if (TryGroupUnit(view, id, out var unit) &&
-                    (!combatOnly || FirstMatchRaces.IsCombat(unit.Kind)) &&
+                    (!combatOnly || FirstMatchRaces.IsCombat(unit.Kind) || FirstMatchRaces.RoleOf(unit.Kind) == Role.Support) && // AI-485
                     !groupSelection.Contains(id))
                     groupSelection.Add(id);
         }

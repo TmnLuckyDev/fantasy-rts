@@ -213,11 +213,15 @@ namespace AshAndIron.Game
     {
         public const string ArmyLabel = "SELECT ARMY", RetreatLabel = "RETREAT";
 
-        // Sorted IDs of every living Human combat unit.
+        // AI-485: "my army" is every unit that fights and the support units (Druid, Necromancer), which have no attack. Not workers or scouts.
+        public static bool IsSupport(MatchUnit u) => FirstMatchRaces.RoleOf(u.kind) == Role.Support;
+        public static bool InArmy(MatchUnit u) => FirstMatchSimulation.IsCombat(u) || IsSupport(u);
+
+        // Sorted IDs of every living own army unit.
         public static int[] Army(MatchState s)
         {
             var ids = new List<int>();
-            foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsCombat(u)) ids.Add(u.id);
+            foreach (var u in s.units) if (u.team == 0 && u.hp > 0 && InArmy(u)) ids.Add(u.id);
             ids.Sort();
             return ids.ToArray();
         }

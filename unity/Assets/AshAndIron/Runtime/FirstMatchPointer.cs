@@ -183,7 +183,7 @@ namespace AshAndIron.Game
                 case PointerOrderKind.Advance:
                 case PointerOrderKind.Attack:
                     order.Ids = FirstMatchCommandCard.Ids(s, selection, FirstMatchCommandCard.TypeArmy);
-                    if (order.Ids.Length == 0) order.Ids = FirstMatchCommandCard.Ids(s, selection, "");
+                    if (FirstMatchCommandCard.OnlySupport(s, order.Ids)) order.Ids = FirstMatchCommandCard.Ids(s, selection, ""); // AI-485: then whoever can strike comes too
                     break;
                 default: order.Ids = FirstMatchCommandCard.Ids(s, selection, ""); break;
             }

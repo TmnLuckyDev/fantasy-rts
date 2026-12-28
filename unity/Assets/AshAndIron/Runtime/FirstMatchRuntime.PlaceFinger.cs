@@ -127,7 +127,7 @@ namespace AshAndIron.Game
             int count = 0, alreadySelected = 0;
             foreach (var unit in state.units)
             {
-                if (unit.team != FirstMatchRaces.PlayerTeam || unit.hp <= 0 || !FirstMatchSimulation.IsCombat(unit)) continue;
+                if (unit.team != FirstMatchRaces.PlayerTeam || unit.hp <= 0 || !FirstMatchGroup.InArmy(unit)) continue;
                 count++;
                 if (multi ? selectedGroup.Contains(unit.id) : selected == unit.id) alreadySelected++;
             }
