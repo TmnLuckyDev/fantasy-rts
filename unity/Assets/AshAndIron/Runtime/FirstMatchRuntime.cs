@@ -82,7 +82,7 @@ namespace AshAndIron.Game
 
         void Start()
         {
-            Application.targetFrameRate=30;
+            Application.targetFrameRate=30;FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
             Screen.orientation=ScreenOrientation.Portrait;
             touch=new FirstMatchTouch(FirstMatchGesture.TouchSlopFromDpi(Screen.dpi));
             StartWebCardTouch();
@@ -91,7 +91,7 @@ namespace AshAndIron.Game
             telemetry?.Marker("LAUNCH");
             telemetry?.Header(density?1:0);
             telemetry?.Marker("LOAD_START");
-            BuildWorld();StartSound(); // AI-054
+            BuildWorld();FirstMatchStartCost.Mark("boot_world");StartSound(); // AI-054
             FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state,StartPractice); // AI-092 hook 2
@@ -103,7 +103,11 @@ namespace AshAndIron.Game
             else NewMatch();
             telemetry?.Marker("LOAD_END");
             telemetry?.Marker("MATCH_READY");
+            FirstMatchStartCost.Mark("boot_done");StartCoroutine(WatchStart());
         }
+
+        // AI-489: the first frames of a start, as they are drawn.
+        System.Collections.IEnumerator WatchStart(){var end=new WaitForEndOfFrame();do{yield return end;}while(FirstMatchStartCost.Drawn());}
 
         // AI-025: developer-only D20 dense passage entry. Never saves, never reads the player save.
         void StartDensityFixture()
@@ -225,7 +229,7 @@ namespace AshAndIron.Game
             }
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
             if(state==null)return;
-            SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
+            FirstMatchStartCost.Mark("update");SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
             if(!locked&&Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
@@ -249,7 +253,7 @@ namespace AshAndIron.Game
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
             if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
-            ZoomDevHooks();ClampCamera();RenderUnits();presentation?.UpdateTransient();
+            ZoomDevHooks();ClampCamera();RenderUnits();FirstMatchStartCost.Mark("accepts_orders");presentation?.UpdateTransient();
             GoalFrame(); // AI-419
             if(Input.touchCount == 1) UpdateTargetPreview();
         }
@@ -1196,7 +1200,7 @@ namespace AshAndIron.Game
             presentation?.UpdateFog(state.humanVisibility,FirstMatchKnownDeposits.StartSites(state)); // AI-446: the own start mine and quarry show on the land; AI-251: the local seat's grid; in a session FillShadow copies it from the view
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
-            presentation?.BeginViews(state); // AI-402
+            FirstMatchStartCost.Mark("fog_ground_props");presentation?.BeginViews(state);FirstMatchStartCost.Mark("art"); // AI-402
             presentation?.SpreadCrowd(state.units);
             foreach (var u in state.units)
             {

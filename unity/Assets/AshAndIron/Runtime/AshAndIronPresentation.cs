@@ -188,12 +188,12 @@ namespace AshAndIron.Game
             var had = ready == null ? "no" : ready.Done ? "all" : "part";
             ready?.Step(long.MaxValue);
             var job = ready ?? new FirstMatchTerrainArt.Job(fogW, fogH, map, env != null);
-            job.HideAll(); // AI-478: only explored cells are painted
+            FirstMatchStartCost.Mark("clear_old");job.HideAll(); // AI-478: only explored cells are painted
             job.Step(long.MaxValue);
             groundCopies = (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
             terrainTexture = job.Texture(!groundCopies);
             job.Pixels = null; this.ground = job; groundWhole = false;
-            CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
+            FirstMatchStartCost.Mark("ground had="+had);CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
             {
@@ -247,7 +247,7 @@ namespace AshAndIron.Game
             env.Ground = new FirstMatchGroundDetail.Layer(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material); // AI-468: drawn as explored
             var stones = FirstMatchGroundDetail.Ridge(tile, fogW, fogH, seed);
             foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone, seed); // AI-465: a landmark's foot stays in view
-            CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
+            FirstMatchStartCost.Mark("detail");CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
         }
 
         void BuildMapWorld(MapTerrain terrain)
@@ -271,6 +271,7 @@ namespace AshAndIron.Game
                 }
             }
             if (env != null) { ScatterDecor(w, h, map); env.AddLandmark(FirstMatchLandmarks.Of(map.Id)); } // AI-465
+            FirstMatchStartCost.Mark("props");
             BuildFog();
         }
 
@@ -1236,7 +1237,7 @@ namespace AshAndIron.Game
             fogMaterial.renderQueue = 2995;
             fogRenderer = fogPlane.GetComponent<Renderer>();
             fogRenderer.sharedMaterial = fogMaterial;
-            CostLog("fog_start texture=" + width + "x" + height + " ms=" + Ms(since).ToString("F1"));
+            FirstMatchStartCost.Mark("fog_start");CostLog("fog_start texture=" + width + "x" + height + " ms=" + Ms(since).ToString("F1"));
         }
 
         Material Mat(string key, Color color)

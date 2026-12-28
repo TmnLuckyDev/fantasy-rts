@@ -186,6 +186,7 @@ namespace AshAndIron.Game
 
         bool Launch()
         {
+            FirstMatchStartCost.Begin("launch");
             launchHero = PickForMe; // AI-459: PICK FOR ME rolls again for every new match
             return PrepareSoloReplacement() && StartPreparedMatch();
         }
@@ -194,6 +195,7 @@ namespace AshAndIron.Game
         {
             var before = getState();
             Launching = true; try { startNew(); } finally { Launching = false; }
+            FirstMatchStartCost.Mark("state_saved");
             var after = getState(); dirty = true; ConfirmVisible = false;
             if (after == null || ReferenceEquals(before, after)) { Toast("Could not start a new match."); return false; }
             SetupVisible = false; DismissPracticeOffer(); return true;
