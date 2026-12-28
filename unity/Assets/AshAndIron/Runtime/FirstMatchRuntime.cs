@@ -1567,7 +1567,7 @@ namespace AshAndIron.Game
             if(!FirstMatchCombat.CanAcceptGameplay(state.outcome)){Reject(FirstMatchHud.EndedNotice,x,y,world);return;}
             if(paused){Reject("Resume before issuing orders.",x,y,world);return;}
             int tapX=x,tapY=y;if(Walks(order))FirstMatchKnownDeposits.Walk(state,ids,ref x,ref y); // AI-446: x,y is where the order goes, tapX,tapY where it is shown
-            var cmds=FirstMatchOrders.Plan(order,ids,x,y,target);
+            var cmds=FirstMatchCommandCard.Plan(state,order,ids,x,y,target); // AI-485: support units come along
             if(cmds.Length==0){Reject("Select a unit first.",x,y,world);toast.Show("Select a unit first.",Time.unscaledTime);return;}
             Sink.SubmitBatch(cmds,rs=>
             {
@@ -2153,12 +2153,12 @@ namespace AshAndIron.Game
             if(unit==null){GUI.Label(h.SelEmpty,FirstMatchHud.EmptySelection(false,selectMode),statusStyle);return;}
             if(FirstMatchGroup.IsGroup(group)&&enemySel<=0)
             {
-                string combat=FirstMatchSelection.Counts(state,group,FirstMatchSimulation.IsCombat),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchSimulation.IsCombat(v));
+                string combat=FirstMatchSelection.Counts(state,group,FirstMatchGroup.InArmy),rest=FirstMatchSelection.Counts(state,group,v=>!FirstMatchGroup.InArmy(v));
                 string w1=combat.Length>0?combat:rest;
                 bool mixed=combat.Length>0&&rest.Length>0;
                 string w2=mixed?rest:FirstMatchHudTidy.Learned("order")?"":FirstMatchGroup.Panel2(false);
                 MatchUnit rep=null;var tally=new Dictionary<string,int>();foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;tally[gu.kind]=tally.TryGetValue(gu.kind,out var c0)?c0+1:1;}
-                foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;if(rep==null||tally[gu.kind]>tally[rep.kind]||(tally[gu.kind]==tally[rep.kind]&&FirstMatchSimulation.IsCombat(gu)&&!FirstMatchSimulation.IsCombat(rep)))rep=gu;} // AI-198: ties prefer a combat kind over a Worker
+                foreach(var gid in group){var gu=Find(gid);if(gu==null)continue;if(rep==null||tally[gu.kind]>tally[rep.kind]||(tally[gu.kind]==tally[rep.kind]&&FirstMatchGroup.InArmy(gu)&&!FirstMatchGroup.InArmy(rep)))rep=gu;} // AI-198: ties prefer a combat kind over a Worker
                 if(rep!=null&&tally.Count==1&&h.Portrait.width>0&&statusStyle.CalcSize(new GUIContent(w1)).x<=h.SelLine1.width&&statusStyle.CalcSize(new GUIContent(w2)).x<=h.SelLine2.width)
                 {
                     DrawPortraitWell(h.Portrait, rep);
@@ -2199,6 +2199,7 @@ namespace AshAndIron.Game
                 string compact=hall.Length>0&&hall.Contains(", ")?hall.Substring(hall.IndexOf(", ",StringComparison.Ordinal)+2):primary.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," ");
                 FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
+            if(unit.team==FirstMatchRaces.PlayerTeam&&full==stats)DrawUnitLine(h,unit); // AI-483: the right column's second row is free
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
         Texture2D hpAmber,hpRed;

@@ -56,7 +56,7 @@ namespace AshAndIron.Game
                 var u = FirstMatchSimulation.Find(s, id);
                 if (u == null) continue;
                 int at = into.FindIndex(k => k.Name == u.kind);
-                if (at < 0) into.Add(new Kind { Name = u.kind, Count = 1, Combat = FirstMatchSimulation.IsCombat(u) });
+                if (at < 0) into.Add(new Kind { Name = u.kind, Count = 1, Combat = FirstMatchGroup.InArmy(u) });
                 else { var k = into[at]; k.Count++; into[at] = k; }
             }
             into.Sort(Order);

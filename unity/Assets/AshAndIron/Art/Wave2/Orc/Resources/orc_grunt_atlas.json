@@ -145,7 +145,7 @@
        0,
        0
       ],
-      "body_area": 2279,
+      "body_area": 2288,
       "body_bbox": [
        45,
        50,
@@ -164,7 +164,7 @@
        0,
        0
       ],
-      "body_area": 2264,
+      "body_area": 2273,
       "body_bbox": [
        45,
        49,
@@ -183,7 +183,7 @@
        0,
        0
       ],
-      "body_area": 2260,
+      "body_area": 2265,
       "body_bbox": [
        45,
        49,
@@ -202,7 +202,7 @@
        0,
        0
       ],
-      "body_area": 2264,
+      "body_area": 2273,
       "body_bbox": [
        45,
        49,
@@ -432,7 +432,7 @@
        0,
        0
       ],
-      "body_area": 2241,
+      "body_area": 2243,
       "body_bbox": [
        45,
        50,
@@ -451,7 +451,7 @@
        0,
        0
       ],
-      "body_area": 2215,
+      "body_area": 2224,
       "body_bbox": [
        45,
        49,
@@ -470,7 +470,7 @@
        0,
        0
       ],
-      "body_area": 2150,
+      "body_area": 2170,
       "body_bbox": [
        45,
        49,
@@ -489,7 +489,7 @@
        0,
        0
       ],
-      "body_area": 2198,
+      "body_area": 2227,
       "body_bbox": [
        45,
        50,
@@ -508,7 +508,7 @@
        0,
        0
       ],
-      "body_area": 2227,
+      "body_area": 2247,
       "body_bbox": [
        45,
        49,
@@ -527,7 +527,7 @@
        0,
        0
       ],
-      "body_area": 2252,
+      "body_area": 2257,
       "body_bbox": [
        45,
        49,
@@ -832,7 +832,7 @@
        -5,
        0
       ],
-      "body_area": 2159,
+      "body_area": 2190,
       "body_bbox": [
        40,
        51,
@@ -851,7 +851,7 @@
        0,
        0
       ],
-      "body_area": 2184,
+      "body_area": 2208,
       "body_bbox": [
        45,
        50,
@@ -1021,7 +1021,7 @@
        0,
        0
       ],
-      "body_area": 2637,
+      "body_area": 2657,
       "body_bbox": [
        21,
        76,
@@ -1059,7 +1059,7 @@
        0,
        0
       ],
-      "body_area": 1545,
+      "body_area": 1554,
       "body_bbox": [
        53,
        79,
@@ -1080,7 +1080,7 @@
        0,
        0
       ],
-      "body_area": 2160,
+      "body_area": 2186,
       "body_bbox": [
        42,
        49,
@@ -1099,7 +1099,7 @@
        0,
        0
       ],
-      "body_area": 2145,
+      "body_area": 2169,
       "body_bbox": [
        43,
        57,
@@ -1177,7 +1177,7 @@
        0,
        0
       ],
-      "body_area": 2936,
+      "body_area": 2950,
       "body_bbox": [
        28,
        48,
@@ -1267,8 +1267,8 @@
  ],
  "tools": {
   "technique": "AI-302h variant D: organic blobs + painted Cycles, 4x Lanczos, 112/35",
-  "exposure_gamma": 0.5475,
-  "contrast": 1.42,
+  "exposure_gamma": 0.555,
+  "contrast": 1.44,
   "head_scale": 1.058
  }
 }

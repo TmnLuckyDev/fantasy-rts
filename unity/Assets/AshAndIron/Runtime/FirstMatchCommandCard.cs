@@ -484,7 +484,9 @@ namespace AshAndIron.Game
                     }
                     if (nearest == null) nearest = FirstMatchPointer.EnemyBuildingAt(s, x, y); // AI-148: a visible enemy building is a target too
                     if (nearest == null || nearest.hp <= 0) return ArmMissNotice(arm);
-                    order = "Attack"; ids = Ids(s, selection, TypeArmy); if (ids.Length == 0) ids = Ids(s, selection, TypeWorkers); tx = nearest.x; ty = nearest.y; target = nearest.id; break;
+                    order = "Attack"; ids = Ids(s, selection, TypeArmy);
+                    if (OnlySupport(s, ids)) { var with = new List<int>(ids); with.AddRange(Ids(s, selection, TypeWorkers)); ids = with.ToArray(); } // AI-485: a Druid never keeps the workers from attacking
+                    tx = nearest.x; ty = nearest.y; target = nearest.id; break;
                 case ArmBoard:
                     MatchUnit ship = null; int bd = 5;
                     foreach (var v in s.units) { int d = Math.Max(Math.Abs(v.x - x), Math.Abs(v.y - y)); if (v.team == 0 && v.hp > 0 && FirstMatchFerry.IsTransport(v) && d < bd) { bd = d; ship = v; } }
@@ -504,13 +506,44 @@ namespace AshAndIron.Game
             return ids.Length == 0 ? "Select a unit that can take that order." : "";
         }
 
+        // AI-485: support units have no attack. On ATTACK they walk to a cell SupportBack short of the target, on the attackers' side,
+        // instead of being refused and staying where they were; a lone one walks on ATTACK MOVE. Ordinary Move orders: no rule is added.
+        public const int SupportBack = 3;
+        static bool Supports(MatchState s, int id) { var u = FirstMatchSimulation.Find(s, id); return u != null && FirstMatchGroup.IsSupport(u); }
+        public static bool OnlySupport(MatchState s, int[] ids) { foreach (var id in ids) if (!Supports(s, id)) return false; return true; }
+
+        public static MatchCommand[] Plan(MatchState s, string order, int[] ids, int x, int y, int target)
+        {
+            if (order == "Advance" && ids.Length == 1 && Supports(s, ids[0])) return FirstMatchOrders.Plan("Move", ids, x, y, 0);
+            var cmds = FirstMatchOrders.Plan(order, ids, x, y, target);
+            if (order != "Attack" || OnlySupport(s, ids) || !Behind(s, ids, x, y, out int bx, out int by)) return cmds;
+            for (int i = 0; i < cmds.Length; i++) if (Supports(s, ids[i])) cmds[i] = FirstMatchOrders.Of(MatchCommandKind.Issue, new[] { ids[i] }, bx, by, 0, "Move");
+            return cmds;
+        }
+
+        // The open cell nearest to the point SupportBack cells from the target toward the middle of the attackers (that middle, if closer).
+        static bool Behind(MatchState s, int[] ids, int x, int y, out int bx, out int by)
+        {
+            int n = 0, cx = 0, cy = 0;
+            foreach (var id in ids) { var u = FirstMatchSimulation.Find(s, id); if (u != null && !FirstMatchGroup.IsSupport(u)) { cx += u.x; cy += u.y; n++; } }
+            bx = x; by = y;
+            if (n == 0) return false;
+            int dx = cx / n - x, dy = cy / n - y, far = Math.Max(Math.Abs(dx), Math.Abs(dy)), back = Math.Min(SupportBack, far);
+            int px = far > 0 ? x + dx * back / far : x, py = far > 0 ? y + dy * back / far : y;
+            for (int ring = 0; ring <= 4; ring++)
+                for (int oy = -ring; oy <= ring; oy++)
+                    for (int ox = -ring; ox <= ring; ox++)
+                        if (Math.Max(Math.Abs(ox), Math.Abs(oy)) == ring && FirstMatchTerrain.IsPassable(s, px + ox, py + oy)) { bx = px + ox; by = py + oy; return true; }
+            return false;
+        }
+
         // Button to Simulation (brief section 7): one id uses Issue; two or more use IssueGroup, except Attack and Stop, which go
         // to each unit (a unit that cannot attack rejects, the rest go). Returns "" when accepted, else the first rejection text.
         public static string Execute(MatchState s, string order, int[] ids, int x, int y, int target, out int accepted)
         {
             accepted = 0;
             if (ids == null || ids.Length == 0) return "Select a unit first.";
-            var cmds = FirstMatchOrders.Plan(order, ids, x, y, target); var texts = new string[cmds.Length]; // AI-223: the same plan the queue applies
+            var cmds = Plan(s, order, ids, x, y, target); var texts = new string[cmds.Length]; // AI-223: the same plan the queue applies
             for (int i = 0; i < cmds.Length; i++) texts[i] = FirstMatchCommands.Apply(s, cmds[i]);
             return Summarize(s, order, ids, texts, out accepted);
         }
@@ -530,7 +563,12 @@ namespace AshAndIron.Game
                 return text;
             }
             string rejection = "";
-            foreach (var r in texts) { if (r.Length == 0) accepted++; else if (rejection.Length == 0) rejection = r; }
+            bool along = order == "Attack" && !OnlySupport(s, ids); // AI-485: a support unit's walk says nothing about the attack
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (along && Supports(s, ids[i])) continue;
+                if (texts[i].Length == 0) accepted++; else if (rejection.Length == 0) rejection = texts[i];
+            }
             return accepted > 0 ? "" : rejection;
         }
 
@@ -704,8 +742,7 @@ namespace AshAndIron.Game
             var r = FirstMatchRaces.Of(u.kind);
             if (r.Role == Role.Headquarters) return "Fires at nearby enemies";
             if (r.Damage <= 0 && !(r.IsUnit && Armor(s, u) > 0)) return "";
-            string trait = u.kind == FirstMatchRaces.Ogre ? " - Hits one nearby enemy too" : "";
-            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : "") + trait; // AI-191: its own line under HP
+            return (r.Damage > 0 ? "DMG " + Damage(s, u) : "") + (r.IsUnit ? (r.Damage > 0 ? " - " : "") + "ARM " + Armor(s, u) : ""); // AI-191: its own line under HP (AI-483: the Ogre's second hit is the unit line below it)
         }
 
         public static string PanelHealth(MatchUnit u, int maxHp) =>
