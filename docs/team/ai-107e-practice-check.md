@@ -24,3 +24,20 @@ Build `.tmp/preview-4220` on http://127.0.0.1:4220/ (`Web.wasm.unityweb` SHA-256
 **Score: 6/10** for how well a new player learns. Both runs finish, and the Build, list, RECRUIT and War Cry marks lead well; the refused build mark, the vanishing line and the faint last step cost the rest. Not taught (design, not a fault): wood and stone gathering, which the first Easy match needs at once.
 
 **Next action:** fix item 1, then rerun this check from the Barracks step at 320x568 and 360x640.
+
+## Fixes (2026-12-28, branch c/ai-107e-practice)
+
+All eight findings are fixed. Only the practice match changes; no rules, state hash or online code.
+
+1. **Barracks mark.** The cause was the touch silhouette, which stands above the finger, while the mark was drawn on the building's cell. The mark is now where the finger presses, chosen each frame from the real placement rule (spot with the most room around the press). Words: "Press the mark, lift to build."
+2. The lesson line stays; "selected" lines and the save-this-army hint are not shown; refusals are short toasts under the line.
+3. A tap inside a unit mark picks that unit (hero behind a Footman); unit marks stand on the sprite.
+4. The small-map mark is a thick, dark-edged, pulsing box on the target's spot, with "Tap the small map."
+5. With less than the whole army selected ARMY is marked again, with "Select your army."
+6. "Barracks started."
+7. The line is left out only where it would cover the building information's words or BUILD (320x568 large text).
+8. The recruit list closes after the fifth Footman, then "Wait for your Footmen."
+
+Also: the words and mark now follow out-of-order play (abandoned or unfinished Barracks, another list open, gold used up, wood or room used up: MENU is marked for a restart), an idle worker is marked before the mining one, and the road mark never stands on a soldier.
+
+Fixture: `PracticeMarksWorkAsShown` (runs the runtime's own touch path, including the Barracks press).
