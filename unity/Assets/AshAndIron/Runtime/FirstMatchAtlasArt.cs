@@ -777,6 +777,11 @@ namespace AshAndIron.Game
         // wall to the north also reaches up to it. Taps keep the area of the stage picture the site had before.
         static readonly float[] WallSiteHeight = { .2f, .45f, .72f }; // share of the finished wall height, per stage
         const int CurtainDepth = 57; // atlas rows one cell takes going north
+        // Going north the height barely shows, so a low curtain alone would pass for a finished one: it is earth-dim, a timber tie lies across every cell,
+        // and until the last stage only its two faces stand (the middle, TrenchHalf rows each side of the pivot column, is open ground).
+        static readonly Color[] WallSiteTint = { new Color(.66f, .55f, .43f), new Color(.8f, .71f, .6f), new Color(.93f, .89f, .83f) };
+        const int TrenchHalf = 8;
+        public const string WallRailName = "wall rail", WallLinkRailName = "wall link rail", WallTieName = "wall tie";
         public const string WallFaceName = "wall face", WallLinkName = "wall link";
         static readonly Dictionary<(Sprite, int, int, int, int), Sprite> wallSlices = new Dictionary<(Sprite, int, int, int, int), Sprite>();
         // Rows r0..r1 of a frame (atlas cell rows), x0..x1 of its width, drawn `drop` rows lower with the pivot left on the cell.
@@ -796,24 +801,40 @@ namespace AshAndIron.Game
             var tap = PlainWall(renderer.sprite); var px = a.data.pivot_px[0]; var py = a.data.pivot_px[1];
             var outline = root.Find("outline").GetComponent<SpriteRenderer>();
             var idle = Clip(a, "idle"); var ns = Clip(a, "ns_idle");
-            HidePart(root, WallFaceName); HidePart(root, WallLinkName);
+            HidePart(root, WallFaceName); HidePart(root, WallLinkName); HidePart(root, WallRailName); HidePart(root, WallLinkRailName); HidePart(root, WallTieName);
+            var tint = WallSiteTint[stage]; var cx = 0;
             Sprite curtain = null; var f = default(FrameData); var drop = 0;
             if (ns >= 0)
             {
                 curtain = SpriteAt(a, ns, 0, 0); f = SpriteFrame(a, ns);
                 drop = Mathf.RoundToInt((py - f.oy - CurtainDepth * .5f) * (1f - WallSiteHeight[stage]));
+                cx = px - f.ox;
             }
+            // rows r0..r0+rows of the walk, lowered: whole in the last stage, else its two edges with the middle open
+            Sprite Walk(int rows, bool east) => stage == 2 ? Slice(curtain, px, py, f.ox, f.oy, f.oy, f.oy + rows, drop, 0, f.w)
+                : Slice(curtain, px, py, f.ox, f.oy, f.oy, f.oy + rows, drop, east ? cx + TrenchHalf : 0, east ? f.w : cx - TrenchHalf);
+            void Put(string name, Sprite sprite, float z) => SitePart(root, name, sprite, renderer.sharedMaterial, new Vector3(0, 0, z), Vector2.one, renderer).color = tint;
             if (curtain != null && FirstMatchWallPieces.Curtain(mask))
             {
                 outline.sprite = curtain;
-                renderer.sprite = Slice(curtain, px, py, f.ox, f.oy, f.oy, f.oy + CurtainDepth, drop, 0, f.w);
-                SitePart(root, WallFaceName, Slice(curtain, px, py, f.ox, f.oy, f.oy + CurtainDepth + drop, f.oy + f.h, 0, 0, f.w), renderer.sharedMaterial, Vector3.zero, Vector2.one, renderer).color = renderer.color;
+                renderer.sprite = Walk(CurtainDepth, false); renderer.color = tint;
+                if (stage < 2) Put(WallRailName, Walk(CurtainDepth, true), 0f);
+                Put(WallFaceName, Slice(curtain, px, py, f.ox, f.oy, f.oy + CurtainDepth + drop, f.oy + f.h, 0, 0, f.w), 0f);
+                var kit = SiteKit();
+                if (kit != null)
+                {
+                    var beam = SpriteAt(kit, Clip(kit, "beam"), 0, 0); var middle = (py - (f.oy + CurtainDepth * .5f + drop)) / Ppu;
+                    SitePart(root, WallTieName, beam, kit.mats[0], new Vector3((f.w * .5f - cx) / Ppu, middle - beam.bounds.center.y, -.001f), new Vector2(f.w / Ppu / beam.bounds.size.x, 1f), renderer);
+                }
                 plainWalls[renderer.sprite] = tap;
                 return;
             }
             outline.sprite = WallSprite(a, idle, mask);
             if (curtain != null && (mask & FirstMatchWallPieces.North) != 0) // the north half of the lowered walk, behind the post
-                SitePart(root, WallLinkName, Slice(curtain, px, py, f.ox, f.oy, f.oy, f.oy + CurtainDepth / 2, drop, 0, f.w), renderer.sharedMaterial, new Vector3(0, 0, .002f), Vector2.one, renderer).color = renderer.color;
+            {
+                Put(WallLinkName, Walk(CurtainDepth / 2, false), .002f);
+                if (stage < 2) Put(WallLinkRailName, Walk(CurtainDepth / 2, true), .002f);
+            }
             var cut = (FirstMatchWallPieces.CutWest(mask) ? 1 : 0) | (FirstMatchWallPieces.CutEast(mask) ? 2 : 0);
             if (cut == 0) return;
             var whole = renderer.sprite; var w = (int)whole.rect.width; var h = (int)whole.rect.height;

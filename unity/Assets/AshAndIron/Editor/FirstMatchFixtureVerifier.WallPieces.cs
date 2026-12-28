@@ -81,6 +81,7 @@ public static partial class FirstMatchFixtureVerifier
                 var face = Part(middle, FirstMatchAtlasArt.WallFaceName);
                 True(Drawn(middle).sprite.name.StartsWith("ns_idle") && face != null && Part(middle, "outline").sprite.name == "ns_idle-S-0", label + " curtain, " + Drawn(middle).sprite.name);
                 faces.Add(face.sprite.rect.height);
+                True((Part(middle, FirstMatchAtlasArt.WallRailName) != null) == (i < 2) && Part(middle, FirstMatchAtlasArt.WallTieName) != null && Drawn(middle).color.r < 1f, label + " reads unfinished: tied, dim, open down the middle until the last stage");
                 True(Part(corner, FirstMatchAtlasArt.WallLinkName) != null && Part(top, FirstMatchAtlasArt.WallLinkName) == null && Part(east, FirstMatchAtlasArt.WallLinkName) == null, label + " only a wall to the north is reached up to");
                 Equal("idle-S-cut1", Part(corner, "outline").sprite.name, label + " corner outline");
                 True(Drawn(corner).sprite.rect.width < Drawn(corner).sprite.texture.width && Drawn(corner).sprite.rect.width < 50f, label + " the corner loses its west arm, " + Drawn(corner).sprite.rect.width);
