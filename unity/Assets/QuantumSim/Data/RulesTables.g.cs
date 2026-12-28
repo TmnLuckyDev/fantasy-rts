@@ -475,7 +475,8 @@ namespace AshAndIron.QuantumData
             public readonly int Signature;
             public readonly IReadOnlyList<int> Innate;
             public readonly IReadOnlyList<int> Pool;
-            internal HeroRow(int @id, string @race, string @kind, int @role, int @signature, IReadOnlyList<int> @innate, IReadOnlyList<int> @pool)
+            public readonly IReadOnlyList<int> Standard;
+            internal HeroRow(int @id, string @race, string @kind, int @role, int @signature, IReadOnlyList<int> @innate, IReadOnlyList<int> @pool, IReadOnlyList<int> @standard)
             {
                 Id = @id;
                 Race = @race;
@@ -484,21 +485,22 @@ namespace AshAndIron.QuantumData
                 Signature = @signature;
                 Innate = @innate;
                 Pool = @pool;
+                Standard = @standard;
             }
         }
         public static readonly IReadOnlyDictionary<string, HeroRow> LiveHeroes =
             new ReadOnlyDictionary<string, HeroRow>(new Dictionary<string, HeroRow>(StringComparer.Ordinal)
             {
-                ["human-vanguard"] = new HeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.Empty<int>()),
-                ["human-pathfinder"] = new HeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.Empty<int>()),
-                ["orc-vanguard"] = new HeroRow(3, "orc", "Gorak Ironhand", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.Empty<int>()),
-                ["orc-pathfinder"] = new HeroRow(4, "orc", "Vesha Emberbow", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.Empty<int>()),
-                ["dwarf-vanguard"] = new HeroRow(5, "dwarf", "Durgan Stoneheart", 15, 3, Array.Empty<int>(), Array.Empty<int>()),
-                ["dwarf-pathfinder"] = new HeroRow(6, "dwarf", "Bromm Thunderforge", 16, 4, Array.Empty<int>(), Array.Empty<int>()),
-                ["elf-vanguard"] = new HeroRow(7, "elf", "Faelar Swiftwind", 15, 5, Array.Empty<int>(), Array.Empty<int>()),
-                ["elf-pathfinder"] = new HeroRow(8, "elf", "Aelindra Dawnsong", 16, 6, Array.Empty<int>(), Array.Empty<int>()),
-                ["undead-vanguard"] = new HeroRow(9, "undead", "Vorrak the Deathlord", 15, 7, Array.Empty<int>(), Array.Empty<int>()),
-                ["undead-pathfinder"] = new HeroRow(10, "undead", "Malachar the Lich", 16, 8, Array.Empty<int>(), Array.Empty<int>()),
+                ["human-vanguard"] = new HeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.Empty<int>(), Array.Empty<int>()),
+                ["human-pathfinder"] = new HeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.Empty<int>(), Array.Empty<int>()),
+                ["orc-vanguard"] = new HeroRow(3, "orc", "Gorak Ironhand", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.Empty<int>(), Array.Empty<int>()),
+                ["orc-pathfinder"] = new HeroRow(4, "orc", "Vesha Emberbow", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.Empty<int>(), Array.Empty<int>()),
+                ["dwarf-vanguard"] = new HeroRow(5, "dwarf", "Durgan Stoneheart", 15, 3, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["dwarf-pathfinder"] = new HeroRow(6, "dwarf", "Bromm Thunderforge", 16, 4, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["elf-vanguard"] = new HeroRow(7, "elf", "Faelar Swiftwind", 15, 5, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["elf-pathfinder"] = new HeroRow(8, "elf", "Aelindra Dawnsong", 16, 6, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["undead-vanguard"] = new HeroRow(9, "undead", "Vorrak the Deathlord", 15, 7, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["undead-pathfinder"] = new HeroRow(10, "undead", "Malachar the Lich", 16, 8, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
             });
         public sealed class HeroSkillRow
         {
@@ -611,7 +613,8 @@ namespace AshAndIron.QuantumData
             public readonly int Signature;
             public readonly IReadOnlyList<int> Innate;
             public readonly IReadOnlyList<int> Pool;
-            internal KitHeroRow(int @id, string @race, string @kind, int @role, int @signature, IReadOnlyList<int> @innate, IReadOnlyList<int> @pool)
+            public readonly IReadOnlyList<int> Standard;
+            internal KitHeroRow(int @id, string @race, string @kind, int @role, int @signature, IReadOnlyList<int> @innate, IReadOnlyList<int> @pool, IReadOnlyList<int> @standard)
             {
                 Id = @id;
                 Race = @race;
@@ -620,21 +623,22 @@ namespace AshAndIron.QuantumData
                 Signature = @signature;
                 Innate = @innate;
                 Pool = @pool;
+                Standard = @standard;
             }
         }
         public static readonly IReadOnlyDictionary<string, KitHeroRow> KitHeroes =
             new ReadOnlyDictionary<string, KitHeroRow>(new Dictionary<string, KitHeroRow>(StringComparer.Ordinal)
             {
-                ["human-vanguard"] = new KitHeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 20, 21, 22, 23, 24 })),
-                ["human-pathfinder"] = new KitHeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 25, 26, 27, 28, 29 })),
-                ["orc-vanguard"] = new KitHeroRow(3, "orc", "Gorak Ironhand", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 30, 31, 32, 33, 34 })),
-                ["orc-pathfinder"] = new KitHeroRow(4, "orc", "Vesha Emberbow", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 35, 36, 37, 38, 39 })),
-                ["dwarf-vanguard"] = new KitHeroRow(5, "dwarf", "Durgan Stoneheart", 15, 3, Array.Empty<int>(), Array.Empty<int>()),
-                ["dwarf-pathfinder"] = new KitHeroRow(6, "dwarf", "Bromm Thunderforge", 16, 4, Array.Empty<int>(), Array.Empty<int>()),
-                ["elf-vanguard"] = new KitHeroRow(7, "elf", "Faelar Swiftwind", 15, 5, Array.Empty<int>(), Array.Empty<int>()),
-                ["elf-pathfinder"] = new KitHeroRow(8, "elf", "Aelindra Dawnsong", 16, 6, Array.Empty<int>(), Array.Empty<int>()),
-                ["undead-vanguard"] = new KitHeroRow(9, "undead", "Vorrak the Deathlord", 15, 7, Array.Empty<int>(), Array.Empty<int>()),
-                ["undead-pathfinder"] = new KitHeroRow(10, "undead", "Malachar the Lich", 16, 8, Array.Empty<int>(), Array.Empty<int>()),
+                ["human-vanguard"] = new KitHeroRow(1, "human", "Aldren the Warden", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 20, 21, 22, 23, 24 }), Array.AsReadOnly(new int[] { 20, 21, 23 })),
+                ["human-pathfinder"] = new KitHeroRow(2, "human", "Nera the Pathfinder", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 25, 26, 27, 28, 29 }), Array.AsReadOnly(new int[] { 26, 27, 28 })),
+                ["orc-vanguard"] = new KitHeroRow(3, "orc", "Gorak Ironhand", 15, 1, Array.AsReadOnly(new int[] { 9 }), Array.AsReadOnly(new int[] { 30, 31, 32, 33, 34 }), Array.AsReadOnly(new int[] { 30, 32, 34 })),
+                ["orc-pathfinder"] = new KitHeroRow(4, "orc", "Vesha Emberbow", 16, 2, Array.AsReadOnly(new int[] { 10 }), Array.AsReadOnly(new int[] { 35, 36, 37, 38, 39 }), Array.AsReadOnly(new int[] { 35, 36, 37 })),
+                ["dwarf-vanguard"] = new KitHeroRow(5, "dwarf", "Durgan Stoneheart", 15, 3, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["dwarf-pathfinder"] = new KitHeroRow(6, "dwarf", "Bromm Thunderforge", 16, 4, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["elf-vanguard"] = new KitHeroRow(7, "elf", "Faelar Swiftwind", 15, 5, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["elf-pathfinder"] = new KitHeroRow(8, "elf", "Aelindra Dawnsong", 16, 6, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["undead-vanguard"] = new KitHeroRow(9, "undead", "Vorrak the Deathlord", 15, 7, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
+                ["undead-pathfinder"] = new KitHeroRow(10, "undead", "Malachar the Lich", 16, 8, Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>()),
             });
         public const int KitBudget = 3;
     }
