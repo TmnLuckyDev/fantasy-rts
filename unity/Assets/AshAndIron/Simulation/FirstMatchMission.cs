@@ -19,7 +19,7 @@ namespace AshAndIron.Game.Rules
         public int targetTicks;                  // the third star: main and optional goal within this time; 0 = no time limit
         public int hallLimit;                    // AI-527: highest hall level the player may upgrade to, 0 = no limit; Open(HallId(n)) lifts it
         public string[] defaultKit;              // AI-528: skill keys taken when more are open than the hero has slots (null: the Standard kit)
-        public bool heroMayReturn;               // false: the mission is lost when a hero of the player falls; true: it may be bought back at the hall
+        public bool heroMayReturn;               // false (no base): a fallen hero loses the mission; true (a base): it is bought back at the hall for the full price, at any hall level
         public MissionPlace[] place = new MissionPlace[0];
         public string[] buildings, units, research; // kinds and research lines (and WallUpgrades) allowed; an empty list allows none
         public string[] skills;                  // SkillDef.Key of the hero kit skills allowed
@@ -254,6 +254,7 @@ namespace AshAndIron.Game.Rules
                 if (FirstMatchRaces.RoleOf(p.kind) == null) return "unknown kind " + p.kind;
                 if (p.order != MissionOrder.Hold && d.Area(p.area) == null) return "order without an area: " + p.kind;
             }
+            if (d.heroMayReturn && !Array.Exists(d.place, p => p.team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHeadquarters(p.kind))) return "heroMayReturn without a headquarters";
             foreach (var g in d.goals)
                 if (g.clock >= 0 && (g.clock >= d.triggers.Length || d.triggers[g.clock].when.when != MissionWhen.Time)) return "goal clock is not a Time trigger: " + g.text;
             foreach (var list in new[] { d.skills, d.defaultKit })

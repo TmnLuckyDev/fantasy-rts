@@ -17,6 +17,7 @@ namespace AshAndIron.Game
                 if (id.Length == 0 || !ClosedSlot(s, team, k, id)) continue;
                 k.Slots[i] = ""; cut = true;
             }
+            cut |= AddHeroBuyBack(s, k);
             if (!cut || k.Producer < 0 || k.State == "build") return k;
             // The producer's price hint named closed units: the open ones and the queue instead.
             var producer = FirstMatchSimulation.Find(s, k.Producer) ?? s.buildings.Find(b => b.id == k.Producer);
@@ -25,6 +26,19 @@ namespace AshAndIron.Game
             if (producer != null) prices.Add("Queue " + System.Math.Max(0, producer.queued) + "." + QueueNow(s, producer));
             k.Hint = string.Join(" ", prices);
             return k;
+        }
+
+        // The fallen mission hero on the hall card, where a normal match has the heroes only from hall level 3. CANCEL moves up.
+        static bool AddHeroBuyBack(MatchState s, CommandCard k)
+        {
+            const int team = FirstMatchRaces.PlayerTeam;
+            var hero = k.State == "hall" ? FirstMatchMissions.Hero(FirstMatchMissions.Of(s)) : null;
+            if (hero == null || !FirstMatchMissions.HeroReturns(s, team, hero.Kind) || s.units.Exists(u => u.team == team && u.hp > 0 && u.kind == hero.Kind)) return false;
+            var train = TrainId(FirstMatchRaces.RaceOf(s, team), (Role)hero.Role);
+            if (k.Has(train)) return false;
+            for (int i = 0; i < k.Slots.Length; i++) if (k.Slots[i] == Cancel) k.Slots[i] = "";
+            k.Slots[2] = Cancel; k.Slots[7] = train; k.LowerCols = 4; k.HintSlots = System.Math.Min(k.HintSlots, 2);
+            return true;
         }
 
         static bool ClosedSlot(MatchState s, int team, CommandCard k, string id)
