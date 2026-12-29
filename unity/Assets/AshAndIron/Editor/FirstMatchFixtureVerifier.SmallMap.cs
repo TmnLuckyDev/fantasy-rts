@@ -26,8 +26,8 @@ public static partial class FirstMatchFixtureVerifier
         {
             string at = " on " + map + " at " + v.w + "x" + v.h + (joiner ? " seat 1" : " seat 0");
             var s = FirstMatchSimulation.NewMatch(new MatchSetup(), map == FirstMatchSettings.FirstLand ? null : FirstMatchSetup.SkirmishFor(map));
-            if (joiner) { foreach (var u in s.units) u.team = 1 - u.team; foreach (var b in s.buildings) b.team = 1 - b.team; } // the joiner's own things are seat 0 of its view
-            FirstMatchTerrain.EnsureFog(s); FirstMatchTerrain.RecomputeFog(s);
+            if (joiner) { foreach (var u in s.units) u.team = 1 - u.team; foreach (var b in s.buildings) b.team = 1 - b.team; FirstMatchKnownDeposits.SetSeat(s, 1); } // as a room adopts them: own things are team 0, in the other corner
+            FirstMatchTerrain.EnsureFog(s); System.Array.Clear(s.humanVisibility, 0, s.humanVisibility.Length); FirstMatchTerrain.RecomputeFog(s);
             int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s); var fog = s.humanVisibility;
             var hall = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
             var camObject = new GameObject("small map camera"); var cam = camObject.AddComponent<Camera>(); var target = new RenderTexture(v.w * 2, v.h * 2, 0);
@@ -57,6 +57,7 @@ public static partial class FirstMatchFixtureVerifier
 
                 cam.transform.position = Limit(hall.x, hall.y);
                 var window = Paint(); Check(window, " at the start");
+                if (w >= 64) True(window.width < w, "small_map: the start is the own corner, not the whole map " + window + at);
                 said.Append(map + "@" + v.w + (joiner ? "j" : "") + " start=" + window.width.ToString("0") + "x" + window.height.ToString("0"));
 
                 // bit by bit toward the far side, the camera following: it never shrinks and never jumps inside a step
