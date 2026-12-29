@@ -53,7 +53,7 @@ export function settingsGeo(w, h) {
   return { rows, tiers, reset: ctr(x, y, bw, c), save: ctr(x + bw + 8, y, bw, c), close: ctr(x + 2 * (bw + 8), y, bw, c) };
 }
 
-// AI-253a: mirrors FirstMatchOnlineScreen.Compute. menu { create, join, map, back }, join { keys: { A: [x, y], ... }, cancel, del, go }, room { copy, ready, cancel }; centres in CSS px.
+// AI-253a: mirrors FirstMatchOnlineScreen.Compute. menu { create, join, map, back }, join { keys: { A: [x, y], ... }, cancel, del, go }, room { copy, race, hero, ready, cancel }; centres in CSS px.
 export const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function onlineGeo(w, h) {
   const scale = Math.min(w / 420, h / 740), fu = scale >= .98 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
@@ -77,7 +77,8 @@ export function onlineGeo(w, h) {
     out.join.keys = Object.fromEntries(Object.entries(keys).map(([k, r]) => [k, px(r[0], r[1] + f.py, r[2], r[3])])); }
   { const f = frame('room', c => {
       let y = c.at(); const codeH = Math.max(72, fu * 4.6), copyW = Math.max(96, ctl * 2); c.rects.copy = [c.x0 + c.w0 - copyW, y, copyW, codeH]; y += codeH + g;
-      y += fu * 2.6 + 4; y += fu * 3.9 + g; c.rects.ready = [c.x0, y, c.w0, prim]; y += prim + g; c.rects.cancel = [c.x0, y, c.w0, ctl]; return y + ctl; });
+      y += fu * 2.6 + 4; y += fu * 3.9 + g; const side = Math.max(ctl, fu * 2.9), half = (c.w0 - g) / 2; // AI-515; the two columns of a wide screen are not mirrored
+      c.rects.race = [c.x0, y, half, side]; c.rects.hero = [c.x0 + half + g, y, c.w0 - half - g, side]; y += side + g; c.rects.ready = [c.x0, y, c.w0, prim]; y += prim + g; c.rects.cancel = [c.x0, y, c.w0, ctl]; return y + ctl; });
     out.room = Object.fromEntries(Object.entries(f.rects).map(([k, r]) => [k, px(r[0], r[1] + f.py, r[2], r[3])])); }
   return out;
 }

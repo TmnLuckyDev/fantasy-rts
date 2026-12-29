@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum PickKind { None = 0, Map = 1, Opponent = 2 }
+    public enum PickKind { None = 0, Map = 1, Opponent = 2, Player = 3 } // AI-515: Player = your own race, on the room page
 
     public struct PickLayout { public Rect Panel, Title, Back, Note, StyleLine; public Rect[] Rows, Styles; public int Columns; public float Bottom; }
 
     // AI-479: the MAP and OPPONENT sheets. Pure: the rows' words, the land picture of a map and the layout in HUD layout units.
     public static class FirstMatchPick
     {
-        public const string MapTitle = "Choose a map", OpponentTitle = "Choose opponent", Back = "BACK";
+        public const string MapTitle = "Choose a map", OpponentTitle = "Choose opponent", RaceTitle = "Choose your race", Back = "BACK";
         public const string OwnRaceLine = "Your own race. Choose another one.", FirstLandNote = "On First Land the computer sends only basic soldiers.";
 
         // How each map plays, from its land and rules. Never says where a start, a mine or a quarry is.

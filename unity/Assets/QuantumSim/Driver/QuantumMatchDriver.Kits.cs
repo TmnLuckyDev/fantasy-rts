@@ -8,7 +8,7 @@ namespace AshAndIron.QuantumSim.Driver
 
     public sealed partial class QuantumMatchDriver
     {
-        const string KitRulesProperty = "kit-rules", KitOfferProperty = "kit", KitAckProperty = "kit-ok", KitStartProperty = "kit-start";
+        const string KitRulesProperty = "kit-rules", KitOfferProperty = "kit", KitAckProperty = "kit-ok", KitStartProperty = "kit-start", RaceProperty = "race";
         const string KitRulesMismatch = "This room uses a different version of the hero kit rules.";
         const string KitChanged = "The hero kit agreement changed before the match started.";
 
@@ -42,13 +42,25 @@ namespace AshAndIron.QuantumSim.Driver
 
         void SetKitReady(bool ready)
         {
-            ownKitOffer = ready ? previousKits?.RematchOffer(1 - LocalRoomSeat) ??
-                RoomKitStart.Offer(localHero, RoundNumber == 0 ? kitFor?.Invoke(setup.RaceFor(LocalRoomSeat), localHero) : "") : null;
+            ownKitOffer = ready ? previousKits?.RematchOffer(1 - LocalRoomSeat) ?? NewOffer() : null;
             guestKitAck = null;
             client.LocalPlayer.SetCustomProperties(new PhotonHashtable
             {
                 { "rdy", ready ? 1 : 0 }, { KitOfferProperty, ownKitOffer ?? "" }, { KitAckProperty, "" }
             });
+        }
+
+        // AI-515: the race and hero as they are at the moment of READY.
+        string NewOffer()
+        {
+            int hero = heroFor?.Invoke(localRace) == 1 ? 1 : 0;
+            return RoomKitStart.Offer(hero, RoundNumber == 0 ? kitFor?.Invoke(localRace, hero) : "", localRace);
+        }
+
+        // The agreed races become the setup's, so the config, the colours and a returning player all read the same two.
+        void TakeAgreed(RoomKitStart agreed)
+        {
+            kitStart = agreed; setup.Race0 = agreed.Races[0]; setup.Race1 = agreed.Races[1]; setup.Heroes = agreed.Heroes;
         }
 
         void AgreeAndStart()
@@ -57,7 +69,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (peer == null || !ReadyOf(client.LocalPlayer) || PlayerText(client.LocalPlayer, KitOfferProperty) != ownKitOffer) return;
             if (!ReadKitOffers(peer, isHost, out var candidate, out var why)) { AbandonStart(why); return; }
             int seat = LocalRoomSeat;
-            if (!candidate.KeepsChoice(seat, ownKitOffer) ||
+            if (!candidate.KeepsChoice(seat, ownKitOffer) || (RoundNumber > 0 && (candidate.Races[0] != setup.Race0 || candidate.Races[1] != setup.Race1)) ||
                 (previousKits != null && (previousKits.RematchOffer(seat) is string old
                     ? !candidate.KeepsChoice(1 - seat, old) : candidate.Loadouts[1 - seat] != null)))
             { AbandonStart(KitChanged); return; }
@@ -78,8 +90,7 @@ namespace AshAndIron.QuantumSim.Driver
                 if (RoomText(KitStartProperty) != guestKitAck) { AbandonStart(KitChanged); return; }
             }
 
-            kitStart = candidate;
-            setup.Heroes = kitStart.Heroes;
+            TakeAgreed(candidate);
             StartSim();
         }
 
@@ -90,8 +101,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (!ReadKitOffers(peer, host, out var candidate, out why)) return false;
             if (RoomText(KitStartProperty) != candidate.Text || (kitStart != null && kitStart.Text != candidate.Text))
             { why = KitChanged; return false; }
-            kitStart = candidate;
-            setup.Heroes = kitStart.Heroes;
+            TakeAgreed(candidate);
             return true;
         }
 

@@ -15,7 +15,7 @@ namespace AshAndIron.QuantumSim.Driver
     using UnityEngine;
     using UnityEngine.Networking;
 
-    public sealed partial class QuantumMatchDriver : IRoomSession, IRematchSession, IRoomHealth
+    public sealed partial class QuantumMatchDriver : IRoomSession, IRematchSession, IRoomHealth, IRoomChoice
     {
         public const string BackendName = "quantum";
 
@@ -35,7 +35,7 @@ namespace AshAndIron.QuantumSim.Driver
         RoomPhase phase;
         RoomSetup setup;
         Func<string, int> heroFor; // AI-459
-        int localHero;
+        string localRace; // AI-515
         RealtimeClient client;
         ConnectionServiceScope scope;
         IMatchView roomView;
@@ -70,6 +70,16 @@ namespace AshAndIron.QuantumSim.Driver
         public bool LocalReady => localReady;
         public bool OpponentReady { get { var r = client?.CurrentRoom; if (r == null) return false; foreach (var p in r.Players.Values) if (!p.IsLocal && !p.IsInactive && ReadyOf(p)) return true; return false; } }
         public RoomSetup Setup => setup;
+        // AI-515
+        public string LocalRace => localRace ?? setup?.RaceFor(LocalRoomSeat);
+        public string OpponentRace { get { if (client?.CurrentRoom == null) return null; var peer = RoomPeer(); return peer == null ? null : PlayerText(peer, RaceProperty); } }
+        public void SetRace(string race)
+        {
+            if (!room || localReady || starting || phase == RoomPhase.Running || phase == RoomPhase.Failed || string.IsNullOrEmpty(race) || race == localRace) return;
+            localRace = race;
+            if (client != null && client.InRoom) client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RaceProperty, race } });
+            Debug.Log("AI515_RACE value=" + race);
+        }
         public int Slot => slot;
         public string Error => error;
         public bool OpponentLeft => opponentLeft;
@@ -144,6 +154,7 @@ namespace AshAndIron.QuantumSim.Driver
             Application.runInBackground = true; // the shared session clock must not stall in a background tab
             stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; mismatch = false; starting = false; localReady = false; announced = false;
             heroFor = r.HeroFor;
+            localRace = string.IsNullOrEmpty(r.Race) ? null : r.Race; // AI-515: a guest brings their own too
             kitRules = r.HeroKitRuleVersion; kitFor = r.HeroKitFor; decodeKit = r.DecodeHeroKit;
             kitStart = previousKits = null;
             ownKitOffer = guestKitAck = null;
@@ -272,9 +283,8 @@ namespace AshAndIron.QuantumSim.Driver
                 }
 
                 if (RoomText(KitRulesProperty) != kitRules) { AbandonStart(KitRulesMismatch); return; }
-                // Standard-only rooms still roll once per room. A custom match keeps both offers.
-                var kept = previousKits?.RematchOffer(1 - LocalRoomSeat);
-                localHero = kept != null ? kept[0] - '0' : heroFor?.Invoke(setup.RaceFor(LocalRoomSeat)) == 1 ? 1 : 0;
+                if (RoundNumber > 0 || localRace == null) localRace = setup.RaceFor(LocalRoomSeat); // AI-515: a rematch keeps each player's race
+                client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RaceProperty, localRace } });
                 client.EventReceived += ObserveRoomEvent;
                 ReadRematchRound();
                 Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1
@@ -347,7 +357,12 @@ namespace AshAndIron.QuantumSim.Driver
             if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; SetKitReady(false); } return; }
             if (RoundNumber > 0 && !localReady) SetReady(true);
             if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); AgreeAndStart(); }
-            else SetPhase(RoomPhase.Lobby);
+            else
+            {
+                // AI-515: the host may take READY back and change; the guest then acknowledges the new pair, not the old one.
+                if (!isHost && !OpponentReady && !GoSeen) guestKitAck = null;
+                SetPhase(RoomPhase.Lobby);
+            }
         }
 
         bool CreatorGone()
