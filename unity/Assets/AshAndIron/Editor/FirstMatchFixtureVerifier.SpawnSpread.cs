@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
+using UnityEngine;
 
 // AI-378 spawn_spread: a trained unit appears on the door cell (not on the building), walks to the default rally when none is set, and 8 units given one Move target end on 8 distinct cells.
 // An Idle stack also spreads. Offline sim; the Quantum mirror (WorldSim.SettleMove, SeparateIdle, DefaultRally, SpawnCell) is held by world parity.
@@ -130,5 +132,51 @@ public static partial class FirstMatchFixtureVerifier
             text.Append(u.order).Append(' ').Append(u.targetX).Append(',').Append(u.targetY).Append(';');
         }
         return text.ToString();
+    }
+
+    // AI-517: a player's route does not bend around an enemy wall the player has never seen; once seen it does, and the wall stays known out of sight.
+    // The wall still stands in the way, and the computer keeps knowing every structure. Offline; the Quantum mirror is held by world parity (p1-walls-unseen).
+    static void VerifyUnseenWalls(System.Text.StringBuilder keys)
+    {
+        MatchState plain = UnseenWallScene(false), walled = UnseenWallScene(true);
+        var a = plain.units.Find(v => v.id == 5); var b = walled.units.Find(v => v.id == 5);
+        Func<bool> seen = () => walled.buildings.Exists(w => FirstMatchTerrain.Fog(walled, w.x, w.y) == 2);
+        Func<MatchState, bool> order = s => FirstMatchSimulation.Issue(s, 0, 5, "Move", 16, 12, 0) == "";
+        True(order(plain) && order(walled) && !seen(), "unseen_walls: the soldier is sent past a wall its side cannot see");
+        int unseenTicks = 0;
+        while (!seen() && unseenTicks < 200)
+        {
+            FirstMatchSimulation.Step(plain, NoThink); FirstMatchSimulation.Step(walled, NoThink); unseenTicks++;
+            True(a.x == b.x && a.y == b.y, "unseen_walls: an unseen wall does not bend the path, tick " + unseenTicks + " " + b.x + "," + b.y + " for " + a.x + "," + a.y);
+        }
+        True(seen() && unseenTicks >= 10, "unseen_walls: the wall comes into sight on the way");
+        for (int t = 0; t < 600 && (b.x != 16 || b.y != 12); t++) FirstMatchSimulation.Step(walled, NoThink);
+        True(b.x == 16 && b.y == 12, "unseen_walls: the soldier then goes round the wall and arrives, got " + b.x + "," + b.y);
+
+        // Back home, out of sight: the next route goes round from the first step. A soldier of a side that never saw the wall walks straight.
+        True(FirstMatchSimulation.Issue(walled, 0, 5, "Move", 6, 12, 0) == "", "unseen_walls: called home");
+        for (int t = 0; t < 600; t++) FirstMatchSimulation.Step(walled, NoThink);
+        True(b.x == 6 && b.y == 12 && !seen(), "unseen_walls: home again with the wall out of sight");
+        var wall = walled.buildings.Find(w => w.y == 12);
+        True(FirstMatchWalls.Known(walled, 0, wall), "unseen_walls: the wall is remembered");
+        var loaded = JsonUtility.FromJson<MatchState>(JsonUtility.ToJson(walled));
+        True(FirstMatchWalls.Known(loaded, 0, loaded.buildings.Find(w => w.id == wall.id)), "unseen_walls: a save keeps the memory");
+        var fresh = UnseenWallScene(true); var view = FirstMatchWalls.View(walled, 0, false); var freshView = FirstMatchWalls.View(fresh, 0, false);
+        True(view != null && !view.IsPassable(15, 12) && (freshView == null || freshView.IsPassable(15, 12)), "unseen_walls: only the side that has seen the wall plans around it");
+
+        // The computer is not fogged: its routes close a player's wall it has no sight of.
+        var mine = walled.buildings[0]; mine.team = 0;
+        var computer = FirstMatchWalls.View(walled, 1, false);
+        True(computer != null && !computer.IsPassable(mine.x, mine.y), "unseen_walls: the computer knows every wall");
+        keys.Append(" unseen_walls=1");
+    }
+
+    // A new first-land match with, for `walls`, a line of enemy wall at x = 15 across the road east, beyond the player's sight.
+    static MatchState UnseenWallScene(bool walls)
+    {
+        var s = FirstMatchSimulation.NewMatch();
+        string kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, 1), Role.Wall);
+        for (int y = 6; walls && y <= 17; y++) s.buildings.Add(new MatchUnit { id = 800 + y, team = 1, kind = kind, x = 15, y = y, hp = 100, order = "Ready" });
+        return s;
     }
 }

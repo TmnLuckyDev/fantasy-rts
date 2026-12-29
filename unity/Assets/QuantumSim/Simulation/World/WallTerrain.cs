@@ -7,6 +7,7 @@ namespace Quantum
     public static unsafe partial class WorldSim
     {
         // AI-435: workers share an enemy-structure view per seat; other land roles share an all-structure view.
+        // AI-517: a fogged seat's views hold only the structures it knows; its other walkers use the all-structure view while that is all of them.
         // Revalidate the exact layout after rollback or a structure death. The frame keeps only its existing terrain mask.
         sealed class WallTerrain
         {
@@ -20,18 +21,35 @@ namespace Quantum
         [ThreadStatic] static List<int> wallCells;
         [ThreadStatic] static int checkedWallSeats;
         [ThreadStatic] static int closedWallSeats;
+        [ThreadStatic] static int sharedWallSeats; // AI-517: team slots that use the all-structure view
+        const int WallSlots = 5, AllWallSlot = 2;
 
         static void ResetWallTerrain()
         {
-            checkedWallSeats = closedWallSeats = 0;
+            checkedWallSeats = closedWallSeats = sharedWallSeats = 0;
         }
 
         static void WallDied(WorldUnit* site)
         {
             if (!WorldRules.IsStructure(site->Role)) return;
-            int bit = (1 << (1 - site->Team)) | (1 << 2);
+            int bit = (1 << (1 - site->Team)) | (1 << AllWallSlot) | (1 << 3) | (1 << 4);
             checkedWallSeats &= ~bit;
             closedWallSeats &= ~bit;
+            sharedWallSeats &= ~bit;
+        }
+
+        // AI-517: FirstMatchWalls.Known. The computer seat is not fogged and knows every structure.
+        static bool Known(Frame f, int team, WorldUnit* site) =>
+            site->Team == team || !WorldFog.Human(f, team) || (site->Seen & (1 << team)) != 0 || WorldFog.At(f, team, site->X, site->Y) == 2;
+
+        static bool StructureKnownAt(Frame f, Actors* a, int team, int x, int y)
+        {
+            for (int i = 0; i < a->N; i++)
+            {
+                var v = a->A[i];
+                if (v->Hp > 0 && v->X == x && v->Y == y && WorldRules.IsStructure(v->Role) && Known(f, team, v)) return true;
+            }
+            return false;
         }
 
         internal static int WorkerDistance(Frame f, Actors* a, WorldUnit* worker, int x, int y, bool refresh = true)
@@ -45,22 +63,29 @@ namespace Quantum
             finally { NavWorld.SwapLayer(original); }
         }
 
-        static WallTerrain StructureTerrain(Frame f, Actors* a, int team, bool worker, WorldNav nav)
+        static WallTerrain StructureTerrain(Frame f, Actors* a, int team, bool worker, WorldNav nav) =>
+            StructureTerrain(f, a, team, worker ? team : WorldFog.Human(f, team) ? 3 + team : AllWallSlot, worker, nav);
+
+        static WallTerrain StructureTerrain(Frame f, Actors* a, int team, int slot, bool worker, WorldNav nav)
         {
-            int slot = worker ? team : 2, bit = 1 << slot;
-            if ((checkedWallSeats & bit) != 0) return (closedWallSeats & bit) != 0 ? wallTerrain[slot] : null;
+            int bit = 1 << slot;
+            if ((checkedWallSeats & bit) != 0)
+                return (sharedWallSeats & bit) != 0 ? StructureTerrain(f, a, team, AllWallSlot, false, nav) : (closedWallSeats & bit) != 0 ? wallTerrain[slot] : null;
             checkedWallSeats |= bit;
             var cells = wallCells ?? (wallCells = new List<int>());
             cells.Clear();
+            bool unknown = false, known = slot != AllWallSlot; // the all view asks nothing about sight
             for (int i = 0; i < a->N; i++)
             {
                 var site = a->A[i];
-                if (WorldRules.IsStructure(site->Role) && (!worker || site->Team != team) && site->Hp > 0 && nav.InBounds(site->X, site->Y))
-                    cells.Add(site->Y * nav.W + site->X);
+                if (!WorldRules.IsStructure(site->Role) || (worker && site->Team == team) || site->Hp <= 0 || !nav.InBounds(site->X, site->Y)) continue;
+                if (known && !Known(f, team, site)) unknown = true;
+                else cells.Add(site->Y * nav.W + site->X);
             }
+            if (!worker && known && !unknown) { sharedWallSeats |= bit; return StructureTerrain(f, a, team, AllWallSlot, false, nav); }
             if (cells.Count == 0) return null;
             closedWallSeats |= bit;
-            wallTerrain ??= new WallTerrain[3];
+            wallTerrain ??= new WallTerrain[WallSlots];
             var terrain = wallTerrain[slot] ?? (wallTerrain[slot] = new WallTerrain());
             bool same = terrain.Nav != null && terrain.Nav.Index == nav.Index && terrain.Cells.Count == cells.Count;
             for (int i = 0; same && i < cells.Count; i++) same = terrain.Cells[i] == cells[i];

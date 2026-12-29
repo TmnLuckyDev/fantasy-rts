@@ -69,6 +69,7 @@ namespace AshAndIron.Game.Rules
                 FirstMatchVisibility.Recompute(s.twoSeats.fog1, w, h, FirstMatchRaces.ComputerTeam, s.units, s.buildings);
                 FirstMatchKits.ApplyFlareFog(s, FirstMatchRaces.ComputerTeam, w, h);
             }
+            FirstMatchWalls.RememberSeen(s); // AI-517
         }
 
         public static int Fog(MatchState s, int x, int y) => Fog(s, FirstMatchRaces.PlayerTeam, x, y);
