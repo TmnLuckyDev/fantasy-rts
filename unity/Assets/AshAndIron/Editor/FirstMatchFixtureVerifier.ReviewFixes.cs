@@ -39,14 +39,19 @@ public static partial class FirstMatchFixtureVerifier
         for (int seat = 0; seat < 2; seat++)
         {
             s = SkillMatch(seat, 2, new[] { 28 }, out h); var cells = new Vector2Int[4]; int slot = seat * FirstMatchKits.Slots + FirstMatchKits.SlotOf(s, seat, 28);
+            int drawn = 0;
             for (int dx = -2; dx <= 2; dx += 2)
                 for (int dy = -2; dy <= 2; dy += 2)
                 {
+                    if (!FirstMatchTerrain.IsPassable(s, h.x + dx, h.y + dy))
+                    { s.kits.ready[slot] = 0; Equal(FirstMatchSkills.BlockedNotice, FirstMatchSkills.Snap(s, h, 28, h.x + dx, h.y + dy, out _, out _, out _), "review_caltrops: blocked " + seat + " " + dx + "," + dy); continue; }
+                    drawn++;
                     s.kits.ready[slot] = 0; FirstMatchSkills.Caltrops(h, h.x + dx, h.y + dy, cells, seat);
                     Equal("", SkillCastAt(s, h, 28, h.x + dx, h.y + dy), "review_caltrops: cast " + seat + " " + dx + "," + dy);
                     int data = s.kits.data[slot];
                     for (int i = -1; i <= 2; i++) Equal(new Vector2Int((data & 1023) + ((data >> 20 & 3) - 1) * i, (data >> 10 & 1023) + ((data >> 22 & 3) - 1) * i), cells[i + 1], "review_caltrops: seat " + seat + " aim " + dx + "," + dy + " cell " + i);
                 }
+            True(drawn >= 6, "review_caltrops: headings tried " + drawn);
         }
         keys.Append(" review_caltrops=1");
     }

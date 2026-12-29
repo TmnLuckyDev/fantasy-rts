@@ -11,6 +11,8 @@ Branch `c/ai-301j-review-fixes` from `int/heroes2` (bcffc05c). Findings: `docs/t
 
 Parity: new `p1-loadout-skill-34-seat-{0,1}.replay`. The four `p1-kit-standard-*` scripts run unchanged.
 
+Evidence: `quick.sh` with `VerifyAi301jReview`, `VerifyComputerKit`, `VerifyAi301iHeroButtons`: ONE_TEST_OK review_menu review_axe review_pot review_caltrops computer_kit kit_standard kit_buttons kit_aim kit_save kit_layout. OracleRunner runs both new replays.
+
 Not verified: the whole fixture, parity, goldens, an online match, and the changes in a running build (no browser look). The unload guard has no case of its own.
 
 Next action: coordinator runs the whole fixture, parity and the online match.
