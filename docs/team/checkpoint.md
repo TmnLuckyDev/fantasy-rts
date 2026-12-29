@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 19:28 / Coordinator (Claude): campaign core done, five agents at work
+
+- **Done:** AI-522 mission core `a2f3e9e5` (`c/ai-522-mission-core`; own fixture, hash and save checks passed, whole fixture not run). Story and system plan on main (`ai-520a-*`, `ai-520b-*`). AI-504 measured: none of four ideas made matches longer; nothing applied.
+- **Running (Claude):** AI-511 (`.tmp/ai-415`), AI-521 map tool and mission 1 map (`.tmp/ai-416`), AI-523 save and progress (`.tmp/ai-400d`), AI-524 menu page (`.tmp/ai-404`), AI-525 mission HUD (`.tmp/ai-424`).
+- **Codex:** AI-301r2 running, then AI-142, AI-518, review-30. Last start 23:50 today.
+- **Batch6:** `int/batch6` at `fc59cf27`; early whole run still going, one expected re-pin made.
+- **Asked, unanswered:** story and names; fallen hero; experience carried over with a limit; campaign chooses the hero; buy back without hall level 3; AI-508.
+- **Next action:** read `.tmp/ai-270/unity/Logs/soft-batch6b.log`, join AI-511 and AI-505, then `chain.sh batch6`. Join 521-525 for AI-526 (mission 1 playable).
+
 ### 2026-12-29 19:20 / Coordinator (Claude): after the usage limit, campaign started
 
 - **User, 2026-12-29 19:13:** work on a campaign (hero, missions, buildings open gradually, like Warcraft III in structure; Humans first; unique maps and the existing ones). Memory `campaign-humans-first`.
