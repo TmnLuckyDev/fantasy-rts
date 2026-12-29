@@ -271,7 +271,8 @@ namespace AshAndIron.QuantumSim.Driver
                 client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { HeroProperty, localHero } });
                 client.EventReceived += ObserveRoomEvent;
                 ReadRematchRound();
-                Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1);
+                Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1
+                    + " round=" + RoundNumber + " visible=" + (client.CurrentRoom.IsVisible ? 1 : 0));
                 SetPhase(RoomPhase.Waiting);
             }
             catch (OperationException e) when (RoundNumber > 0 && !isHost && e.ErrorCode == ErrorCode.GameDoesNotExist)
@@ -286,7 +287,7 @@ namespace AshAndIron.QuantumSim.Driver
         // tab closed in the lobby frees its place at once. The default options would publish the ids.
         public static RoomOptions RoomOptionsFor(bool rematch, PhotonHashtable properties) => new RoomOptions
         {
-            IsVisible = !rematch, IsOpen = true, MaxPlayers = 2, Plugins = new[] { "QuantumPlugin" }, CustomRoomProperties = properties,
+            IsVisible = false, IsOpen = true, MaxPlayers = 2, Plugins = new[] { "QuantumPlugin" }, CustomRoomProperties = properties,
             PublishUserId = false, PlayerTtl = 0, DeleteNullProperties = !rematch, BroadcastPropsChangeToAll = true
         };
 
