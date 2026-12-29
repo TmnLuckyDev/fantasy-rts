@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-507**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-509**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 10 | 3 | 7 | 0 |
+| Now | 11 | 3 | 8 | 0 |
 | Next | 3 | 0 | 3 | 0 |
-| Later | 11 | 3 | 5 | 3 |
+| Later | 12 | 4 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **38** | 11 | 22 | 5 |
+| **Total open** | **40** | 12 | 23 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-507 A whole online match judged from start to end (M)
+
+- Player: Playing a friend feels as good as playing the computer.
+- Left: Player against player scored 4 because only the lobby was seen. After batch5 is built: two browsers play one match on a local server, from room code to rematch; score, pictures and the three best fixes.
+- Depends on: None
 
 ### AI-506 Human, Dwarf and Undead buildings told apart (M)
 
@@ -98,6 +104,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-425
 
 ## Later
+
+### AI-508 More skills to choose from (S)
+
+- Player: Every hero has a real choice on the HERO SKILLS page.
+- Left: Only eight skills have approved numbers for free choice, so seven of ten heroes have no choice and the Warden has one. The other skills are already played in the Standard kits. Needs the user's yes to offer them in own picks too.
+- Depends on: AI-301g
 
 ### AI-504 Matches with a second half (M)
 
