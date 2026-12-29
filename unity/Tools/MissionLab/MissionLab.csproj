@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net5.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
+    <UseAppHost>false</UseAppHost>
     <RulesRoot Condition="'$(RulesRoot)' == ''">../..</RulesRoot>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TraceOnly)' != 'true'">
