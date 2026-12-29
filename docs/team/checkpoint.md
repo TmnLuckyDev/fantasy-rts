@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 09:10 / Coordinator (Claude): 24 hour round for Claude and Codex
+
+- **User, 2026-12-29 08:55:** start both, restart both after every usage reset for the next 24 hours, and make sure both have enough cards. Ends 2026-12-30 09:00. This replaces "no more Codex cards". The Claude session wakes hourly by itself.
+- **Night:** the computer was put to sleep at 15:21 on 28 December, so nothing ran until 08:54.
+- **In test (`.tmp/ai-270`, bcffc05c = local branch `int/heroes2`):** AI-301i hero skill buttons, AI-485b second ability button, AI-486 the computer uses its kit. Output `.tmp/soft-heroes2.txt`, then `.tmp/gate-heroes2-run.txt`. While `.tmp/unity-run.prio` exists, only runs with ASH_PRIO=1 get a Unity slot.
+- **Claude agents:** AI-136 (.tmp/ai-404), AI-487 (.tmp/ai-424, keep art/ and .tmp-lab/), AI-488 (.tmp/ai-416), AI-489 (.tmp/ai-415), AI-494 (.tmp/ai-400f). They run single fixture methods; the coordinator runs the whole fixture on the joined version. Then AI-495 (new review) and AI-301g (kit picker, after 301e).
+- **Codex queue:** `.tmp/coordinator/codex/queue24.ps1` with cards in `queue24.txt`, finished ones in `queue24.done`: review-29, AI-493, AI-490, AI-301e, AI-492, AI-491, AI-301r2, AI-142. Worktrees `.tmp/codex-ai-425` and `.tmp/codex-ai-428`. No Unity, no browser, no push.
+- **Exact next action:** read the heroes2 test, live online cases, merge; then join AI-136, AI-487, AI-488, AI-489.
+
 ### 2026-12-28 14:25 / Coordinator (Claude): AI-483, AI-484, AI-485 on main
 
 - **On main, not deployed (9a93c1b1, tested as c537ceba):** fixture, pins (1112 lines, one Human atlas size changed), build check green. Preview 4220 updated.

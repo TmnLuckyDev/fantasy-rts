@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-490**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-496**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 4 | 2 | 2 | 0 |
-| Next | 2 | 0 | 2 | 0 |
-| Later | 7 | 0 | 4 | 3 |
+| Next | 4 | 1 | 3 | 0 |
+| Later | 11 | 2 | 6 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **27** | 7 | 15 | 5 |
+| **Total open** | **33** | 10 | 18 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -43,6 +43,18 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
+### AI-495 New review with scores (S)
+
+- Player: We see whether the rating has gone up from 5.4.
+- Left: Same 38 areas as review-20261227-overall.md, on the build with hero skills.
+- Depends on: AI-301i
+
+### AI-494 Follow the middle of a big fight (M)
+
+- Player: In a packed fight you can tell your soldiers from the enemy's and see who is winning.
+- Left: The centre of a staged 20 against 20 is still a heap (AI-477). Drawing only. Agent running (.tmp/ai-400f, c/ai-494-fight-centre).
+- Depends on: None
+
 ### AI-449 The computer withstands an early rush (M)
 
 - Player: On Normal and Hard a fast attack with many soldiers no longer wins every time
@@ -56,6 +68,30 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-425
 
 ## Later
+
+### AI-493 How long and how fair are matches now (M)
+
+- Player: Numbers behind the choice of difficulty after the stronger hall and the hero skills.
+- Left: Measurement only, all races and difficulties. Codex queue 2026-12-29.
+- Depends on: AI-486
+
+### AI-492 Big fights cost less on a phone (M)
+
+- Player: Large fights late in a match stay smooth and use less battery.
+- Left: Measure what the rules cost per tick in late matches, remove the largest costs, identical results. Codex queue 2026-12-29.
+- Depends on: None
+
+### AI-491 Old saved matches keep working (S)
+
+- Player: A match saved before an update can be continued after it.
+- Left: Saves from the live version and from every rules step since must load and play on in the newest version. Codex queue 2026-12-29.
+- Depends on: None
+
+### AI-490 Rooms are private from the first one (S)
+
+- Player: A room you make with a code never shows up for strangers, also the first one.
+- Left: Seen in AI-482: the first room of a session is still listed as visible. Codex queue 2026-12-29; the coordinator tests it live.
+- Depends on: None
 
 ### AI-430 One order across water (M)
 
