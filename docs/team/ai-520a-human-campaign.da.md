@@ -15,21 +15,21 @@ Aldren the Warden vogter grænselandet, hvor hver landsby har en jernklokke. En 
 | 3 | Smoke at Ashford | første base | Aldren | Town Hall, arbejdere, gård, kaserne | Ashford Crossing |
 | 4 | The Long Night | hold ud i 10 minutter | Aldren | tårne, mure, skydebane | Twinmere Basin |
 | 5 | The Empty Camp | ødelæg en base (vendingen) | Aldren | smedje, stald, riddere, anden mine | Pinewatch Vale |
-| 6 | Under the Hill | red fanger, et valg | Nera | Neras sidste evner | nyt |
+| 6 | Under the Hill | red fanger, et valg | Nera, så begge | Neras sidste evner | nyt |
 | 7 | The Iron Ships | kapløb med tiden | Aldren | havn, skibe, belejringsmaskine | nyt |
-| 8 | Ring the Bells | det store slutslag | du vælger | Town Hall-niveauer, alt åbent | Ironbreak Pass |
+| 8 | Ring the Bells | det store slutslag | begge | Town Hall-niveauer, alt åbent | Ironbreak Pass |
 
 ## Sådan virker det
 
-- Falder helten, er missionen tabt.
-- Heltens niveau er fastsat for hver mission, og nye evner kommer til undervejs.
-- Et valgfrit mål giver en lille fordel i en senere mission. I mission 6 kan man åbne orkernes bure, og så åbner Gorak en sideport i slutslaget.
-- Ingen nye enheder eller bygninger. Det nye, der skal laves: menuer til kampagnen, missionsopsætning, mål og hændelser, replikker på skærmen, 4 kort og lidt grafik.
+- Falder en helt, er missionen tabt.
+- Heltenes erfaring og evner følger med videre, med et loft for niveauet i hver mission (ellers er de fuldt udvoksede efter to-tre missioner).
+- Op til tre stjerner pr. mission: sejr, det valgfrie mål, og begge dele inden for tiden. I mission 6 kan man vælge at gå ned til orkernes bure; det gør flugten sværere.
+- Ingen nye enheder eller bygninger. Det nye, der skal laves: selve missionssystemet, 4 kort og lidt grafik.
 
 ## Spørgsmål til dig
 
 1. Skal en faldet helt betyde tabt mission, eller må man købe ham tilbage i missioner med base?
-2. Er det i orden, at kampagnen vælger helten i mission 1 til 7?
-3. Fast niveau pr. mission, eller skal erfaring følge med videre?
+2. Er det i orden, at kampagnen selv bestemmer helten?
+3. Er et loft for niveauet i hver mission i orden?
 4. Er slutningen med våbenhvilen med Gorak rigtig?
 5. Er navnene gode: The Bells of the March, Oda Fenwick, Tam, Corven Hale?
