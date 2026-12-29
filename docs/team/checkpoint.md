@@ -27,7 +27,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Fault found by the live gate:** with AI-301e no online match could start. The room settings travel as JSON, where an absent hero kit becomes an empty list, and the agreement check refused it. `InitKit` had the same blind spot, so by the code online heroes on main have no Standard skills either. Fixed in 3849f033; the parity runs now send empty lists. Two live matches passed (reload and rejoin; rematch, reload and rejoin) with equal checksums.
 - **In test:** 6dffe286 in `.tmp/ai-270` (`int/batch6` = batch5, the fix, AI-506 outlines, AI-491 old saves), `chain.sh batch5c`, output `.tmp/gate-batch5c-run.txt`. Not on main yet.
 - **Running:** AI-507 (`.tmp/ai-404`), AI-511 (`.tmp/ai-415`), AI-509 (`.tmp/ai-400d`), AI-510 (`.tmp/ai-410`). Codex: AI-505, then AI-504, AI-301r2, AI-142.
-- **Waits for the user:** AI-503c table (shown 2026-12-29 15:55, branch `codex/ai-503c-guards`), AI-508.
+- **User, 2026-12-29 16:45:** yes to the four strengths of AI-503c (joined in `int/batch6`). Codex starts its last card at 23:50 on 2026-12-29 at the latest (`codex/queue-2350.ps1`); Claude goes on until 2026-12-31 00:00.
+- **Waits for the user:** AI-508, and whether a fallen hero can be bought back without hall level 3.
 - **Exact next action:** read the gate output, then join AI-509 and AI-510 and move the tested version to main.
 
 ### 2026-12-29 14:20 / Coordinator (Claude): resumed after the usage limit

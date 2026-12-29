@@ -68,7 +68,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-503 Soldiers have mild strengths against each other (M)
 
 - Player: Choosing the right soldiers helps, but numbers and control still matter more.
-- Left: User yes 2026-12-29: some units are strong against others, not very strong. Measure small bonuses that work for all five races, then show the user the table before it goes live. Codex queue.
+- Left: The user approved the table on 2026-12-29 (Pikeman +5 %, Cleaver +15 %, Hammerguard +15 %, Thorn Guard +35 % against close troops, Undead none). Joined in `int/batch6` with room version b6-1; needs the full gate and a live online match.
 - Depends on: AI-493
 
 ### AI-496 The small map always shows where you are (S)
