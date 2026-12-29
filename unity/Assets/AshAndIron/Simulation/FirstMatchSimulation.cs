@@ -1122,9 +1122,9 @@ namespace AshAndIron.Game.Rules
             bool avoid = target != null || u.order == "Attack" || u.order == "Defend";
             if (FirstMatchRaces.IsShip(u.kind)) return FirstMatchTerrain.ShipStep(s, u.x, u.y, gx, gy, (x, y) => avoid && HostileUnitAt(s, u.team, x, y)); // AI-163a: water cells only
             var view = FirstMatchWalls.View(s, u.team, IsWorker(u));
-            bool Blocked(int x, int y) => (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y));
+            bool Blocked(int x, int y) => StructureAt(s, x, y, 1 - u.team) || (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y)); // AI-517: seen or not, it is in the way
             Cell Step(int x, int y) => view == null ? FirstMatchTerrain.NextStep(s, u.x, u.y, x, y, Blocked) : view.NextStep(u.x, u.y, x, y, Blocked);
-            if (IsWorker(u) && u.order == "Move" && StructureAt(s, gx, gy)) return new Cell(u.x, u.y);
+            if (IsWorker(u) && u.order == "Move" && StructureAt(s, gx, gy) && FirstMatchWalls.KnownAt(s, u.team, gx, gy)) return new Cell(u.x, u.y); // AI-517
             var step = Step(gx, gy);
             if (workReach >= 0 && Gap(step.x, step.y, gx, gy) <= workReach && StructureAt(s, step.x, step.y))
             {

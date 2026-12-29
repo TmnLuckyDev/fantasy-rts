@@ -34,6 +34,8 @@ component WorldUnit
     Int32 FerryShip;
     Int32 FerryHp;
     Int32 FerrySequence;
+    // AI-517: on a structure, the fogged seats that have had it in sight (bit 1 << team).
+    Int32 Seen;
 }
 
 // AI-241: an arrow in flight (FirstMatchMissiles.MatchMissile). Team and Role are copied at launch, so damage does not depend on the shooter still living.

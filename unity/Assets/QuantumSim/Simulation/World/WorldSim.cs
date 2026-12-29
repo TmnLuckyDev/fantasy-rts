@@ -449,7 +449,7 @@ namespace Quantum
                 nav.Water.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, blocked, out nx, out ny);
                 return;
             }
-            if (u->Role == WorldRules.Worker && u->Order == Move && StructureAt(gx, gy))
+            if (u->Role == WorldRules.Worker && u->Order == Move && StructureAt(gx, gy) && StructureKnownAt(f, a, u->Team, gx, gy)) // AI-517
             { nx = u->X; ny = u->Y; return; }
             bool useGroup = !pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance);
             var walls = StructureTerrain(f, a, u->Team, u->Role == WorldRules.Worker, nav);
