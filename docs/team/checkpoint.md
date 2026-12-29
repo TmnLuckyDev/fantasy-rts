@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 19:52 / Coordinator (Claude): story and rank 2 approved
+
+- **User, about 19:49:** "Ja til det hele, historien er god, bare hold den meget warcraft 3 inspireret". Taken as yes to: story and names; hero lost = mission lost without a base, buy back with a base; experience carried over with a limit; campaign chooses the hero; the twelve rank 2 numbers (`ai-301-rank2-proposal.md`).
+- **Done:** AI-521 map committed (`65dbbe8b`, pictures pending), AI-523 `6e5ef964`, AI-142 `02efa69c`, AI-518 `416e932a` (Unity and parity not run on the last two). `int/batch6` at `587a95e3`: whole run clean, AI-505 joined.
+- **Running (Claude):** AI-511 (`ai-415`), AI-521 (`ai-416`), AI-524 (`ai-404`), AI-525 (`ai-424`), AI-527 and 528 (`ai-400d`), AI-534 campaign style (`ai-400f`), AI-535 rank 2 (`ai-410`).
+- **Codex:** review-30, then AI-529, AI-532. Last start 23:50 today.
+- **Still unanswered:** buy back without hall level 3 in normal matches; AI-508.
+- **Next action:** join AI-511 into `int/batch6`, `chain.sh batch6`. Batch7: AI-142, 517, 518, 535 and the campaign cards.
+
 ### 2026-12-29 19:28 / Coordinator (Claude): campaign core done, five agents at work
 
 - **Done:** AI-522 mission core `a2f3e9e5` (`c/ai-522-mission-core`; own fixture, hash and save checks passed, whole fixture not run). Story and system plan on main (`ai-520a-*`, `ai-520b-*`). AI-504 measured: none of four ideas made matches longer; nothing applied.
