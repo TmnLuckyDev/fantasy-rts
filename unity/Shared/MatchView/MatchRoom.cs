@@ -54,14 +54,14 @@ namespace AshAndIron.Game.View
     // What the room creator decides once: the map, both races, the economy numbers and the nav ruleset. It travels as one text in the room's custom properties; the joiner reads it.
     public sealed class RoomSetup
     {
-        public const string Version = "b5-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
+        public const string Version = "b6-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
         public string Map = "first-land", Race0 = "human", Race1 = "orc";
         public int Cap, Gold, Wood, Stone; // 0 = the rule default
         // AI-459: the starting heroes by seat, filled by the session when the match starts (each player sends their own as a player property; not in the text).
         public int[] Heroes;
 
-        public string Encode() => string.Join("|", new[] { Version, Map, Race0, Race1, Cap.ToString(), Gold.ToString(), Wood.ToString(), Stone.ToString(), Nav });
-        public static bool TryParse(string text, out RoomSetup s, out string error)
+        public string Encode(string rulesFingerprint = "") => string.Join("|", new[] { Version, Map, Race0, Race1, Cap.ToString(), Gold.ToString(), Wood.ToString(), Stone.ToString(), Nav, rulesFingerprint });
+        public static bool TryParse(string text, out RoomSetup s, out string error, string rulesFingerprint = "")
         {
             s = null; error = "";
             var p = (text ?? "").Split('|');
@@ -69,7 +69,7 @@ namespace AshAndIron.Game.View
             if (p[0] != Version) { error = "This room was made by a different version of the game."; return false; }
             var r = new RoomSetup { Map = p[1], Race0 = p[2], Race1 = p[3] };
             if (!int.TryParse(p[4], out r.Cap) || !int.TryParse(p[5], out r.Gold) || !int.TryParse(p[6], out r.Wood) || !int.TryParse(p[7], out r.Stone)) { error = "This room has an unreadable match setup."; return false; }
-            if (p[8] != Nav) { error = "This room uses other rules."; return false; }
+            if (p[8] != Nav || p.Length != 10 || p[9] != rulesFingerprint) { error = "This room uses other rules."; return false; }
             s = r; return true;
         }
         public string RaceFor(int slot) => slot == 1 ? Race1 : Race0;

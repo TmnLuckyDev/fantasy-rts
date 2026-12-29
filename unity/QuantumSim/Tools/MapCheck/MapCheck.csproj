@@ -5,6 +5,7 @@
     <DefineConstants Condition="Exists('../../../Assets/QuantumSim/Data/MapTables.g.cs')">$(DefineConstants);MAP_TABLES</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../Assets/QuantumSim/Data/SoldierCounters.cs" />
     <Compile Include="../../../Assets/AshAndIron/Simulation/*.cs" Link="Oracle/%(Filename)%(Extension)" />
     <Compile Include="../../../Assets/QuantumSim/Data/TerrainMap.cs" Link="TerrainMap.cs" />
     <Compile Include="../../../Assets/QuantumSim/Data/MapTables.g.cs" Condition="Exists('../../../Assets/QuantumSim/Data/MapTables.g.cs')" Link="MapTables.g.cs" />

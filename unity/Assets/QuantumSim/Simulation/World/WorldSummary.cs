@@ -8,6 +8,7 @@ namespace Quantum
     {
         public static string Header(Frame f, int ticks, int every, bool computer)
             => "{\"format\":\"ash-and-iron-summary\",\"version\":2,\"map\":\"" + WorldNav.MapIds[f.Global->WMap] + "\",\"computer\":" + (computer ? "true" : "false")
+               + ",\"soldierCounters\":\"" + AshAndIron.QuantumData.SoldierCounters.Fingerprint + "\""
                + ",\"computerSeat1\":" + (f.Global->WComputerSeat1 != 0 ? "true" : "false") + ",\"ticks\":" + ticks + ",\"every\":" + every + "}";
 
         // `tick` is the scheduled tick (it keeps rising after an outcome stops the simulation, as the oracle's).
