@@ -4,6 +4,7 @@ namespace AshAndIron.QuantumData
     public static class SoldierCounters
     {
         const int Blade = 1, Polearm = 2, Heavy = 14;
+        // det-ok: Fixed soldier strengths, read by race index and never written.
         static readonly (byte Role, byte Percent)[] GuardStrengths =
         {
             (Polearm, 5), // Human

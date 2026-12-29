@@ -74,7 +74,7 @@ public static partial class FirstMatchFixtureVerifier
                     else Equal(soldier.id, p.Selected, "hud_polish: a unit in front of the Barracks wins on its own body");
                 }
                 soldier.x = ox; soldier.y = oy;
-                var grunt = Unit(s, 901, 1, "Grunt", hiddenWorker.x, hiddenWorker.y, "Stop"); hiddenWorker.x = hall.x + 14;
+                var grunt = Unit(s, 901, 1, "Grunt", hall.x, hiddenWorker.y, "Stop"); hiddenWorker.x = hall.x + 14;
                 s.humanVisibility = new int[FirstMatchTerrain.Width(s) * FirstMatchTerrain.Height(s)]; for (int i = 0; i < s.humanVisibility.Length; i++) s.humanVisibility[i] = 2; // the enemy is in sight
                 stage.Frame(hall, close);
                 var spot = stage.Body(grunt).center;

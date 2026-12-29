@@ -7,532 +7,579 @@ using Vector2Int = AshAndIron.Game.Rules.Cell; // AI-219: the rules' own cell ty
 
 public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new race verifiers go in their own files
 {
+    private static readonly bool FixtureTimingEnabled = Environment.GetEnvironmentVariable("ASHIRON_FIXTURE_TIMING") == "1";
+
+    private static void Timed(Action verify, string name = null)
+    {
+        var watch = FixtureTimingEnabled ? System.Diagnostics.Stopwatch.StartNew() : null;
+        try { verify(); }
+        finally { if (watch != null) LogFixtureTiming(name ?? verify.Method.Name, watch); }
+    }
+
+    private static void Timed<T>(Action<T> verify, T argument)
+    {
+        var watch = FixtureTimingEnabled ? System.Diagnostics.Stopwatch.StartNew() : null;
+        try { verify(argument); }
+        finally { if (watch != null) LogFixtureTiming(verify.Method.Name, watch); }
+    }
+
+    private static void LogFixtureTiming(string method, System.Diagnostics.Stopwatch watch) =>
+        Debug.Log("[fixture timing] " + method + " " + watch.ElapsedMilliseconds + " ms");
+
+    private static Dictionary<string, string> fixtureSourceText;
+    private static MapParseResult classicMapParse;
+
+    // Only immutable inputs to source inspections use this cache. Save fixtures always read their own files.
+    private static string ReadFixtureSource(string path)
+    {
+        if (fixtureSourceText == null) return File.ReadAllText(path);
+        if (!fixtureSourceText.TryGetValue(path, out string text))
+        {
+            text = File.ReadAllText(path);
+            fixtureSourceText.Add(path, text);
+        }
+        return text;
+    }
+
     public static void RunOpeningEconomy()
     {
+        fixtureSourceText = new Dictionary<string, string>(StringComparer.Ordinal);
+        try { RunOpeningEconomyChecks(); }
+        finally
+        {
+            fixtureSourceText = null;
+            classicMapParse = null;
+        }
+    }
+
+    private static void RunOpeningEconomyChecks()
+    {
         AshAndIron.Game.FirstMatchAtlasArt.Force(false); // AI-402: the suite's baseline is the classic art; a fixture that needs the painted art says so itself
-        VerifyStartAndDelivery();
-        VerifyConstructionPauseResumeAndCancel();
-        VerifyRecruitmentAndRejections();
-        VerifyQueueCancellationAndCapacity();
-        VerifyRuntimeQueueCancellation();
-        VerifyQueueBatchEquivalence();
-        VerifyScoutingVisibility();
-        VerifyMeleeCadenceAndCasualty();
-        VerifyHeadquartersOutcomes();
-        VerifyPresentationMotion();
-        VerifyMovementPathParity();
-        VerifySaveResumeAndRecovery();
-        VerifyGestureTapAndPan();
-        VerifyGestureRejectsAmbiguousInput();
-        VerifyHudTargetSize();
-        VerifyDensityFixture();
-        VerifyTelemetryFormat();
-        VerifyRidgeArrival();
-        VerifyStrikeReach();
-        VerifyChaseCooldown();
-        VerifyRuntimeDuel();
-        VerifyOrcThinkCadence();
-        VerifyIdleStrikeAndStop();
-        VerifyStrikeWhileMoving();
-        VerifyHiddenAttackTarget();
-        VerifyMoveTargets();
-        VerifySpawnOffset();
+        Timed(VerifyStartAndDelivery);
+        Timed(VerifyConstructionPauseResumeAndCancel);
+        Timed(VerifyRecruitmentAndRejections);
+        Timed(VerifyQueueCancellationAndCapacity);
+        Timed(VerifyRuntimeQueueCancellation);
+        Timed(VerifyQueueBatchEquivalence);
+        Timed(VerifyScoutingVisibility);
+        Timed(VerifyMeleeCadenceAndCasualty);
+        Timed(VerifyHeadquartersOutcomes);
+        Timed(VerifyPresentationMotion);
+        Timed(VerifyMovementPathParity);
+        Timed(VerifySaveResumeAndRecovery);
+        Timed(VerifyGestureTapAndPan);
+        Timed(VerifyGestureRejectsAmbiguousInput);
+        Timed(VerifyHudTargetSize);
+        Timed(VerifyDensityFixture);
+        Timed(VerifyTelemetryFormat);
+        Timed(VerifyRidgeArrival);
+        Timed(VerifyStrikeReach);
+        Timed(VerifyChaseCooldown);
+        Timed(VerifyRuntimeDuel);
+        Timed(VerifyOrcThinkCadence);
+        Timed(VerifyIdleStrikeAndStop);
+        Timed(VerifyStrikeWhileMoving);
+        Timed(VerifyHiddenAttackTarget);
+        Timed(VerifyMoveTargets);
+        Timed(VerifySpawnOffset);
         // AI-064: AI-036 review fixes (R17-A36-01/02/04/05/06/07).
-        VerifyDiagonalApproach();
-        VerifyHiddenTargetDeath();
-        VerifyFarmArmorAndCapacity();
-        VerifyBuildingDestruction();
-        VerifyD20DriveTick();
+        Timed(VerifyDiagonalApproach);
+        Timed(VerifyHiddenTargetDeath);
+        Timed(VerifyFarmArmorAndCapacity);
+        Timed(VerifyBuildingDestruction);
+        Timed(VerifyD20DriveTick);
         // AI-027: Orc economy, home guard, first wave and Orc-side fog.
-        VerifyOrcBuilderReplacement();
-        VerifyOrcSiteRetry();
-        VerifyOrcPopulationCap();
-        VerifyOrcGuardAndWave();
-        VerifyOrcFogHold();
-        VerifyOrcMilestones();
-        VerifyPassiveRaidDefeat();
-        VerifyDefendFieldsCleared();
+        Timed(VerifyOrcBuilderReplacement);
+        Timed(VerifyOrcSiteRetry);
+        Timed(VerifyOrcPopulationCap);
+        Timed(VerifyOrcGuardAndWave);
+        Timed(VerifyOrcFogHold);
+        Timed(VerifyOrcMilestones);
+        Timed(VerifyPassiveRaidDefeat);
+        Timed(VerifyDefendFieldsCleared);
         // AI-068: Orc home defense.
-        VerifyOrcHomeDefenseTrigger();
-        VerifyOrcHomeDefenseEnd();
-        VerifyOrcHomeDefenseFog();
-        VerifyOrcHomeDefenseSaveRestore();
-        VerifyOrcLoneFootmanRush();
-        VerifyOrcHomeDefenseSingleReserve();
+        Timed(VerifyOrcHomeDefenseTrigger);
+        Timed(VerifyOrcHomeDefenseEnd);
+        Timed(VerifyOrcHomeDefenseFog);
+        Timed(VerifyOrcHomeDefenseSaveRestore);
+        Timed(VerifyOrcLoneFootmanRush);
+        Timed(VerifyOrcHomeDefenseSingleReserve);
         // AI-072
-        VerifyAdvanceEngagesInPassing();
-        VerifyAdvanceIgnoresHidden();
-        VerifyAdvanceVsMove();
-        VerifyAdvanceGroup();
-        VerifyAdvanceSaveRestore();
+        Timed(VerifyAdvanceEngagesInPassing);
+        Timed(VerifyAdvanceIgnoresHidden);
+        Timed(VerifyAdvanceVsMove);
+        Timed(VerifyAdvanceGroup);
+        Timed(VerifyAdvanceSaveRestore);
         // AI-076
-        VerifyCounterattackIdleEngages();
-        VerifyCounterattackMovePriority();
-        VerifyCounterattackLeashBreaksOff();
-        VerifyCounterattackHiddenAttackerIgnored();
-        VerifyCounterattackSaveRestore();
+        Timed(VerifyCounterattackIdleEngages);
+        Timed(VerifyCounterattackMovePriority);
+        Timed(VerifyCounterattackLeashBreaksOff);
+        Timed(VerifyCounterattackHiddenAttackerIgnored);
+        Timed(VerifyCounterattackSaveRestore);
         // AI-029: group orders, destination slots and the passage queue (ST-03).
-        VerifyGroupPassageRuns();
-        VerifyGroupRedirectAndRetreat();
-        VerifyGroupRejections();
-        VerifyGroupFogSlots();
-        VerifyGroupSaveRestore();
+        Timed(VerifyGroupPassageRuns);
+        Timed(VerifyGroupRedirectAndRetreat);
+        Timed(VerifyGroupRejections);
+        Timed(VerifyGroupFogSlots);
+        Timed(VerifyGroupSaveRestore);
         // AI-029 phase 2: review follow-ups and the Runtime group controls.
-        VerifyGroupHeadOn();
-        VerifySingleMoveQueues();
-        VerifyHoldCleared();
-        VerifySlotOrder();
-        VerifyGroupSelection();
-        VerifyGroupTap();
-        VerifyRetreatLayout();
-        VerifyGestureNoGroupOrder();
+        Timed(VerifyGroupHeadOn);
+        Timed(VerifySingleMoveQueues);
+        Timed(VerifyHoldCleared);
+        Timed(VerifySlotOrder);
+        Timed(VerifyGroupSelection);
+        Timed(VerifyGroupTap);
+        Timed(VerifyRetreatLayout);
+        Timed(VerifyGestureNoGroupOrder);
         // AI-067: terminal HUD polish, group tap, font px policy and deposit rejection.
-        VerifyTerminalHud();
-        VerifyGroupTapNearFriendly();
-        VerifyFontPxPolicy();
-        VerifyWoodDepositReject();
-        VerifyWebTemplate();
-        VerifyHudSafeArea();
-        VerifyHudText14();
-        VerifySelectionNoClip();
-        VerifyRayMissNotice();
-        VerifyTerminalNoResume();
+        Timed(VerifyTerminalHud);
+        Timed(VerifyGroupTapNearFriendly);
+        Timed(VerifyFontPxPolicy);
+        Timed(VerifyWoodDepositReject);
+        Timed(VerifyWebTemplate);
+        Timed(VerifyHudSafeArea);
+        Timed(VerifyHudText14);
+        Timed(VerifySelectionNoClip);
+        Timed(VerifyRayMissNotice);
+        Timed(VerifyTerminalNoResume);
         // AI-073: free placement and multiple buildings.
-        VerifyBuildFreeSiteOk();
-        VerifyBuildRejects();
-        VerifyBuildFundsAndWorker();
-        VerifyBuildHiddenBlocker();
-        VerifyBuildSecondFarmRaisesCap();
-        VerifyBuildTwoBarracksTwoQueues();
-        VerifyBuildCheckpointWrapper();
-        VerifyBuildSaveRestore();
+        Timed(VerifyBuildFreeSiteOk);
+        Timed(VerifyBuildRejects);
+        Timed(VerifyBuildFundsAndWorker);
+        Timed(VerifyBuildHiddenBlocker);
+        Timed(VerifyBuildSecondFarmRaisesCap);
+        Timed(VerifyBuildTwoBarracksTwoQueues);
+        Timed(VerifyBuildCheckpointWrapper);
+        Timed(VerifyBuildSaveRestore);
         // AI-072
-        VerifyAdvanceEngagesInPassing();
-        VerifyAdvanceIgnoresHidden();
-        VerifyAdvanceVsMove();
-        VerifyAdvanceGroup();
-        VerifyAdvanceSaveRestore();
+        Timed(VerifyAdvanceEngagesInPassing);
+        Timed(VerifyAdvanceIgnoresHidden);
+        Timed(VerifyAdvanceVsMove);
+        Timed(VerifyAdvanceGroup);
+        Timed(VerifyAdvanceSaveRestore);
         // AI-074: Scout and Explore.
-        VerifyScoutTrain();
-        VerifyExploreReveals();
-        VerifyExploreDeterministic();
-        VerifyExploreStopsOnNewOrder();
-        VerifyExploreFogSafe();
-        VerifyExploreSaveRestore();
-        VerifyExploreGroupReject();
+        Timed(VerifyScoutTrain);
+        Timed(VerifyExploreReveals);
+        Timed(VerifyExploreDeterministic);
+        Timed(VerifyExploreStopsOnNewOrder);
+        Timed(VerifyExploreFogSafe);
+        Timed(VerifyExploreSaveRestore);
+        Timed(VerifyExploreGroupReject);
         // AI-077: group gather, builder assignment, cancel and resume of foundations.
-        VerifyGroupGatherThreeWorkers();
-        VerifyGroupGatherRejects();
-        VerifyConstructionResumeByOtherWorker();
-        VerifyConstructionCancelRefund();
-        VerifyAi077SaveRestore();
+        Timed(VerifyGroupGatherThreeWorkers);
+        Timed(VerifyGroupGatherRejects);
+        Timed(VerifyConstructionResumeByOtherWorker);
+        Timed(VerifyConstructionCancelRefund);
+        Timed(VerifyAi077SaveRestore);
         // AI-076
-        VerifyCounterattackIdleEngages();
-        VerifyCounterattackMovePriority();
-        VerifyCounterattackLeashBreaksOff();
-        VerifyCounterattackHiddenAttackerIgnored();
-        VerifyCounterattackSaveRestore();
+        Timed(VerifyCounterattackIdleEngages);
+        Timed(VerifyCounterattackMovePriority);
+        Timed(VerifyCounterattackLeashBreaksOff);
+        Timed(VerifyCounterattackHiddenAttackerIgnored);
+        Timed(VerifyCounterattackSaveRestore);
         // AI-079: repair.
-        VerifyRepairRestoresPerStep();
-        VerifyRepairStopsFull();
-        VerifyRepairStopsNoResources();
-        VerifyRepairRejects();
-        VerifyRepairGroup();
-        VerifyRepairNewOrderStops();
-        VerifyRepairStopsDestroyed();
-        VerifyRepairHall();
-        VerifyRepairSaveRestore();
+        Timed(VerifyRepairRestoresPerStep);
+        Timed(VerifyRepairStopsFull);
+        Timed(VerifyRepairStopsNoResources);
+        Timed(VerifyRepairRejects);
+        Timed(VerifyRepairGroup);
+        Timed(VerifyRepairNewOrderStops);
+        Timed(VerifyRepairStopsDestroyed);
+        Timed(VerifyRepairHall);
+        Timed(VerifyRepairSaveRestore);
         // AI-080: match statistics.
-        VerifyStatsCountsScriptedMatch();
-        VerifyStatsOldSaveLoads();
-        VerifyStatsSaveRestore();
-        VerifyStatsDeterministic();
+        Timed(VerifyStatsCountsScriptedMatch);
+        Timed(VerifyStatsOldSaveLoads);
+        Timed(VerifyStatsSaveRestore);
+        Timed(VerifyStatsDeterministic);
         // AI-070 and AI-048: selection parity with Phaser and the idle-worker shortcut.
-        VerifyDeselect();
-        VerifyIdleWorkerCycle();
-        VerifyIdleWorkerNone();
-        VerifyBoxSelect();
-        VerifyBoxSelectToggleOffPans();
-        VerifySelectAppendToggle();
-        VerifyMixedGroupOrders();
-        VerifySelectionPanelCounts();
+        Timed(VerifyDeselect);
+        Timed(VerifyIdleWorkerCycle);
+        Timed(VerifyIdleWorkerNone);
+        Timed(VerifyBoxSelect);
+        Timed(VerifyBoxSelectToggleOffPans);
+        Timed(VerifySelectAppendToggle);
+        Timed(VerifyMixedGroupOrders);
+        Timed(VerifySelectionPanelCounts);
         // AI-081: Pikeman, Archery Range and Archer.
-        VerifyPikemanStatsAndCost();
-        VerifyPikemanQueueFifo();
-        VerifyRangeBuild();
-        VerifyRangeRequiresCompleteBuilding();
-        VerifyArcherStrikesAtRange();
-        VerifyArcherBlockedByHiddenTarget();
-        VerifyNewUnitsRespond();
-        VerifyAi081OldSaveLoads();
-        VerifyAi081SaveRestore();
-        VerifyAi081TargetRadius();
-        VerifyAi081LegacyQueueMask();
+        Timed(VerifyPikemanStatsAndCost);
+        Timed(VerifyPikemanQueueFifo);
+        Timed(VerifyRangeBuild);
+        Timed(VerifyRangeRequiresCompleteBuilding);
+        Timed(VerifyArcherStrikesAtRange);
+        Timed(VerifyArcherBlockedByHiddenTarget);
+        Timed(VerifyNewUnitsRespond);
+        Timed(VerifyAi081OldSaveLoads);
+        Timed(VerifyAi081SaveRestore);
+        Timed(VerifyAi081TargetRadius);
+        Timed(VerifyAi081LegacyQueueMask);
         // AI-075: placement UI and the AI-077 foundation controls.
-        VerifyPlacementGhostValidInvalid();
-        VerifyPlacementConfirmBuilds();
-        VerifyPlacementCancelNoCost();
-        VerifyPlacementPanNoBuild();
-        VerifyTwoBarracksTrainSelected();
-        VerifyGroupGatherHud();
-        VerifyFoundationResumeCancelHud();
+        Timed(VerifyPlacementGhostValidInvalid);
+        Timed(VerifyPlacementConfirmBuilds);
+        Timed(VerifyPlacementCancelNoCost);
+        Timed(VerifyPlacementPanNoBuild);
+        Timed(VerifyTwoBarracksTrainSelected);
+        Timed(VerifyGroupGatherHud);
+        Timed(VerifyFoundationResumeCancelHud);
         // AI-099: Town Hall Peasant.
-        VerifyPeasantTrainCostTime();
-        VerifyHallMixedQueue();
-        VerifyPeasantPopLimit();
-        VerifyPeasantCancelRefund();
-        VerifyPeasantOldSaveLoads();
-        VerifyPeasantSaveRestore();
+        Timed(VerifyPeasantTrainCostTime);
+        Timed(VerifyHallMixedQueue);
+        Timed(VerifyPeasantPopLimit);
+        Timed(VerifyPeasantCancelRefund);
+        Timed(VerifyPeasantOldSaveLoads);
+        Timed(VerifyPeasantSaveRestore);
         // AI-090
-        VerifyOrcDefendersIdleEngage();
-        VerifyOrcDefendersExclusions();
-        VerifyOrcDefendersArcherHarass();
-        VerifyOrcDefendersFogNoLeak();
-        VerifyOrcDefendersLeashTimer();
-        VerifyOrcDefendersHomeDefenseCoexist();
-        VerifyOrcDefendersSaveRestore();
-        VerifyDefendBlockedClearsFields();
-        VerifyOrcDefendersLethalHitUnseen();
+        Timed(VerifyOrcDefendersIdleEngage);
+        Timed(VerifyOrcDefendersExclusions);
+        Timed(VerifyOrcDefendersArcherHarass);
+        Timed(VerifyOrcDefendersFogNoLeak);
+        Timed(VerifyOrcDefendersLeashTimer);
+        Timed(VerifyOrcDefendersHomeDefenseCoexist);
+        Timed(VerifyOrcDefendersSaveRestore);
+        Timed(VerifyDefendBlockedClearsFields);
+        Timed(VerifyOrcDefendersLethalHitUnseen);
         // AI-097: gather rate.
-        VerifyGroupGatherRateEqualsSingle();
-        VerifyGatherRateMatchesPhaser();
-        VerifyGroupGatherRateSaveRestore();
+        Timed(VerifyGroupGatherRateEqualsSingle);
+        Timed(VerifyGatherRateMatchesPhaser);
+        Timed(VerifyGroupGatherRateSaveRestore);
         // AI-089: combat animations and hit feedback (presentation only).
-        VerifyAi089PoolNoAlloc();
-        VerifyAi089AttackTimedToStrike();
-        VerifyAi089DeathThenCorpse();
-        VerifyAi089SimUnchanged();
+        Timed(VerifyAi089PoolNoAlloc);
+        Timed(VerifyAi089AttackTimedToStrike);
+        Timed(VerifyAi089DeathThenCorpse);
+        Timed(VerifyAi089SimUnchanged);
         // AI-093 step 1: race table and roles.
-        VerifyRacesTableMatchesLegacy();
-        VerifyRacesOrcRows();
-        VerifyRacesRoleLookupTotal();
-        VerifyRacesDefaultIdentity();
+        Timed(VerifyRacesTableMatchesLegacy);
+        Timed(VerifyRacesOrcRows);
+        Timed(VerifyRacesRoleLookupTotal);
+        Timed(VerifyRacesDefaultIdentity);
         // AI-161p: race foundation (Support role, Pace table, role checks, five race ids, lobby) and the unit-ability layer (FirstMatchFixtureVerifier.Races.cs).
-        VerifyAi161pRaceFoundation();
-        VerifyAi161pUnitAbilities();
+        Timed(VerifyAi161pRaceFoundation);
+        Timed(VerifyAi161pUnitAbilities);
         // AI-095: art by kind and race (presentation only).
-        VerifyAi095DistinctSprites();
-        VerifyAi095TeamColourShare();
-        VerifyAi095RangeIsStructure();
+        Timed(VerifyAi095DistinctSprites);
+        Timed(VerifyAi095TeamColourShare);
+        Timed(VerifyAi095RangeIsStructure);
         // AI-093 step 0: MatchState and MatchUnit live in Simulation/FirstMatchState.cs.
-        VerifyStateMoveByteIdentical();
+        Timed(VerifyStateMoveByteIdentical);
         // AI-087: contextual command card, armed commands and the AI-085 train hooks.
-        VerifyCardEmptyNoAttack();
-        VerifyCardWorkerShowsGather();
-        VerifyCardCombatHidesGather();
-        VerifyCardScoutExploreOnly();
-        VerifyCardMixedTab();
-        VerifyCardBuildSubcard();
-        VerifyCardRepairOnlyWhenRelevant();
-        VerifyCardTownHallTrains();
-        VerifyCardBarracksRangeTrains();
-        VerifyCardFoundationResumeCancel();
-        VerifyCardEnemyInfoOnly();
-        VerifyCardTerminalNewOnly();
-        VerifyCardArmedMoveAttack();
-        VerifyCardOrdersMatchSimulation();
-        VerifyCardBottomShare();
-        VerifyCardTargetsNoClip();
-        VerifyCardPanelFits();
-        VerifyCardMenuSheet();
-        VerifyCardHudBoundaryConstant();
-        VerifyRuntimeNeverWritesQueued();
+        Timed(VerifyCardEmptyNoAttack);
+        Timed(VerifyCardWorkerShowsGather);
+        Timed(VerifyCardCombatHidesGather);
+        Timed(VerifyCardScoutExploreOnly);
+        Timed(VerifyCardMixedTab);
+        Timed(VerifyCardBuildSubcard);
+        Timed(VerifyCardRepairOnlyWhenRelevant);
+        Timed(VerifyCardTownHallTrains);
+        Timed(VerifyCardBarracksRangeTrains);
+        Timed(VerifyCardFoundationResumeCancel);
+        Timed(VerifyCardEnemyInfoOnly);
+        Timed(VerifyCardTerminalNewOnly);
+        Timed(VerifyCardArmedMoveAttack);
+        Timed(VerifyCardOrdersMatchSimulation);
+        Timed(VerifyCardBottomShare);
+        Timed(VerifyCardTargetsNoClip);
+        Timed(VerifyCardPanelFits);
+        Timed(VerifyCardMenuSheet);
+        Timed(VerifyCardHudBoundaryConstant);
+        Timed(VerifyRuntimeNeverWritesQueued);
         // AI-092: match setup and result screens.
-        VerifySetupDefaults();
-        VerifySetupPersistedChoice();
-        VerifySetupPlayStartsSameState();
-        VerifySetupResumeOnlyWithSave();
-        VerifySetupOrcToast();
-        VerifySetupNewConfirmKeepsSave();
-        VerifySetupDoubleTapOneStart();
-        VerifyResultStatsColumns();
-        VerifyResultPlayAgainSameSetup();
-        VerifySetupTargets48dp();
-        VerifyLobbyLayout();
+        Timed(VerifySetupDefaults);
+        Timed(VerifySetupPersistedChoice);
+        Timed(VerifySetupPlayStartsSameState);
+        Timed(VerifySetupResumeOnlyWithSave);
+        Timed(VerifySetupOrcToast);
+        Timed(VerifySetupNewConfirmKeepsSave);
+        Timed(VerifySetupDoubleTapOneStart);
+        Timed(VerifyResultStatsColumns);
+        Timed(VerifyResultPlayAgainSameSetup);
+        Timed(VerifySetupTargets48dp);
+        Timed(VerifyLobbyLayout);
         // AI-093 step 2: seats block, NewMatch(MatchSetup), player-seat build and train.
-        VerifySetupDefaultEqualsLegacy();
-        VerifySetupOrcPlayerStart();
-        VerifySetupResolve();
-        VerifyBuildCrossRaceRejected();
-        VerifyOrcPlayerBuildsAndTrains();
-        VerifyHumanComputerSeatMirrors();
-        VerifySeatsOldSaveLoads();
-        VerifySeatsDamagedInfers();
-        VerifySeatsSaveRestoreOrc();
-        VerifyRacesSharedRowGuard();
+        Timed(VerifySetupDefaultEqualsLegacy);
+        Timed(VerifySetupOrcPlayerStart);
+        Timed(VerifySetupResolve);
+        Timed(VerifyBuildCrossRaceRejected);
+        Timed(VerifyOrcPlayerBuildsAndTrains);
+        Timed(VerifyHumanComputerSeatMirrors);
+        Timed(VerifySeatsOldSaveLoads);
+        Timed(VerifySeatsDamagedInfers);
+        Timed(VerifySeatsSaveRestoreOrc);
+        Timed(VerifyRacesSharedRowGuard);
         // AI-127: PC mouse controls and the melee swing.
-        VerifyMouseLeftSelect();
-        VerifyMouseLeftBox();
-        VerifyMouseRightMove();
-        VerifyMouseRightAttack();
-        VerifyMouseRightGather();
-        VerifyMouseRightDragNoop();
-        VerifyMouseRightNoSelection();
-        VerifyMouseRightResumeRepair();
-        VerifyMeleeSwingTiming();
+        Timed(VerifyMouseLeftSelect);
+        Timed(VerifyMouseLeftBox);
+        Timed(VerifyMouseRightMove);
+        Timed(VerifyMouseRightAttack);
+        Timed(VerifyMouseRightGather);
+        Timed(VerifyMouseRightDragNoop);
+        Timed(VerifyMouseRightNoSelection);
+        Timed(VerifyMouseRightResumeRepair);
+        Timed(VerifyMeleeSwingTiming);
         // AI-093 step 3: race-generic computer script, seat-only visibility seam, F-093-06 and F-093-07.
-        VerifyComputerHumanMilestones();
-        VerifyOrcPlayerPassiveDefeat();
-        VerifyComputerNeverOrdersPlayer();
-        VerifyOrcPlayerFog();
-        VerifySeatsReadBeforeRepair();
-        VerifyNoticesRaceAware();
+        Timed(VerifyComputerHumanMilestones);
+        Timed(VerifyOrcPlayerPassiveDefeat);
+        Timed(VerifyComputerNeverOrdersPlayer);
+        Timed(VerifyOrcPlayerFog);
+        Timed(VerifySeatsReadBeforeRepair);
+        Timed(VerifyNoticesRaceAware);
         // AI-117a: Ashford Crossing Classic map data and loader (not wired into the match).
-        VerifyMapParse();
-        VerifyMapChecksum();
-        VerifyMapDepositsMatchReference();
-        VerifyMapStartSymmetry();
-        VerifyMapMalformedRejected();
-        FirstMatchBalanceGuard.Verify(); // AI-138
-        VerifyAi129HpBarAboveHead();
-        VerifyAi129FireUnderHalfHp();
-        VerifyAi129FxHoldScale();
+        Timed(VerifyMapParse);
+        Timed(VerifyMapChecksum);
+        Timed(VerifyMapDepositsMatchReference);
+        Timed(VerifyMapStartSymmetry);
+        Timed(VerifyMapMalformedRejected);
+        Timed(FirstMatchBalanceGuard.Verify); // AI-138
+        Timed(VerifyAi129HpBarAboveHead);
+        Timed(VerifyAi129FireUnderHalfHp);
+        Timed(VerifyAi129FxHoldScale);
         // AI-137: deterministic grid pathfinding library (not wired into movement).
-        VerifyNavSmallGridOptimal();
-        VerifyNavBlockedTargetReject();
-        VerifyNavTieBreak();
-        VerifyNavClassicBridgeRoute();
-        VerifyNavRandomPairsAndBudget();
-        VerifyNavGridFromMap();
-        VerifyDifficulty();
+        Timed(VerifyNavSmallGridOptimal);
+        Timed(VerifyNavBlockedTargetReject);
+        Timed(VerifyNavTieBreak);
+        Timed(VerifyNavClassicBridgeRoute);
+        Timed(VerifyNavRandomPairsAndBudget);
+        Timed(VerifyNavGridFromMap);
+        Timed(VerifyDifficulty);
         // AI-110: mobile touch controls and AI-087c.
-        VerifyTouchOneFingerBox();
-        VerifyTouchTapSelects();
-        VerifyTouchTapOrders();
-        VerifyTouchTwoFingerPanNoOrder();
-        VerifyTouchTwoFingerLiftNoOrder();
-        VerifyTouchPinchZoomLimits();
-        VerifyTouchDoubleTapSameKind();
-        VerifyTouchPlacementDragCancels();
-        VerifyAi087cPanelHintFits();
-        VerifyDeviceWordingPc();
-        VerifyArmedAttackFriendlyToast();
-        VerifyArmedAttackTapReach();
-        VerifySelectionEmptiedReason();
-        VerifyMenuSameFrameGuard();
+        Timed(VerifyTouchOneFingerBox);
+        Timed(VerifyTouchTapSelects);
+        Timed(VerifyTouchTapOrders);
+        Timed(VerifyTouchTwoFingerPanNoOrder);
+        Timed(VerifyTouchTwoFingerLiftNoOrder);
+        Timed(VerifyTouchPinchZoomLimits);
+        Timed(VerifyTouchDoubleTapSameKind);
+        Timed(VerifyTouchPlacementDragCancels);
+        Timed(VerifyAi087cPanelHintFits);
+        Timed(VerifyDeviceWordingPc);
+        Timed(VerifyArmedAttackFriendlyToast);
+        Timed(VerifyArmedAttackTapReach);
+        Timed(VerifySelectionEmptiedReason);
+        Timed(VerifyMenuSameFrameGuard);
         // AI-127a commit 1: D-094-01 one-cell melee reach floor.
-        VerifyReachFloor();
+        Timed(VerifyReachFloor);
         // AI-127a commit 2: attacks on enemy buildings.
-        VerifyBuildingAttacks();
+        Timed(VerifyBuildingAttacks);
         // AI-105: match settings model.
-        VerifySettings();
+        Timed(VerifySettings);
         // AI-093 step 4: Runtime race wiring and the difficulty row.
-        VerifyAi093s4OrcMenuStart();
-        VerifyAi093s4GreatHallTrainsPeon();
-        VerifyAi093s4HuntingGroundsTrainsSpearman();
-        VerifyAi093s4CardBuildsWarBarracks();
-        VerifyAi093s4DifficultyChoice();
-        VerifyAi093s4ResultAndPlayAgain();
-        VerifyAi093s4RuntimeRaceLookups();
+        Timed(VerifyAi093s4OrcMenuStart);
+        Timed(VerifyAi093s4GreatHallTrainsPeon);
+        Timed(VerifyAi093s4HuntingGroundsTrainsSpearman);
+        Timed(VerifyAi093s4CardBuildsWarBarracks);
+        Timed(VerifyAi093s4DifficultyChoice);
+        Timed(VerifyAi093s4ResultAndPlayAgain);
+        Timed(VerifyAi093s4RuntimeRaceLookups);
         // AI-091: arrows in flight (missiles).
-        VerifyMissileFlightTable();
-        VerifyMissileLandsAfterFlight();
-        VerifyMissileOverkillWasted();
-        VerifyMissileHomes();
-        VerifyMissileLandsAfterArcherDies();
-        VerifyMissilesOldSaveLoads();
-        VerifyMissilesSaveRestore();
-        VerifyMissileFxHitOnLanding(); // AI-091p
-        VerifyMissileFlightWithinCap(); // AI-091t
-        VerifyMissileLandsBeforeUnitActions();
-        VerifyMissileTerminalInFlight();
-        VerifyMissileKillsBuilding();
-        VerifyMissileHitUsesLaunchKind();
+        Timed(VerifyMissileFlightTable);
+        Timed(VerifyMissileLandsAfterFlight);
+        Timed(VerifyMissileOverkillWasted);
+        Timed(VerifyMissileHomes);
+        Timed(VerifyMissileLandsAfterArcherDies);
+        Timed(VerifyMissilesOldSaveLoads);
+        Timed(VerifyMissilesSaveRestore);
+        Timed(VerifyMissileFxHitOnLanding); // AI-091p
+        Timed(VerifyMissileFlightWithinCap); // AI-091t
+        Timed(VerifyMissileLandsBeforeUnitActions);
+        Timed(VerifyMissileTerminalInFlight);
+        Timed(VerifyMissileKillsBuilding);
+        Timed(VerifyMissileHitUsesLaunchKind);
         // AI-117b: map integration (Ashford Crossing Classic test start; first-land unchanged).
-        VerifyMapLoadResources();
-        VerifyMapMatchStart();
-        VerifyMapWalkPathParity();
-        VerifyMapGatherAndDefend();
-        VerifyComputerReachesBaseEverySite();
-        VerifyMapSaveRestore();
-        VerifyFirstLandUnchangedByMaps();
+        Timed(VerifyMapLoadResources);
+        Timed(VerifyMapMatchStart);
+        Timed(VerifyMapWalkPathParity);
+        Timed(VerifyMapGatherAndDefend);
+        Timed(VerifyComputerReachesBaseEverySite);
+        Timed(VerifyMapSaveRestore);
+        Timed(VerifyFirstLandUnchangedByMaps);
         // AI-143: the skirmish start through the settings path (NewMatch + Validate + Resolve).
-        VerifySkirmishStartRoster();
-        VerifySkirmishStartIdenticalSides();
-        VerifySkirmishValidate();
-        VerifySkirmishSaveRestore();
-        VerifySkirmishFirstLandUnchanged();
+        Timed(VerifySkirmishStartRoster);
+        Timed(VerifySkirmishStartIdenticalSides);
+        Timed(VerifySkirmishValidate);
+        Timed(VerifySkirmishSaveRestore);
+        Timed(VerifySkirmishFirstLandUnchanged);
         // AI-106: match settings screen and the Runtime settings sites.
-        VerifyAi106Targets48dp();
-        VerifyAi106Reset();
-        VerifyAi106CloseDiscards();
-        VerifyAi106BoundMessage();
-        VerifyAi106GreyedLater();
-        VerifyAi106PlayUsesValues();
-        VerifyAi106PlayAgainKeeps();
-        VerifyAi106BackCloses();
-        VerifyAi106SavedMatchKeeps();
-        VerifyAi106PrefInvalidReset();
-        VerifyAi106DoubleTap();
-        VerifyAi106RuntimeSites();
+        Timed(VerifyAi106Targets48dp);
+        Timed(VerifyAi106Reset);
+        Timed(VerifyAi106CloseDiscards);
+        Timed(VerifyAi106BoundMessage);
+        Timed(VerifyAi106GreyedLater);
+        Timed(VerifyAi106PlayUsesValues);
+        Timed(VerifyAi106PlayAgainKeeps);
+        Timed(VerifyAi106BackCloses);
+        Timed(VerifyAi106SavedMatchKeeps);
+        Timed(VerifyAi106PrefInvalidReset);
+        Timed(VerifyAi106DoubleTap);
+        Timed(VerifyAi106RuntimeSites);
         // AI-135: the skirmish computer (economy, production, growing waves); first-land unchanged.
-        VerifyAi135EconomyAndWaves();
-        VerifyAi135HomeDefense();
-        VerifyAi135Rebuilds();
-        VerifyAi135BlockedSiteRetry();
-        VerifyAi135SaveRestore();
-        VerifyAi135FirstLandUnchanged();
+        Timed(VerifyAi135EconomyAndWaves);
+        Timed(VerifyAi135HomeDefense);
+        Timed(VerifyAi135Rebuilds);
+        Timed(VerifyAi135BlockedSiteRetry);
+        Timed(VerifyAi135SaveRestore);
+        Timed(VerifyAi135FirstLandUnchanged);
         // AI-144: map presentation and the skirmish start from the menu.
-        VerifyAi144MenuSkirmishStart();
-        VerifyAi144MapSaveValid();
+        Timed(VerifyAi144MenuSkirmishStart);
+        Timed(VerifyAi144MapSaveValid);
         // AI-147: an ordered Attack on a visible enemy worker is accepted (Phaser match.ts:484-487).
-        VerifyAttackOrderEnemyWorker();
-        VerifyWorkerScoutRetaliation();
-        VerifyWorkerEconomyArt();
+        Timed(VerifyAttackOrderEnemyWorker);
+        Timed(VerifyWorkerScoutRetaliation);
+        Timed(VerifyWorkerEconomyArt);
         // AI-148: a tap on an enemy under the selected army attacks it; an own unit outside the selection still selects.
-        VerifyCrowdedTapAttack();
+        Timed(VerifyCrowdedTapAttack);
         // AI-130: Town Hall levels, the progression save block, Blacksmith research and the tower (Phaser economy.ts / match.ts).
-        VerifyProgressionOffUnchanged();
-        VerifyProgressionHallUpgradeOnce();
-        VerifyProgressionSaveResume();
-        VerifyResearchBonusApplied();
-        VerifyTowerFires();
-        VerifyComputerProgressionBaseline();
+        Timed(VerifyProgressionOffUnchanged);
+        Timed(VerifyProgressionHallUpgradeOnce);
+        Timed(VerifyProgressionSaveResume);
+        Timed(VerifyResearchBonusApplied);
+        Timed(VerifyTowerFires);
+        Timed(VerifyComputerProgressionBaseline);
         // AI-130j: the hall upgrade sheet pays once, a tap outside the sheet orders nothing, the tiers toggle keeps the bank rule.
-        VerifyHallConfirmOnce();
-        VerifySheetTapOutsideNoOrder();
-        VerifySettingsTiersBankRoundtrip();
+        Timed(VerifyHallConfirmOnce);
+        Timed(VerifySheetTapOutsideNoOrder);
+        Timed(VerifySettingsTiersBankRoundtrip);
         // AI-162: the four remaining land maps load, start a skirmish and route.
-        VerifyAi162LandMapsLoadStart();
-        VerifyAi162LandMapRoutes();
-        VerifyAi095bEveryPlayableKindHasArt();
+        Timed(VerifyAi162LandMapsLoadStart);
+        Timed(VerifyAi162LandMapRoutes);
+        Timed(VerifyAi095bEveryPlayableKindHasArt);
         // AI-118: finite deposits, worker limits, reassignment.
-        VerifyAi118FinalPartialLoad();
-        VerifyAi118SaveBeforeLastDelivery();
-        VerifyAi118ReassignOnExhaustion();
+        Timed(VerifyAi118FinalPartialLoad);
+        Timed(VerifyAi118SaveBeforeLastDelivery);
+        Timed(VerifyAi118ReassignOnExhaustion);
         // AI-123: walls, hostile-wall routing, wall and tower upgrades.
-        VerifyWallLineBuildsInOrder();
-        VerifyWallRoutesAround();
-        VerifyWallUpgradeOnceSave();
-        VerifyStructureLevelCap();
+        Timed(VerifyWallLineBuildsInOrder);
+        Timed(VerifyWallRoutesAround);
+        Timed(VerifyWallUpgradeOnceSave);
+        Timed(VerifyStructureLevelCap);
         // AI-144b: a tapped map deposit is the one the worker gathers from.
-        VerifyMapGatherTappedDeposit();
-        VerifyMapGatherStockToast();
-        VerifyWallUiCard();
-        VerifyQueueProgressHint();
+        Timed(VerifyMapGatherTappedDeposit);
+        Timed(VerifyMapGatherStockToast);
+        Timed(VerifyWallUiCard);
+        Timed(VerifyQueueProgressHint);
         // AI-170a: worker construction queues.
-        VerifyBuildQueue();
+        Timed(VerifyBuildQueue);
         // AI-171a: dismissal of workers and scouts.
-        VerifyDismiss();
+        Timed(VerifyDismiss);
         // AI-170b: queue save and auto-pick.
-        VerifyQueueSaveAndPick();
+        Timed(VerifyQueueSaveAndPick);
         // AI-171b: demolish.
-        VerifyDemolish();
-        VerifyBuildMenuSheet();
+        Timed(VerifyDemolish);
+        Timed(VerifyBuildMenuSheet);
         // AI-122: producer rally cells.
-        VerifyProducerRally();
-        VerifyRallyUi();
-        VerifyConfirmCards();
-        VerifyBuildQueueHud();
+        Timed(VerifyProducerRally);
+        Timed(VerifyRallyUi);
+        Timed(VerifyConfirmCards);
+        Timed(VerifyBuildQueueHud);
         // AI-172: the Siege Engine rules (training waits for the elite producer, AI-141).
-        VerifySiegeRules();
-        VerifyEliteCardAndArt();
-        VerifyHeavyCardAndArt();
-        VerifySiegeBoulderAndPivot();
-        VerifyHeroCardAndArt();
+        Timed(VerifySiegeRules);
+        Timed(VerifyEliteCardAndArt);
+        Timed(VerifyHeavyCardAndArt);
+        Timed(VerifySiegeBoulderAndPivot);
+        Timed(VerifyHeroCardAndArt);
         // AI-141: the elite building and Siege Engine training.
-        VerifyEliteTraining();
+        Timed(VerifyEliteTraining);
         // AI-169a: the Settlement and the nearest drop-off.
-        VerifySettlement();
-        VerifyHeavyRules();
+        Timed(VerifySettlement);
+        Timed(VerifyHeavyRules);
         // AI-186: heroes, slice 1 (rows, Hall training, one hero, tier).
-        VerifyHeroTraining();
+        Timed(VerifyHeroTraining);
         // AI-186 slice 2: experience, levels and regeneration.
-        VerifyHeroExperience();
-        VerifyMarksmanTraining();
-        VerifyMarksmanCardAndArt();
+        Timed(VerifyHeroExperience);
+        Timed(VerifyMarksmanTraining);
+        Timed(VerifyMarksmanCardAndArt);
         // AI-186c: abilities and passives.
-        VerifyHeroAbilities();
+        Timed(VerifyHeroAbilities);
         // AI-187: the skirmish computer builds the Elite, trains heavies, siege and one hero, and bombards towers.
-        VerifyAi187ComputerContent();
+        Timed(VerifyAi187ComputerContent);
         // AI-192: the skirmish computer trains the Marksman and places a Settlement by a far deposit.
-        VerifyAi192ComputerMarksmanSettlement();
-        VerifyPortAndShips();
-        VerifyPortRuntimeAndArt();
-        VerifyFerry();
-        VerifyFerryCard();
-        VerifyFerrySplit();
-        VerifyPortRally();
-        VerifyHeroCardAndArt();
-        VerifyUnitStatsLine();
-        VerifyHeroAbilityButton();
+        Timed(VerifyAi192ComputerMarksmanSettlement);
+        Timed(VerifyPortAndShips);
+        Timed(VerifyPortRuntimeAndArt);
+        Timed(VerifyFerry);
+        Timed(VerifyFerryCard);
+        Timed(VerifyFerrySplit);
+        Timed(VerifyPortRally);
+        Timed(VerifyHeroCardAndArt);
+        Timed(VerifyUnitStatsLine);
+        Timed(VerifyHeroAbilityButton);
         // AI-205: return cargo at an own drop-off, gold-mine exit at walk speed, 25 per load.
-        VerifyReturnCargo();
-        VerifyMineExitSpeed();
-        VerifyGatherLoad25();
-        VerifyBuildRoleInfo();
-        VerifyAttackAlert(); // AI-209
-        VerifyFirstLandOpening(); // AI-211
-        VerifyCommandData(); // AI-216
-        VerifyRenamedKinds(); // AI-362
-        VerifyRenderDiagonalMonotonic(); // AI-366
-        VerifyTapPickBody(); VerifyBaseAlert(); VerifySeatColours(); VerifyGatherClips(); VerifyZoomFar(); VerifyQuantumGatherView(); // AI-308, AI-319, AI-325, AI-327
+        Timed(VerifyReturnCargo);
+        Timed(VerifyMineExitSpeed);
+        Timed(VerifyGatherLoad25);
+        Timed(VerifyBuildRoleInfo);
+        Timed(VerifyAttackAlert); // AI-209
+        Timed(VerifyFirstLandOpening); // AI-211
+        Timed(VerifyCommandData); // AI-216
+        Timed(VerifyRenamedKinds); // AI-362
+        Timed(VerifyRenderDiagonalMonotonic); // AI-366
+        Timed(VerifyTapPickBody); Timed(VerifyBaseAlert); Timed(VerifySeatColours); Timed(VerifyGatherClips); Timed(VerifyZoomFar); Timed(VerifyQuantumGatherView); // AI-308, AI-319, AI-325, AI-327
         var autoKeys = new System.Text.StringBuilder();
-        VerifyHudTidy(autoKeys);
-        VerifyAutoFight(autoKeys); VerifyTargetPriority(autoKeys); VerifyReacquire(autoKeys); VerifyWaveStrength(autoKeys); VerifyWaveRetreat(autoKeys); VerifyWorkerAutoGather(autoKeys); VerifyIdleWorkers(autoKeys); VerifyHudFlow(autoKeys); VerifyComputerEscalation(autoKeys); VerifyComputerLivePath(autoKeys); VerifySpawnAndSpread(autoKeys); VerifyCombatHud(autoKeys); VerifyTouchFlow(autoKeys); VerifyGroupSpacing(autoKeys); VerifyTrainingUx(autoKeys); VerifyStartLayout(autoKeys); VerifySeatFairness(autoKeys); VerifyHudPolish(autoKeys); VerifyOnlineFog(autoKeys); VerifyArtDefault(autoKeys); VerifyArtByRace(autoKeys); VerifyBuilderView(autoKeys); VerifyArtRelease(autoKeys); VerifyHiddenBuildings(autoKeys); VerifyTapArea(autoKeys); VerifyMeleePileup(autoKeys); VerifyAlertTexts(autoKeys); VerifyTouchOrders(autoKeys); VerifyRecovery(autoKeys); VerifyWalkPop(autoKeys); VerifyGoal(autoKeys); VerifySound(autoKeys); VerifySoftFog(autoKeys); VerifyRecruit(autoKeys); VerifyArmyRally(autoKeys); VerifyArtShips(autoKeys); VerifyOnlineShots(autoKeys); VerifyAttackedBuilding(autoKeys); VerifyMatchSettings(); VerifyBuildFlow(autoKeys); VerifyGroups(autoKeys); VerifySmallScreens(autoKeys); VerifyMiniMapFog(autoKeys); VerifyFxArt(autoKeys); VerifyOnlineMenu(autoKeys); VerifyOnlineTrouble(autoKeys); VerifySeatStrikes(autoKeys); VerifyWorkersPass(autoKeys); VerifyOnlineStats(autoKeys); VerifyRematch(autoKeys); VerifyConstructionDamage(autoKeys); VerifyTouchSize(autoKeys); VerifyCrowdGround(autoKeys); VerifyResultButtons(autoKeys); VerifyFightFeedback(autoKeys); VerifyComfort(autoKeys); VerifyStartView(autoKeys); VerifySmallMap(autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
-        VerifyQuickWins(autoKeys); // AI-457, AI-458
-        VerifyFightRead(autoKeys); // AI-455
-        VerifyBigFight(autoKeys); // AI-469
-        VerifyPrivateRooms(autoKeys); // AI-490
-        VerifyInviteLink(autoKeys); // AI-509
-        VerifyRealSharpness(autoKeys); // AI-511
-        VerifyHits(autoKeys); // AI-476
-        VerifySwingFall(autoKeys); // AI-499
-        VerifyTroopShapes(autoKeys); // AI-477
-        VerifyHeroStart(autoKeys); // AI-459
-        VerifyPracticeScenario(autoKeys); // AI-107a
-        PracticeGoalsFollowAppliedState(autoKeys); // AI-107b
-        PracticeExitAndEasyHandoff(autoKeys); // AI-107c
-        PracticeOfferIsNewPlayerOnly(autoKeys); // AI-107d
-        PracticeMarksWorkAsShown(autoKeys); // AI-107e
-        VerifyHeroPick(autoKeys); // AI-459
-        VerifyHeroRoom(autoKeys); // AI-459
-        VerifyMenuHalls(autoKeys); // AI-452
-        VerifyKindTap(autoKeys); // AI-306
-        VerifyHudIcons(autoKeys); // AI-463
-        VerifyWallPieces(autoKeys); // AI-400g
-        VerifyComputerWaves(autoKeys); // AI-398 (one call per line merges cleanly)
-        VerifyComputerTowers(autoKeys); // AI-445
-        VerifyComputerWallsOpen(autoKeys); // AI-445
-        VerifyComputerDefends(autoKeys); // AI-445
-        VerifyComputerDifficultyGuard(autoKeys); // AI-445
-        VerifyHiddenDeposits(autoKeys); // AI-446
-        VerifyHudDefects(autoKeys); // AI-453
-        VerifyCalmHud(autoKeys); // AI-460
-        VerifyIdleExplored(autoKeys); // AI-446
-        VerifyChaseLimit(autoKeys); // AI-454
-        VerifyDepositInfo(autoKeys); // AI-078
-        VerifyCrowdedBase(autoKeys); // AI-448
-        VerifyHudAnswers(autoKeys);
-        VerifyEconomyInfo(autoKeys);
-        VerifyHudReview(autoKeys); // AI-451
-        VerifyHeroKits(autoKeys); // AI-301c
-        VerifyHallAndOgre(autoKeys); // AI-480
-        VerifyOldSaves(autoKeys); // AI-491
-        VerifyHeroSkills(autoKeys); // AI-301d
-        VerifyRemainingHeroSkills(autoKeys); // AI-301d2
-        VerifyAi301iHeroButtons(autoKeys); // AI-301i
-        VerifyAi301eRoomKits(autoKeys);
-        VerifyHeroKitPicker(autoKeys); // AI-301g
-        VerifyAi485bSecondAbility(autoKeys); // AI-485b
-        VerifyAi301jReview(autoKeys); // AI-301j
-        VerifyComputerKit(autoKeys); // AI-486
-        VerifyTargetPreview(autoKeys);
-        VerifyArmySelect(autoKeys);
-        VerifyGroundDetail(autoKeys); // AI-456
-        VerifyMatchStart(autoKeys); // AI-489
-        VerifyLandmarks(autoKeys); // AI-465
-        VerifyMedals(autoKeys); // AI-472
-        VerifyLists(autoKeys); // AI-479
-        VerifyComputerStyles(autoKeys); VerifyStylePicker(autoKeys); // AI-136
-        VerifyUnitLines(autoKeys); // AI-483
-        VerifySupportMarch(autoKeys); // AI-485
-        VerifyFogLeak(autoKeys); // AI-468
-        VerifyMapMessages(autoKeys); // AI-475
-        VerifyKeepTraining(autoKeys); // AI-502
-        VerifyResultAndHero(autoKeys); // AI-514
+        var naturalScoutTicks = new Dictionary<string, int>();
+        Timed(VerifyHudTidy, autoKeys);
+        Timed(VerifyAutoFight, autoKeys); Timed(VerifyTargetPriority, autoKeys); Timed(VerifyReacquire, autoKeys); Timed(VerifyWaveStrength, autoKeys); Timed(VerifyWaveRetreat, autoKeys); Timed(VerifyWorkerAutoGather, autoKeys); Timed(VerifyIdleWorkers, autoKeys); Timed(VerifyHudFlow, autoKeys); Timed(() => VerifyComputerEscalation(autoKeys, naturalScoutTicks), nameof(VerifyComputerEscalation)); Timed(VerifyComputerLivePath, autoKeys); Timed(VerifySpawnAndSpread, autoKeys); Timed(VerifyCombatHud, autoKeys); Timed(VerifyTouchFlow, autoKeys); Timed(VerifyGroupSpacing, autoKeys); Timed(VerifyTrainingUx, autoKeys); Timed(VerifyStartLayout, autoKeys); Timed(VerifySeatFairness, autoKeys); Timed(VerifyHudPolish, autoKeys); Timed(VerifyOnlineFog, autoKeys); Timed(VerifyArtDefault, autoKeys); Timed(VerifyArtByRace, autoKeys); Timed(VerifyBuilderView, autoKeys); Timed(VerifyArtRelease, autoKeys); Timed(VerifyHiddenBuildings, autoKeys); Timed(VerifyTapArea, autoKeys); Timed(VerifyMeleePileup, autoKeys); Timed(VerifyAlertTexts, autoKeys); Timed(VerifyTouchOrders, autoKeys); Timed(VerifyRecovery, autoKeys); Timed(VerifyWalkPop, autoKeys); Timed(VerifyGoal, autoKeys); Timed(VerifySound, autoKeys); Timed(VerifySoftFog, autoKeys); Timed(VerifyRecruit, autoKeys); Timed(VerifyArmyRally, autoKeys); Timed(VerifyArtShips, autoKeys); Timed(VerifyOnlineShots, autoKeys); Timed(VerifyAttackedBuilding, autoKeys); Timed(VerifyMatchSettings); Timed(VerifyBuildFlow, autoKeys); Timed(VerifyGroups, autoKeys); Timed(VerifySmallScreens, autoKeys); Timed(VerifyMiniMapFog, autoKeys); Timed(VerifyFxArt, autoKeys); Timed(VerifyOnlineMenu, autoKeys); Timed(VerifyOnlineTrouble, autoKeys); Timed(VerifySeatStrikes, autoKeys); Timed(VerifyWorkersPass, autoKeys); Timed(VerifyOnlineStats, autoKeys); Timed(VerifyRematch, autoKeys); Timed(VerifyConstructionDamage, autoKeys); Timed(VerifyTouchSize, autoKeys); Timed(VerifyCrowdGround, autoKeys); Timed(VerifyResultButtons, autoKeys); Timed(VerifyFightFeedback, autoKeys); Timed(VerifyComfort, autoKeys); Timed(VerifyStartView, autoKeys); Timed(VerifySmallMap, autoKeys); // AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-408, AI-415, AI-405, AI-397, AI-411, AI-407, AI-410, AI-392, AI-303, AI-382, AI-381, AI-380, AI-378, AI-320, AI-340, AI-341, AI-350, AI-352, AI-369, AI-370, AI-373, AI-251
+        Timed(VerifyQuickWins, autoKeys); // AI-457, AI-458
+        Timed(VerifyFightRead, autoKeys); // AI-455
+        Timed(VerifyBigFight, autoKeys); // AI-469
+        Timed(VerifyPrivateRooms, autoKeys); // AI-490
+        Timed(VerifyInviteLink, autoKeys); // AI-509
+        Timed(VerifyRealSharpness, autoKeys); // AI-511
+        Timed(VerifyHits, autoKeys); // AI-476
+        Timed(VerifySwingFall, autoKeys); // AI-499
+        Timed(VerifyClearFights, autoKeys); // AI-513
+        Timed(VerifyTroopShapes, autoKeys); // AI-477
+        Timed(VerifyHeroStart, autoKeys); // AI-459
+        Timed(VerifyPracticeScenario, autoKeys); // AI-107a
+        Timed(PracticeGoalsFollowAppliedState, autoKeys); // AI-107b
+        Timed(PracticeExitAndEasyHandoff, autoKeys); // AI-107c
+        Timed(PracticeOfferIsNewPlayerOnly, autoKeys); // AI-107d
+        Timed(PracticeMarksWorkAsShown, autoKeys); // AI-107e
+        Timed(VerifyHeroPick, autoKeys); // AI-459
+        Timed(VerifyHeroRoom, autoKeys); // AI-459
+        Timed(VerifyMenuHalls, autoKeys); // AI-452
+        Timed(VerifyKindTap, autoKeys); // AI-306
+        Timed(VerifyHudIcons, autoKeys); // AI-463
+        Timed(VerifyWallPieces, autoKeys); // AI-400g
+        Timed(VerifyComputerWaves, autoKeys); // AI-398 (one call per line merges cleanly)
+        Timed(VerifyComputerTowers, autoKeys); // AI-445
+        Timed(VerifyComputerWallsOpen, autoKeys); // AI-445
+        Timed(VerifyComputerDefends, autoKeys); // AI-445
+        Timed(VerifyComputerDifficultyGuard, autoKeys); // AI-445
+        Timed(VerifyHiddenDeposits, autoKeys); // AI-446
+        Timed(VerifyHudDefects, autoKeys); // AI-453
+        Timed(VerifyCalmHud, autoKeys); // AI-460
+        Timed(VerifyIdleExplored, autoKeys); // AI-446
+        Timed(VerifyChaseLimit, autoKeys); // AI-454
+        Timed(VerifyDepositInfo, autoKeys); // AI-078
+        Timed(VerifyCrowdedBase, autoKeys); // AI-448
+        Timed(VerifyHudAnswers, autoKeys);
+        Timed(VerifyEconomyInfo, autoKeys);
+        Timed(VerifyHudReview, autoKeys); // AI-451
+        Timed(VerifyHeroKits, autoKeys); // AI-301c
+        Timed(VerifyHallAndOgre, autoKeys); // AI-480
+        Timed(VerifyOldSaves, autoKeys); // AI-491
+        Timed(VerifyHeroSkills, autoKeys); // AI-301d
+        Timed(VerifyRemainingHeroSkills, autoKeys); // AI-301d2
+        Timed(VerifyAi301iHeroButtons, autoKeys); // AI-301i
+        Timed(VerifyAi301eRoomKits, autoKeys);
+        Timed(VerifyHeroKitPicker, autoKeys); // AI-301g
+        Timed(VerifyAi485bSecondAbility, autoKeys); // AI-485b
+        Timed(VerifyAi301jReview, autoKeys); // AI-301j
+        Timed(VerifyComputerKit, autoKeys); // AI-486
+        Timed(VerifyTargetPreview, autoKeys);
+        Timed(VerifyArmySelect, autoKeys);
+        Timed(VerifyGroundDetail, autoKeys); // AI-456
+        Timed(VerifyMatchStart, autoKeys); // AI-489
+        Timed(VerifyLandmarks, autoKeys); // AI-465
+        Timed(VerifyMedals, autoKeys); // AI-472
+        Timed(VerifyLists, autoKeys); // AI-479
+        Timed(VerifyComputerStyles, autoKeys); Timed(VerifyStylePicker, autoKeys); // AI-136
+        Timed(VerifyUnitLines, autoKeys); // AI-483
+        Timed(VerifySupportMarch, autoKeys); // AI-485
+        Timed(VerifyFogLeak, autoKeys); // AI-468
+        Timed(VerifyMapMessages, autoKeys); // AI-475
+        Timed(VerifyKeepTraining, autoKeys); // AI-502
+        Timed(VerifyResultAndHero, autoKeys); // AI-514
         AshAndIron.Game.FirstMatchAtlasArt.Force(null); // AI-402
-        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1 computer_skirmish_economy=1 computer_skirmish_waves=1 computer_home_defense=1 computer_rebuilds=1 computer_blocked_site_retry=1 computer_skirmish_save_restore=1 computer_first_land_unchanged=1 map_menu_skirmish_start=1 map_save_valid=1 attack_order_enemy_worker=1 worker_scout_retaliation=1 progression_off_unchanged=1 progression_hall_upgrade_once=1 progression_save_resume=1 research_bonus_applied=1 tower_fires=1 computer_progression_baseline=1 hall_confirm_once=1 sheet_tap_outside_no_order=1 settings_tiers_bank_roundtrip=1 land_maps_load_start=1 land_maps_routes=1 art_every_playable_kind=1 crowded_tap_attack=1 deposit_final_partial_load=1 deposit_save_before_last_delivery=1 deposit_reassign_on_exhaustion=1 wall_line_builds_in_order=1 wall_routes_around=1 wall_upgrade_once_save=1 structure_level_cap=1 map_gather_tapped_deposit=1 map_gather_stock_toast=1 wall_ui_card=1 queue_progress_hint=1 queue_assign_three=1 queue_cancel_active_advances=1 queue_ends_idle=1 queue_unrelated_untouched=1 queue_dead_site_skipped=1 queue_duplicate_builder_rejected=1 queue_empty_block_default=1 dismiss_worker_frees_pop=1 dismiss_scout_ok=1 dismiss_soldier_rejected=1 dismiss_enemy_rejected=1 dismiss_carrying_worker_loses_cargo=1 dismiss_builder_releases_site=1 queue_save_roundtrip=1 queue_old_save_v0=1 queue_damaged_block_repaired=1 autopick_nearest_idle=1 autopick_none_idle_rejects=1 autopick_skips_busy_and_gathering=1 demolish_frees_footprint=1 demolish_hall_rejected=1 demolish_foundation_rejected=1 demolish_enemy_rejected=1 demolish_producer_drops_queue_and_pop=1 demolish_no_refund=1 stats_demolish_not_loss=1 build_menu_sheet=1 rally_set_clear=1 rally_rejects=1 rally_barracks_trained_walks=1 rally_hall_trained_walks=1 rally_old_save_v0=1 rally_save_roundtrip=1 rally_dropped_with_building=1 confirm_dismiss_two_step=1 confirm_demolish_two_step=1 queue_mode_hud=1 siege_row_shared_both_races=1 siege_structure_bonus=1 siege_wall_tower_bonus=1 siege_unit_penalty=1 siege_structure_reach_211=1 siege_unit_reach_185=1 siege_bombards_from_range=1 elite_row_both_races=1 elite_tier_three=1 elite_build_cost=1 siege_train_cost_pop2=1 siege_train_refused=1 siege_spawns_after_230_pop2=1 siege_cancel_refunds=1 siege_wrong_producer=1 siege_demolish_drops_two_reserved=1 elite_card_and_art=1 heavy_row_both_races=1 heavy_train_cost_pop2=1 heavy_spawns_after_180_pop2=1 heavy_pace=1 heavy_mixed_queue_order=1 heavy_refused_cancel=1 heavy_wrong_producer=1 heavy_combat_unit=1 heavy_card_and_art=1 siege_boulder_and_pivot=1 rally_ui=1 lobby_layout_fit=1 hero_rows=1 hero_train_cost=1 hero_spawns_after_480=1 hero_one_at_a_time=1 hero_tier_three=1 hero_cancel_refunds=1 hero_mixed_queue_save=1 hero_replace_after_death=1 hero_levels=1 hero_hit_xp=1 hero_kill_reward=1 hero_level_up_hp=1 hero_level_damage=1 hero_xp_survives_death=1 hero_regen=1 hero_regen_paused_after_combat=1 hero_no_hero_no_block=1 hero_xp_save_old_save=1 marksman_row_both_races=1 marksman_train_cost=1 marksman_range_mixed_queue=1 marksman_wrong_producer=1 marksman_spawns_after_145=1 marksman_cancel_refunds=1 marksman_strikes_at_range=1 marksman_computer_untrained=1 marksman_card_and_art=1 settlement_row_both_races=1 settlement_build_cost=1 settlement_trains_nothing=1 settlement_dropoff_nearest=1 settlement_unfinished_ignored=1 settlement_enemy_ignored=1 settlement_destroyed_reroutes=1 settlement_hall_when_none=1 settlement_card_and_art=1 hero_war_cry=1 hero_iron_will=1 hero_deadeye=1 hero_arrow_storm=1 hero_cast_reasons=1 hero_ability_cooldown=1 hero_ability_save=1 computer_elite_tier3=1 computer_trains_heavy_siege=1 computer_siege_targets_tower=1 computer_one_hero=1 port_rows_both_races=1 port_tier_three=1 harbor_coast_rule=1 ship_train_cost_pop=1 ship_queue_save=1 ship_cancel_refunds=1 ship_wrong_producer=1 ship_spawns_on_water=1 ships_move_on_water=1 warship_strikes_at_range=1 hero_card_and_art=1 unit_stats_line=1 hero_ability_button=1 harbor_build_tile=1 port_card=1 ship_orders_ui=1 port_ship_art=1 ferry_board_adjacent=1 ferry_board_walks=1 ferry_capacity=1 ferry_embarked_inert=1 ferry_unload_nearest=1 ferry_unload_reasons=1 ferry_sunk_cargo=1 ferry_pickup_timeout=1 ferry_save_roundtrip=1 computer_trains_marksman=1 computer_builds_settlement=1 ferry_card=1 port_rally=1 ferry_split=1 race_foundation=1 unit_abilities=1 return_cargo=1 mine_exit_speed=1 gather_load_25=1 build_role_info=1 attack_alert=1 first_land_opening=1 command_data=1 tap_pick_body=1 seat_colours=1 gather_clip=1 quantum_gather_view=1 renamed_kinds=1 render_diag_monotonic=1 base_alert=1 build_clip=1 zoom_far=1 match_settings_all_maps=1" + autoKeys + RaceCardKeys() + SiteDressingKeys() + MeleeReadKeys()); // AI-440 last, so what it loads changes no later load line; AI-161p: the race cards append their keys through RaceCardKeys
+        Debug.Log("AI004_OPENING_FIXTURES_SUCCEEDED start=1 gather=1 construction=1 recruitment=1 queue_cancel=1 runtime_queue_cancel=1 queue_batch=1 capacity=1 farm=1 scouting=1 hidden_target=1 melee=1 armor=1 casualty=1 victory=1 defeat=1 draw=1 terminal_reject=1 smooth_motion=1 motion_pause=1 motion_fog=1 motion_reset=1 save_resume=1 recovery=1 gesture_tap=1 gesture_pan=1 gesture_extra_finger=1 gesture_cancel=1 gesture_hud=1 gesture_long_hold=1 hud_48dp=1 density_fixture=1 density_drive=1 telemetry_format=1 ridge_arrival=1 strike_reach=1 chase_cooldown=1 runtime_duel=1 orc_think_tick0=1 think_save_restore=1 raid_gate=1 idle_strike=1 idle_tie_lower_id=1 stop_no_strike=1 move_strike=1 move_no_chase=1 attack_hidden_last_seen=1 attack_resume_visible=1 move_reject_blocked=1 hidden_attack_reject=1 move_hostile_hq_stop=1 spawn_offset=1 diagonal_attack_approach=1 diagonal_raid_approach=1 approach_wait_no_stack=1 attack_dead_hidden_walks=1 attack_dead_seen_idle=1 farm_armor=1 farm_loss_spawn_hold=1 building_loss_release=1 builder_site_lost=1 orc_build_no_notice=1 d20_drive_tick=1 raid_gate_required=1 orc_builder_replace=1 orc_site_retry=1 orc_guard_replace=1 orc_wave_pair=1 orc_fog_hold=1 orc_milestones=1 orc_wave_save_restore=1 orc_pop_cap=1 group_passage_runs=1 group_last_unit=1 group_no_stack_arrival=1 group_passage_queue=1 group_redirect=1 group_retreat=1 group_blocked_reason=1 group_reject_whole=1 group_fog_slots=1 group_save_restore=1 hud_safe_area=1 hud_text_14=1 selection_no_clip=1 ray_miss_notice=1 terminal_no_resume=1 orc_home_defense_trigger=1 orc_home_defense_end=1 orc_home_defense_fog=1 orc_home_defense_save_restore=1 orc_lone_footman_rush=1 group_head_on=1 single_move_queues=1 hold_cleared=1 group_slot_order=1 group_select=1 group_tap=1 retreat_layout=1 gesture_no_group_order=1 terminal_hud=1 group_tap_near_friendly=1 font_px_policy=1 wood_deposit_reject=1 web_template=1 orc_home_defense_single_reserve=1 build_free_site_ok=1 build_unexplored_reject=1 build_overlap_reject=1 build_rock_reject=1 build_funds_worker_reject=1 build_hidden_generic=1 build_second_farm_raises_cap=1 build_two_barracks_two_queues=1 build_checkpoint_wrapper=1 build_save_restore=1 advance_engages_in_passing=1 advance_ignores_hidden=1 advance_vs_move=1 advance_group=1 advance_save_restore=1 scout_train=1 explore_reveals=1 explore_deterministic=1 explore_stops_on_new_order=1 explore_fog_safe=1 explore_save_restore=1 explore_group_reject=1 group_gather_three_workers=1 group_gather_rejects_combat_unit=1 construction_resume_by_other_worker=1 construction_cancel_refund_64_wood=1 construction_cancel_refund_farm=1 group_build_rejects=1 group_gather_save_restore=1 construction_resume_save_restore=1 construction_cancel_save_restore=1 counterattack_idle_engages=1 counterattack_move_priority=1 counterattack_leash_breaks_off=1 counterattack_hidden_attacker_ignored=1 counterattack_save_restore=1 repair_restores_20_per_step=1 repair_stops_full=1 repair_stops_no_resources=1 repair_rejects_enemy_and_foundation=1 repair_group=1 repair_new_order_stops=1 repair_stops_destroyed=1 repair_hall=1 repair_save_restore=1 stats_counts_scripted_match=1 stats_old_save_loads=1 stats_save_restore=1 stats_deterministic=1 deselect=1 idle_worker_cycle=1 idle_worker_none=1 box_select=1 box_select_toggle_off_pans=1 select_append_toggle=1 mixed_group_orders=1 selection_panel_counts=1 placement_ghost_valid_invalid=1 placement_confirm_builds=1 placement_cancel_no_cost=1 placement_pan_no_build=1 two_barracks_train_selected=1 group_gather_hud=1 foundation_resume_cancel_hud=1 passive_raid_defeat_by_4500=1 defend_fields_cleared_on_order=1 pikeman_stats_and_cost=1 pikeman_queue_fifo=1 archery_range_build=1 range_requires_complete_building=1 archer_trained=1 archer_strikes_at_range=1 archer_blocked_by_hidden_target=1 new_units_defend_and_advance=1 ai081_old_save_loads=1 ai081_save_restore=1 ai081_replay_identical=1 new_units_target_radius=1 grunt_kills_archer_and_pikeman=1 raider_damages_archer=1 legacy_cancel_no_stale_pikeman=1 peasant_train_cost_time=1 hall_mixed_queue_scout_peasant=1 peasant_pop_limit=1 peasant_cancel_refund=1 peasant_old_save_loads=1 peasant_save_restore=1 orc_defenders_idle_engage=1 orc_defenders_exclusions=1 orc_defenders_archer_harass=1 orc_defenders_fog_no_leak=1 orc_defenders_leash_timer=1 orc_defenders_home_defense_coexist=1 orc_defenders_save_restore=1 defend_blocked_clears_fields=1 orc_defenders_lethal_hit_unseen=1 group_gather_rate_equals_single=1 gather_rate_matches_phaser=1 group_gather_rate_save_restore=1 combat_fx_pool_no_alloc=1 attack_anim_timed_to_strike=1 death_fx_then_corpse=1 fx_sim_state_unchanged=1 races_table_matches_legacy=1 races_orc_rows=1 races_role_lookup_total=1 races_default_identity=1 art_kind_distinct_sprites=1 art_team_colour_share=1 range_is_structure=1 art_lookup_unknown_kind_fallback=1 state_move_byte_identical=1 card_empty_no_attack=1 card_worker_shows_gather=1 card_combat_hides_gather=1 card_scout_explore_only=1 card_mixed_tab=1 card_build_subcard=1 card_repair_only_when_relevant=1 card_townhall_trains=1 card_barracks_range_trains=1 card_foundation_resume_cancel=1 card_enemy_info_only=1 card_terminal_new_only=1 card_armed_move_attack=1 card_orders_match_simulation=1 card_bottom_share_le_30=1 card_targets_48dp_no_clip=1 card_panel_fits=1 card_menu_sheet=1 card_hud_boundary_constant=1 runtime_never_writes_queued=1 setup_defaults_human_vs_orc=1 setup_persisted_choice=1 setup_play_starts_same_state=1 setup_resume_only_with_save=1 setup_orc_not_yet_toast=1 setup_new_confirm_keeps_save=1 setup_double_tap_one_start=1 result_stats_columns=1 result_play_again_same_setup=1 setup_targets_48dp=1 setup_default_equals_legacy=1 setup_orc_player_start=1 setup_resolve=1 build_cross_race_rejected=1 orc_player_builds_and_trains=1 human_computer_seat_mirrors=1 seats_old_save_loads=1 seats_damaged_infers=1 seats_save_restore_orc=1 races_shared_row_guard=1 mouse_left_select=1 mouse_left_box=1 mouse_right_move=1 mouse_right_attack=1 mouse_right_gather=1 mouse_right_drag_noop=1 mouse_right_no_selection=1 mouse_right_resume_repair=1 melee_swing_timing=1 computer_human_milestones=1 orc_player_passive_defeat_by_4500=1 computer_never_orders_player=1 orc_player_fog=1 seats_read_before_repair=1 notices_race_aware=1 map_parse=1 map_checksum=1 map_deposits_match_reference=1 map_start_symmetry=1 map_malformed_rejected=1 balance_guard=1 hp_bar_above_head=1 fire_under_half_hp=1 fxhold_scale=1 nav_small_grid_optimal=1 nav_blocked_target_reject=1 nav_tie_break_deterministic=1 nav_classic_bridge_route=1 nav_random_pairs_identical=1 nav_perf_p95=1 nav_no_alloc=1 nav_grid_from_map=1 difficulty_normal_identical=1 difficulty_unknown_normal=1 difficulty_knob_cadence=1 difficulty_knob_first_wave=1 difficulty_knob_wave_size=1 difficulty_knob_blade_target=1 difficulty_first_raid=1 difficulty_passive=1 difficulty_hard_targets_workers=1 difficulty_hard_hidden_worker_reject=1 difficulty_no_bank_bonus=1 difficulty_save_restore=1 difficulty_never_orders_player=1 touch_one_finger_box=1 touch_tap_selects=1 touch_tap_orders=1 touch_two_finger_pan_no_order=1 touch_two_finger_lift_no_order=1 touch_pinch_zoom_limits=1 touch_double_tap_same_kind=1 touch_placement_drag_cancels=1 ai087c_panel_hint_fits=1 device_wording_pc=1 armed_attack_friendly_toast=1 armed_attack_tap_reach=1 selection_emptied_reason=1 menu_same_frame_guard=1 reach_floor_grunt_hits_peasant=1 reach_floor_diagonal_unchanged=1 reach_floor_no_change_at_32=1 difficulty_hard_orc_targets_peasant=1 reach_floor_parked_scout_home_defense=1 building_attack_every_kind=1 building_attack_own_rejected=1 building_destroyed_queue_dropped=1 building_attack_raids_ignore_buildings=1 building_attack_save_restore=1 settings_default_state_identical=1 settings_reset_defaults=1 settings_cap_enforced=1 settings_start_bank=1 settings_invalid_rejected_text=1 settings_unsupported_forced_default=1 settings_ensure_repairs=1 settings_save_restore=1 settings_old_save_loads=1 settings_ruleset_of=1 settings_skirmish_defaults=1 settings_head_start_first_land_only=1 settings_supported_and_names=1 orc_menu_start=1 card_great_hall_trains_peon=1 card_hunting_grounds_trains_spearman=1 card_builds_war_barracks=1 difficulty_choice_seats_save_resume=1 result_race_play_again=1 runtime_race_lookups=1 missile_flight_table=1 missile_lands_after_flight=1 missile_overkill_wasted=1 missile_homes=1 missile_lands_after_archer_dies=1 missiles_old_save_loads=1 missiles_save_restore=1 missile_fx_hit_on_landing=1 missile_flight_within_cap=1 missile_lands_before_unit_actions=1 missile_terminal_in_flight=1 missile_kills_building=1 missile_hit_uses_launch_kind=1 map_load_resources=1 map_match_start=1 map_walk_path_parity=1 map_gather_deposits=1 map_defend_anchor_wide=1 computer_reaches_base_every_site=1 map_save_restore=1 map_first_land_unchanged=1 skirmish_start_roster=1 skirmish_start_identical_sides=1 skirmish_validate=1 skirmish_save_restore=1 skirmish_first_land_unchanged=1 settings_screen_targets_48dp=1 settings_screen_reset=1 settings_screen_close_discards=1 settings_screen_bound_message=1 settings_screen_greyed_later=1 settings_screen_play_uses_values=1 settings_play_again_keeps=1 settings_screen_back_closes=1 settings_saved_match_keeps=1 settings_pref_invalid_reset=1 settings_double_tap_one_transition=1 settings_runtime_sites_wired=1 computer_skirmish_economy=1 computer_skirmish_waves=1 computer_home_defense=1 computer_rebuilds=1 computer_blocked_site_retry=1 computer_skirmish_save_restore=1 computer_first_land_unchanged=1 map_menu_skirmish_start=1 map_save_valid=1 attack_order_enemy_worker=1 worker_scout_retaliation=1 progression_off_unchanged=1 progression_hall_upgrade_once=1 progression_save_resume=1 research_bonus_applied=1 tower_fires=1 computer_progression_baseline=1 hall_confirm_once=1 sheet_tap_outside_no_order=1 settings_tiers_bank_roundtrip=1 land_maps_load_start=1 land_maps_routes=1 art_every_playable_kind=1 crowded_tap_attack=1 deposit_final_partial_load=1 deposit_save_before_last_delivery=1 deposit_reassign_on_exhaustion=1 wall_line_builds_in_order=1 wall_routes_around=1 wall_upgrade_once_save=1 structure_level_cap=1 map_gather_tapped_deposit=1 map_gather_stock_toast=1 wall_ui_card=1 queue_progress_hint=1 queue_assign_three=1 queue_cancel_active_advances=1 queue_ends_idle=1 queue_unrelated_untouched=1 queue_dead_site_skipped=1 queue_duplicate_builder_rejected=1 queue_empty_block_default=1 dismiss_worker_frees_pop=1 dismiss_scout_ok=1 dismiss_soldier_rejected=1 dismiss_enemy_rejected=1 dismiss_carrying_worker_loses_cargo=1 dismiss_builder_releases_site=1 queue_save_roundtrip=1 queue_old_save_v0=1 queue_damaged_block_repaired=1 autopick_nearest_idle=1 autopick_none_idle_rejects=1 autopick_skips_busy_and_gathering=1 demolish_frees_footprint=1 demolish_hall_rejected=1 demolish_foundation_rejected=1 demolish_enemy_rejected=1 demolish_producer_drops_queue_and_pop=1 demolish_no_refund=1 stats_demolish_not_loss=1 build_menu_sheet=1 rally_set_clear=1 rally_rejects=1 rally_barracks_trained_walks=1 rally_hall_trained_walks=1 rally_old_save_v0=1 rally_save_roundtrip=1 rally_dropped_with_building=1 confirm_dismiss_two_step=1 confirm_demolish_two_step=1 queue_mode_hud=1 siege_row_shared_both_races=1 siege_structure_bonus=1 siege_wall_tower_bonus=1 siege_unit_penalty=1 siege_structure_reach_211=1 siege_unit_reach_185=1 siege_bombards_from_range=1 elite_row_both_races=1 elite_tier_three=1 elite_build_cost=1 siege_train_cost_pop2=1 siege_train_refused=1 siege_spawns_after_230_pop2=1 siege_cancel_refunds=1 siege_wrong_producer=1 siege_demolish_drops_two_reserved=1 elite_card_and_art=1 heavy_row_both_races=1 heavy_train_cost_pop2=1 heavy_spawns_after_180_pop2=1 heavy_pace=1 heavy_mixed_queue_order=1 heavy_refused_cancel=1 heavy_wrong_producer=1 heavy_combat_unit=1 heavy_card_and_art=1 siege_boulder_and_pivot=1 rally_ui=1 lobby_layout_fit=1 hero_rows=1 hero_train_cost=1 hero_spawns_after_480=1 hero_one_at_a_time=1 hero_tier_three=1 hero_cancel_refunds=1 hero_mixed_queue_save=1 hero_replace_after_death=1 hero_levels=1 hero_hit_xp=1 hero_kill_reward=1 hero_level_up_hp=1 hero_level_damage=1 hero_xp_survives_death=1 hero_regen=1 hero_regen_paused_after_combat=1 hero_no_hero_no_block=1 hero_xp_save_old_save=1 marksman_row_both_races=1 marksman_train_cost=1 marksman_range_mixed_queue=1 marksman_wrong_producer=1 marksman_spawns_after_145=1 marksman_cancel_refunds=1 marksman_strikes_at_range=1 marksman_computer_untrained=1 marksman_card_and_art=1 settlement_row_both_races=1 settlement_build_cost=1 settlement_trains_nothing=1 settlement_dropoff_nearest=1 settlement_unfinished_ignored=1 settlement_enemy_ignored=1 settlement_destroyed_reroutes=1 settlement_hall_when_none=1 settlement_card_and_art=1 hero_war_cry=1 hero_iron_will=1 hero_deadeye=1 hero_arrow_storm=1 hero_cast_reasons=1 hero_ability_cooldown=1 hero_ability_save=1 computer_elite_tier3=1 computer_trains_heavy_siege=1 computer_siege_targets_tower=1 computer_one_hero=1 port_rows_both_races=1 port_tier_three=1 harbor_coast_rule=1 ship_train_cost_pop=1 ship_queue_save=1 ship_cancel_refunds=1 ship_wrong_producer=1 ship_spawns_on_water=1 ships_move_on_water=1 warship_strikes_at_range=1 hero_card_and_art=1 unit_stats_line=1 hero_ability_button=1 harbor_build_tile=1 port_card=1 ship_orders_ui=1 port_ship_art=1 ferry_board_adjacent=1 ferry_board_walks=1 ferry_capacity=1 ferry_embarked_inert=1 ferry_unload_nearest=1 ferry_unload_reasons=1 ferry_sunk_cargo=1 ferry_pickup_timeout=1 ferry_save_roundtrip=1 computer_trains_marksman=1 computer_builds_settlement=1 ferry_card=1 port_rally=1 ferry_split=1 race_foundation=1 unit_abilities=1 return_cargo=1 mine_exit_speed=1 gather_load_25=1 build_role_info=1 attack_alert=1 first_land_opening=1 command_data=1 tap_pick_body=1 seat_colours=1 gather_clip=1 quantum_gather_view=1 renamed_kinds=1 render_diag_monotonic=1 base_alert=1 build_clip=1 zoom_far=1 match_settings_all_maps=1" + autoKeys + RaceCardKeys(naturalScoutTicks) + SiteDressingKeys() + MeleeReadKeys()); // AI-440 last, so what it loads changes no later load line; AI-161p: the race cards append their keys through RaceCardKeys
     }
 
     private static void VerifyStartAndDelivery()
@@ -896,7 +943,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyHudText14()
     {
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(src, @"fontSize=(\d+)"))
             True(int.Parse(m.Groups[1].Value) >= 14 || m.Groups[1].Value == "22", "HUD font size >= 14: " + m.Value);
         True(!src.Contains("GUILayout.Button"), "HUD buttons use explicit rects");
@@ -2091,7 +2138,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         FirstMatchSimulation.Find(s, 43).hp = 0; AshAndIron.Game.FirstMatchGroup.Prune(s, group);
         Equal(0, group.Count, "one survivor is no group");
         Equal(0, AshAndIron.Game.FirstMatchGroup.Army(Arena()).Length, "no army, no group");
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         True(src.Contains("selectedGroup.Clear();"), "new matches and taps clear the group");
         True(!src.Contains("public List<int> selectedGroup") && !JsonUtility.ToJson(s).Contains("selectedGroup"), "selectedGroup is never serialized");
     }
@@ -2115,13 +2162,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var one = GroupArena(1);
         Equal("", FirstMatchSimulation.IssueGroup(one, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(new System.Collections.Generic.List<int>(), 40), "Retreat", 0, 0, out reason), "RETREAT works for one selected unit");
         Equal(FirstMatchSimulation.GroupEmpty, FirstMatchSimulation.IssueGroup(one, 0, AshAndIron.Game.FirstMatchGroup.OrderIds(new System.Collections.Generic.List<int>(), -1), "Retreat", 0, 0, out reason) == "" ? "" : reason, "RETREAT with nothing selected is rejected as empty");
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         True(src.Contains("Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.IssueGroup,ids,x,y,0,order),(rejection,reason)=>") && src.Contains("AI029_GROUP_ORDER reason=") && src.Contains("case GroundRoute.Group:IssueGroupOrder(\"Move\",x,y)"), "the Runtime routes group taps through IssueGroup and logs AI029_GROUP_ORDER");
     }
 
     private static void VerifyTerminalHud()
     {
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         True(AshAndIron.Game.FirstMatchHud.EndedNotice.StartsWith("Match ended. Tap NEW"), "the terminal notice names NEW");
         int ended = src.IndexOf("Reject(FirstMatchHud.EndedNotice,x,y,true)"), paused = src.IndexOf("Paused. Tap Resume to select or command.\",x,y,true)");
         True(ended > 0 && paused > ended, "a world tap after the outcome says Match ended before the paused notice, so it never selects");
@@ -2133,7 +2180,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyGroupTapNearFriendly()
     {
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         // AI-110 (user decision 2026-12-06): a tap on a friendly unit selects it, also with a group selected; armed MOVE is the
         // way to move onto a spot beside a friendly unit (AI-087 contract, card_armed_move_attack).
         True(src.Contains("if(tap.OwnUnit){PickOwn(tap.Nearest);return;}"), "a tap on a friendly unit selects it, also with a group selected");
@@ -2193,7 +2240,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             True(LabelFits("RETREAT", cr[0], font) && LabelFits("ARMY\n(12)", er[4], font) && LabelFits("WORKERS\n(12)", er[5], font), tag + "RETREAT, ARMY (n) and WORKERS (n) do not clip");
         }
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         True(src.Contains("case FirstMatchCommandCard.Retreat:Disarm();IssueGroupOrder(\"Retreat\",0,0);") && src.Contains("case FirstMatchCommandCard.Retreat:case FirstMatchCommandCard.Cancel:return stopButtonStyle;"), "RETREAT sends the Retreat order with a text label and a danger tone (not colour alone)");
     }
 
@@ -2211,7 +2258,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(before, JsonUtility.ToJson(s), "no gesture changes the match");
         Run(g => { g.Down(100, 300, 0f, false); return g.Up(102, 301, .1f); });
         Equal(1, orders, "one clean tap is the only gesture that reaches a group order");
-        var src = File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         True(src.Contains("else if(touch.Tapped)TryWorldTap(touch.TapPoint,selectMode);") && !src.Contains("IssueGroupOrder(\"Move\",x,y);break;}if"), "group orders only come from TryWorldTap, which only a clean tap reaches (AI-110 FirstMatchTouch)");
     }
 
@@ -3206,7 +3253,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // ---- AI-070 / AI-048 ----
-    private static string RuntimeSource() => File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs").Replace("\r\n", "\n");
+    private static string RuntimeSource() => ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs").Replace("\r\n", "\n");
     private static System.Collections.Generic.List<int> L(params int[] ids) => new System.Collections.Generic.List<int>(ids);
 
     private static void VerifyDeselect()
@@ -4577,7 +4624,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyGatherRateMatchesPhaser()
     {
-        var src = File.ReadAllText("../src/shared/economy.ts");
+        var src = ReadFixtureSource("../src/shared/economy.ts");
         string[] names = { "gold", "wood", "stone" };
         // Standing cell beside each deposit (gold 2,9; wood 2,17; stone 9,18) and a cell beside the Town Hall (5,13).
         var beside = new[] { new Vector2Int(3, 9), new Vector2Int(3, 17), new Vector2Int(9, 17) };
@@ -5092,7 +5139,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         hp = 66; Equal(14, FirstMatchCombat.ApplyHit("Footman", "Spearman", ref hp), "Footman to Spearman 15 - 1");
         // A Cleaver fights: Idle beside a Footman it strikes on the first tick for 16.
         var duel = Arena(); var f = Unit(duel, 40, 0, "Footman", 13, 13, "Stop"); Troop(duel, 41, 1, "Cleaver", 14, 13);
-        FirstMatchSimulation.Step(duel, NoThink); Equal(96 - 16, f.hp, "an Idle Cleaver strikes an adjacent Footman for 16");
+        FirstMatchSimulation.Step(duel, NoThink); Equal(96 - 18, f.hp, "an Idle Cleaver strikes an adjacent Footman for 16 and its 15 percent against close troops (AI-503)");
         // Orc producers (computer seat, race orc) name their kinds by the seat's race.
         var s = Arena(); s.bank[3] = 1000; s.used[1] = 0;
         var wb = Producer(s, 41, 1, "War Barracks", 26, 9); var hgr = Producer(s, 42, 1, hg, 26, 17);
@@ -5164,7 +5211,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("passive=4500:none:928b6e378b0815d8", Ai093Identity("passive"), "passive match trace at D-268-03 harvest timing"); // AI-480 re-pin: halls start with 2000 hit points. // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-393: First Land start cells (was 799e05fe9b61daa7)
         Equal("opening=4500:none:6f30f42b76a0adb7", Ai093Identity("opening"), "opening script trace at D-268-03 harvest timing"); // AI-497 re-pin: new soldiers take their own places. // AI-480 re-pin: halls start with 2000 hit points. // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 186bcd06a995e8e4)
         Equal("hall=4500:none:fbe42d0e7833b3a9", Ai093Identity("hall"), "AI-099 Hall script trace at D-268-03 harvest timing"); // AI-480 re-pin: halls start with 2000 hit points. // AI-369 re-pin: a trained Peasant auto-gathers (was 837037b31872f74a); AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was 308314c5b0259113)
-        Equal("troops=4500:none:55a1d6f0009c4cfe", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-497 re-pin: new soldiers take their own places. // AI-480 re-pin: halls start with 2000 hit points. // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
+        Equal("troops=4500:none:bb79537edde6c4e0", Ai093Identity("troops"), "Pikeman, Footman and Archer script at D-268-03 harvest timing"); // AI-503 re-pin: soldier strengths against close troops (was 55a1d6f0009c4cfe). // AI-497 re-pin: new soldiers take their own places. // AI-480 re-pin: halls start with 2000 hit points. // AI-340 re-pin: shared target ranking and re-acquire (see docs/team/ai-340-target-priority.md) // AI-378 re-pin // AI-380 re-pin: the scripted builder auto-gathers (no earlier gather job) instead of resuming a stale resource // AI-304 re-pin: scripted builders stay idle // AI-393: First Land start cells (was c76d770f18ae541b) // AI-436 re-pin: 30 damage on the Orc War Barracks foundation at tick 2317 now stays (was 806c301652ebe493)
     }
 
     // AI-095: art lookup by kind and race (presentation only). Pikeman, Archer and the Archery Range have their own painted art.
@@ -6322,7 +6369,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static FirstMatchMapData LoadClassicMap()
     {
-        var result = FirstMatchMapData.Parse(File.ReadAllText(MapPath));
+        var result = classicMapParse ?? FirstMatchMapData.Parse(ReadFixtureSource(MapPath));
+        if (fixtureSourceText != null) classicMapParse = result;
         True(result.Ok, "map parses: " + result.Error);
         return result.Map;
     }
@@ -6352,7 +6400,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyMapChecksum()
     {
         var map = LoadClassicMap();
-        var lines = File.ReadAllText(MapPath).Replace("\r\n", "\n");
+        var lines = ReadFixtureSource(MapPath).Replace("\r\n", "\n");
         var cut = lines.LastIndexOf("checksum fnv1a32 ", StringComparison.Ordinal);
         Equal(map.Checksum, FirstMatchMapData.Fnv1a32(lines.Substring(0, cut)), "declared checksum matches content");
         // Pinned export of AI-117a; a changed export must be a deliberate edit here.
@@ -6395,7 +6443,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private static void VerifyMapMalformedRejected()
     {
-        var good = File.ReadAllText(MapPath).Replace("\r\n", "\n");
+        var good = ReadFixtureSource(MapPath).Replace("\r\n", "\n");
         var body = good.Substring(0, good.LastIndexOf("checksum fnv1a32 ", StringComparison.Ordinal));
         // Rewrites the body and re-seals it with a correct checksum so the structural check, not the checksum, rejects it.
         string Seal(string text) => text + "checksum fnv1a32 " + FirstMatchMapData.Fnv1a32(text) + "\n";
@@ -8466,7 +8514,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // AI-093 step 4 -------------------------------------------------------------------------------------------------
-    private static string FlowSource() => File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchFlow.cs").Replace("\r\n", "\n");
+    private static string FlowSource() => ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchFlow.cs").Replace("\r\n", "\n");
 
     // Every kind a card slot of `k` would create: a TRAIN slot's unit, a build slot's building.
     private static List<string> CardKinds(AshAndIron.Game.CommandCard k)
@@ -9268,7 +9316,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var prog = FirstMatchSettings.SkirmishDefaults(); prog.progression = true;
         Equal("", FirstMatchSettings.Validate(prog, out field), "AI-130j: tiers are a supported toggle on the map too");
         // No second base: the parser refuses a missing base; StartError refuses two bases on one cell or on water.
-        var good = File.ReadAllText(MapPath).Replace("\r\n", "\n");
+        var good = ReadFixtureSource(MapPath).Replace("\r\n", "\n");
         var body = good.Substring(0, good.LastIndexOf("checksum fnv1a32 ", StringComparison.Ordinal));
         string Seal(string text) => text + "checksum fnv1a32 " + FirstMatchMapData.Fnv1a32(text) + "\n";
         False(FirstMatchMapData.Parse(Seal(body.Replace("base orc 81 28\n", ""))).Ok, "a map with no second base does not parse");
@@ -9834,18 +9882,23 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         const int end = 2400;
         AshAndIron.Game.MatchState Run(AshAndIron.Game.MatchState s, int to) { while (s.tick < to && s.outcome.Length == 0) FirstMatchSimulation.Step(s); return s; }
-        string expected = JsonUtility.ToJson(Run(Ai135Passive(), end));
         string directory = Path.Combine(Path.GetTempPath(), "ai135-computer-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
-            foreach (var at in new[] { 1501, 1800 })
+            var checkpoints = new[] { 1501, 1800 };
+            var run = Ai135Passive();
+            string SavePath(int at) => Path.Combine(directory, "computer-" + at + ".json");
+            foreach (var at in checkpoints)
             {
-                var run = Run(Ai135Passive(), at);
+                Run(run, at);
                 if (at == 1800) True(FirstMatchComputer.NextAssault(run) == 2060 && run.units.Exists(u => u.team == 1 && u.order == "Raid") && FirstMatchComputer.Hall(run).cargo > 0, "mid-wave: nextAssault 2060, raiders out, recruits counted");
-                string path = Path.Combine(directory, "computer-" + at + ".json");
-                AshAndIron.Game.MatchSaveStore.Save(path, run);
-                True(AshAndIron.Game.MatchSaveStore.TryLoad(path, out var restored, out _), "restore at " + at);
+                AshAndIron.Game.MatchSaveStore.Save(SavePath(at), run);
+            }
+            string expected = JsonUtility.ToJson(Run(run, end));
+            foreach (var at in checkpoints)
+            {
+                True(AshAndIron.Game.MatchSaveStore.TryLoad(SavePath(at), out var restored, out _), "restore at " + at);
                 Equal(expected, JsonUtility.ToJson(Run(restored, end)), "computer save and restore at " + at + " equals the straight run");
             }
         }
