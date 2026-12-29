@@ -31,6 +31,13 @@ namespace AshAndIron.Game
             foreach (var q in queues.Values) foreach (var k in q) hero |= FirstMatchRaces.IsHero(k);
             var rows = new List<RecruitRow>(); var rank = new List<int>();
             int team = FirstMatchRaces.PlayerTeam, free = FirstMatchSimulation.PopulationLimit(s, team) - s.used[team] - s.reserved[team];
+            string next = null; // AI-527: a mission shows one closed unit, the next to open
+            if (FirstMatchMissions.Is(s))
+            {
+                var panel = new List<string>();
+                foreach (var role in Order) { var k = FirstMatchRaces.Kind(race, role); if (!string.IsNullOrEmpty(k) && !FirstMatchRaces.IsHero(k)) panel.Add(k); } // the campaign chooses the hero
+                next = FirstMatchMissions.NextToOpen(s, d => d.units, panel);
+            }
             for (int n = 0; n < Order.Length; n++)
             {
                 var role = Order[n];
@@ -39,14 +46,18 @@ namespace AshAndIron.Game
                 var stats = FirstMatchRaces.Of(kind);
                 if (!stats.IsTrainable || stats.Producer == null) continue;
                 var row = new RecruitRow { kind = kind, locked = "", producers = new List<int>() };
-                foreach (var p in own)
+                bool closed = !FirstMatchMissions.TrainOpen(s, team, kind);
+                if (closed && kind != next) continue;
+                if (closed) row.locked = "Opens later in the campaign";
+                else foreach (var p in own)
                 {
                     foreach (var k in queues[p.id]) if (k == kind) row.waiting++;
                     if (Ready(p) && FirstMatchTroops.Trains(s, p, kind)) row.producers.Add(p.id);
                 }
                 var building = FirstMatchRaces.Kind(race, stats.Producer.Value);
-                if (row.producers.Count == 0) row.locked = own.Exists(p => p.kind == building) ? "Finish the " + building : "Needs " + building;
-                else if (FirstMatchRaces.IsHero(kind) && FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel) row.locked = "Needs Hall level " + FirstMatchProgression.MaxHallLevel;
+                if (closed) { }
+                else if (row.producers.Count == 0) row.locked = own.Exists(p => p.kind == building) ? "Finish the " + building : "Needs " + building;
+                else if (FirstMatchRaces.IsHero(kind) && !FirstMatchMissions.HeroReturns(s, team, kind) && FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel) row.locked = "Needs Hall level " + FirstMatchProgression.MaxHallLevel;
                 else if (FirstMatchRaces.IsHero(kind) && hero) row.locked = "One hero at a time";
                 else if (row.producers.TrueForAll(id => queues[id].Length >= FirstMatchTroops.QueueLimit)) row.locked = "Queue full";
                 else if (s.bank[team * 3] < FirstMatchTroops.GoldCost(kind)) row.locked = "Not enough gold";
@@ -117,6 +128,7 @@ namespace AshAndIron.Game
         // Editor, Android and desktop input; a Web touch arrives through the card's browser bridge (BeginCardTouch).
         void RecruitInput()
         {
+            MissionOpenedNotice(); // AI-527: called every frame
             if (sheet != SheetKind.Recruit) { recruitFinger = false; return; }
             if (Input.touchCount > 0)
             {

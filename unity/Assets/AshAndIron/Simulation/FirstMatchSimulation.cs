@@ -277,6 +277,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchTwoSeats.HumanSeat(s, team)) { reason = BuildTeam; return PlacementNotice(reason, race); } // AI-222: seat 1 builds too in no-computer mode
             race = FirstMatchRaces.RaceOf(s, team);
             if (!Buildable(s, team, kind)) { reason = BuildKind; return PlacementNotice(reason, race); } // AI-081: Archery Range; AI-093: by role
+            if (!FirstMatchMissions.BuildOpen(s, team, kind)) { reason = FirstMatchMissions.Locked; return FirstMatchMissions.LockedNotice; } // AI-527
             if (FirstMatchProgression.BuildError(s, team, kind) != "") { reason = BuildTier; return FirstMatchProgression.TierNotice(kind); } // AI-130 (match.ts:758-759)
             var w = Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason, race); }
@@ -730,6 +731,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchWalls.EndRouting();
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
+            if (s.mission.version != 0) { MissionStep(s); return; } // AI-522: the mission's triggers decide the result, not the headquarters
             if (s.settings.map == FirstMatchMaps.Practice) return; // the lesson owns completion, including an early camp kill
             bool hq0 = HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), hq1 = HeadquartersAlive(s, FirstMatchRaces.ComputerTeam); // AI-222: the HQs come from the state, not ids 1 and 7
             bool gave0 = (s.surrendered & 1) != 0, gave1 = (s.surrendered & 2) != 0; // AI-270: a seat is out without a headquarters or after it surrendered

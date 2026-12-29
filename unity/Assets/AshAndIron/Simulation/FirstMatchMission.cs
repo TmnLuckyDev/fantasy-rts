@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+
+namespace AshAndIron.Game.Rules
+{
+    // AI-522: a campaign mission as data. Write one with the MissionScript helpers, add it to FirstMatchMissions.All.
+    // Cells are map cells; lists that are null allow everything. Triggers are checked in list order, each fires once,
+    // and nothing is checked after a Win or Lose: put lose triggers before win triggers. Seat 0 is the player.
+    public sealed class MissionDef
+    {
+        public string id, map;
+        public int revision = 1;                 // raise it when place, triggers or goals change: an older save then restarts
+        public string race0 = MatchSetup.Human, race1 = MatchSetup.Orc, difficulty = MatchSetup.Normal;
+        public bool computer;                    // false: seat 1 only does what the triggers order
+        public int hall0, hall1;                 // both 0 = hall tiers off (everything open); else each seat's starting hall level 1..3
+        public int[] bank0 = { 0, 0, 0 }, bank1 = { 0, 0, 0 }; // gold, wood, stone
+        public int[] heroLevel = { 1, 1 };       // the player's hero start level (floor): [0] Vanguard, [1] Pathfinder
+        public int[] heroLimit = { 0, 0 };       // highest level in this mission, 0 = none; equal to heroLevel = fixed level
+        public int targetTicks;                  // the third star: main and optional goal within this time; 0 = no time limit
+        public int hallLimit;                    // AI-527: highest hall level the player may upgrade to, 0 = no limit; Open(HallId(n)) lifts it
+        public string[] defaultKit;              // AI-528: skill keys taken when more are open than the hero has slots (null: the Standard kit)
+        public bool heroMayReturn;               // false (no base): a fallen hero loses the mission; true (a base): it is bought back at the hall for the full price, at any hall level
+        public MissionPlace[] place = new MissionPlace[0];
+        public string[] buildings, units, research; // kinds and research lines (and WallUpgrades) allowed; an empty list allows none
+        public string[] skills;                  // SkillDef.Key of the hero kit skills allowed
+        public MissionArea[] areas = new MissionArea[0];
+        public MissionGoal[] goals = new MissionGoal[0];
+        public MissionTrigger[] triggers = new MissionTrigger[0];
+
+        public MissionArea Area(string name)
+        {
+            foreach (var a in areas) if (a.name == name) return a;
+            return null;
+        }
+    }
+
+    public enum MissionOrder { Hold, Patrol, Attack }
+    public enum MissionWhen { Time, Reach, Stands, Dead, Lost }
+    public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose }
+    public enum MissionGoalState { Hidden, Active, Done, Failed }
+
+    // A start unit, building or wall piece. `tag` names it for conditions; `area` is the far end of a patrol or the target of an attack.
+    public sealed class MissionPlace
+    {
+        public int team, x, y;
+        public string kind, tag, area;
+        public MissionOrder order;
+    }
+
+    public sealed class MissionArea
+    {
+        public string name;
+        public int x, y, width, height;
+        public bool Contains(int cx, int cy) => cx >= x && cy >= y && cx < x + width && cy < y + height;
+        public int CentreX => x + width / 2;
+        public int CentreY => y + height / 2;
+    }
+
+    public sealed class MissionGoal
+    {
+        public string text;
+        public bool optional;
+        public int clock = -1; // a trigger with a Time condition: the goal shows its count down
+    }
+
+    public sealed class MissionCondition
+    {
+        public MissionWhen when;
+        public string who, area;  // who: a tag, a unit or building kind, or MissionScript.Hero
+        public int count, team;   // count: ticks (Time), buildings (Stands) or losses (Lost)
+    }
+
+    public sealed class MissionAction
+    {
+        public MissionDo act;
+        public string text, speaker, tag, area; // text: dialogue line, or the kind / research line / skill key to open
+        public string[] kinds;                  // Spawn
+        public MissionOrder order;
+        public int team, x, y, goal, gold, wood, stone;
+    }
+
+    public sealed class MissionTrigger
+    {
+        public int after = -1;    // only once that trigger has fired; a Time condition counts from then
+        public MissionCondition when;
+        public MissionAction[] actions;
+    }
+
+    // Short forms for writing missions: `using static AshAndIron.Game.Rules.MissionScript;`
+    public static class MissionScript
+    {
+        public const string Hero = "hero";
+        public const int Second = 20;
+        public static string HallId(int level) => "hall-" + level;
+
+        public static MissionPlace Put(int team, string kind, int x, int y, string tag = null, MissionOrder order = MissionOrder.Hold, string area = null) =>
+            new MissionPlace { team = team, kind = kind, x = x, y = y, tag = tag, order = order, area = area };
+        public static MissionArea Area(string name, int x, int y, int width, int height) => new MissionArea { name = name, x = x, y = y, width = width, height = height };
+        public static MissionGoal Goal(string text, int clock = -1) => new MissionGoal { text = text, clock = clock };
+        public static MissionGoal Optional(string text) => new MissionGoal { text = text, optional = true };
+
+        public static MissionTrigger On(MissionCondition when, params MissionAction[] actions) => new MissionTrigger { when = when, actions = actions };
+        public static MissionTrigger After(int trigger, MissionCondition when, params MissionAction[] actions) => new MissionTrigger { after = trigger, when = when, actions = actions };
+
+        public static MissionCondition Time(int ticks) => new MissionCondition { when = MissionWhen.Time, count = ticks };
+        public static MissionCondition Reach(string area, string who, int team = 0) => new MissionCondition { when = MissionWhen.Reach, area = area, who = who, team = team };
+        public static MissionCondition Stands(string kind, int count = 1, int team = 0) => new MissionCondition { when = MissionWhen.Stands, who = kind, count = count, team = team };
+        public static MissionCondition Dead(string tag) => new MissionCondition { when = MissionWhen.Dead, who = tag };   // every one of them
+        public static MissionCondition Lost(string tag, int count = 1) => new MissionCondition { when = MissionWhen.Lost, who = tag, count = count }; // at least `count` of them
+
+        public static MissionAction Spawn(int team, string tag, int x, int y, MissionOrder order, string area, params string[] kinds) =>
+            new MissionAction { act = MissionDo.Spawn, team = team, tag = tag, x = x, y = y, order = order, area = area, kinds = kinds };
+        public static MissionAction Say(string speaker, string text) => new MissionAction { act = MissionDo.Say, speaker = speaker, text = text };
+        public static MissionAction Reveal(string area) => new MissionAction { act = MissionDo.Reveal, area = area };
+        public static MissionAction Show(int goal) => new MissionAction { act = MissionDo.Show, goal = goal };
+        public static MissionAction Done(int goal) => new MissionAction { act = MissionDo.Done, goal = goal };
+        public static MissionAction Fail(int goal) => new MissionAction { act = MissionDo.Fail, goal = goal };
+        public static MissionAction Give(int gold, int wood = 0, int stone = 0, int team = 0) => new MissionAction { act = MissionDo.Give, team = team, gold = gold, wood = wood, stone = stone };
+        public static MissionAction Open(string id) => new MissionAction { act = MissionDo.Open, text = id };
+        public static MissionAction Win() => new MissionAction { act = MissionDo.Win };
+        public static MissionAction Lose() => new MissionAction { act = MissionDo.Lose };
+    }
+
+    // The mission block of a match. version 0 = not a mission. Written beside the state by MatchSaveStore, hashed only when present.
+    [Serializable]
+    public sealed class MatchMission
+    {
+        public int version, revision;
+        public string id = "";
+        public int[] fired = new int[0];   // by trigger: the tick it fired, -1 = not yet
+        public int[] goals = new int[0];   // by goal: MissionGoalState
+        public List<MissionUnit> tagged = new List<MissionUnit>(); // tagged, ordered and hero units; kept after death
+        public List<string> opened = new List<string>();
+        public List<int> said = new List<int>(); // dialogue lines in order: trigger * FirstMatchMissions.ActionStride + action
+    }
+
+    [Serializable]
+    public sealed class MissionUnit
+    {
+        public int id, order, ax, ay, bx, by; // order: MissionOrder; a = where it was placed, b = the patrol end or attack target
+        public bool hero;                     // a hero of the player
+        public string tag;
+    }
+
+    // What the screen reads.
+    public readonly struct MissionGoalView
+    {
+        public readonly string Text;
+        public readonly bool Optional;
+        public readonly MissionGoalState State;
+        public readonly int TicksLeft; // 0 without a clock
+        public MissionGoalView(string text, bool optional, MissionGoalState state, int ticksLeft) { Text = text; Optional = optional; State = state; TicksLeft = ticksLeft; }
+    }
+
+    public readonly struct MissionLine
+    {
+        public readonly string Speaker, Text;
+        public readonly int Tick;
+        public MissionLine(string speaker, string text, int tick) { Speaker = speaker; Text = text; Tick = tick; }
+    }
+
+    public static partial class FirstMatchMissions
+    {
+        public const int Version = 1, ActionStride = 64;
+        // det-ok: Fixed campaign order, one line per mission. Read only.
+        public static readonly MissionDef[] All = { };
+        // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
+        public static Func<string, MissionDef> Extra;
+
+        public static MissionDef Get(string id)
+        {
+            foreach (var d in All) if (d.id == id) return d;
+            return Extra?.Invoke(id);
+        }
+
+        public static bool Is(MatchState s) => s?.mission != null && s.mission.version != 0;
+        public static MissionDef Of(MatchState s) => Is(s) ? Get(s.mission.id) : null;
+
+        // False for a loaded block whose mission is gone or has changed: restart the mission instead of resuming.
+        public static bool Fits(MatchMission m)
+        {
+            if (m == null || m.version == 0) return true;
+            var d = m.version == Version ? Get(m.id) : null;
+            return d != null && d.revision == m.revision && m.fired != null && m.fired.Length == d.triggers.Length &&
+                m.goals != null && m.goals.Length == d.goals.Length && m.tagged != null && m.opened != null && m.said != null;
+        }
+
+        // Shown goals only, in the mission's order.
+        public static List<MissionGoalView> Goals(MatchState s)
+        {
+            var list = new List<MissionGoalView>(); var d = Of(s);
+            if (d == null) return list;
+            for (int i = 0; i < d.goals.Length; i++)
+            {
+                var g = d.goals[i]; var state = (MissionGoalState)s.mission.goals[i];
+                if (state == MissionGoalState.Hidden) continue;
+                int left = 0;
+                if (g.clock >= 0 && state == MissionGoalState.Active)
+                {
+                    var t = d.triggers[g.clock];
+                    int from = t.after < 0 ? 0 : s.mission.fired[t.after] < 0 ? s.tick : s.mission.fired[t.after];
+                    left = Math.Max(0, from + t.when.count - s.tick);
+                }
+                list.Add(new MissionGoalView(g.text, g.optional, state, left));
+            }
+            return list;
+        }
+
+        // The first active main goal, else the first active optional one, else "".
+        public static string CurrentGoal(MatchState s)
+        {
+            string optional = "";
+            foreach (var g in Goals(s))
+            {
+                if (g.State != MissionGoalState.Active) continue;
+                if (!g.Optional) return g.Text;
+                if (optional == "") optional = g.Text;
+            }
+            return optional;
+        }
+
+        // The dialogue queue only grows: the screen keeps its own read index.
+        public static int LineCount(MatchState s) => Is(s) ? s.mission.said.Count : 0;
+
+        public static MissionLine Line(MatchState s, int index)
+        {
+            int at = s.mission.said[index], trigger = at / ActionStride;
+            var a = Of(s).triggers[trigger].actions[at % ActionStride];
+            return new MissionLine(a.speaker, a.text, s.mission.fired[trigger]);
+        }
+
+        // "" while the mission runs, else "Victory" or "Defeat".
+        public static string Result(MatchState s) => Is(s) ? s.outcome : "";
+
+        // Whether `id` of one of the mission's lists (buildings, units, research, skills) is available. True outside missions.
+        public static bool Allows(MatchState s, Func<MissionDef, string[]> list, string id)
+        {
+            var d = Of(s); var allowed = d == null ? null : list(d);
+            return allowed == null || Array.IndexOf(allowed, id) >= 0 || s.mission.opened.Contains(id);
+        }
+
+        // The XP at which a player's hero stops in this match.
+        public static int XpCap(MatchState s, int team, int slot)
+        {
+            var d = team == FirstMatchRaces.PlayerTeam ? Of(s) : null;
+            return d == null || d.heroLimit[slot] <= 0 ? FirstMatchHeroes.MaxXp : FirstMatchHeroes.XpFor(d.heroLimit[slot]);
+        }
+
+        // "" or the first authoring mistake (cells on open ground are the map tool's job).
+        public static string Check(MissionDef d)
+        {
+            foreach (var p in d.place)
+            {
+                if (FirstMatchRaces.RoleOf(p.kind) == null) return "unknown kind " + p.kind;
+                if (p.order != MissionOrder.Hold && d.Area(p.area) == null) return "order without an area: " + p.kind;
+            }
+            if (d.heroMayReturn && !Array.Exists(d.place, p => p.team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHeadquarters(p.kind))) return "heroMayReturn without a headquarters";
+            foreach (var g in d.goals)
+                if (g.clock >= 0 && (g.clock >= d.triggers.Length || d.triggers[g.clock].when.when != MissionWhen.Time)) return "goal clock is not a Time trigger: " + g.text;
+            foreach (var list in new[] { d.skills, d.defaultKit })
+                foreach (var key in list ?? new string[0])
+                    if (!Array.Exists(FirstMatchKits.Table.Skills, k => k.Key == key)) return "unknown skill " + key;
+            for (int i = 0; i < d.triggers.Length; i++)
+            {
+                var t = d.triggers[i]; string at = "trigger " + i + ": ";
+                if (t.after >= d.triggers.Length || t.after == i) return at + "bad after";
+                if (t.actions.Length >= ActionStride) return at + "too many actions";
+                if (t.when.when == MissionWhen.Reach && d.Area(t.when.area) == null) return at + "unknown area " + t.when.area;
+                foreach (var a in t.actions)
+                {
+                    if (a.act == MissionDo.Reveal && d.Area(a.area) == null) return at + "unknown area " + a.area;
+                    if ((a.act == MissionDo.Show || a.act == MissionDo.Done || a.act == MissionDo.Fail) && (a.goal < 0 || a.goal >= d.goals.Length)) return at + "unknown goal " + a.goal;
+                    if (a.act != MissionDo.Spawn) continue;
+                    if (a.order != MissionOrder.Hold && d.Area(a.area) == null) return at + "order without an area";
+                    foreach (var k in a.kinds) if (FirstMatchRaces.RoleOf(k) == null) return at + "unknown kind " + k;
+                }
+            }
+            return "";
+        }
+    }
+}
