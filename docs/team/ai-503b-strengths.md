@@ -25,4 +25,6 @@ All 21 nonzero tables completed the mixed-army sweep. The strongest single guard
 
 The precision run completed 10,080 fights with 420 independently drawn scenarios per strength direction and budget, both seats, troop counts 8–23 and gaps 5–9. The 95% Wilson win-rate intervals use the opening pair as the sample. Paired 95% shift half-widths were at most 3.8 points. Equal-cost wins at 0% and 20% were 21.8% → 48.3% for guards against close troops (43.6–53.1% at 20%), 100.0% → 100.0% for close against shooters (99.1–100%), and 1.7% → 19.9% for shooters against guards (16.3–24.0%). At 20%, the larger close, shooter and guard armies won 99.5%, 1.1% and 100% respectively. Guard wins at 20% by answering race were Human 75.3%, Orc 69.4%, Dwarf 64.0%, Elf 24.1% and Undead 2.0%.
 
-**Next action.** Finish the `guard-a` and `guard-b` shards, then run `node round2-summary.mjs matches noise-a,noise-b guard-a guard-b` from CounterLab.
+The guard-only 20% match pilot reproduced the opening and seat of each of the 480 control games. Across ten race pairs, score shifts ranged from −4.2 to +5.2 points, with paired 95% half-widths of 2.2–9.1 points. No interval lay outside the five-point band. The precision extension is adding 72, 48 or 32 opening pairs where the pilot was wider or borderline, with both seats under both rules.
+
+**Next action.** Finish `guard-wide`, `guard-mid` and `guard-narrow`, then run `node round2-summary.mjs matches noise-a,noise-b,guard-wide,guard-mid,guard-narrow guard-a guard-b guard-wide guard-mid guard-narrow` from CounterLab.
