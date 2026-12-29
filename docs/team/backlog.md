@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-514**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-516**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 14 | 6 | 8 | 0 |
-| Next | 5 | 1 | 4 | 0 |
+| Now | 15 | 7 | 8 | 0 |
+| Next | 6 | 1 | 5 | 0 |
 | Later | 12 | 4 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **45** | 16 | 24 | 5 |
+| **Total open** | **47** | 17 | 25 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-514 Result buttons that stay put, and a word when your hero falls (S)
+
+- Player: A double tap on REMATCH no longer throws you out, and you are told when your hero dies and how to get it back.
+- Left: The three-match report AI-507: result buttons never move after REMATCH; the reason shows under VICTORY also when the opponent left; one message when your own hero falls; a tap where a skill button has just gone gives no order; a rematch says when your colour has changed.
+- Depends on: None
 
 ### AI-511 Every page checked as a real phone shows it (S)
 
@@ -102,6 +108,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-515 Choose your hero in the room (M)
+
+- Player: The friend who joins sees which race and hero they get, and can choose.
+- Left: The room page shows your own race, hero card and HERO SKILLS for that race, locked by READY (AI-507, improvement 2). Starts when AI-511 has let go of the online page.
+- Depends on: AI-511
 
 ### AI-513 Big fights and corners read clearly (S)
 
