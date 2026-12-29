@@ -572,7 +572,7 @@ namespace AshAndIron.Game.Rules
                 if (u == null || u.team != team || !(IsWorker(u) || FirstMatchScout.IsScout(u)) || group.Contains(u)) { reason = DismissNotAllowed; return "Only your own Peasants, Peons and Scouts can be dismissed."; }
                 group.Add(u);
             }
-            foreach (var u in group) { s.units.Remove(u); if (FirstMatchCombat.UsesPopulation(u.kind)) s.used[team] = Math.Max(0, s.used[team] - FirstMatchTroops.Pop(u.kind)); }
+            foreach (var u in group) { s.units.Remove(u); if (UsesMatchPopulation(s, u)) s.used[team] = Math.Max(0, s.used[team] - FirstMatchTroops.Pop(u.kind)); }
             return "";
         }
 
@@ -678,6 +678,8 @@ namespace AshAndIron.Game.Rules
             {
                 if (u.hp <= 0) continue;
                 if (IsCombat(u)) FirstMatchCombat.ElapseCooldown(ref u.cooldown);
+                var missionOrder = FirstMatchMissions.EnemyOrder(s, u);
+                if (missionOrder?.order == (int)MissionOrder.Hold) { MissionGuardTick(s, u, missionOrder, strike); continue; }
                 if (FirstMatchKits.Disengaged(s, u))
                 {
                     if (u.order == "Advance") u.order = "Move";
@@ -718,6 +720,13 @@ namespace AshAndIron.Game.Rules
                 if (hall.hp > 0 && IsHeadquarters(hall)) DefenseShot(s, hall, true);
             FirstMatchKits.BurnStep(s);
             FirstMatchCorpses.Step(s); // AI-161c: raised skeletons expire, corpses expire and drop (nothing without an Undead seat)
+            if (FirstMatchMissions.Enemy(s)?.rebuild == false)
+                foreach (var b in s.buildings)
+                    if (b.team == FirstMatchRaces.ComputerTeam && b.hp <= 0)
+                    {
+                        var losses = s.mission.lostEnemyBuildings ??= new List<string>();
+                        if (!losses.Contains(b.kind)) losses.Add(b.kind);
+                    }
             s.units.RemoveAll(u => u.hp <= 0);
             foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - FirstMatchTroops.ReservedBy(s, b));
             s.buildings.RemoveAll(b => b.hp <= 0);
@@ -1711,7 +1720,7 @@ namespace AshAndIron.Game.Rules
             b.hp -= damage;
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); } // AI-186: hero XP and the combat pause
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchAbilities.OnKill(s, attacker, kind, b); FirstMatchKits.OnKill(s, team, kind); } // AI-080; AI-186; AI-161d: Grave Might
-            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
+            if (b.hp <= 0 && UsesMatchPopulation(s, b)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 
         // AI-186c (match.ts:1928 heroSkillHit): an ability hit ignores research and passives; power minus armor and wall level, at least 1.
@@ -1726,7 +1735,7 @@ namespace AshAndIron.Game.Rules
             bool alive = b.hp > 0; b.hp -= damage;
             if (alive) { FirstMatchCombat.RevealAmbusher(s, b); FirstMatchHeroes.OnHit(s, team, kind, b); }
             if (alive && b.hp <= 0) { FirstMatchStats.Destroyed(s, team, b, IsHeadquarters(b) || s.buildings.Contains(b)); FirstMatchHeroes.OnKill(s, team, b); FirstMatchKits.OnKill(s, team, kind); }
-            if (b.hp <= 0 && FirstMatchCombat.UsesPopulation(b.kind)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
+            if (b.hp <= 0 && UsesMatchPopulation(s, b)) s.used[b.team] = Math.Max(0, s.used[b.team] - FirstMatchTroops.Pop(b.kind));
         }
 
         static int MissilePower(MatchState s, MatchMissile m) =>
@@ -1763,6 +1772,7 @@ namespace AshAndIron.Game.Rules
                 // Orc responders are Idle or Defend Grunts only: Guard (D-090-01), Raid and Attack never switch.
                 // AI-093: the computer seat's Blade kind (Grunt for the Orc seat), named by the seat's race.
                 if (u.team != victim.team || u.hp <= 0 || !IsCombat(u) || FirstMatchKits.Disengaged(s, u) || (u.team == FirstMatchRaces.ComputerTeam && !FirstMatchTwoSeats.HumanSeat(s, u.team) && u.kind != FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, u.team), Role.Blade)) || (u.order != "Idle" && u.order != "Defend" && !(u.order == "Move" && u.fightHome != 0 && u.fightTarget == 0)) || CellDist2(u, victim) > radius * radius) continue;
+                if (FirstMatchMissions.HeldEnemy(s, u)) continue;
                 // AI-454: the answer starts from home (kept while idle soldiers fight), and an attacker too far from home is left alone unless already in reach.
                 int home = u.fightHome != 0 && !(u.order == "Idle" && u.fightTarget == 0) ? u.fightHome : HomeOf(s, u), stride = FirstMatchTerrain.AnchorStride(s), dx = attacker.x - (home - 1) % stride, dy = attacker.y - (home - 1) / stride;
                 if (dx * dx + dy * dy > DefenseLeashCells * DefenseLeashCells && !Reaches(s, u, u.x, u.y, attacker)) continue;
@@ -1842,6 +1852,7 @@ namespace AshAndIron.Game.Rules
         // computer-seat entity (D4: the script never orders the player seat).
         public static void ThinkComputer(MatchState s)
         {
+            if (FirstMatchMissions.Is(s)) { FirstMatchComputer.Think(s); return; }
             // AI-135: under the skirmish ruleset (any loaded map) the computer plays Phaser's plan (FirstMatchComputer); first-land below is unchanged.
             if (FirstMatchSettings.RulesetOf(s) == Ruleset.Skirmish && FirstMatchTerrain.Of(s) != null) { FirstMatchComputer.Think(s); return; }
             const int team = FirstMatchRaces.ComputerTeam, gold = team * 3, wood = team * 3 + 1, stone = team * 3 + 2;

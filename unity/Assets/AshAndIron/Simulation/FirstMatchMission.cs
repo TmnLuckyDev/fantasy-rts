@@ -12,6 +12,7 @@ namespace AshAndIron.Game.Rules
         public int revision = 1;                 // raise it when place, triggers or goals change: an older save then restarts
         public string race0 = MatchSetup.Human, race1 = MatchSetup.Orc, difficulty = MatchSetup.Normal;
         public bool computer;                    // false: seat 1 only does what the triggers order
+        public MissionEnemy enemyEasy, enemyNormal, enemyHard; // null uses the existing computer plan
         public int hall0, hall1;                 // both 0 = hall tiers off (everything open); else each seat's starting hall level 1..3
         public int[] bank0 = { 0, 0, 0 }, bank1 = { 0, 0, 0 }; // gold, wood, stone
         public int[] heroLevel = { 1, 1 };       // the player's hero start level (floor): [0] Vanguard, [1] Pathfinder
@@ -35,9 +36,16 @@ namespace AshAndIron.Game.Rules
         }
     }
 
-    public enum MissionOrder { Hold, Patrol, Attack }
+    public sealed class MissionEnemy
+    {
+        public string[] buildings, units; // null allows all; empty allows none
+        public int firstWaveTick = -1, waveSize, waveIntervalTicks; // -1 / 0 inherit the skirmish plan
+        public bool attacks = true, rebuild = true;
+    }
+
+    public enum MissionOrder { Hold, Patrol, Attack, Free }
     public enum MissionWhen { Time, Reach, Stands, Dead, Lost }
-    public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop }
+    public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop, Release, SendAttack }
     public enum MissionPropState { Closed, Open, Lit }
     public enum MissionGoalState { Hidden, Active, Done, Failed }
 
@@ -137,6 +145,8 @@ namespace AshAndIron.Game.Rules
         public static MissionSpoken Tell(string speaker, string text, string look = null) => new MissionSpoken { speaker = speaker, text = text, look = look };
         public static MissionAction Talk(params MissionSpoken[] lines) => new MissionAction { act = MissionDo.Talk, lines = lines };
         public static MissionAction SetProp(string area, MissionPropState state) => new MissionAction { act = MissionDo.Prop, area = area, state = state };
+        public static MissionAction Release(string tag) => new MissionAction { act = MissionDo.Release, tag = tag };
+        public static MissionAction SendAttack(string tag, string area) => new MissionAction { act = MissionDo.SendAttack, tag = tag, area = area };
         public static MissionAction Say(string speaker, string text) => new MissionAction { act = MissionDo.Say, speaker = speaker, text = text };
         public static MissionAction Reveal(string area) => new MissionAction { act = MissionDo.Reveal, area = area };
         public static MissionAction Show(int goal) => new MissionAction { act = MissionDo.Show, goal = goal };
@@ -160,6 +170,7 @@ namespace AshAndIron.Game.Rules
         public List<string> opened = new List<string>();
         public List<int> said = new List<int>(); // dialogue lines and talk scenes in order: trigger * FirstMatchMissions.ActionStride + action
         public int[] props = new int[0];         // AI-537: by area: MissionPropState
+        public List<string> lostEnemyBuildings = new List<string>();
     }
 
     [Serializable]
@@ -244,6 +255,22 @@ namespace AshAndIron.Game.Rules
         public static bool Is(MatchState s) => s?.mission != null && s.mission.version != 0;
         public static MissionDef Of(MatchState s) => Is(s) ? Get(s.mission.id) : null;
 
+        internal static MissionEnemy Enemy(MatchState s)
+        {
+            var d = Of(s);
+            return s.seats?.difficulty == MatchSetup.Easy ? d?.enemyEasy :
+                s.seats?.difficulty == MatchSetup.Hard ? d?.enemyHard : d?.enemyNormal;
+        }
+
+        internal static MissionUnit EnemyOrder(MatchState s, MatchUnit u)
+        {
+            if (u.team != FirstMatchRaces.ComputerTeam || !Is(s) || !FirstMatchRaces.Of(u.kind).IsUnit) return null;
+            return s.mission.tagged.Find(e => e.id == u.id && e.order != (int)MissionOrder.Free);
+        }
+
+        internal static bool ScriptedEnemy(MatchState s, MatchUnit u) => EnemyOrder(s, u) != null;
+        internal static bool HeldEnemy(MatchState s, MatchUnit u) => EnemyOrder(s, u)?.order == (int)MissionOrder.Hold;
+
         // False for a loaded block whose mission is gone or has changed: restart the mission instead of resuming.
         public static bool Fits(MatchMission m)
         {
@@ -326,10 +353,19 @@ namespace AshAndIron.Game.Rules
         // "" or the first authoring mistake (cells on open ground are the map tool's job).
         public static string Check(MissionDef d)
         {
+            foreach (var enemy in new[] { d.enemyEasy, d.enemyNormal, d.enemyHard })
+            {
+                if (enemy == null) continue;
+                if (enemy.firstWaveTick < -1 || enemy.waveSize < 0 || enemy.waveIntervalTicks < 0) return "bad enemy wave settings";
+                if (enemy.buildings != null)
+                    foreach (var k in enemy.buildings) if (!FirstMatchRaces.Of(k).IsStructure) return "unknown enemy building " + k;
+                if (enemy.units != null)
+                    foreach (var k in enemy.units) if (!FirstMatchRaces.Of(k).IsUnit) return "unknown enemy unit " + k;
+            }
             foreach (var p in d.place)
             {
                 if (FirstMatchRaces.RoleOf(p.kind) == null) return "unknown kind " + p.kind;
-                if (p.order != MissionOrder.Hold && d.Area(p.area) == null) return "order without an area: " + p.kind;
+                if (NeedsArea(p.order) && d.Area(p.area) == null) return "order without an area: " + p.kind;
                 if (p.from != null && !FirstMatchRaces.IsDifficulty(p.from)) return "unknown difficulty " + p.from;
                 if (p.health < 0) return "negative health: " + p.kind;
             }
@@ -362,13 +398,17 @@ namespace AshAndIron.Game.Rules
                             if (l.look != null && l.look != MissionScript.Hero && d.Area(l.look) == null && !Tagged(d, l.look)) return at + "nothing to look at: " + l.look;
                     }
                     if (a.act == MissionDo.Reveal && d.Area(a.area) == null) return at + "unknown area " + a.area;
+                    if ((a.act == MissionDo.Release || a.act == MissionDo.SendAttack) && string.IsNullOrEmpty(a.tag)) return at + "order without a tag";
+                    if (a.act == MissionDo.SendAttack && d.Area(a.area) == null) return at + "unknown area " + a.area;
                     if ((a.act == MissionDo.Show || a.act == MissionDo.Done || a.act == MissionDo.Fail) && (a.goal < 0 || a.goal >= d.goals.Length)) return at + "unknown goal " + a.goal;
                     if (a.act != MissionDo.Spawn) continue;
-                    if (a.order != MissionOrder.Hold && d.Area(a.area) == null) return at + "order without an area";
+                    if (NeedsArea(a.order) && d.Area(a.area) == null) return at + "order without an area";
                     foreach (var k in a.kinds) if (FirstMatchRaces.RoleOf(k) == null) return at + "unknown kind " + k;
                 }
             }
             return "";
         }
+
+        static bool NeedsArea(MissionOrder order) => order == MissionOrder.Patrol || order == MissionOrder.Attack;
     }
 }
