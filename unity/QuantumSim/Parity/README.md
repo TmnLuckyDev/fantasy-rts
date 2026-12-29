@@ -39,7 +39,7 @@ Regenerate the P2 recordings with `MatchReplayBatch.Record -replayOut <file>`; a
 
 ## Summary version 2
 
-UTF-8 JSON Lines. The first object has `format: "ash-and-iron-summary"`, `version: 2`, the resolved `map`, booleans `computer` and `computerSeat1`, and the replay's `ticks` and `every`. Write a row at scheduled tick zero, at multiples of `every`, and at the final scheduled tick. The scheduled `tick` keeps increasing if the simulation stops at an outcome.
+UTF-8 JSON Lines. The first object has `format: "ash-and-iron-summary"`, `version: 2`, the resolved `map`, booleans `computer` and `computerSeat1`, the `soldierCounters` table fingerprint, and the replay's `ticks` and `every`. The comparison rejects differing fingerprints before comparing checkpoints. `p1-soldier-counters.replay` exercises counter hits. Write a row at scheduled tick zero, at multiples of `every`, and at the final scheduled tick. The scheduled `tick` keeps increasing if the simulation stops at an outcome.
 
 | Area | Snapshot |
 |---|---|

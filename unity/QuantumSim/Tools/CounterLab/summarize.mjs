@@ -1,6 +1,6 @@
 ﻿import { readFileSync } from 'node:fs';
 
-const [arenaFile, matchFile] = process.argv.slice(2);
+const [arenaFile, matchFile, choicesFile] = process.argv.slice(2);
 const variants = [0, 10, 15, 20];
 const rate = (n, d) => d ? (100 * n / d).toFixed(1) : 'n/a';
 const load = path => {
@@ -48,5 +48,21 @@ for (const bonus of variants) {
     const before = games.reduce((sum, r) => sum + points(baseline.get(matchKey(r)).winner), 0);
     const after = games.reduce((sum, r) => sum + points(r.winner), 0);
     console.log(`  ${pair}: ${games.length}/12, ${rate(before,games.length)}% → ${rate(after,games.length)}% (${rate(after-before,games.length)} pp)`);
+  }
+}
+
+if (choicesFile) {
+  const choices = load(choicesFile);
+  const key = r => [r.bonus, r.raceA, r.raceB, r.size, r.mixB, r.seatA].join("/");
+  const neutral = new Map(choices.filter(r => r.test === "balanced").map(r => [key(r), r]));
+  const equal = r => Math.abs(r.costB / r.costA - 1) <= 0.05;
+  for (const size of [5, 10, 20]) {
+    const all = choices.filter(r => r.test === "choice" && +r.size === size && neutral.has(key(r)));
+    const pairs = all.filter(r => equal(r) && equal(neutral.get(key(r))) &&
+      Math.abs(r.costA / neutral.get(key(r)).costA - 1) <= 0.05);
+    const tailored = pairs.reduce((sum, r) => sum + score(+r.margin), 0);
+    const balanced = pairs.reduce((sum, r) => sum + score(+neutral.get(key(r)).margin), 0);
+    console.log("Choice " + size + ": " + pairs.length + "/" + all.length +
+      " matched, tailored " + rate(tailored, pairs.length) + "%, balanced " + rate(balanced, pairs.length) + "%");
   }
 }

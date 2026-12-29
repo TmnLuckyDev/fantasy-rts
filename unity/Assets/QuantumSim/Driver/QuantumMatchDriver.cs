@@ -245,7 +245,7 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 var name = RoundNumber == 0 ? RoomCodes.RoomName(code) : RoomCodes.RematchRoomName(MatchId);
                 var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = userId.ToString("N"), CanOnlyJoin = !isHost };
-                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber }, { RoomHost.Property, RoomHost.CreatorActor } };
+                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode(AshAndIron.QuantumData.SoldierCounters.Fingerprint) }, { RematchProperty, RematchRound.Empty.Encode() }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber }, { RoomHost.Property, RoomHost.CreatorActor } };
                 a.CustomRoomOptions = RoomOptionsFor(RoundNumber > 0, a.CustomProperties); // AI-482
                 if (RoundNumber > 0) ConfigureRematchConnection(ref a);
                 var c = RoundNumber == 0 ? await MatchmakingExtensions.ConnectToRoomAsync(a)
@@ -256,9 +256,9 @@ namespace AshAndIron.QuantumSim.Driver
                 var encodedSetup = RoomText("cfg");
                 if (RoundNumber > 0)
                 {
-                    if (encodedSetup != setup.Encode()) { FailRoomStart("setup mismatch"); return; }
+                    if (encodedSetup != setup.Encode(AshAndIron.QuantumData.SoldierCounters.Fingerprint)) { FailRoomStart("setup mismatch"); return; }
                 }
-                else if (!isHost && !RoomSetup.TryParse(encodedSetup, out setup, out var why))
+                else if (!isHost && !RoomSetup.TryParse(encodedSetup, out setup, out var why, AshAndIron.QuantumData.SoldierCounters.Fingerprint))
                 {
                     // Release the guest seat even if the player leaves the error open.
                     Stop();

@@ -5,8 +5,9 @@
     <LangVersion>9.0</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../Assets/AshAndIron/Simulation/*.cs" Exclude="../../../Assets/AshAndIron/Simulation/FirstMatchCombat.cs" />
-    <Compile Include="obj/FirstMatchCombat.cs" />
+    <Compile Include="../../../Assets/QuantumSim/Data/SoldierCounters.cs" />
+    <Compile Include="../../../Assets/AshAndIron/Simulation/*.cs" Exclude="../../../Assets/AshAndIron/Simulation/FirstMatchSimulation.cs" />
+    <Compile Include="obj/FirstMatchSimulation.cs" />
     <None Include="../../../Assets/AshAndIron/Maps/Resources/AshAndIronMaps/*.map.txt" Link="Maps/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

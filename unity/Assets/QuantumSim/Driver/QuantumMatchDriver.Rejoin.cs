@@ -151,7 +151,7 @@ namespace AshAndIron.QuantumSim.Driver
                 if (RoomText(RoundProperty) != match.RoundId.ToString("N")) { GiveUp(Over, "other round"); return; }
                 if (c.CurrentRoom.CustomProperties.ContainsKey(ForfeitProperty)) { GiveUp(Over, "forfeited", true); return; }
                 if (!otherHere) { GiveUp(Over, "nobody to sync from"); return; } // both away = no result
-                if (!RoomSetup.TryParse(RoomText("cfg"), out var joined, out var bad)) { GiveUp(bad, "setup"); return; }
+                if (!RoomSetup.TryParse(RoomText("cfg"), out var joined, out var bad, AshAndIron.QuantumData.SoldierCounters.Fingerprint)) { GiveUp(bad, "setup"); return; }
                 setup = joined;
                 RoundNumber = c.CurrentRoom.CustomProperties[RoundNumberProperty] is int n ? n : 0;
                 MatchId = RoundNumber > 0 ? match.RoundId : Guid.Empty;

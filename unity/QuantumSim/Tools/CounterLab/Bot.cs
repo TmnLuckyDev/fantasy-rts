@@ -10,9 +10,8 @@ using R = AshAndIron.Game.Rules.FirstMatchRaces;
 class Plan
 {
     public string Name;
-    public int Workers, Barracks, Ranges, Towers, Elites, AttackAt, FloorAt;
+    public int Workers, Barracks, Ranges, Towers, AttackAt, FloorAt;
     public bool TowersFirst, WorkersFirst, Raid; // Raid: an attack goes for the enemy workers before the Hall
-    public bool SkipUnusedRange, TryOtherUnits;
     // wanted share of the army by role (weights); only roles whose building the plan has are ever trained
     public Dictionary<Role, int> Mix = new Dictionary<Role, int> { { Role.Blade, 2 }, { Role.Polearm, 1 }, { Role.Ranged, 2 } };
     public Plan With(Action<Plan> f) { var p = (Plan)MemberwiseClone(); f(p); return p; }
@@ -45,11 +44,9 @@ class Bot
         if (used >= limit - 3 && limit < 100 && (used >= limit - 1 || Count(Role.Barracks) > 0 || P.WorkersFirst)) want = Role.Farm;
         else if (P.TowersFirst && Count(Role.Tower) < P.Towers) want = Role.Tower;
         else if (economyReady && Count(Role.Barracks) < Math.Min(1, P.Barracks)) want = Role.Barracks;
-        else if (economyReady && Count(Role.Range) < P.Ranges &&
-            (!P.SkipUnusedRange || P.Mix.Keys.Any(role => R.Of(Kind(role)).Producer == Role.Range))) want = Role.Range;
+        else if (economyReady && Count(Role.Range) < P.Ranges) want = Role.Range;
         else if (Count(Role.Tower) < P.Towers) want = Role.Tower;
         else if (economyReady && Count(Role.Barracks) < P.Barracks) want = Role.Barracks;
-        else if (economyReady && Count(Role.Elite) < P.Elites) want = Role.Elite;
         var k = want == null ? null : Kind(want.Value);
         var idleSite = builds.FirstOrDefault(b => b.order == "Building" && !workers.Any(w => w.order == "Build" && w.work == b.id));
         if (idleSite != null && workers.Count > 0) S.IssueGroup(s, T, new[] { workers[0].id }, "Build", idleSite.x, idleSite.y, out _);
@@ -74,16 +71,9 @@ class Bot
         {
             var options = P.Mix.Keys.Where(r => FirstMatchTroops.Trains(s, b, Kind(r))).ToList();
             if (options.Count == 0) continue;
-            var picks = options.OrderBy(r => (have.TryGetValue(r, out var n) ? n + 0.5 : 0.5) / P.Mix[r]).ThenBy(r => (int)r);
-            foreach (var pick in picks)
-            {
-                if (FirstMatchTroops.Train(s, T, b.id, Kind(pick), out _) == "")
-                {
-                    have[pick] = (have.TryGetValue(pick, out var m) ? m : 0) + 1;
-                    break;
-                }
-                if (!P.TryOtherUnits) break;
-            }
+            var pick = options.OrderBy(r => (have.TryGetValue(r, out var n) ? n + 0.5 : 0.5) / P.Mix[r]).ThenBy(r => (int)r).First();
+            if (FirstMatchTroops.Train(s, T, b.id, Kind(pick), out _) == "")
+                have[pick] = (have.TryGetValue(pick, out var m) ? m : 0) + 1;
         }
 
         Command(s, army);

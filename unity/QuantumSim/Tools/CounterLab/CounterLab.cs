@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
+using AshAndIron.QuantumData;
 using R = AshAndIron.Game.Rules.FirstMatchRaces;
 using S = AshAndIron.Game.Rules.FirstMatchSimulation;
 
@@ -18,7 +19,8 @@ static class CounterLab
         new[] { Role.Blade, Role.Heavy, Role.Ranged },
         new[] { Role.Polearm, Role.Polearm, Role.Blade },
         new[] { Role.Ranged, Role.Marksman, Role.Blade },
-        new[] { Role.Blade, Role.Ranged, Role.Siege }
+        new[] { Role.Blade, Role.Ranged, Role.Siege },
+        new[] { Role.Blade, Role.Polearm, Role.Ranged }
     };
     static readonly int[] Replies = { 1, 2, 0, 0 };
     static int bonus;
@@ -34,8 +36,7 @@ static class CounterLab
 
     public static int Adjust(string attacker, string target, int damage)
     {
-        int group = Group(target);
-        return bonus != 0 && group >= 0 && Group(attacker) == Replies[group]
+        return bonus != 0 && SoldierCounters.Bonus((int?)R.RoleOf(attacker) ?? -1, (int?)R.RoleOf(target) ?? -1) != 0
             ? FirstMatchCombat.Scaled(damage, 100 + bonus)
             : damage;
     }
@@ -135,22 +136,24 @@ static class CounterLab
     static MatchUnit[] Alive(MatchState state, int team) => state.units
         .Where(u => u.team == team && u.hp > 0 && !S.IsHeadquarters(u)).ToArray();
 
-    static IEnumerable<Func<string>> Arenas()
+    static IEnumerable<Func<string>> Arenas(bool choices)
     {
         for (int i = 0; i < Races.Length; i++)
         for (int j = 0; j < Races.Length; j++)
         foreach (int count in new[] { 5, 10, 20 })
         for (int target = 0; target < Replies.Length; target++)
-        foreach (string test in new[] { "pure", "mixed", "larger" })
+        foreach (string test in choices ? new[] { "choice", "balanced" } : new[] { "pure", "mixed", "larger" })
         foreach (int seat in new[] { 0, 1 })
         {
             string a = Races[i], b = Races[j];
             int answer = Replies[target], enemyMix = target;
             if (test == "mixed") { answer += 4; enemyMix += 4; }
+            if (choices) { answer += 4; enemyMix += 4; }
             var left = Army(a, answer, count);
             int budget = left.Sum(Cost);
+            if (test == "balanced") { answer = 8; left = BudgetArmy(a, answer, budget); }
             var right = BudgetArmy(b, enemyMix, test == "larger" ? budget * 125 / 100 : budget);
-            yield return () => $"{test},{a},{b},{count},{answer},{enemyMix},{seat},{left.Length},{right.Length},{budget},{right.Sum(Cost)},{Battle(a, b, seat, left, right, 7):F6}";
+            yield return () => $"{test},{a},{b},{count},{answer},{enemyMix},{seat},{left.Length},{right.Length},{left.Sum(Cost)},{right.Sum(Cost)},{Battle(a, b, seat, left, right, 7):F6}";
         }
     }
 
@@ -211,10 +214,11 @@ static class CounterLab
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         FirstMatchMaps.TextSource = f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", f + ".txt"));
-        bool arena = args[0] == "arena";
+        bool choices = args[0] == "choices";
+        bool arena = args[0] == "arena" || choices;
         if (arena) { var load = FirstMatchMaps.TextSource; FirstMatchMaps.TextSource = f => Flat(load(f)); }
         var shard = args[2].Split('/').Select(int.Parse).ToArray();
-        var cases = (arena ? Arenas() : Matches()).Where((_, i) => i % shard[1] == shard[0]).ToArray();
+        var cases = (arena ? Arenas(choices) : Matches()).Where((_, i) => i % shard[1] == shard[0]).ToArray();
         Console.WriteLine(arena
             ? "bonus,test,raceA,raceB,size,mixA,mixB,seatA,countA,countB,costA,costB,margin"
             : "bonus,raceA,raceB,seatA,scenario,plan,winner,ticks");

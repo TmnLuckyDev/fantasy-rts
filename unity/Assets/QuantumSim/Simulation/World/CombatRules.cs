@@ -135,7 +135,7 @@ namespace Quantum
             {
                 var u = hit.Attacker; var b = hit.Target;
                 if (b->Hp <= 0) continue;
-                b->Hp -= hit.Damage;
+                b->Hp -= AshAndIron.QuantumData.SoldierCounters.Adjust(u->Role, b->Role, hit.Damage);
                 ApplyHitEffects(f, a, u->Team, u->Role, u->Id, b, true, true);
                 KitCleave(f, a, u, b, hit.Damage); // AI-301d
             }
@@ -158,7 +158,7 @@ namespace Quantum
         static void Damage(Frame f, Actors* a, int team, int role, int attackerId, WorldUnit* b, int extra)
         {
             bool alive = b->Hp > 0;
-            b->Hp -= HitDamage(f, a, team, role, attackerId, b, extra, true);
+            b->Hp -= AshAndIron.QuantumData.SoldierCounters.Adjust(role, b->Role, HitDamage(f, a, team, role, attackerId, b, extra, true));
             ApplyHitEffects(f, a, team, role, attackerId, b, alive, true);
         }
 
