@@ -192,6 +192,7 @@ namespace AshAndIron.Game
             if (flow == null || session != null || density || !FirstMatchMissions.Is(mission)) return false;
             ResetPracticeRuntime();
             state = mission;
+            talk.Follow(state); watch.Look(state); // AI-524: before the first tick, so a slow first frame skips no line
             AdoptPractice();
             ObserveIncome();
             CentreOnHome();
@@ -327,7 +328,7 @@ namespace AshAndIron.Game
             else slot = FirstMatchGoal.Slot(h, BigMinimapShown(h), OnlineMatch, font * 1.35f + 8, lowChip.width > 0 ? lowChip.yMax + 2 : 0);
             var words = new GUIContent(line);
             missionGoalStyle.wordWrap = false; // a wrapping style measures narrower than its words
-            float width = Mathf.Min(slot.width, missionGoalStyle.CalcSize(words).x + 2 * pad);
+            float width = Mathf.Min(slot.width, missionGoalStyle.CalcSize(words).x * 1.1f + 2 * pad); // AI-524: slack, the line wrapped in the Web build
             missionGoalStyle.wordWrap = true;
             float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
