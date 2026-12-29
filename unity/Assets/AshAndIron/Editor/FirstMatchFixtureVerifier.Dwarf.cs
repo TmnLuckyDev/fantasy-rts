@@ -8,7 +8,7 @@ using UnityEngine;
 // FirstMatchFixtureVerifier.Races.cs; each passing fixture appends its marker key.
 public static partial class FirstMatchFixtureVerifier
 {
-    static partial void VerifyDwarfCard(System.Text.StringBuilder keys)
+    private static partial void VerifyDwarfCard(System.Text.StringBuilder keys)
     {
         VerifyDwarfRowsMatchTs(); keys.Append(" dwarf_rows_match_ts=1");
         VerifyDwarfRegisteredAndLobby(); keys.Append(" dwarf_lobby=1");

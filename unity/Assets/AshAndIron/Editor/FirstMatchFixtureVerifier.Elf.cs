@@ -10,7 +10,7 @@ using UnityEngine;
 //   steady_aim: +3 on the Forest Sentinel's hits during the 100-tick window and not after, cooldown 300, the card button, a save round trip.
 public static partial class FirstMatchFixtureVerifier
 {
-    static partial void VerifyElfCard(System.Text.StringBuilder keys)
+    private static partial void VerifyElfCard(System.Text.StringBuilder keys)
     {
         VerifyElfRowsMatchTs(); VerifyElfPlayable(); VerifySteadyAim();
         keys.Append(" elf_rows_match_ts=1 elf_playable=1 steady_aim=1");

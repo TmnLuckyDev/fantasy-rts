@@ -8,9 +8,9 @@ using UnityEngine;
 // .Elf.cs, .Undead.cs): each implements its partial method, runs its fixtures and appends its marker keys (" dwarf_rows=1 ...").
 public static partial class FirstMatchFixtureVerifier
 {
-    static partial void VerifyDwarfCard(System.Text.StringBuilder keys);
-    static partial void VerifyElfCard(System.Text.StringBuilder keys);
-    static partial void VerifyUndeadCard(System.Text.StringBuilder keys);
+    private static partial void VerifyDwarfCard(System.Text.StringBuilder keys);
+    private static partial void VerifyElfCard(System.Text.StringBuilder keys);
+    private static partial void VerifyUndeadCard(System.Text.StringBuilder keys);
 
     // AI-161c: a kind the Human or the Orc table fields (shared ids included); later races' kinds are checked by their own cards.
     private static bool HumanOrcKind(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r != null && (FirstMatchRaces.Kind(FirstMatchRaces.Human, r.Value) == kind || FirstMatchRaces.Kind(FirstMatchRaces.Orc, r.Value) == kind); }
@@ -19,35 +19,35 @@ public static partial class FirstMatchFixtureVerifier
     private static string RaceCardKeys()
     {
         var keys = new System.Text.StringBuilder();
-        VerifyDwarfCard(keys); VerifyElfCard(keys); VerifyUndeadCard(keys);
-        VerifyAi161dRaceHeroAbilities(); keys.Append(" race_hero_abilities=1"); // AI-161d
-        VerifyAi161fComputer(keys); // AI-161f
-        VerifyComputerHeroCasts(keys); // AI-228
-        VerifyComputerPathfinder(keys); // AI-264
-        VerifyStateHash(keys); // AI-217
-        VerifyAi219Portable(keys); // AI-219
-        VerifyTableExport(keys); // AI-220
-        VerifyReplay(keys); // AI-221
-        VerifyTwoSeats(keys); // AI-222
-        VerifyComputerMemorySection(keys); // AI-353b
-        VerifyComputerMemory(keys); // AI-353c
-        VerifyComputerSoftTarget(keys); // AI-353d
-        VerifyComputerScout(keys); // AI-353e
-        VerifyComputerTuning(keys); VerifyComputerDeterminism(keys); // AI-353f
-        VerifyEasyCurve(keys); // AI-390
-        VerifyEasyArmyCap(keys); // AI-404
-        VerifyCommandQueue(keys); // AI-223
-        VerifyDeterminismLint(keys); // AI-229
-        VerifyHeroSpawn(keys); // AI-263
-        VerifyElfAmbush(keys); // AI-261
-        VerifyHudFollowups(keys); // AI-259
-        VerifyMatchViewSeam(keys); // AI-249
-        VerifyRuntimeOnView(keys); // AI-250a
-        VerifyQuantumShadow(keys); // AI-250b
-        VerifyOnlineLobby(keys); // AI-253a
-        VerifyHeroData(keys); // AI-301a
-        VerifyHeroLoadout(keys); // AI-301b
-        VerifyHeroProfile(keys); // AI-301f
+        Timed(VerifyDwarfCard, keys); Timed(VerifyElfCard, keys); Timed(VerifyUndeadCard, keys);
+        Timed(VerifyAi161dRaceHeroAbilities); keys.Append(" race_hero_abilities=1"); // AI-161d
+        Timed(VerifyAi161fComputer, keys); // AI-161f
+        Timed(VerifyComputerHeroCasts, keys); // AI-228
+        Timed(VerifyComputerPathfinder, keys); // AI-264
+        Timed(VerifyStateHash, keys); // AI-217
+        Timed(VerifyAi219Portable, keys); // AI-219
+        Timed(VerifyTableExport, keys); // AI-220
+        Timed(VerifyReplay, keys); // AI-221
+        Timed(VerifyTwoSeats, keys); // AI-222
+        Timed(VerifyComputerMemorySection, keys); // AI-353b
+        Timed(VerifyComputerMemory, keys); // AI-353c
+        Timed(VerifyComputerSoftTarget, keys); // AI-353d
+        Timed(VerifyComputerScout, keys); // AI-353e
+        Timed(VerifyComputerTuning, keys); Timed(VerifyComputerDeterminism, keys); // AI-353f
+        Timed(VerifyEasyCurve, keys); // AI-390
+        Timed(VerifyEasyArmyCap, keys); // AI-404
+        Timed(VerifyCommandQueue, keys); // AI-223
+        Timed(VerifyDeterminismLint, keys); // AI-229
+        Timed(VerifyHeroSpawn, keys); // AI-263
+        Timed(VerifyElfAmbush, keys); // AI-261
+        Timed(VerifyHudFollowups, keys); // AI-259
+        Timed(VerifyMatchViewSeam, keys); // AI-249
+        Timed(VerifyRuntimeOnView, keys); // AI-250a
+        Timed(VerifyQuantumShadow, keys); // AI-250b
+        Timed(VerifyOnlineLobby, keys); // AI-253a
+        Timed(VerifyHeroData, keys); // AI-301a
+        Timed(VerifyHeroLoadout, keys); // AI-301b
+        Timed(VerifyHeroProfile, keys); // AI-301f
         return keys.ToString();
     }
 

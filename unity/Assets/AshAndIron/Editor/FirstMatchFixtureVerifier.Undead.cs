@@ -8,7 +8,7 @@ using UnityEngine;
 // AI-161c: the Undead card fixtures (rows, a playable race, corpses, Raise the Fallen). Keys reach the marker through RaceCardKeys.
 public static partial class FirstMatchFixtureVerifier
 {
-    static partial void VerifyUndeadCard(System.Text.StringBuilder keys)
+    private static partial void VerifyUndeadCard(System.Text.StringBuilder keys)
     {
         VerifyAi161cUndeadRows(); keys.Append(" undead_rows_match_ts=1");
         VerifyAi161cUndeadPlayable(); keys.Append(" undead_playable=1");
