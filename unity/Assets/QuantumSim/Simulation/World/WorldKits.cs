@@ -515,6 +515,8 @@ namespace Quantum
                 if (hero == null) continue;
                 var live = LiveHero(f, a, team);
                 if (live != null && live->Role == hero.Role) { StepLastStand(f, live); continue; }
+                var aboard = EmbarkedHero(f, a, team);
+                if (aboard != null && aboard->Role == hero.Role) continue;
                 for (int i = 0; i < KitSlots; i++)
                 {
                     int at = KitRow(f, SlotKey(team, i), out var row);

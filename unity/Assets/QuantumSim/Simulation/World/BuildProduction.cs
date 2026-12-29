@@ -52,11 +52,13 @@ namespace Quantum
             if (IsHero(role))
             {
                 if (!WorldProgression.HeroTierReached(f, team)) return "hall_tier";
-                if (WorldSim.LiveHero(f, a, team) != null) return "hero_limit";
-                if (p->Queued > 0)
+                if (WorldSim.HasLivingHero(f, a, team)) return "hero_limit";
+                for (int n = 0; n < a->N; n++)
                 {
-                    var state = State(f, a, p->Id);
-                    for (int i = 0; i < p->Queued; i++)
+                    var hall = a->A[n];
+                    if (!Owned(hall, team) || hall->Role != Headquarters || hall->Queued == 0) continue;
+                    var state = State(f, a, hall->Id);
+                    for (int i = 0; i < hall->Queued; i++)
                         if (IsHero(QueuedRole(state, i))) return "hero_limit";
                 }
             }

@@ -27,7 +27,7 @@ namespace AshAndIron.Game
             var own = Own(s);
             var queues = new Dictionary<int, string[]>();
             foreach (var p in own) queues[p.id] = queue(p);
-            bool hero = s.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+            bool hero = FirstMatchHeroes.LivingHero(s, FirstMatchRaces.PlayerTeam) != null;
             foreach (var q in queues.Values) foreach (var k in q) hero |= FirstMatchRaces.IsHero(k);
             var rows = new List<RecruitRow>(); var rank = new List<int>();
             int team = FirstMatchRaces.PlayerTeam, free = FirstMatchSimulation.PopulationLimit(s, team) - s.used[team] - s.reserved[team];

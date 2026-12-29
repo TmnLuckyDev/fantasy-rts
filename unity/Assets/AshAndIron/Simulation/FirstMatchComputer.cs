@@ -100,7 +100,7 @@ namespace AshAndIron.Game.Rules
             if (later && race == FirstMatchRaces.Dwarf) Fortress(s, team);
             // AI-264 (computer.ts:187-189): the counter strategy changes only the classic hero kind.
             // Train still checks population, resources, progression and live or queued heroes.
-            if (army.Count >= HeroArmy && !HomeCovered(s, army, plan) && workers.Count >= 4 && hall.queued <= 0 && !army.Exists(u => FirstMatchRaces.IsHero(u.kind)))
+            if (army.Count >= HeroArmy && !HomeCovered(s, army, plan) && workers.Count >= 4 && hall.queued <= 0 && !FirstMatchTroops.HasHero(s, team))
             {
                 Role hero = HeroRole(s);
                 string kind = FirstMatchRaces.Kind(race, hero);
