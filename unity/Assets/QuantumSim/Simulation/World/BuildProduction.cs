@@ -202,17 +202,25 @@ namespace Quantum
             f.Global->WUnitsTrained[team]++;
             if (role != Worker) f.Global->WTroopsTrained[team]++;
             WorldSim.NoteProductionSpawn(trained);
+            // AI-497: a player's soldier takes a cell of its own near the point; the computer's army is as it was
+            bool soldier = trained->Role != Worker && trained->Role != Scout && trained->Role != WorldRules.Transport && trained->Role != WorldRules.Warship, move = false;
+            int rx = 0, ry = 0;
             if (state->HasRally != 0)
             {
                 // AI-369: a worker rallied on a resource gathers it; a deposit cell cannot be walked to, so any other unit stays where it spawned
                 if (!WorldSim.GatherRally(f, trained, state->RallyX, state->RallyY) && (WorldSim.Nav(f).Passable(state->RallyX, state->RallyY) || WorldSim.ResourceAt(f, trained->Team, state->RallyX, state->RallyY, out _) < 0))
                 {
-                    trained->Order = WorldSim.Move;
-                    trained->TargetX = state->RallyX;
-                    trained->TargetY = state->RallyY;
+                    move = true; rx = state->RallyX; ry = state->RallyY;
                 }
             }
-            else if (p->Role != Port && trained->Role != Worker && trained->Role != Scout && trained->Role != WorldRules.Transport && trained->Role != WorldRules.Warship && WorldSim.DefaultRally(f, p, out int rx, out int ry)) { trained->Order = WorldSim.Move; trained->TargetX = rx; trained->TargetY = ry; } // AI-378: no rally: walk to the default rally in front of the door
+            else if (p->Role != Port && soldier) move = WorldSim.DefaultRally(f, p, out rx, out ry); // AI-378: no rally: walk to the default rally in front of the door
+            if (move)
+            {
+                if (soldier && FogRules.Human(f, trained->Team)) WorldSim.Muster(f, a, trained, state->HasRally != 0, ref rx, ref ry);
+                trained->Order = WorldSim.Move;
+                trained->TargetX = rx;
+                trained->TargetY = ry;
+            }
             p->Cooldown = 0;
             p->Queued--;
             int held = Math.Min(TrainLimit - 1, p->Queued);
