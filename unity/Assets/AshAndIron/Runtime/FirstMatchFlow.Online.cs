@@ -47,7 +47,7 @@ namespace AshAndIron.Game
 
         bool CanEditFailedJoin => room != null && !room.IsHost && room.Phase == RoomPhase.Failed;
 
-        void LeaveRoom() { if (room != null) { try { room.Stop(); } catch (System.Exception e) { Debug.LogWarning("AI253A_LEAVE " + e.Message); } } room = null; onlineNote = ""; }
+        void LeaveRoom() { if (room != null) { try { room.Stop(); } catch (System.Exception e) { Debug.LogWarning("AI253A_LEAVE " + e.GetType().Name); } } room = null; onlineNote = ""; }
 
         bool OpenRoom(MatchSessionRequest req)
         {
@@ -59,7 +59,7 @@ namespace AshAndIron.Game
             if (s == null) { onlineNote = "Online matches are not available in this build."; return false; }
             if (!s.Start(req)) { onlineNote = s.Status.Length > 0 ? s.Status : "Could not open the room."; return false; }
             room = s; onlineStep = OnlineStep.Room; onlineNote = "";
-            Debug.Log("AI253A_ROOM_CODE code=" + s.RoomCode + " role=" + (s.IsHost ? "host" : "guest")); // the same text the screen shows
+            Debug.Log("AI253A_ROOM_CODE tag=" + RoomCodes.LogTag(s.RoomCode) + " role=" + (s.IsHost ? "host" : "guest"));
             return true;
         }
 

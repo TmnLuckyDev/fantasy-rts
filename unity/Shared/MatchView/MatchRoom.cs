@@ -47,6 +47,15 @@ namespace AshAndIron.Game.View
             return b.ToString();
         }
         public static bool Valid(string s) => s != null && s.Length == Length && Normalize(s) == s;
+        // A short, many-to-one diagnostic tag lets both seats correlate room events.
+        public static string LogTag(string code)
+        {
+            if (!Valid(code)) return "-";
+            int tag = 0;
+            foreach (char ch in code) tag = (tag * 31 + Alphabet.IndexOf(ch)) & 255;
+            return tag.ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         public static string RoomName(string code) => "ash-" + code; // the Photon room name; the prefix keeps a code apart from the spike rooms
         public static string RematchRoomName(Guid matchId) => "ash-rematch-" + matchId.ToString("N");
     }

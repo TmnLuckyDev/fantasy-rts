@@ -170,7 +170,7 @@ namespace AshAndIron.QuantumSim.Driver
             return true;
         }
 
-        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; if (p == RoomPhase.Starting) startDeadline = Time.realtimeSinceStartup + OpeningStart.Seconds; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " code=" + code + " host=" + (isHost ? 1 : 0)); }
+        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; if (p == RoomPhase.Starting) startDeadline = Time.realtimeSinceStartup + OpeningStart.Seconds; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " tag=" + RoomCodes.LogTag(code) + " host=" + (isHost ? 1 : 0)); }
         void Fail(string text) { error = text; SetPhase(RoomPhase.Failed); status = text; Debug.LogWarning("AI253A_ROOM_FAILED " + text); }
 
         static string Friendly(Exception e)
@@ -179,7 +179,7 @@ namespace AshAndIron.QuantumSim.Driver
                 return oe.ErrorCode == ErrorCode.GameDoesNotExist ? "No room with that code. Check it and try again." : oe.ErrorCode == ErrorCode.GameFull ? "That room is full." : oe.ErrorCode == ErrorCode.GameClosed ? "That room is closed." : "Could not join the room (" + oe.ErrorCode + ").";
             if (e is DisconnectException || e is OperationTimeoutException) return "Could not reach the game servers. Check your connection.";
             if (e is AuthenticationFailedException) return "The game servers refused the connection.";
-            return "Could not open the room: " + e.Message;
+            return "Could not open the room. Please try again.";
         }
 
         void Subscribe()
@@ -277,7 +277,7 @@ namespace AshAndIron.QuantumSim.Driver
                 localHero = kept != null ? kept[0] - '0' : heroFor?.Invoke(setup.RaceFor(LocalRoomSeat)) == 1 ? 1 : 0;
                 client.EventReceived += ObserveRoomEvent;
                 ReadRematchRound();
-                Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1
+                Debug.Log("AI253A_ROOM joined tag=" + RoomCodes.LogTag(code) + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1
                     + " round=" + RoundNumber + " visible=" + (client.CurrentRoom.IsVisible ? 1 : 0));
                 SetPhase(RoomPhase.Waiting);
             }
@@ -415,7 +415,7 @@ namespace AshAndIron.QuantumSim.Driver
             }
             else if (!client.CurrentRoom.CustomProperties.ContainsKey(BegunProperty)) return false;
             roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch, () => lostReason);
-            SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
+            SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " tag=" + RoomCodes.LogTag(code));
             return true;
         }
 
@@ -442,7 +442,7 @@ namespace AshAndIron.QuantumSim.Driver
             nextRound?.Stop(); nextRound = null;
             rematchLifetime?.Cancel(); rematchLifetime?.Dispose(); rematchLifetime = null;
             ReleaseSubscriptions();
-            if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.Message); } runner = null; }
+            if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.GetType().Name); } runner = null; }
             if (client != null) { Depart(client); client = null; } // leaving the room is what tells the other player
             if (room) { phase = RoomPhase.None; roomView = null; }
         }

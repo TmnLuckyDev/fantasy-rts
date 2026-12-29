@@ -18,6 +18,12 @@ async function match(browser, name, run) {
   const mk = async side => {
     const viewport = side === 'A' ? { width: 360, height: 640 } : { width: 412, height: 915 };
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: true });
+    await ctx.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: undefined });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async text => { window.__testRoomInvite = text; } }
+      });
+    });
     const page = await ctx.newPage(), logs = [];
     page.on('console', m => logs.push({ type: m.type(), text: m.text() }));
     page.on('pageerror', e => logs.push({ type: 'pageerror', text: String(e) }));
@@ -45,8 +51,11 @@ async function match(browser, name, run) {
     for (const c of [A, B]) await c.page.waitForFunction(() => typeof document.querySelector('#unity-fullscreen-button')?.onclick === 'function', undefined, { timeout: 120000 });
     await A.page.waitForTimeout(4000);
     await click(A, A.geometry.noSave.online); await click(A, A.geometry.online.menu.create);
-    const code = (await waitFor(A, /AI253A_ROOM_CODE code=(\w+) role=host/, 30000, 'the room code'))[1];
     await waitFor(A, /AI253A_ROOM joined/, 60000, 'A in the room');
+    await click(A, A.geometry.online.room.copy);
+    const copied = await A.page.waitForFunction(() => window.__testRoomInvite);
+    const code = new URL(await copied.jsonValue()).hash.match(/^#room=([A-HJ-KM-NP-Z2-9]{5})$/)?.[1];
+    if (!code) throw new Error('The host did not copy a valid room invite.');
     await click(B, B.geometry.noSave.online); await click(B, B.geometry.online.menu.join);
     for (const ch of code) await click(B, B.geometry.online.join.keys[ch], 250);
     await click(B, B.geometry.online.join.go);
