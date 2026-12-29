@@ -4,6 +4,9 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-488 Small screens show everything:** DONE 2026-12-29 on main (7d931b59), not deployed. The match screen itself in a short wide window is unchanged.
+- **AI-487 Walls look like walls while they are built:** DONE 2026-12-29 on main (7d931b59), not deployed.
+- **AI-486 The computer uses its hero's new skills:** DONE 2026-12-29 on main (7d931b59), not deployed. Normal and Hard; Easy keeps the signature.
 - **AI-495 New review with scores:** DONE 2026-12-29. All 38 areas 5.4 to 5.7: interface 5.9, gameplay 5.3, art 5.9, new player 5.9. Lowest: combat effects 4, clarity in fights 4 ([review](review-20261229-overall.md)).
 - **AI-485 Healers and necromancers march with the army:** DONE 2026-12-28 on main (9a93c1b1), not deployed. The MEND and RAISE button beside the hero's follows as AI-485b (c/ai-485b-second-ability).
 - **AI-484 Orcs look clean from the side:** DONE 2026-12-28 on main (9a93c1b1), not deployed.

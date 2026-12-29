@@ -6,12 +6,12 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 12 | 5 | 7 | 0 |
+| Now | 9 | 3 | 6 | 0 |
 | Next | 3 | 0 | 3 | 0 |
 | Later | 11 | 2 | 6 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **40** | 12 | 23 | 5 |
+| **Total open** | **37** | 10 | 22 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -70,24 +70,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Less waiting from PLAY NOW to the first order.
 - Left: The sharper ground of AI-456 made match start longer. Measure first, then remove the largest cost without changing the picture. No art on demand. Agent running (.tmp/ai-415, c/ai-489-match-start).
 - Depends on: None
-
-### AI-488 Small screens show everything (S)
-
-- Player: Low, wide windows and 320 px phones show every menu row and button whole.
-- Left: Lower lobby rows hidden in a short landscape window, the check mark over Valorian Crown at 320 px, +5 cut by a pixel in large text, and the open findings F3 to F7 of review-20261227-overall.md. Agent running (.tmp/ai-416, c/ai-488-small-screens).
-- Depends on: None
-
-### AI-487 Walls look like walls while they are built (S)
-
-- Player: A north-south wall under construction looks like a wall, not a row of posts.
-- Left: Last open part of AI-400, with a check of the First Land forest paint against concealment. Agent running (.tmp/ai-424, c/ai-487-wall-sites).
-- Depends on: None
-
-### AI-486 The computer uses its hero's new skills (M)
-
-- Player: On Normal and Hard the enemy hero learns and uses its three skills, so heroes meet on equal terms.
-- Left: Part 301l of AI-301. Rank 1 of the approved Standard kit only. Easy keeps the signature skill only. Agent running (.tmp/ai-410, c/ai-486-computer-kit).
-- Depends on: AI-301i
 
 ## Next
 
@@ -150,7 +132,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. North-south walls and wall damage are live (0725402f). The Undead roofs, the Elf hall portrait and cliffs were checked and need nothing (ai-400h-roofs.md). Open: First Land forest paint against concealment (ai-295 N-5), and north-south walls under construction still look like posts.
+- Left: All parts are live or on main; the last two (walls under construction, First Land forest) came with AI-487. Close after the user has seen them.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
@@ -170,7 +152,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-301 Choose your hero loadout (L)
 
 - Player: Set your hero's skills before a match, also online.
-- Left: All twenty Human and Orc skills have rules in both simulations. User yes 2026-12-28 to the Standard kit in ai-301-numbers-proposal.md (three skills for each of the four heroes, rank 1; other races keep their signature). Agent running on learn and cast buttons with that kit in every match, offline and online (.tmp/ai-400d, c/ai-301i-hero-buttons). Later: the computer uses its kit (301l), a picker for other kits (301g with handshake 301e), rank 2 numbers (not shown to the user yet).
+- Left: Learn and cast buttons with the approved Standard kit are on main (7d931b59), offline and online, and the computer uses its kit on Normal and Hard. Next: both players' kits in the online room (301e, Codex queue), then a picker (301g), rank 2 numbers shown to the user first (AI-301r2, Codex queue).
 - Depends on: AI-270
 
 ### AI-136 Computer personalities (offline and campaign) (M)

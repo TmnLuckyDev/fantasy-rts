@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 10:45 / Coordinator (Claude): hero skills on main
+
+- **On main, not deployed (7d931b59, tested as a6c2ee93):** hero skill buttons (AI-301i), six review fixes (AI-301j), second ability button (AI-485b), the computer's hero kit (AI-486), connected wall sites (AI-487), small screens (AI-488). `gate-full.sh batch3` green: fixture, 80 parity scripts, goldens unchanged, build, strict online rematch (opened at tick 40 and 53). Live cases reload, cut20, guestLobby and reloadRematch passed. Online room version ai301j-1. Pins 1112 lines, one changed (AI301_HERO_TABLE). Preview 4220 updated. Not checked live: learned skills after a rejoin.
+- **In test (`.tmp/ai-270`, 53ad4210 = `int/batch4`):** AI-136 play styles.
+- **Claude agents (from int/batch4 unless noted):** AI-489 match start (.tmp/ai-415), AI-494 fight centre (.tmp/ai-400f, from int/heroes2), AI-496 small map (.tmp/ai-416), AI-497 places for new soldiers (.tmp/ai-410, rules), AI-498 first look (.tmp/ai-404), AI-500 building outlines (.tmp/ai-424, keep art/ and .tmp-lab/), AI-502 keep training (.tmp/ai-400d, rules). AI-499 starts after AI-494.
+- **Codex queue:** AI-493 running, then AI-501, AI-503, AI-490, AI-301e, AI-492, AI-491, AI-301r2, AI-142.
+- **User, 2026-12-29:** yes to a later Easy attack on the hall (AI-501), a keep-training switch (AI-502) and mild strengths between soldiers (AI-503; show the table before it goes live).
+- **Exact next action:** read the test of batch4, look at the style row on the opponent page, merge.
+
 ### 2026-12-29 09:10 / Coordinator (Claude): 24 hour round for Claude and Codex
 
 - **User, 2026-12-29 08:55:** start both, restart both after every usage reset for the next 24 hours, and make sure both have enough cards. Ends 2026-12-30 09:00. This replaces "no more Codex cards". The Claude session wakes hourly by itself.
