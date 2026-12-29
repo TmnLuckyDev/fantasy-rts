@@ -25,7 +25,7 @@ namespace AshAndIron.Game
         public bool OpenOnline(float now)
         {
             if (!OnlineAvailable || !SetupVisible || ConfirmVisible || SettingsVisible || !Accept(now)) return false;
-            OnlineVisible = true; onlineStep = OnlineStep.Menu; joinCode = ""; onlineNote = ""; ToastText = "";
+            OnlineVisible = true; onlineStep = OnlineStep.Menu; joinCode = ""; onlineNote = ""; ToastText = ""; fromLink = false;
             Debug.Log("AI253A_LOBBY action=open"); return true;
         }
 
@@ -36,9 +36,11 @@ namespace AshAndIron.Game
             {
                 bool editCode = CanEditFailedJoin;
                 LeaveRoom();
+                fromLink = false; // AI-509: from here on it is the ordinary online menu
                 onlineStep = editCode ? OnlineStep.Join : OnlineStep.Menu;
                 Debug.Log(editCode ? "AI253A_LOBBY action=edit-code" : "AI253A_LOBBY action=cancel-room");
             }
+            else if (onlineStep == OnlineStep.Join && fromLink) CloseLinkPage();
             else if (onlineStep == OnlineStep.Join) { onlineStep = OnlineStep.Menu; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=cancel-join"); }
             else { OnlineVisible = false; onlineNote = ""; Debug.Log("AI253A_LOBBY action=close"); }
         }
@@ -79,6 +81,7 @@ namespace AshAndIron.Game
         {
             if (!RoomCodes.Valid(joinCode)) { onlineNote = "A room code has " + RoomCodes.Length + " characters."; return false; }
             if (!Accept(now)) return false;
+            InviteLink.ClearAddress(); // AI-509: a reload must not try the link again
             return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = joinCode, HeroFor = ResolveHero });
         }
 
@@ -112,6 +115,7 @@ namespace AshAndIron.Game
             FirstMatchSetup.MirrorPlayable = true; againSettings = m; PendingRoom = r;
             bool ok;
             try { ok = Launch(); } finally { Choice = oldChoice; FirstMatchSetup.MirrorPlayable = oldMirror; againSettings = null; PendingRoom = null; }
+            if (ok) DropInvite(); // AI-509: a match that started (a rejoined one too) spends the link
             Debug.Log("AI253A_LAUNCH slot=" + slot + " ok=" + (ok ? 1 : 0) + " player=" + s.RaceFor(slot) + " opponent=" + s.OtherRaceFor(slot) + " map=" + s.Map);
             return ok;
         }
@@ -128,7 +132,7 @@ namespace AshAndIron.Game
         void DrawOnline(HudLayout h, float now)
         {
             Backdrop(h); OnlineStyles(h.Scale);
-            var l = FirstMatchOnlineScreen.Compute(h, onlineStep); var p = l.Panel; var e = Event.current;
+            var l = FirstMatchOnlineScreen.Compute(h, onlineStep, LinkPage); var p = l.Panel; var e = Event.current;
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
@@ -147,6 +151,7 @@ namespace AshAndIron.Game
                 }
                 if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
             }
+            else if (LinkPage) DrawLinkPage(l, now);
             else if (onlineStep == OnlineStep.Join)
             {
                 GUI.Label(l.Title, "Join a room", lobbyHeader);
@@ -173,12 +178,15 @@ namespace AshAndIron.Game
             bool host = r.IsHost, failed = r.Phase == RoomPhase.Failed;
             GUI.Label(l.Title, failed ? "Room unavailable" : host ? "Your room" : "Room joined", lobbyHeader);
             Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(r.RoomCode, RoomCodes.Length), codeStyle);
-            if (Btn(l.Copy, copiedUntil > Time.unscaledTime ? "COPIED" : "COPY", lobbySecondary)) { Clipboard.Copy(r.RoomCode); copiedUntil = Time.unscaledTime + 2f; Debug.Log("AI253A_LOBBY action=copy"); }
+            var link = host && !failed ? InviteLink.Build(Application.absoluteURL, r.RoomCode) : "";
+            if (link.Length > 0) DrawShare(l.Copy, link, r.RoomCode, r.Phase == RoomPhase.Waiting); // AI-509: the host sends a link
+            else if (Btn(l.Copy, copiedUntil > Time.unscaledTime ? "COPIED" : "COPY", lobbySecondary)) { Clipboard.Copy(r.RoomCode); copiedUntil = Time.unscaledTime + 2f; Debug.Log("AI253A_LOBBY action=copy"); }
             var s = r.Setup;
             if (s != null) GUI.Label(l.Summary, FirstMatchRaces.FactionName(s.Race0) + " vs " + FirstMatchRaces.FactionName(s.Race1) + "  ·  " + FirstMatchSetup.ShortName(s.Map) + "  ·  " + r.Players + "/2 in the room", info2);
             GUI.Label(l.Status, FirstMatchOnlineScreen.StatusLine(r.Phase, host, r.Players, r.LocalReady, r.OpponentReady, r.Error), failed ? errorStyle : cardBlurb);
             bool canReady = r.Phase == RoomPhase.Lobby;
-            { bool tap = Btn(l.Primary, r.LocalReady ? "NOT READY" : "READY", canReady ? lobbyPrimary : lobbyDisabled, canReady); if (tap && canReady && Accept(now)) r.SetReady(!r.LocalReady); }
+            if (failed && fromLink) { if (Btn(l.Primary, "MAIN MENU", lobbyPrimary, true) && Accept(now)) { CloseLinkPage(); return; } } // AI-509: a dead link is one tap from the menu
+            else { bool tap = Btn(l.Primary, r.LocalReady ? "NOT READY" : "READY", canReady ? lobbyPrimary : lobbyDisabled, canReady); if (tap && canReady && Accept(now)) r.SetReady(!r.LocalReady); }
             if (Btn(l.Secondary, CanEditFailedJoin ? "EDIT CODE" : "CANCEL", lobbySecondary)) OnlineBack();
         }
         float copiedUntil;
