@@ -321,6 +321,7 @@ namespace AshAndIron.Game.Rules
         static void CastClassicHero(MatchState s, List<MatchUnit> army)
         {
             const int team = FirstMatchRaces.ComputerTeam;
+            UseKit(s); // AI-486
             if (FirstMatchHeroes.CooldownLeft(s, team) != 0) return;
             var hero = army.Find(u => FirstMatchRaces.IsHero(u.kind));
             if (hero == null) return;
