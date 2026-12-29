@@ -66,7 +66,7 @@ namespace AshAndIron.Game.Rules
                     var u = m == null ? null : FirstMatchSimulation.Find(s, m.unit);
                     if (u == null || u.hp <= 0 || m.until > s.tick) continue;
                     u.hp = 0; s.stats.unitsLost[u.team]++;
-                    if (FirstMatchCombat.UsesPopulation(u.kind)) s.used[u.team] = Math.Max(0, s.used[u.team] - FirstMatchTroops.Pop(u.kind));
+                    if (FirstMatchSimulation.UsesMatchPopulation(s, u)) s.used[u.team] = Math.Max(0, s.used[u.team] - FirstMatchTroops.Pop(u.kind));
                 }
             if (b != null && b.list != null) b.list.RemoveAll(c => c == null || c.expiresAt <= s.tick);
             foreach (var u in s.units)

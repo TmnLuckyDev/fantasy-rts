@@ -1,0 +1,176 @@
+# AI-521, campaign mission 1 "The Silent Bell": Millbrook Road. North is up, x counts from the left, y from the bottom.
+# Letters: . grass  r road or bare earth  f forest  w water  b bridge  k rock  x closed grass. See ../README.md.
+id c1-millbrook
+name Millbrook Road
+ships no
+
+# starts: the player at the west end, the raiders' last camp on the hill in the east
+start human 7 14
+start orc 49 21
+
+# places for units
+place shrine_foes 26 18
+place village_foes 37 16
+place bell 36 18
+place villagers 35 27
+place camp_foes 49 22
+place exit 54 24
+
+# areas for triggers: x y width height (lower left corner)
+area start 4 12 7 6
+area shrine 20 15 8 9
+area crossing 11 14 7 4
+area village 29 10 14 12
+area bell 33 16 7 6
+area pen 34 26 4 3
+area camp 45 18 9 9
+area trail 52 22 4 4
+
+# the field by the start
+prop fence_a 3 12
+prop fence_a 4 12
+prop fence_a 5 12
+prop fence_a 7 12
+prop fence_a 8 12
+prop fence_b 6 12
+prop fence_b 10 12
+prop fence_a 3 7
+prop fence_b 4 7
+prop fence_a 6 7
+prop fence_a 7 7
+prop fence_b 9 7
+prop fence_a 10 7
+prop barrel 10 9
+prop stump_a 2 8
+
+# the shrine: a standing stone with fallen slabs
+prop stone_up 23 21
+prop slab_a 22 20
+prop slab_b 25 20 mirror
+prop slab_c 21 22
+prop slab_c 26 22 mirror
+prop slab_b 24 23
+prop flower_cream 22 21
+prop flower_cream 25 22
+prop flower_violet 23 23
+prop stones 21 19
+
+# Millbrook: empty houses, the bell tower, yards with broken fences
+prop tower 35 19
+prop house 29 19
+prop house_burnt 39 19
+prop house 30 11
+prop house_ruin 35 10
+prop house 39 11 mirror
+prop fence_a 29 18
+prop fence_a 30 18
+prop fence_b 31 18
+prop fence_b 39 18
+prop fence_a 41 18
+prop fence_a 30 13
+prop fence_b 31 13
+prop fence_a 39 13
+prop fence_a 40 13
+prop fence_b 34 11
+prop fence_a 38 11
+prop barrel 32 19
+prop crate 38 19
+prop barrel 33 12
+prop crate 38 12
+prop barrel 41 12
+prop crate 32 17
+prop arch_rubble 36 13
+prop flower_yellow 32 21
+prop flower_cream 41 10
+prop stump_b 29 10
+
+# the pen: fence front and back, stone walls at the sides, the gate stands open to the south
+prop fence_a 33 29
+prop fence_a 34 29
+prop fence_a 35 29
+prop fence_a 36 29
+prop fence_a 37 29
+prop fence_a 38 29
+prop fence_a 33 25
+prop fence_a 34 25
+prop fence_a 37 25
+prop fence_a 38 25
+prop barrel 39 26
+prop crate 32 25
+prop stump_a 40 29
+
+# the raiders' camp: the dead tree, what they pulled down, their stores and seats round the fire
+prop pine 49 25
+prop house_burnt 44 23
+prop arch_rubble 51 20
+prop barrel 47 25
+prop barrel 48 25
+prop crate 52 23
+prop crate 51 18
+prop stump_a 48 21
+prop stump_b 50 21
+prop stump_a 49 19
+prop stones 49 20
+prop fence_b 45 18
+prop fence_b 46 17
+
+# along the way
+prop bush_a 8 18
+prop tuft_a 10 17
+prop flower_yellow 11 13
+prop flower_violet 17 13
+prop bush_b 17 20
+prop stones 19 15
+prop stump_a 18 11
+prop bush_a 24 13
+prop tuft_b 21 28
+prop flower_cream 15 23
+prop bush_b 31 23
+prop stones 40 23
+prop bush_a 44 20
+prop stump_b 41 27
+prop bush_b 22 4
+prop flower_yellow 29 6
+prop tuft_a 47 11
+prop stones 50 13
+prop bush_a 8 23
+prop flower_violet 6 21
+
+map
+35 ffffffffffffffwwwfffffffffffffffffffffffffffffffffffffff
+34 fffffffffff....wwwffffffffffffffffffffffffffffffffffffff
+33 ffffffffff.....wwwffffffffffffffffkkkfffffffffffffffffff
+32 ffff....ff....ww..fffffffffffffffkk......fffffffffffffff
+31 ffff.........ww....ffffffffffff..........fffffffffffffff
+30 fff....ff....ww....ffff...fffff............f..ffffkfffff
+29 f....ffffff..ww....f..........................kkkkkkfkff
+28 f....ffffff..bbb.................k....k........kkkkkkkkf
+27 ff...ffffff..bb..................k....k.........kkkkkkkf
+26 fff..ffffff.www............ffff..k....k............kkkkf
+25 ff....fffff.www.....kkk...fffff...........ff............
+24 ff.....ff....ww...........ffff.....r......fff..........r
+23 fff..........ww............fff....r......ffff......rrrr.
+22 ffff....ff...ww.............f....r.......fff.....rr...ff
+21 ffff....ffffww...................r.......fff...rrr....ff
+20 fff.....fffww....................r............rrr....kkf
+19 ff.........ww.......rrrrrrr......r...........rrr.....kkf
+18 ff..........www...rrrrrrrrrr.....r.........rrrr.....kkkf
+17 ff..........www.rrrrr....rrrrrr..rrrr....rrrrr....kkkkff
+16 ff........rrrbbrrrr........rrrrr.rrrrr.rrrrr......kkkkff
+15 ........rrrrrbbrr............rrrrrrrrrrrrr........kkkfff
+14 rrrrrrrrrrr..ww....fff.....ff.rrrrrrrrrrr...fff.......ff
+13 rrrrrrrrrr...ww....ffff....fff....rrr......ff.....k...ff
+12 .............ww....fff.....fff............ff......kfffff
+11 ff............www.fff.....fffff...................ffffff
+10 ff..rrrrrr....www..ff.......ff....................ffffff
+ 9 ff............www..fffff..........................ffffff
+ 8 ff..rrrrrr....wwww..f...............w...ffff......ffffff
+ 7 fff............www...............wwwwwwwfffff.....ffffff
+ 6 ffff..ffff......ww...............wwwwwwwwwfff....fffffff
+ 5 f...ffffff......ww..........ff...wwwwwwwwfffff....ffffff
+ 4 f...fffff......ww........ffffff..wwwwwwwwfffff.....fffff
+ 3 ff...........ffww......ffffffff..ffwwwwwffffff.......fff
+ 2 fffff....ffffffww.....ffffffff..ffffffffffffffffff...fff
+ 1 ffffff..ffffffffwwffffffffffff..ffffffffffffffffffffffff
+ 0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffff
+end

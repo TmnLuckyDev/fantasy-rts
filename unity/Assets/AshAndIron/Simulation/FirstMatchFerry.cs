@@ -180,7 +180,7 @@ namespace AshAndIron.Game.Rules
                 if (ship != null && ship.hp > 0) continue;
                 var u = s.ferry.cargo[i]; s.ferry.cargo.RemoveAt(i); s.ferry.ship.RemoveAt(i);
                 s.stats.unitsLost[u.team]++;
-                if (FirstMatchCombat.UsesPopulation(u.kind)) s.used[u.team] = Math.Max(0, s.used[u.team] - FirstMatchTroops.Pop(u.kind));
+                if (FirstMatchSimulation.UsesMatchPopulation(s, u)) s.used[u.team] = Math.Max(0, s.used[u.team] - FirstMatchTroops.Pop(u.kind));
             }
         }
     }

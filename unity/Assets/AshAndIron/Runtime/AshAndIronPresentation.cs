@@ -160,7 +160,19 @@ namespace AshAndIron.Game
         // Footprints are handled at run time (FirstMatchEnvArt.Observe hides decor within 3 cells of any building).
         void ScatterDecor(int w, int h, FirstMatchMapData map)
         {
-            foreach (var spot in DecorSpots(w, h, map == null ? (System.Func<int, int, MapTile>)FirstLandTile : map.TileAt, map == null)) env.AddDecor(spot.x, spot.y, spot.hash);
+            foreach (var spot in DecorSpots(w, h, map == null ? (System.Func<int, int, MapTile>)FirstLandTile : map.TileAt, map == null))
+                if (map == null || !BesideProp(map, spot.x, spot.y)) env.AddDecor(spot.x, spot.y, spot.hash);
+        }
+
+        // AI-521: no random bush inside a campaign map's houses, fences and the like.
+        static bool BesideProp(FirstMatchMapData map, float x, float y)
+        {
+            for (var i = 0; i < map.PropCount; i++)
+            {
+                var p = map.PropAt(i);
+                if (MapProps.TryGet(p.Art, out var k) && x > p.X - 1.5f && x < p.X + k.Width + .5f && y > p.Y - 1.5f && y < p.Y + k.Height + .5f) return true;
+            }
+            return false;
         }
 
         // AI-468: a deposit beside counts as grass here: decor missing round a hidden mine or wood would give it away.
@@ -284,7 +296,7 @@ namespace AshAndIron.Game
                     case MapTile.Quarry: Prop("quarry-0", x, y, 1.68f); break;
                 }
             }
-            if (env != null) { ScatterDecor(w, h, map); env.AddLandmark(FirstMatchLandmarks.Of(map.Id)); } // AI-465
+            if (env != null) { ScatterDecor(w, h, map); env.AddLandmark(FirstMatchLandmarks.Of(map.Id)); env.AddMapProps(map); } // AI-465, AI-521
             FirstMatchStartCost.Mark("props");
             BuildFog();
         }
