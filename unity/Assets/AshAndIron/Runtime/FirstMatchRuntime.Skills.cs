@@ -26,7 +26,7 @@ namespace AshAndIron.Game
         HudLayout WithSkills(HudLayout h)
         {
             if (SkillStripShown) h.Deselect = FirstMatchSkills.Deselect(h, ArmyShortcutCount() > 0);
-            return h;
+            return MissionLayout(h); // AI-525
         }
 
         Rect SkillRect(HudLayout h, int i, int n) => FirstMatchSkills.ButtonRect(h, i, n, ArmyShortcutCount() > 0);

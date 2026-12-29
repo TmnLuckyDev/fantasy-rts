@@ -41,7 +41,7 @@ namespace AshAndIron.Game
         {
             if (++frames < 5) return;
             var runtime = FindAnyObjectByType<FirstMatchRuntime>();
-            if (runtime != null && runtime.StartMission(id)) Destroy(gameObject);
+            if (runtime != null && runtime.ShowMission(FirstMatchSimulation.NewMission(id))) Destroy(gameObject);
         }
 
         static MissionDef PartyMission() => new MissionDef
@@ -74,26 +74,5 @@ namespace AshAndIron.Game
                     Say("Oda", "A hall! Now we can build."), Show(1)),
             }
         };
-    }
-
-    public sealed partial class FirstMatchRuntime
-    {
-        // Starts a mission as the lesson is started: offline, on the old simulation, whatever the address asks for.
-        public bool StartMission(string id)
-        {
-            if (flow == null || session != null || density) return false;
-            var next = FirstMatchSimulation.NewMission(id);
-            if (next == null) return false;
-            ResetPracticeRuntime();
-            state = next;
-            AdoptPractice();
-            ObserveIncome();
-            CentreOnHome();
-            flow.Show();
-            flow.SetupVisible = false;
-            paused = false;
-            notice = "";
-            return true;
-        }
     }
 }

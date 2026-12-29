@@ -26,6 +26,7 @@ namespace AshAndIron.Game
         bool AwarenessIsHud(Vector2 p)
         {
             if (state == null) return false;
+            if (MissionHit(p)) return true; // AI-525
             var h = Hud();
             var row = AwarenessButtons(h); if (!GroupsShown) row.xMax = FirstMatchHud.AwarenessSlot(row, FirstMatchHud.AwarenessSlots - 1).xMax; // AI-434: without the group buttons their places are land
             return !(placing.Active && StopInRow) && h.ToPixels(row).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && (h.ToPixels(AwarenessOverviewRect(h)).Contains(p) || h.ToPixels(ZoomRect(h)).Contains(p))) || attackWords.width > 0 && h.ToPixels(attackWords).Contains(p) || lowChip.width > 0 && h.ToPixels(lowChip).Contains(p);

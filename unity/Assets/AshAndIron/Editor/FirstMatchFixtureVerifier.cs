@@ -483,6 +483,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyPracticeScenario(autoKeys); // AI-107a
         VerifyMissionCore(autoKeys); // AI-522
         VerifyCampaignSave(autoKeys); // AI-523
+        VerifyMissionHud(autoKeys); // AI-525
         PracticeGoalsFollowAppliedState(autoKeys); // AI-107b
         PracticeExitAndEasyHandoff(autoKeys); // AI-107c
         PracticeOfferIsNewPlayerOnly(autoKeys); // AI-107d

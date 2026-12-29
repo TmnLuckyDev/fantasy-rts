@@ -45,6 +45,8 @@ namespace AshAndIron.Game
         {
             int space = kind.IndexOf(' '); var name = space > 0 ? kind.Substring(0, space) : kind;
             var hall = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam), Role.Headquarters);
+            // AI-525: a mission without a headquarters has nothing to recruit at
+            if (FirstMatchMissions.Is(s) && !s.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u))) return name + " has fallen.";
             var cost = FirstMatchTroops.GoldCost(kind) + " gold, " + FirstMatchTroops.UnitWood(kind) + " wood.";
             return name + " has fallen. " + (FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel
                 ? "Recruiting again needs " + hall + " level " + FirstMatchProgression.MaxHallLevel + " and " + cost
