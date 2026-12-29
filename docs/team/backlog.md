@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-511**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-512**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 13 | 5 | 8 | 0 |
+| Now | 14 | 6 | 8 | 0 |
 | Next | 3 | 0 | 3 | 0 |
 | Later | 12 | 4 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **42** | 14 | 23 | 5 |
+| **Total open** | **43** | 15 | 23 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-511 Every page checked as a real phone shows it (S)
+
+- Player: Buttons and texts have the right size on your phone, not only in our pictures.
+- Left: The medal button was half as wide on sharp screens, unseen because pictures were taken at sharpness 1. Go through every page at 2 and 3 and fix what differs. Starts when batch5 is built.
+- Depends on: None
 
 ### AI-510 Six faults from the review (S)
 
