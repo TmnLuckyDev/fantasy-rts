@@ -53,7 +53,12 @@ public static partial class FirstMatchFixtureVerifier
             {
                 var settings = FirstMatchSettings.SkirmishDefaults(); settings.map = map;
                 var s = FirstMatchSimulation.NewMatch(new MatchSetup { opponentRace = race, difficulty = MatchSetup.Hard }, settings);
-                for (int until = 1000; until <= 7000; until += 1000) { DefenceRun(s, until); DefenceOpen(s, map + " " + race + " tick " + until); }
+                HashSet<int> previousClosed = null, reached = null;
+                for (int until = 1000; until <= 7000; until += 1000)
+                {
+                    DefenceRun(s, until);
+                    DefenceOpen(s, map + " " + race + " tick " + until, ref previousClosed, ref reached);
+                }
                 int walls = DefenceCount(s, Role.Wall); wallsSeen += walls;
                 rows.Add(map + ":" + race + "=" + DefenceCount(s, Role.Tower) + "/" + walls);
             }
@@ -78,7 +83,7 @@ public static partial class FirstMatchFixtureVerifier
 
     // Walking with every structure closed: from each computer building to the player's Hall and to the computer's three home deposits, and
     // from the player's Hall to each computer building.
-    static void DefenceOpen(MatchState s, string label)
+    static void DefenceOpen(MatchState s, string label, ref HashSet<int> previousClosed, ref HashSet<int> previouslyReached)
     {
         var terrain = FirstMatchTerrain.Of(s); int w = terrain.Width, h = terrain.Height;
         var closed = new HashSet<int>();
@@ -102,7 +107,13 @@ public static partial class FirstMatchFixtureVerifier
             return seen;
         }
         terrain.Base(FirstMatchRaces.PlayerTeam, out int px, out int py);
-        var reached = From(px, py);
+        // Terrain and Hall origin are fixed for this match. The graph only changes when blocker cells change.
+        if (previousClosed == null || !previousClosed.SetEquals(closed))
+        {
+            previouslyReached = From(px, py);
+            previousClosed = closed;
+        }
+        var reached = previouslyReached;
         bool Beside(int cx, int cy)
         {
             for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (reached.Contains((cy + dy) * w + cx + dx)) return true;

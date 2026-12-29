@@ -24,7 +24,7 @@ public static partial class FirstMatchFixtureVerifier
     // or skill, deals round(x 0.7) (floor 1); full damage again afterwards. The button sits on the Stoneguard card.
     private static void VerifyAi161dShieldWall()
     {
-        True(File.ReadAllText("../src/shared/race-rules.ts").Contains("heavy: { name: 'Shield Wall', description: 'Reduce incoming damage by 30% for 5 seconds.', cooldown: 300, radius: 0, duration: 100, bonus: 0.3 }"), "race-rules.ts Shield Wall");
+        True(ReadFixtureSource("../src/shared/race-rules.ts").Contains("heavy: { name: 'Shield Wall', description: 'Reduce incoming damage by 30% for 5 seconds.', cooldown: 300, radius: 0, duration: 100, bonus: 0.3 }"), "race-rules.ts Shield Wall");
         var a = FirstMatchAbilities.Of(FirstMatchRaces.Stoneguard);
         Equal("Shield Wall 300 100 30 " + FirstMatchAbilities.LastsShield, a.Name + " " + a.Cooldown + " " + a.Duration + " " + a.Bonus + " " + a.Lasts, "Shield Wall row");
         var s = RaceArena(FirstMatchRaces.Dwarf, MatchSetup.Human); var sg = D161Unit(s, 60, 0, FirstMatchRaces.Stoneguard, 10, 13, "Stop"); D161Unit(s, 61, 1, FirstMatchRaces.Knight, 11, 13, "Stop"); Refog(s);
@@ -46,7 +46,7 @@ public static partial class FirstMatchFixtureVerifier
     // and a repair pulse restores 22. The Foundry card carries the button. Old saves (no `fortress` key) load as not researched.
     private static void VerifyAi161dFortress()
     {
-        var economy = File.ReadAllText("../src/shared/economy.ts");
+        var economy = ReadFixtureSource("../src/shared/economy.ts");
         True(economy.Contains("fortress: { name: 'Fortress Engineering +12% defensive HP', cost: { gold: 150, stone: 115 }, ticks: 280, bonus: 12 }") &&
              economy.Contains("export const researchSite = (kind: UpgradeKind): BuildingKind => kind === 'fortress' ? 'elite' : 'smithy'"), "economy.ts Fortress Engineering");
         // Another race cannot research it.
@@ -91,14 +91,14 @@ public static partial class FirstMatchFixtureVerifier
     // economy.ts and race-rules.ts, and the TS source still carries the override lines the numbers were taken from.
     private static void VerifyDwarfRowsMatchTs()
     {
-        var ts = File.ReadAllText("../src/shared/units.ts");
+        var ts = ReadFixtureSource("../src/shared/units.ts");
         foreach (var line in new[] { "blade: { health: 101, armor: 3, speed: 65.45, damage: 14 }", "polearm: { health: 124, armor: 5, speed: 64.6, cooldown: 17 }",
             "ranged: { health: 74, damage: 17, speed: 62.05, range: 112, cooldown: 25 }", "marksman: { health: 92, speed: 54.4, range: 145, cooldown: 25 }",
             "heavy: { health: 248, armor: 8, speed: 76.5, cooldown: 21 }", "siege: { health: 205, damage: 38, armor: 5, range: 180, speed: 36, cooldown: 39 }",
             "headquarters: { health: 1725, armor: 6 }, tower: { health: 552, armor: 4, range: 205 }", "wall: { health: 432, armor: 5 }, scout: { speed: 128 }, warship: { health: 665, speed: 73.8, cooldown: 29 }",
             "vanguard: { health: 385, speed: 69, damage: 32 }, pathfinder: { speed: 72, damage: 26, range: 149 }", "stats[kind].health = Math.round(stats[kind].health * 1.12)", "stats[kind].damage += 2" })
             True(ts.Contains(line), "units.ts carries: " + line);
-        True(File.ReadAllText("../src/shared/race-rules.ts").Contains("training: { heavy: { gold: 253 } }, defense: { tower: 1.12, wall: 1.12 }") && File.ReadAllText("../src/shared/race-rules.ts").Contains("stoneYield: 1.15"), "race-rules.ts carries Heavy 253 gold, stone 1.15");
+        True(ReadFixtureSource("../src/shared/race-rules.ts").Contains("training: { heavy: { gold: 253 } }, defense: { tower: 1.12, wall: 1.12 }") && ReadFixtureSource("../src/shared/race-rules.ts").Contains("stoneYield: 1.15"), "race-rules.ts carries Heavy 253 gold, stone 1.15");
         Equal(431, (int)Math.Round(385 * 1.12), "Durgan HP rule"); Equal(297, (int)Math.Round(265 * 1.12), "Bromm HP rule"); Equal(34, 32 + 2, "Durgan damage rule"); Equal(28, 26 + 2, "Bromm damage rule");
 
         // kind, role, hp, damage, armor, range, cooldown, gold, wood, ticks, pace (round(9 * 77 / speed); the Scout 6 and Siege 12 per the spec and D-161-02)

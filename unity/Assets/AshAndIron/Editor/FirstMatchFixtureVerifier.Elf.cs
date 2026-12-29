@@ -24,7 +24,7 @@ public static partial class FirstMatchFixtureVerifier
         const string E = FirstMatchRaces.Elf;
         True(FirstMatchRaces.IsRace(E), "elf is registered");
         // The Phaser source still holds the rules the rows were computed from.
-        var units = File.ReadAllText("../src/shared/units.ts"); var rules = File.ReadAllText("../src/shared/race-rules.ts"); var proto = File.ReadAllText("../src/shared/protocol.ts");
+        var units = ReadFixtureSource("../src/shared/units.ts"); var rules = ReadFixtureSource("../src/shared/race-rules.ts"); var proto = File.ReadAllText("../src/shared/protocol.ts");
         foreach (var line in new[] { "elf[kind].speed *= 1.1", "elf[kind].health = Math.round(elf[kind].health * 0.85)", "elf[kind].range = Math.round(elf[kind].range * 1.1)",
             "for (const kind of ['tower', 'wall'] as const) elf[kind].health = Math.round(elf[kind].health * 0.9)", "siege: { health: 125, damage: 25, armor: 1, range: 205, speed: 57, cooldown: 35 }",
             "support: { health: 78, speed: 86 }", "vanguard: { health: 295, speed: 104, armor: 4 }", "pathfinder: { range: 165, health: 240, speed: 94 }", "warship: { health: 645, speed: 90.2 }",
@@ -145,7 +145,7 @@ public static partial class FirstMatchFixtureVerifier
     // fraction first (ties by id), 25 HP each capped at max HP; ships, enemies and units beyond 112 px are skipped; nobody wounded refuses with no cooldown.
     private static void VerifyAi161dMend()
     {
-        True(File.ReadAllText("../src/shared/race-rules.ts").Contains("support: { name: 'Mend', description: 'Restore up to 25 HP to each of three wounded allies.', cooldown: 280, radius: 112, bonus: 25 }"), "race-rules.ts Mend");
+        True(ReadFixtureSource("../src/shared/race-rules.ts").Contains("support: { name: 'Mend', description: 'Restore up to 25 HP to each of three wounded allies.', cooldown: 280, radius: 112, bonus: 25 }"), "race-rules.ts Mend");
         var a = FirstMatchAbilities.Of(FirstMatchRaces.Druid); Equal("Mend 280 0 112 25", a.Name + " " + a.Cooldown + " " + a.Duration + " " + a.Radius + " " + a.Bonus, "Mend row");
         var s = RaceArena(FirstMatchRaces.Elf, MatchSetup.Orc); var druid = D161Unit(s, 50, 0, FirstMatchRaces.Druid, 10, 13, "Stop");
         // id: kind, cell, hp -> fraction. 51 .24, 52 .29, 53 .18, 54 .85, 55 (128 px, out) .09, 56 enemy, 57 Grove Tender .55 (4th lowest), 58 full.

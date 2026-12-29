@@ -16,7 +16,7 @@ public static partial class FirstMatchFixtureVerifier
     private static bool HumanOrcKind(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r != null && (FirstMatchRaces.Kind(FirstMatchRaces.Human, r.Value) == kind || FirstMatchRaces.Kind(FirstMatchRaces.Orc, r.Value) == kind); }
 
     // Runs the race cards' fixtures; returns their marker keys (empty until a card lands).
-    private static string RaceCardKeys()
+    private static string RaceCardKeys(IReadOnlyDictionary<string, int> naturalScoutTicks)
     {
         var keys = new System.Text.StringBuilder();
         Timed(VerifyDwarfCard, keys); Timed(VerifyElfCard, keys); Timed(VerifyUndeadCard, keys);
@@ -33,7 +33,7 @@ public static partial class FirstMatchFixtureVerifier
         Timed(VerifyComputerMemory, keys); // AI-353c
         Timed(VerifyComputerSoftTarget, keys); // AI-353d
         Timed(VerifyComputerScout, keys); // AI-353e
-        Timed(VerifyComputerTuning, keys); Timed(VerifyComputerDeterminism, keys); // AI-353f
+        Timed(() => VerifyComputerTuning(keys, naturalScoutTicks), nameof(VerifyComputerTuning)); Timed(VerifyComputerDeterminism, keys); // AI-353f
         Timed(VerifyEasyCurve, keys); // AI-390
         Timed(VerifyEasyArmyCap, keys); // AI-404
         Timed(VerifyCommandQueue, keys); // AI-223
@@ -75,7 +75,7 @@ public static partial class FirstMatchFixtureVerifier
     // Grave Chill three nearest visible enemies at 28 power, Grave Might +5 and 18 HP per kill.
     private static void VerifyAi161dRaceHeroAbilities()
     {
-        var rules = File.ReadAllText("../src/shared/race-rules.ts");
+        var rules = ReadFixtureSource("../src/shared/race-rules.ts");
         foreach (var line in new[] { "vanguard: { name: 'Stoneheart Aura', description: '+3 armor for allies nearby for 6 seconds.', cooldown: 300, radius: 128, duration: 120, bonus: 3 }",
             "pathfinder: { name: 'Siege Command', description: 'Nearby siege cannons gain +12 building damage for 7 seconds.', cooldown: 320, radius: 152, duration: 140, bonus: 12 }",
             "pathfinder: { name: 'Moonshot', description: '+5 attack damage and +24 range for 6 seconds.', cooldown: 300, radius: 0, duration: 120, bonus: 5 }",
