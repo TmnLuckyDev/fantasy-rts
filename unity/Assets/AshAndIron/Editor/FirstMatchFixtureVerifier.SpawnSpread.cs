@@ -72,7 +72,7 @@ public static partial class FirstMatchFixtureVerifier
         foreach (bool set in new[] { false, true })
         {
             string plain = MusterTargets(set, null);
-            foreach (var hidden in new[] { "unit", "walker", "building" })
+            foreach (var hidden in set ? new[] { "unit", "walker", "building" } : new[] { "unit", "walker" }) // a building at the default rally stands beside the Barracks, always in sight
                 Equal(plain, MusterTargets(set, hidden), "muster_seen: an unseen enemy " + hidden + (set ? " at the rally" : " walking to the default rally") + " changes nothing");
         }
         True(MusterTargets(true, "seen") != MusterTargets(true, null), "muster_seen: a seen enemy on the rally cell is stepped around");
