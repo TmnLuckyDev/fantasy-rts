@@ -83,8 +83,8 @@ namespace AshAndIron.Game.Rules
                 if (!FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchWorkers.ResourceAt(s, trained.team, x, y, out _) >= 0) return; // AI-369: a deposit cell cannot be walked to; a non-worker stays where it spawned (a ship's water cell still moves)
             }
             // AI-497: a player's soldier takes a cell of its own near the point; the computer's army is as it was
-            if (FirstMatchTwoSeats.HumanSeat(s, trained.team) && !FirstMatchRaces.IsWorker(trained.kind) && !FirstMatchScout.IsScout(trained) && !FirstMatchRaces.IsShip(trained.kind))
-                FirstMatchSpread.Muster(s, trained, set, ref x, ref y);
+            if (FirstMatchTwoSeats.HumanSeat(s, trained.team) && !FirstMatchRaces.IsWorker(trained.kind) && !FirstMatchScout.IsScout(trained) && !FirstMatchRaces.IsShip(trained.kind)
+                && !FirstMatchSpread.Muster(s, trained, set, ref x, ref y)) return; // AI-510: nowhere free: it stays by the door
             trained.order = "Move"; trained.targetX = x; trained.targetY = y; trained.work = 0;
         }
     }

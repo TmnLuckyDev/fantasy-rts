@@ -63,5 +63,72 @@ public static partial class FirstMatchFixtureVerifier
             }
         }
         keys.Append(" spawn_place=1");
+        VerifyMusterSeen(keys);
+    }
+
+    // AI-510: where a player's new soldiers go never depends on what the seat cannot see, and a full muster area never sends one onto a taken cell.
+    static void VerifyMusterSeen(System.Text.StringBuilder keys)
+    {
+        foreach (bool set in new[] { false, true })
+        {
+            string plain = MusterTargets(set, null);
+            foreach (var hidden in set ? new[] { "unit", "walker", "building" } : new[] { "unit", "walker" }) // a building at the default rally stands beside the Barracks, always in sight
+                Equal(plain, MusterTargets(set, hidden), "muster_seen: an unseen enemy " + hidden + (set ? " at the rally" : " walking to the default rally") + " changes nothing");
+        }
+        True(MusterTargets(true, "seen") != MusterTargets(true, null), "muster_seen: a seen enemy on the rally cell is stepped around");
+
+        // A worker ordered onto an unseen enemy building keeps its target until it can see the building.
+        var w = MusterScene(out _); w.buildings.Add(new MatchUnit { id = 700, team = 1, kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(w, 1), Role.Barracks), x = 22, y = 6, hp = 100, order = "Ready" });
+        var peon = FirstMatchSimulation.Add(w, 702, 0, FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(w, 0), Role.Worker), 12, 18, 40);
+        Equal("", FirstMatchSimulation.Issue(w, 0, peon.id, "Move", 22, 6, 0), "muster_seen: the worker is sent out");
+        for (int t = 0; t < 10; t++) FirstMatchSimulation.Step(w, NoThink);
+        True(peon.targetX == 22 && peon.targetY == 6, "muster_seen: the worker's target is unchanged, got " + peon.targetX + "," + peon.targetY);
+
+        // The whole muster area taken: the nearest free cell further out; the whole map taken: it stays by the door.
+        foreach (bool all in new[] { false, true })
+        {
+            var s = MusterScene(out var bar); Equal("", FirstMatchRally.TrySet(s, 0, bar.id, 14, 10, out _), "muster_seen: the rally is set");
+            var taken = new HashSet<int>(); int id = 1000;
+            for (int y = 0; y < FirstMatchTerrain.Height(s); y++)
+            for (int x = 0; x < FirstMatchTerrain.Width(s); x++)
+                if (FirstMatchTerrain.IsPassable(s, x, y) && (all || System.Math.Max(System.Math.Abs(x - 14), System.Math.Abs(y - 10)) <= FirstMatchSpread.MusterReach))
+                { FirstMatchSimulation.Add(s, id++, 0, "Footman", x, y, 96); taken.Add(y * 1000 + x); }
+            var u = FirstMatchSimulation.Add(s, 400, 0, "Footman", bar.x + 2, bar.y, 96); FirstMatchRally.Apply(s, bar, u);
+            if (all) Equal("Idle", u.order, "muster_seen: with no free cell it stays by the door");
+            else True(u.order == "Move" && FirstMatchTerrain.IsPassable(s, u.targetX, u.targetY) && !taken.Contains(u.targetY * 1000 + u.targetX), "muster_seen: with the area full it takes a free cell further out, got " + u.targetX + "," + u.targetY);
+        }
+        keys.Append(" muster_seen=1");
+    }
+
+    static MatchState MusterScene(out MatchUnit bar)
+    {
+        var s = RallyScene(out bar); bar.queued = 0; s.reserved[0] = 0; FirstMatchSimulation.Step(s, NoThink); return s;
+    }
+
+    // The targets of three new soldiers. `enemy`: null, or one thing of the other seat at the muster point.
+    static string MusterTargets(bool set, string enemy)
+    {
+        var s = MusterScene(out var bar);
+        int px = set ? 22 : bar.x + FirstMatchSpread.MusterAhead, py = set ? 6 : bar.y - FirstMatchSpread.MusterBelow;
+        if (set) Equal("", FirstMatchRally.TrySet(s, 0, bar.id, px, py, out _), "muster_seen: the rally is set");
+        string race = FirstMatchRaces.RaceOf(s, 1), blade = FirstMatchRaces.Kind(race, Role.Blade);
+        if (enemy == "building") s.buildings.Add(new MatchUnit { id = 600, team = 1, kind = FirstMatchRaces.Kind(race, Role.Barracks), x = px, y = py - 1, hp = 100, order = "Ready" });
+        else if (enemy == "walker") { var e = FirstMatchSimulation.Add(s, 600, 1, blade, 30, 20, 96); e.order = "Move"; e.targetX = px; e.targetY = py; }
+        else if (enemy == "unit" && set) FirstMatchSimulation.Add(s, 600, 1, blade, px, py, 96);
+        else if (enemy == "unit") { var e = FirstMatchSimulation.Add(s, 600, 1, blade, 30, 20, 96); e.order = "Advance"; e.targetX = px; e.targetY = py; }
+        else if (enemy == "seen") FirstMatchSimulation.Add(s, 600, 1, blade, px = bar.x + 1, py = bar.y - 2, 96);
+        if (enemy == "seen") Equal("", FirstMatchRally.TrySet(s, 0, bar.id, px, py, out _), "muster_seen: the rally is set on the seen enemy");
+        if (enemy != null)
+        {
+            var at = s.units.Find(v => v.id == 600) ?? s.buildings.Find(v => v.id == 600);
+            Equal(enemy == "seen", FirstMatchSimulation.TeamSees(s, 0, at), "muster_seen: the " + enemy + " is seen");
+        }
+        var text = new System.Text.StringBuilder();
+        for (int i = 0; i < 3; i++)
+        {
+            var u = FirstMatchSimulation.Add(s, 400 + i, 0, "Footman", bar.x + 2, bar.y, 96); FirstMatchRally.Apply(s, bar, u);
+            text.Append(u.order).Append(' ').Append(u.targetX).Append(',').Append(u.targetY).Append(';');
+        }
+        return text.ToString();
     }
 }

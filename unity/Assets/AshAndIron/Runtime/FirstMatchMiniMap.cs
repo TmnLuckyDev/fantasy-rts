@@ -55,7 +55,9 @@ namespace AshAndIron.Game
             return new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
         }
 
-        // Calm steps: the window never gets smaller, and it stays where it is while it still holds everything known. AI-496: `view` is the
+        // Calm steps: a window that is a part of the map never gets smaller, and it stays where it is while it still holds everything known.
+        // AI-510: the whole map is the exception. When only a zoomed out camera made it whole, it closes in again as the camera does, so one
+        // look from far out does not cost the larger explored part for the rest of the match. AI-496: `view` is the
         // part of the map on the screen, in the same cell-edge coordinates; it is held too. A window that must move, moves no farther than it has to.
         public static Rect Window(Rect previous, RectInt known, int width, int height, Rect view = default)
         {
