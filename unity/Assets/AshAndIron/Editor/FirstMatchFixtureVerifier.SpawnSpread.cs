@@ -16,9 +16,9 @@ public static partial class FirstMatchFixtureVerifier
         var made = s.units.Find(u => u.team == 0 && u.kind == "Footman" && u.id >= s.nextId - 1); True(s.units.Count == before + 1 && made != null, "spawn_spread: a Footman is trained");
         True(made.x == bar.x + 2 && made.y == bar.y, "spawn_spread: the Footman stands on the door cell 2 cells out, got " + made.x + "," + made.y);
         True(made.x != bar.x || made.y != bar.y, "spawn_spread: not inside the footprint");
-        Equal("Move", made.order, "spawn_spread: with no rally the Footman walks"); True(made.targetX == bar.x + 3 && made.targetY == bar.y, "spawn_spread: to the default rally 3 cells out, got " + made.targetX + "," + made.targetY);
+        Equal("Move", made.order, "spawn_spread: with no rally the Footman walks"); True(made.targetX == bar.x + 1 && made.targetY == bar.y - 2, "spawn_spread: to the default rally in front of the Barracks (AI-497), got " + made.targetX + "," + made.targetY);
         for (int i = 0; i < 60; i++) FirstMatchSimulation.Step(s, NoThink);
-        True(made.x == bar.x + 3 && made.y == bar.y && made.order == "Idle", "spawn_spread: it arrives and stands idle on the default rally");
+        True(made.x == bar.x + 1 && made.y == bar.y - 2 && made.order == "Idle", "spawn_spread: it arrives and stands idle on the default rally");
         // an explicit rally still wins
         var r = RallyScene(out var rb); FirstMatchRally.TrySet(r, 0, rb.id, 14, 10, out _); FirstMatchSimulation.Step(r, NoThink);
         var rm = r.units.Find(u => u.team == 0 && u.kind == "Footman" && u.id >= r.nextId - 1); True(rm != null && rm.targetX == 14 && rm.targetY == 10, "spawn_spread: an explicit rally wins");
@@ -38,5 +38,30 @@ public static partial class FirstMatchFixtureVerifier
         for (int t = 0; t < 60; t++) FirstMatchSimulation.Step(k, NoThink);
         var low = FirstMatchSimulation.Find(k, 300); True(low.x == 12 && low.y == 18 && (top.x != 12 || top.y != 18) && top.order == "Idle", "spawn_spread: the higher id leaves an Idle stack, got " + top.x + "," + top.y);
         keys.Append(" spawn_spread=1");
+        VerifySpawnPlace(keys);
+    }
+
+    // AI-497: a player's new soldiers each take a cell of their own in the open, also around a set rally (which the first one takes exactly).
+    static void VerifySpawnPlace(System.Text.StringBuilder keys)
+    {
+        foreach (bool set in new[] { false, true })
+        {
+            var s = RallyScene(out var bar);
+            var farm = new MatchUnit { id = 92, team = 0, kind = FirstMatchRaces.Farm, x = bar.x + 3, y = bar.y, hp = 100, order = "Ready" }; s.buildings.Add(farm);
+            if (set) Equal("", FirstMatchRally.TrySet(s, 0, bar.id, 14, 10, out _), "spawn_place: the rally is set");
+            var made = new List<MatchUnit>();
+            for (int i = 0; i < 12; i++)
+            {
+                var u = FirstMatchSimulation.Add(s, 400 + i, 0, "Footman", bar.x + 2, bar.y, 96); FirstMatchRally.Apply(s, bar, u); made.Add(u);
+            }
+            var at = set ? "spawn_place: rally: " : "spawn_place: no rally: ";
+            True(made[0].targetX == (set ? 14 : bar.x + 1) && made[0].targetY == (set ? 10 : bar.y - 2), at + "the first takes the point itself, got " + made[0].targetX + "," + made[0].targetY);
+            foreach (var u in made)
+            {
+                True(!FirstMatchSpread.Hidden(s, u.targetX, u.targetY), at + "#" + u.id + " is not behind a building, " + u.targetX + "," + u.targetY);
+                foreach (var v in made) True(u == v || System.Math.Abs(u.targetX - v.targetX) + System.Math.Abs(u.targetY - v.targetY) >= 2, at + "#" + u.id + " and #" + v.id + " share no cell or edge");
+            }
+        }
+        keys.Append(" spawn_place=1");
     }
 }

@@ -3,6 +3,7 @@
 namespace Quantum
 {
     using System;
+    using AshAndIron.QuantumData;
 
     public static unsafe partial class WorldSim
     {
@@ -178,7 +179,7 @@ namespace Quantum
         // AI-497: a player's soldiers gather in front of the building instead, on the side the player sees.
         internal static bool DefaultRally(Frame f, WorldUnit* p, out int x, out int y)
         {
-            bool human = FogRules.Human(f, p->Team);
+            bool human = WorldFog.Human(f, p->Team);
             var nav = Nav(f); int facing = p->X < nav.W / 2 ? 1 : -1, tx = p->X + (human ? MusterAhead : RallyAhead) * facing, ty = p->Y - (human ? MusterBelow : 0);
             x = tx; y = ty; if (nav.Passable(tx, ty)) return true;
             int best = int.MaxValue, order = int.MaxValue;

@@ -88,7 +88,8 @@ public static partial class FirstMatchFixtureVerifier
             True(a == b || Math.Max(Math.Abs(a.x - b.x), Math.Abs(a.y - b.y)) >= 2, at + "soldiers #" + a.id + " and #" + b.id + " have a free cell between them");
         int facing = hall.x < FirstMatchTerrain.Width(s) / 2 ? 1 : -1;
         True(FirstMatchSimulation.TryHeroSlot(s, hall, out var door) && door.x == hall.x + 2 * facing && door.y == hall.y, at + "the door cell is free");
-        True(FirstMatchSpread.DefaultRally(s, hall, out int rx, out int ry) && rx == hall.x + FirstMatchSpread.RallyAhead * facing && ry == hall.y && !own.Exists(u => u.x == rx && u.y == ry), at + "the default rally cell is free");
+        bool human = FirstMatchTwoSeats.HumanSeat(s, team); // AI-497: a player's soldiers gather in front of the Hall
+        True(FirstMatchSpread.DefaultRally(s, hall, out int rx, out int ry) && rx == hall.x + (human ? FirstMatchSpread.MusterAhead : FirstMatchSpread.RallyAhead) * facing && ry == hall.y - (human ? FirstMatchSpread.MusterBelow : 0) && !own.Exists(u => u.x == rx && u.y == ry), at + "the default rally cell is free");
         if (map == FirstMatchSettings.FirstLand) return; // the tutorial layout keeps each worker by its own resource
         FirstMatchSimulation.DepositFor(s, team, 0, out int gx, out _);
         var workers = own.Where(FirstMatchSimulation.IsWorker).ToList();
