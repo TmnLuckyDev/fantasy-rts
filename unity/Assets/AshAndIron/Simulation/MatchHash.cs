@@ -100,6 +100,8 @@ namespace AshAndIron.Game.Rules
             {
                 h = Add(h, mi.version); h = Add(h, Code(mi.id)); h = Add(h, mi.revision); h = Ints(h, mi.fired); h = Ints(h, mi.goals);
                 h = Add(h, mi.tagged.Count); foreach (var x in mi.tagged) { h = Add(h, x.id); h = Add(h, Code(x.tag)); h = Add(h, x.hero ? 1 : 0); h = Add(h, x.order); h = Add(h, x.ax); h = Add(h, x.ay); h = Add(h, x.bx); h = Add(h, x.by); }
+                if (mi.lostEnemyBuildings?.Count > 0)
+                { h = Add(h, mi.lostEnemyBuildings.Count); foreach (var kind in mi.lostEnemyBuildings) h = Add(h, Code(kind)); }
                 h = Add(h, mi.opened.Count); foreach (var x in mi.opened) h = Add(h, Code(x));
                 h = Add(h, mi.said.Count); foreach (var x in mi.said) h = Add(h, x);
             }

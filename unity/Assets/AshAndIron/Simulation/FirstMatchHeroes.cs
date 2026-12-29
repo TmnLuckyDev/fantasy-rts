@@ -86,6 +86,7 @@ namespace AshAndIron.Game.Rules
             foreach (var u in s.units)
             {
                 if (u.hp <= 0 || !FirstMatchRaces.IsHero(u.kind) || s.tick < h.recover[u.team]) continue;
+                if (FirstMatchMissions.HeldEnemy(s, u)) continue;
                 int max = FirstMatchProgression.MaxHp(s, u); if (u.hp >= max) continue;
                 u.hp = Math.Min(max, u.hp + Math.Max(1, (max * 15 + 500) / 1000));
             }
