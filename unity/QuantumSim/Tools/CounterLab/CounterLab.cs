@@ -106,7 +106,10 @@ static partial class CounterLab
         }
     }
 
-    static double Battle(string a, string b, int seat, string[] left, string[] right, int gap)
+    static double Battle(string a, string b, int seat, string[] left, string[] right, int gap) =>
+        Battle(a, b, seat, left, right, gap, out _);
+
+    static double Battle(string a, string b, int seat, string[] left, string[] right, int gap, out int eliminated)
     {
         var state = NewMatch(a, b, seat, 0);
         state.units.RemoveAll(u => !S.IsHeadquarters(u));
@@ -136,7 +139,9 @@ static partial class CounterLab
         }
         double Remaining(int team, string[] army) =>
             Alive(state, team).Sum(u => (double)Cost(u.kind) * u.hp / R.SpawnHp(u.kind)) / army.Sum(Cost);
-        return Remaining(seat, left) - Remaining(1 - seat, right);
+        double remainingA = Remaining(seat, left), remainingB = Remaining(1 - seat, right);
+        eliminated = (remainingA > 0 ? 1 : 0) - (remainingB > 0 ? 1 : 0);
+        return remainingA - remainingB;
     }
 
     static MatchUnit[] Alive(MatchState state, int team) => state.units

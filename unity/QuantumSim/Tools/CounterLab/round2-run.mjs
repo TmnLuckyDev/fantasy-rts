@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 
 const [mode, tables, name, ...parameters] = process.argv.slice(2);
-if (!['matches', 'arena', 'choices'].includes(mode) || !tables || !/^[\w-]+$/.test(name ?? '')) {
-  throw new Error('Usage: node round2-run.mjs matches|arena|choices TABLES NAME [PANEL START COUNT]');
+if (!['matches', 'arena', 'choices', 'precision'].includes(mode) || !tables || !/^[\w-]+$/.test(name ?? '')) {
+  throw new Error('Usage: node round2-run.mjs matches|arena|choices|precision TABLES NAME [SEED START COUNT]');
 }
 
 const lab = fileURLToPath(new URL('.', import.meta.url));

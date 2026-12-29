@@ -31,7 +31,7 @@ function groups(rows, key) {
 const average = values => values.reduce((a, b) => a + b, 0) / values.length;
 const percent = value => (100 * value).toFixed(1);
 const matchScore = row => row.winner === 'A' ? 1 : row.winner === 'B' ? 0 : 0.5;
-const marginScore = row => +row.margin >= 0.05 ? 1 : +row.margin <= -0.05 ? 0 : 0.5;
+const arenaScore = row => (+row.result + 1) / 2;
 const pair = row => row.raceA + '/' + row.raceB;
 const seatScore = rows => {
   if (rows.length !== 2 || new Set(rows.map(r => r.seatA)).size !== 2)
@@ -69,10 +69,31 @@ if (mode === 'noise' || mode === 'matches') {
     const panes = [];
     for (const test of ['pure', 'larger']) for (const target of [0, 2, 1]) {
       const subset = rows.filter(r => r.test === test && +r.mixB === target);
-      const score = test === 'pure' ? marginScore : r => +r.margin <= -0.05 ? 1 : 0;
+      const score = r => +r.result === (test === 'pure' ? 1 : -1) ? 1 : 0;
       panes.push(percent(average(subset.map(score))) + ' (' + subset.length + ')');
     }
     console.log([table, ...panes].join('\t'));
+  }
+} else if (mode === 'precision') {
+  const rows = runs.flatMap(load);
+  const key = r => [r.test, r.mixB, r.scenario].join('/');
+  const control = groups(rows.filter(r => r.table === '0-0-0'), key);
+  for (const [table, variants] of groups(rows, r => r.table)) {
+    for (const [pane, cases] of groups(variants, r => r.test + '/' + r.mixB)) {
+      const groupsByOpening = [...groups(cases, key)];
+      const won = r => +r.result === (r.test === 'pure' ? 1 : -1) ? 1 : 0;
+      const observed = groupsByOpening.map(([, games]) => {
+        if (games.length !== 2 || new Set(games.map(r => r.seatA)).size !== 2)
+          throw new Error('Expected two seats for each arena scenario.');
+        return average(games.map(won));
+      });
+      const [rate, rateWidth] = stats(observed);
+      const draws = average(cases.map(r => +r.result === 0 ? 1 : 0));
+      const [delta, width] = stats(groupsByOpening.map(([scenario], i) =>
+        observed[i] - average(control.get(scenario).map(won))));
+      console.log([table, pane, observed.length, percent(rate), percent(rateWidth), percent(draws),
+        percent(delta), percent(width)].join('\t'));
+    }
   }
 } else if (mode === 'choices') {
   for (const [table, rows] of groups(runs.flatMap(load), r => r.table)) {
@@ -89,14 +110,18 @@ if (mode === 'noise' || mode === 'matches') {
           row[field].split(':').forEach((value, i) => total[i] += +value);
           return total;
         }, Array(length).fill(0));
-        const firstHit = Array(8).fill(0);
-        for (const row of armies) if (+row.firstAttacker >= 0) firstHit[+row.firstAttacker]++;
-        return [percent(average(armies.map(marginScore))), sum('compositionA', 4).join(':'),
+        const firstHit = Array(8).fill(0), victim = Array(8).fill(0);
+        for (const row of armies) if (+row.firstAttacker >= 0) {
+          firstHit[+row.firstAttacker]++;
+          victim[(+row.firstAttacker < 4 ? 4 : 0) + +row.firstTarget]++;
+        }
+        return [percent(average(armies.map(arenaScore))), sum('compositionA', 4).join(':'),
+          victim.join(':'),
           firstHit.join(':'), sum('firstContactsA', 16).join(':')].join(' ');
       };
       console.log([table, target, subset.length, metrics(subset), metrics(neutral)].join('\t'));
     }
   }
 } else {
-  throw new Error('Expected noise, matches, arena or choices.');
+  throw new Error('Expected noise, matches, arena, precision or choices.');
 }

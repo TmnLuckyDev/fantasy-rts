@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet('arena','matches','choices','round2-arena','round2-matches','round2-choices')][string]$Mode = 'arena',
+    [ValidateSet('arena','matches','choices','round2-arena','round2-matches','round2-choices','round2-precision')][string]$Mode = 'arena',
     [string]$Variants = '0,10,15,20',
     [string]$Shard = '0/1',
     [int]$Panel = 0,

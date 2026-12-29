@@ -148,10 +148,39 @@ static partial class CounterLab
             {
                 trace = choices ? new FightTrace() : null;
                 string composition = choices ? string.Join(":", Enumerable.Range(0, 4).Select(g => left.Count(k => Group(k) == g))) : "";
-                double margin = Battle(a, b, seat, left, right, 7);
-                string row = $"{test},{a},{b},{size},{mix},{enemyMix},{seat},{left.Sum(Cost)},{right.Sum(Cost)},{margin:F6}";
+                double margin = Battle(a, b, seat, left, right, 7, out int result);
+                string row = $"{test},{a},{b},{size},{mix},{enemyMix},{seat},{left.Sum(Cost)},{right.Sum(Cost)},{margin:F6},{result},0";
                 return choices ? row + "," + composition + trace.Csv() : row;
             };
+        }
+    }
+
+    static IEnumerable<Func<string>> PrecisionArenas(int seed, int start, int count)
+    {
+        foreach (string test in new[] { "pure", "larger" })
+        for (int target = 0; target < 3; target++)
+        {
+            var random = new Random(seed + 101 * target + (test == "larger" ? 2039 : 0));
+            int accepted = 0, enemyMix = target, answer = Replies[target];
+            while (accepted < start + count)
+            {
+                string a = Races[random.Next(Races.Length)], b = Races[random.Next(Races.Length)];
+                int size = random.Next(8, 24), gap = random.Next(5, 10);
+                var left = Army(a, answer, size);
+                int budget = left.Sum(Cost);
+                var right = BudgetArmy(b, enemyMix, test == "larger" ? budget * 125 / 100 : budget);
+                if (Math.Abs(right.Sum(Cost) / (double)budget - (test == "larger" ? 1.25 : 1)) > 0.05)
+                    continue;
+                int scenario = accepted++;
+                if (scenario < start) continue;
+
+                foreach (int seat in new[] { 0, 1 })
+                yield return () =>
+                {
+                    double margin = Battle(a, b, seat, left, right, gap, out int result);
+                    return $"{test},{a},{b},{size},{answer},{enemyMix},{seat},{budget},{right.Sum(Cost)},{margin:F6},{result},{scenario}";
+                };
+            }
         }
     }
 
@@ -159,6 +188,7 @@ static partial class CounterLab
     {
         var shard = args[2].Split('/').Select(int.Parse).ToArray();
         bool matches = args[0] == "round2-matches", choices = args[0] == "round2-choices";
+        bool precision = args[0] == "round2-precision";
         if (shard.Length != 2 || shard[1] < 1 || shard[1] > 4 || shard[0] < 0 || shard[0] >= shard[1])
             throw new ArgumentException("Expected shard INDEX/COUNT with at most four shards.");
 
@@ -167,12 +197,14 @@ static partial class CounterLab
             var load = FirstMatchMaps.TextSource;
             FirstMatchMaps.TextSource = f => Flat(load(f));
         }
-        var cases = (matches ? RoundTwoMatches(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5])) : RoundTwoArenas(choices))
+        var cases = (matches ? RoundTwoMatches(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]))
+            : precision ? PrecisionArenas(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]))
+            : RoundTwoArenas(choices))
             .Where((_, i) => i % shard[1] == shard[0]).ToArray();
 
         Console.WriteLine(matches
             ? "table,raceA,raceB,panel,scenario,seatA,planA,planB,winner,ticks"
-            : "table,test,raceA,raceB,size,mixA,mixB,seatA,costA,costB,margin"
+            : "table,test,raceA,raceB,size,mixA,mixB,seatA,costA,costB,margin,result,scenario"
                 + (choices ? ",compositionA,firstAttacker,firstTarget,firstContactsA" : ""));
         foreach (var table in args[1] == "all" ? Tables() : args[1].Split(','))
         {
