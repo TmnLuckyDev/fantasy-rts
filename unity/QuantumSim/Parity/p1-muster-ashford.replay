@@ -1,0 +1,41 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings ashford-original 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 2600
+every 5
+cmd 1 0 Build 2 6 8 0 0 0 Barracks
+cmd 1 0 Build 3 8 8 0 0 0 Farm
+cmd 2 1 Build 8 84 27 0 0 0 War Barracks
+cmd 2 1 Build 9 84 29 0 0 0 Boar Farm
+cmd 600 0 Train 21 0 0 0 0 0 Footman
+cmd 601 1 Train 23 0 0 0 0 0 Grunt
+cmd 602 0 Train 21 0 0 0 0 0 Footman
+cmd 603 1 Train 23 0 0 0 0 0 Grunt
+cmd 604 0 Train 21 0 0 0 0 0 Footman
+cmd 605 1 Train 23 0 0 0 0 0 Grunt
+cmd 606 0 Train 21 0 0 0 0 0 Footman
+cmd 607 1 Train 23 0 0 0 0 0 Grunt
+cmd 608 0 Train 21 0 0 0 0 0 Footman
+cmd 609 1 Train 23 0 0 0 0 0 Grunt
+cmd 1100 0 RallySet 21 12 10 0 0 0 -
+cmd 1101 1 RallySet 23 78 28 0 0 0 -
+cmd 1110 0 Train 21 0 0 0 0 0 Footman
+cmd 1111 1 Train 23 0 0 0 0 0 Grunt
+cmd 1112 0 Train 21 0 0 0 0 0 Footman
+cmd 1113 1 Train 23 0 0 0 0 0 Grunt
+cmd 1114 0 Train 21 0 0 0 0 0 Footman
+cmd 1115 1 Train 23 0 0 0 0 0 Grunt
+cmd 1116 0 Train 21 0 0 0 0 0 Footman
+cmd 1117 1 Train 23 0 0 0 0 0 Grunt
+cmd 1118 0 Train 21 0 0 0 0 0 Footman
+cmd 1119 1 Train 23 0 0 0 0 0 Grunt
+cmd 1650 0 RallySet 21 8 9 0 0 0 -
+cmd 1651 1 RallySet 23 84 30 0 0 0 -
+cmd 1660 0 Train 21 0 0 0 0 0 Footman
+cmd 1661 1 Train 23 0 0 0 0 0 Grunt
+cmd 1662 0 Train 21 0 0 0 0 0 Footman
+cmd 1663 1 Train 23 0 0 0 0 0 Grunt
+cmd 1664 0 Train 21 0 0 0 0 0 Footman
+cmd 1665 1 Train 23 0 0 0 0 0 Grunt
+cmd 1666 0 Train 21 0 0 0 0 0 Footman
+cmd 1667 1 Train 23 0 0 0 0 0 Grunt

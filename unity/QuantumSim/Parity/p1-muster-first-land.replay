@@ -1,0 +1,23 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 2600
+every 5
+cmd 1 0 Build 2 9 9 0 0 0 Barracks
+cmd 1 0 Build 3 9 16 0 0 0 Farm
+cmd 600 0 Train 12 0 0 0 0 0 Footman
+cmd 602 0 Train 12 0 0 0 0 0 Footman
+cmd 604 0 Train 12 0 0 0 0 0 Footman
+cmd 606 0 Train 12 0 0 0 0 0 Footman
+cmd 608 0 Train 12 0 0 0 0 0 Footman
+cmd 1100 0 RallySet 12 9 10 0 0 0 -
+cmd 1110 0 Train 12 0 0 0 0 0 Footman
+cmd 1112 0 Train 12 0 0 0 0 0 Footman
+cmd 1114 0 Train 12 0 0 0 0 0 Footman
+cmd 1116 0 Train 12 0 0 0 0 0 Footman
+cmd 1118 0 Train 12 0 0 0 0 0 Footman
+cmd 1650 0 RallySet 12 9 17 0 0 0 -
+cmd 1660 0 Train 12 0 0 0 0 0 Footman
+cmd 1662 0 Train 12 0 0 0 0 0 Footman
+cmd 1664 0 Train 12 0 0 0 0 0 Footman
+cmd 1666 0 Train 12 0 0 0 0 0 Footman

@@ -1,0 +1,23 @@
+AIREPLAY 1
+setup elf orc normal nocomputer
+settings pinewatch-vale 500 3000,3000,3000 0,0,0 0,0,0 0
+ticks 2600
+every 5
+cmd 1 0 Build 2 6 3 0 0 0 Blade Circle
+cmd 1 0 Build 3 4 5 0 0 0 Seed Grove
+cmd 600 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 602 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 604 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 606 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 608 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1100 0 RallySet 21 9 6 0 0 0 -
+cmd 1110 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1112 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1114 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1116 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1118 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1650 0 RallySet 21 4 6 0 0 0 -
+cmd 1660 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1662 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1664 0 Train 21 0 0 0 0 0 Thorn Guard
+cmd 1666 0 Train 21 0 0 0 0 0 Thorn Guard

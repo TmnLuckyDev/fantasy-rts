@@ -3,6 +3,7 @@
 namespace Quantum
 {
     using System;
+    using AshAndIron.QuantumData;
 
     public static unsafe partial class WorldSim
     {
@@ -101,10 +102,85 @@ namespace Quantum
             if (stacked && FindFreeCell(f, a, u, u->X, u->Y, IdleRings, out int nx, out int ny)) { u->Order = Move; u->TargetX = nx; u->TargetY = ny; u->Work = 0; ClearHold(f, u); }
         }
 
+        // AI-497: the port of FirstMatchSpread.Muster: a player's new soldier gets its own cell at spawn, the nearest one to the rally point that the player can see.
+        public const int MusterReach = 8, MusterAhead = 1, MusterBelow = 2;
+
+        static bool Covers(WorldUnit* b, int x, int y)
+        {
+            if (b->Hp <= 0 || !WorldRules.IsStructure(b->Role) || b->Role == WorldRules.Wall) return false;
+            bool hall = b->Role == WorldRules.Headquarters;
+            return Math.Abs(x - b->X) <= (hall ? 2 : 1) && y > b->Y && y - b->Y <= (hall ? 3 : 2);
+        }
+
+        static bool Hidden(Frame f, Actors* a, int x, int y)
+        {
+            for (int i = 0; i < a->N; i++) if (Covers(a->A[i], x, y)) return true;
+            var nav = Nav(f); if (!nav.Route || y <= 0) return false;
+            var tile = nav.Map.TileAt(x, y - 1);
+            return tile == TerrainTile.Forest || tile == TerrainTile.Rock || tile == TerrainTile.Mine || tile == TerrainTile.Quarry;
+        }
+
+        static bool OnRoad(Frame f, Actors* a, int team, int x, int y)
+        {
+            var nav = Nav(f);
+            for (int i = 0; i < a->N; i++)
+            {
+                var h = a->A[i];
+                if (h->Hp <= 0 || h->Team != team || h->Role != WorldRules.Headquarters) continue;
+                for (int r = 0; r < 3; r++)
+                {
+                    nav.DepositFor(team, r, out int gx, out int gy);
+                    long dx = gx - h->X, dy = gy - h->Y, px = x - h->X, py = y - h->Y, len = dx * dx + dy * dy, along = px * dx + py * dy, cross = px * dy - py * dx;
+                    if (along <= 0 ? px * px + py * py <= 2 : along >= len ? (x - gx) * (x - gx) + (y - gy) * (y - gy) <= 2 : cross * cross <= 2 * len) return true;
+                }
+            }
+            return false;
+        }
+
+        static bool SoldierBeside(Actors* a, WorldUnit* self, int x, int y)
+        {
+            for (int i = 0; i < a->N; i++)
+            {
+                var v = a->A[i];
+                if (v == self || v->Hp <= 0 || !WorldRules.IsCombat(v->Role) || IsShip(v->Role)) continue;
+                bool leaving = Leaving(v); int vx = leaving ? v->TargetX : v->X, vy = leaving ? v->TargetY : v->Y;
+                if (Math.Abs(vx - x) + Math.Abs(vy - y) == 1) return true;
+            }
+            return false;
+        }
+
+        internal static void Muster(Frame f, Actors* a, WorldUnit* self, bool set, ref int x, ref int y)
+        {
+            if (set && CandidateFree(a, self, x, y)) return;
+            var nav = Nav(f); bool firstLand = !nav.Route;
+            const int Side = 2 * MusterReach + 1;
+            var seen = new bool[Side * Side]; var queue = new int[Side * Side]; int head = 0, tail = 0, cx = x, cy = y;
+            seen[MusterReach * Side + MusterReach] = true; queue[tail++] = MusterReach * Side + MusterReach;
+            int tier = 4, best = int.MaxValue, order = int.MaxValue;
+            while (head < tail)
+            {
+                int i = queue[head++], lx = i % Side, ly = i / Side, nx = cx - MusterReach + lx, ny = cy - MusterReach + ly;
+                if (lx > 0) Reach(i - 1, nx - 1, ny);
+                if (lx < Side - 1) Reach(i + 1, nx + 1, ny);
+                if (ly > 0) Reach(i - Side, nx, ny - 1);
+                if (ly < Side - 1) Reach(i + Side, nx, ny + 1);
+                if ((firstLand && (nx == 17 || nx == 18) && ny >= 11 && ny <= 14) || !CandidateFree(a, self, nx, ny)) continue;
+                int d = (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy);
+                int t = Hidden(f, a, nx, ny) ? 3 : OnRoad(f, a, self->Team, nx, ny) ? 2 : SoldierBeside(a, self, nx, ny) ? 1 : 0;
+                if (t > tier || (t == tier && d > best)) continue;
+                int o = SeatOrder(nav, self->Team, nx, ny); if (t == tier && d == best && o > order) continue;
+                tier = t; best = d; order = o; x = nx; y = ny;
+            }
+
+            void Reach(int i, int nx, int ny) { if (!seen[i] && nav.Passable(nx, ny)) { seen[i] = true; queue[tail++] = i; } }
+        }
+
         // The default rally of a producer: RallyAhead cells out toward the map centre, else the nearest passable cell around that point.
+        // AI-497: a player's soldiers gather in front of the building instead, on the side the player sees.
         internal static bool DefaultRally(Frame f, WorldUnit* p, out int x, out int y)
         {
-            var nav = Nav(f); int facing = p->X < nav.W / 2 ? 1 : -1, tx = p->X + RallyAhead * facing, ty = p->Y;
+            bool human = WorldFog.Human(f, p->Team);
+            var nav = Nav(f); int facing = p->X < nav.W / 2 ? 1 : -1, tx = p->X + (human ? MusterAhead : RallyAhead) * facing, ty = p->Y - (human ? MusterBelow : 0);
             x = tx; y = ty; if (nav.Passable(tx, ty)) return true;
             int best = int.MaxValue, order = int.MaxValue;
             for (int cy = ty - 2; cy <= ty + 2; cy++)
