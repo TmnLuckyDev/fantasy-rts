@@ -28,7 +28,7 @@ Branch `c/ai-500-outlines`. Art only: no rules, no code, no saves, no scales, fo
 ## Sources and pictures (untracked, only copies, in `.tmp/ai-424`)
 
 - Build scripts: `art/ai500/art/<race>/<name>/build_<name>.py` (copied from `.tmp/ai-400e/art`, Human helpers from `.tmp/ai-400c/art/human`). `sh art/ai500/run.sh <race> <name> [idle]`, output `art/ai500/out`. The untouched sources reproduced the game's idle alpha exactly (0 differing pixels, five Orc buildings).
-- `.tmp-lab/ai500/`: `before-col.png`, `before-sil.png`, `after-col.png`, `after-sil.png` (all five races), `orc2.png`, `orc2-sil.png`, `ed.png`, `after-states.png` (construction, damage, rubble; made before the broken-chimney fix). `sheet.py`, `install.py`, `check.py`.
+- `.tmp-lab/ai500/`: `before-col.png`, `before-sil.png`, `after-col.png`, `after-sil.png` (all five races), `orc2.png`, `orc2-sil.png`, `ed.png`, `after-states.png` (construction, damage, rubble). `sheet.py`, `install.py`, `check.py`.
 - The sheets are composed from the atlases in Python (game scale, seat colour as in TeamSprite), not captured from the game.
 
 ## Size
