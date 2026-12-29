@@ -44,8 +44,23 @@ mergeInto(LibraryManager.library, {
   // 1 = the link was copied, 2 = it could not be, 0 = nothing new; read once
   AshShareState: function () { var s = window.__ashShareState || 0; window.__ashShareState = 0; return s; },
 
+  // Return a changed invite fragment once. Keep unchanged frames allocation-free.
+  AshReadInvite: function () {
+    var hash = location.hash;
+    if (hash === window.__ashInviteHash) return 0;
+    window.__ashInviteHash = hash;
+    if (hash.indexOf('#room=') !== 0) return 0;
+    var n = lengthBytesUTF8(hash) + 1, ptr = _malloc(n);
+    stringToUTF8(hash, ptr, n);
+    return ptr;
+  },
+
   // AI-509: takes the room code out of the address, so a reload does not join again
   AshClearInvite: function () {
-    try { if (location.hash.indexOf('#room=') === 0) history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+    try {
+      if (location.hash.indexOf('#room=') !== 0) return;
+      history.replaceState(history.state, '', location.pathname + location.search);
+      window.__ashInviteHash = location.hash;
+    } catch (e) {}
   }
 });

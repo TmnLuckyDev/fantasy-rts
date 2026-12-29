@@ -91,6 +91,7 @@ namespace AshAndIron.Game
         // Every frame, before the lobby blocks the match: drive the session while we are in the lobby, and launch when it is running with a seat.
         public void OnlineUpdate(float dt)
         {
+            PollInviteAddress();
             if (room == null || !OnlineVisible) return;
             room.Update(dt);
             if (room.Phase == RoomPhase.Running && room.Slot >= 0)

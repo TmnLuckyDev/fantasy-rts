@@ -37,7 +37,7 @@ namespace AshAndIron.Game
             MapId = FirstMatchSetup.LoadMap(store);
             medals = FirstMatchMedals.Load(store); // AI-472: before any result can store a best time
             Settings = FirstMatchSetup.LoadSettings(store, out var reset, out bankOverrides);
-            OfferInvite(Application.absoluteURL); // AI-509
+            PollInviteAddress(); // AI-509: read the live WebGL address on load and on later updates
             if (reset) { Toast(FirstMatchSetup.SettingsResetToast); Debug.Log("AI106_SETTINGS action=pref-reset"); }
         }
 

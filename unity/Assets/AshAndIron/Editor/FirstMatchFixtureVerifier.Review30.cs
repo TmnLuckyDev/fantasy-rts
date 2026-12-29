@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
@@ -50,6 +50,39 @@ public static partial class FirstMatchFixtureVerifier
             Equal("Idle", mover.order, "review30: mover settles");
             Equal(1, Math.Max(Math.Abs(mover.x - wall.x), Math.Abs(mover.y - wall.y)), "review30: mover reaches the wall");
         }
+        True(RoomCodes.LogTag("ABCDE").Length == 2 && RoomCodes.LogTag("") == "-", "review30: diagnostics only get a short tag");
+        Review30InviteWaits();
         keys.Append(" review30_fixes=1");
     }
+
+    static void Review30InviteWaits()
+    {
+        var load = RejoinStore.Load;
+        try
+        {
+            RejoinStore.Load = () => "";
+            MatchState active = null;
+            var flow = new FirstMatchFlow(new MemorySetupStore(), new FakeProbe(), () => { }, () => { }, () => active);
+            flow.OfferInvite("#room=ABCDE");
+            True(flow.TakeInvite() && flow.LinkPage && flow.JoinCode == "ABCDE", "review30: idle page opens the invite");
+
+            flow.PendingRoom = new FogRoom();
+            flow.OfferInvite("#room=K7MQ2");
+            False(flow.TakeInvite(), "review30: invite waits while a room owns the seat");
+            flow.PendingRoom = null;
+            active = new MatchState();
+            flow.SetupVisible = false;
+            False(flow.TakeInvite(), "review30: invite waits during play");
+            flow.SetupVisible = true;
+            False(flow.TakeInvite(), "review30: invite also waits over a live match");
+            active.outcome = "Defeat";
+            flow.OnlineMatch = true;
+            False(flow.TakeInvite(), "review30: wait until the ended online session has left the room");
+            flow.OnlineMatch = false;
+            True(flow.TakeInvite() && flow.LinkPage && flow.JoinCode == "K7MQ2" && flow.Room == null,
+                "review30: back at the menu, the latest invite opens and waits for JOIN");
+        }
+        finally { RejoinStore.Load = load; }
+    }
+
 }

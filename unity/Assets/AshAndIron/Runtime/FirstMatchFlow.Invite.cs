@@ -34,16 +34,19 @@ namespace AshAndIron.Game
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AshShareLink(string text, string url);
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern int AshShareState();
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void AshClearInvite();
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern string AshReadInvite();
         public static bool CanShare => AshCanShare() == 1;
         public static void Share(string text, string url) => AshShareLink(text, url);
         public static int ShareState() => AshShareState();
         public static void ClearAddress() => AshClearInvite();
+        public static string ReadAddress() => AshReadInvite();
 #else
         public static int Cleared; // the fixture counts
         public static bool CanShare => false;
         public static void Share(string text, string url) => GUIUtility.systemCopyBuffer = url;
         public static int ShareState() => 0;
         public static void ClearAddress() => Cleared++;
+        public static string ReadAddress() => null;
 #endif
     }
 
@@ -59,10 +62,17 @@ namespace AshAndIron.Game
 
         public void OfferInvite(string url) => invite = InviteLink.Parse(url, out inviteCode);
 
-        // Called from the menu's draw. The unfinished match (AI-481) goes first; the link waits until that is answered.
+        void PollInviteAddress()
+        {
+            string fragment = InviteLink.ReadAddress();
+            if (fragment != null) OfferInvite(fragment);
+        }
+
+        // Called from the menu's draw. Keep the latest invite pending while a match, room or rejoin has the seat.
         public bool TakeInvite()
         {
-            if (invite == InviteKind.None || !SetupVisible || ConfirmVisible || OnlineVisible || RejoinShown) return false;
+            if (invite == InviteKind.None || !SetupVisible || ConfirmVisible || Launching || room != null ||
+                PendingRoom != null || OnlineMatch || getState()?.outcome == "" || RejoinShown) return false;
             bool good = invite == InviteKind.Good;
             invite = InviteKind.None; OnlineVisible = true; onlineStep = OnlineStep.Join; fromLink = true;
             SettingsVisible = HowVisible = false; Pick = PickKind.None; ToastText = "";
