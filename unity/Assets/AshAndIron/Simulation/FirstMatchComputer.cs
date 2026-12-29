@@ -441,7 +441,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit intruder = Intruder(s, hall);
             if (intruder != null)
             {
-                StrikeBack(s, hall, due); // AI-136: Counter
+                StrikeBack(s, hall); // AI-136: Counter
                 foreach (var u in reserve) if ((u.order == "Idle" || (grouped && u.order == "Move" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells)) && Dist2(u, intruder) > HomeSkipCells * HomeSkipCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
                 // AI-373: a wave still within HomeRecallCells of the Hall turns back to the intruder (a wave far out keeps going).
                 foreach (var u in army) if (u.order == "Raid" && Dist2(u, hall) <= HomeRecallCells * HomeRecallCells) FirstMatchSimulation.Issue(s, team, u.id, "Advance", intruder.x, intruder.y, 0);
