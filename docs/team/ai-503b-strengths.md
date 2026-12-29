@@ -19,4 +19,6 @@ The opening-noise pilot completed 480 games on Ashford Crossing Classic. Two ind
 
 The pilot’s 95% intervals have half-widths of 28.4–60.7 points, grouping both seats by opening. Treatment comparisons reuse opening, hero kit and seat so opening differences contribute less variance. The arena screen separates the three strength directions and tests mixtures of the three. Both shipping simulations still use the inherited rules. The lab builds with zero warnings and errors.
 
-**Next action.** Finish the `arena-screen` and `choice-screen` shards, then run `node round2-summary.mjs arena arena-screen` from CounterLab.
+The 2,632-fight pure-group screen found that 20% moved guards against close troops from 30.0% to 58.3% wins. Close troops won 100% against equal-cost shooters with or without a bonus. Shooters against guards moved from 0.8% to 13.1%. The larger guard and close armies always won their respective tests. Larger shooter armies won 0.0–4.8% against close troops across the four tested strengths.
+
+**Next action.** After `choice-screen` completes, rebuild CounterLab and run `node round2-run.mjs precision 0-0-0,20-20-20 arena-precision 5032 0 420`.

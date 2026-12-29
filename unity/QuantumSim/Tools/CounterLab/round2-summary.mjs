@@ -45,12 +45,23 @@ function stats(values) {
   // Two-sided Student t critical values, rounded up for each bucket.
   const n = values.length;
   const t = n >= 500 ? 1.97 : n >= 100 ? 1.99 : n >= 40 ? 2.03 : n >= 20 ? 2.10 : n >= 10 ? 2.27 : 2.78;
-  return [mean, t * sd / Math.sqrt(n)];
+  const unseenDifference = sd === 0 ? 1 - 0.025 ** (1 / n) : 0;
+  return [mean, Math.max(unseenDifference, t * sd / Math.sqrt(n))];
+}
+
+function winRate(values) {
+  const mean = average(values);
+  const n = values.length;
+  const z = 1.96;
+  const scale = 1 + z * z / n;
+  const center = (mean + z * z / (2 * n)) / scale;
+  const width = z * Math.sqrt((mean * (1 - mean) + z * z / (4 * n)) / n) / scale;
+  return [mean, Math.max(0, center - width), Math.min(1, center + width)];
 }
 
 if (mode === 'noise' || mode === 'matches') {
-  const baseline = load(runs[0]);
-  const candidates = runs.slice(1).flatMap(load);
+  const baseline = runs[0].split(',').flatMap(load).filter(r => r.table === '0-0-0');
+  const candidates = runs.slice(1).flatMap(load).filter(r => mode === 'noise' || r.table !== '0-0-0');
   for (const [table, variants] of groups(candidates, r => r.table)) {
     for (const [matchup, current] of groups(variants, pair)) {
       const groupKey = mode === 'noise' ? r => r.scenario : r => r.panel + '/' + r.scenario;
@@ -87,11 +98,11 @@ if (mode === 'noise' || mode === 'matches') {
           throw new Error('Expected two seats for each arena scenario.');
         return average(games.map(won));
       });
-      const [rate, rateWidth] = stats(observed);
+      const [rate, low, high] = winRate(observed);
       const draws = average(cases.map(r => +r.result === 0 ? 1 : 0));
       const [delta, width] = stats(groupsByOpening.map(([scenario], i) =>
         observed[i] - average(control.get(scenario).map(won))));
-      console.log([table, pane, observed.length, percent(rate), percent(rateWidth), percent(draws),
+      console.log([table, pane, observed.length, percent(rate), percent(low), percent(high), percent(draws),
         percent(delta), percent(width)].join('\t'));
     }
   }

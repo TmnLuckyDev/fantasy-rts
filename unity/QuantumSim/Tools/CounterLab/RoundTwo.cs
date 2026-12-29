@@ -112,7 +112,7 @@ static partial class CounterLab
         return $"{a},{b},{panel},{scenario},{seat},{planA.Name},{planB.Name},{winner},{state.tick}";
     }
 
-    static IEnumerable<Func<string>> RoundTwoMatches(int panel, int start, int count)
+    static IEnumerable<Func<string>> RoundTwoMatches(int panel, int start, int count, HashSet<string> onlyPairs)
     {
         int pair = 0;
         for (int i = 0; i < Races.Length; i++)
@@ -121,6 +121,7 @@ static partial class CounterLab
         for (int seat = 0; seat < 2; seat++)
         {
             string a = Races[i], b = Races[j];
+            if (onlyPairs != null && !onlyPairs.Contains(a + "/" + b)) continue;
             int index = scenario, racePair = pair, side = seat;
             yield return () => RoundTwoMatch(a, b, side, index, panel, racePair);
         }
@@ -197,7 +198,8 @@ static partial class CounterLab
             var load = FirstMatchMaps.TextSource;
             FirstMatchMaps.TextSource = f => Flat(load(f));
         }
-        var cases = (matches ? RoundTwoMatches(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]))
+        var onlyPairs = matches && args.Length > 6 ? args[6].Split(',').ToHashSet() : null;
+        var cases = (matches ? RoundTwoMatches(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]), onlyPairs)
             : precision ? PrecisionArenas(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]))
             : RoundTwoArenas(choices))
             .Where((_, i) => i % shard[1] == shard[0]).ToArray();
