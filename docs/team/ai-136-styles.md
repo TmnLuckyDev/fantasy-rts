@@ -90,8 +90,9 @@ landscape). Up to that point `computer_styles` passed and the only pin differenc
 
 ## Joining
 
-Joins the joined AI-486 version (bcffc05c) without conflicts (`git merge-tree`); the merged Simulation sources compile with dotnet and the
-behaviour part of `computer_styles` passes on them.
+Joins the joined version a6c2ee93 (int/batch3, with AI-486, the walls and small screens cards) without conflicts (`git merge-tree`). The
+merged Simulation sources compile with dotnet and the behaviour part of `computer_styles` gives the same numbers on them. Runtime and Editor
+of the merged tree were not compiled. One whole-fixture run on the joined version is the next step.
 
 ## Weak and not verified
 
@@ -103,5 +104,5 @@ behaviour part of `computer_styles` passes on them.
 - Rush loses strength after about 5 minutes (army 11-26 at 10 minutes).
 - `MatchReplay` text does not carry the style, so a replay of a styled computer match would play Balanced.
 - The Quantum world has no computer (AI-247); a port must carry the style.
-- AI-488 (lobby layout) was not checked against this branch.
+- AI-488 (small screens) was not seen together with the style row on a screen.
 - No whole-fixture run has completed on this branch; the coordinator runs it on the joined version.
