@@ -86,7 +86,7 @@ namespace AshAndIron.QuantumSim.Driver
         }
 
         string RoomStatus() => phase == RoomPhase.Connecting ? "connecting" : phase == RoomPhase.Failed ? error : phase == RoomPhase.Running ? (view.Outcome != ViewOutcome.None || opponentLeft || mismatch ? "ended" : "running") : phase == RoomPhase.None ? "" : "waiting for room";
-        static bool ReadyOf(Player p) { var c = p.CustomProperties; return c != null && c.ContainsKey("rdy") && Convert.ToInt32(c["rdy"]) == 1; }
+        static bool ReadyOf(Player p) { var c = p.CustomProperties; return c != null && c.ContainsKey("rdy") && c["rdy"] is int ready && ready == 1; }
 
         DeterministicCommandSendResult Send(DeterministicCommand c)
         {
@@ -128,7 +128,7 @@ namespace AshAndIron.QuantumSim.Driver
                 args.InitForLocal(cfg);
                 var started = (QuantumRunner)await SessionRunner.StartAsync(args);
                 if (stopped) { started.Shutdown(); return; }
-                runner = started;
+               runner = started;
                 runner.Game.AddPlayer(new RuntimePlayer());
                 if (paused) runner.IsSessionUpdateDisabled = true;
                 status = "running";
@@ -143,6 +143,10 @@ namespace AshAndIron.QuantumSim.Driver
             Application.runInBackground = true; // the shared session clock must not stall in a background tab
             stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; mismatch = false; starting = false; localReady = false; announced = false;
             heroFor = r.HeroFor;
+            kitRules = r.HeroKitRuleVersion; kitFor = r.HeroKitFor; decodeKit = r.DecodeHeroKit;
+            kitStart = previousKits = null;
+            ownKitOffer = guestKitAck = null;
+            if (string.IsNullOrEmpty(kitRules) || decodeKit == null) { Fail(KitRulesMismatch); return false; }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             fakeMismatch = (Application.absoluteURL ?? "").Contains("fakemismatch=1");
 #endif
@@ -245,7 +249,7 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 var name = RoundNumber == 0 ? RoomCodes.RoomName(code) : RoomCodes.RematchRoomName(MatchId);
                 var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = userId.ToString("N"), CanOnlyJoin = !isHost };
-                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { RematchProperty, RematchRound.Empty.Encode() }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber }, { RoomHost.Property, RoomHost.CreatorActor } };
+                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode() }, { KitRulesProperty, kitRules }, { RematchProperty, RematchRound.Empty.Encode() }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber }, { RoomHost.Property, RoomHost.CreatorActor } };
                 a.CustomRoomOptions = RoomOptionsFor(RoundNumber > 0, a.CustomProperties); // AI-482
                 if (RoundNumber > 0) ConfigureRematchConnection(ref a);
                 var c = RoundNumber == 0 ? await MatchmakingExtensions.ConnectToRoomAsync(a)
@@ -266,9 +270,10 @@ namespace AshAndIron.QuantumSim.Driver
                     return;
                 }
 
-                // AI-459: this player's hero travels as a player property, before READY. A rematch keeps the race and may roll PICK FOR ME again.
-                localHero = heroFor?.Invoke(setup.RaceFor(isHost ? 0 : 1)) == 1 ? 1 : 0;
-                client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { HeroProperty, localHero } });
+                if (RoomText(KitRulesProperty) != kitRules) { AbandonStart(KitRulesMismatch); return; }
+                // Standard-only rooms still roll once per room. A custom match keeps both offers.
+                var kept = previousKits?.RematchOffer(1 - LocalRoomSeat);
+                localHero = kept != null ? kept[0] - '0' : heroFor?.Invoke(setup.RaceFor(LocalRoomSeat)) == 1 ? 1 : 0;
                 client.EventReceived += ObserveRoomEvent;
                 ReadRematchRound();
                 Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1
@@ -294,22 +299,11 @@ namespace AshAndIron.QuantumSim.Driver
         // AI-481: from the start of a match a player who drops keeps the seat; AI-482: not before it.
         void HoldSeats() => client.CurrentRoom.PlayerTtl = MatchRejoin.SeatReservationSeconds * 1000;
 
-        const string HeroProperty = "hero";
-
-        // AI-459: the starting heroes by seat (the creator is seat 0): mine as chosen here, the other player's as they sent it (none = the first hero).
-        int[] RoomHeroes()
-        {
-            var heroes = new int[2]; int mine = isHost ? 0 : 1; heroes[mine] = localHero;
-            foreach (var player in client.CurrentRoom.Players.Values)
-                if (!player.IsLocal) { var c = player.CustomProperties; heroes[1 - mine] = c != null && c.ContainsKey(HeroProperty) && Convert.ToInt32(c[HeroProperty]) == 1 ? 1 : 0; }
-            return heroes;
-        }
-
         public void SetReady(bool ready)
         {
             if (!room || client == null || phase == RoomPhase.Starting || phase == RoomPhase.Running || phase == RoomPhase.Failed) return;
             if (ready && Players < 2) return;
-            localReady = ready; client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { "rdy", ready ? 1 : 0 } });
+            localReady = ready; SetKitReady(ready);
             Debug.Log("AI253A_READY " + (ready ? 1 : 0));
         }
 
@@ -349,9 +343,9 @@ namespace AshAndIron.QuantumSim.Driver
             }
             if (CreatorGone()) { AbandonStart(RoomHost.Left); return; } // AI-478
             if (starting) return;
-            if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { "rdy", 0 } }); } return; }
+            if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; SetKitReady(false); } return; }
             if (RoundNumber > 0 && !localReady) SetReady(true);
-            if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); if (isHost || GoSeen) StartSim(); }
+            if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); AgreeAndStart(); }
             else SetPhase(RoomPhase.Lobby);
         }
 
@@ -371,14 +365,15 @@ namespace AshAndIron.QuantumSim.Driver
                 foreach (var player in client.CurrentRoom.Players.Values)
                     if (!player.IsLocal) opponentActor = player.ActorNumber;
                 if (isHost) { client.CurrentRoom.IsOpen = false; HoldSeats(); }
-                setup.Heroes = RoomHeroes(); // AI-459
-                var cfg = RoomConfig(setup);
+
+                var cfg = RoomConfig(setup, kitStart);
                 if (RoundNumber == 0) Seed = cfg.Seed;
                 else cfg.Seed = Seed;
                 var args = new SessionRunner.Arguments(); args.InitForMultiplayer(cfg, client, client.UserId, ShutdownConnectionOptions.None); // AI-481: the driver decides whether the seat is kept
                 if (rematchLifetime != null) args.CancellationToken = rematchLifetime.Token;
                 var started = (QuantumRunner)await SessionRunner.StartAsync(args);
                 if (stopped) { started.Shutdown(); return; }
+                if (!AgreedConfig(started.Game.Configurations.Runtime)) { started.Shutdown(); AbandonStart(KitChanged); return; }
                 runner = started;
                 runner.Game.AddPlayer(new RuntimePlayer());
                 scope?.Dispose(); scope = null; // from here the runner services the connection
@@ -387,9 +382,11 @@ namespace AshAndIron.QuantumSim.Driver
             catch (Exception e) { if (!stopped) FailRoomStart(RoundNumber == 0 ? "Could not start the match: " + e.Message : e.GetType().Name); }
         }
 
-        static RuntimeConfig RoomConfig(RoomSetup s)
+        public static RuntimeConfig RoomConfig(RoomSetup s, RoomKitStart kits)
         {
-            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1", WorldHeroes = s.Heroes, WorldStandardKit = true };
+            var cfg = new RuntimeConfig { World = true, WorldMap = s.Map, WorldRace0 = s.Race0, WorldRace1 = s.Race1, WorldComputerSeat1 = false, WorldNavRuleset = RoomSetup.Nav, WorldRuleset = "pvp1v1", WorldHeroes = kits.Heroes, WorldStandardKit = true };
+            if (kits.Loadouts[0] != null) cfg.WorldLoadout0 = kits.Loadouts[0];
+            if (kits.Loadouts[1] != null) cfg.WorldLoadout1 = kits.Loadouts[1];
             if (s.Cap > 0) cfg.WorldPopulationCap = s.Cap;
             if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) cfg.WorldStarting = new[] { s.Gold, s.Wood, s.Stone };
             return cfg;
@@ -404,9 +401,9 @@ namespace AshAndIron.QuantumSim.Driver
                 var local = runner.Game.Session.LocalPlayers;
                 if (local == null || local.Count == 0) return false;
                 int resolved = (int)local[0];
-                if (RoundNumber > 0 && resolved != (isHost ? 0 : 1)) { FailRoomStart("unexpected seat " + resolved); return false; }
+                if (resolved != LocalRoomSeat) { FailRoomStart("unexpected seat " + resolved); return false; }
                 slot = resolved;
-                if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 } });
+                if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 }, { KitStartProperty, kitStart.Text } });
                 else client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RematchSeatProperty, slot } });
             }
             // AI-470: neither side enters the match alone, so nobody can win one the other never reached.
