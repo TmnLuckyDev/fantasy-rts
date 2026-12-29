@@ -98,10 +98,10 @@ namespace AshAndIron.Game
             if (!wide)
             {
                 int n = choices + 2;
-                float fixedH = pad + ctl + line + g + g + note + g + ctl + pad, row = Mathf.Clamp((room - fixedH - (n - 1) * g) / n, min, pref);
+                float fixedH = pad + ctl + 2 + line + g + g + note + g + ctl + pad, row = Mathf.Clamp((room - fixedH - (n - 1) * g) / n, min, pref);
                 float ph = fixedH + n * row + (n - 1) * g, y = h.InsetT + 8 + Mathf.Max(0, (room - ph) * .5f);
                 l.Panel = new Rect(x, y, pw, ph); y += pad;
-                l.Title = new Rect(x + pad, y, w, ctl); y += ctl;
+                l.Title = new Rect(x + pad, y, w, ctl); y += ctl + 2;
                 l.Points = new Rect(x + pad, y, w, line); y += line + g;
                 l.Standard = new Rect(x + pad, y, w, row); y += row + g;
                 l.Signature = new Rect(x + pad, y, w, row); y += row + g;
@@ -112,10 +112,10 @@ namespace AshAndIron.Game
             else
             {
                 int n = Mathf.Max(3, choices);
-                float fixedH = pad + ctl + line + g + pad, row = Mathf.Clamp((room - fixedH - (n - 1) * g) / n, min, pref);
+                float fixedH = pad + ctl + 2 + line + g + pad, row = Mathf.Clamp((room - fixedH - (n - 1) * g) / n, min, pref);
                 float ph = fixedH + n * row + (n - 1) * g, y = h.InsetT + 8 + Mathf.Max(0, (room - ph) * .5f), col = (w - pad) * .5f, bw = Mathf.Min(col, ctl * 2.2f);
                 l.Panel = new Rect(x, y, pw, ph); y += pad;
-                l.Title = new Rect(x + pad, y, w - bw - pad, ctl); l.Back = new Rect(x + pad + w - bw, y, bw, ctl); y += ctl;
+                l.Title = new Rect(x + pad, y, w - bw - pad, ctl); l.Back = new Rect(x + pad + w - bw, y, bw, ctl); y += ctl + 2;
                 l.Points = new Rect(x + pad, y, w, line); y += line + g;
                 l.Standard = new Rect(x + pad, y, col, row); l.Signature = new Rect(x + pad, y + row + g, col, row);
                 l.Note = new Rect(x + pad, y + 2 * (row + g), col, row);
