@@ -190,7 +190,7 @@ namespace AshAndIron.Game.Rules
     {
         public const int Version = 1, ActionStride = 64;
         // det-ok: Fixed campaign order, one line per mission. Read only.
-        public static readonly MissionDef[] All = { };
+        public static readonly MissionDef[] All = { Mission03.Def };
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
 
