@@ -22,6 +22,7 @@ namespace AshAndIron.Game.Rules
         public int version;                                           // FirstMatchRaces.SeatsVersion = 1; 0 = missing (pre-AI-093 save)
         public string[] races = { MatchSetup.Human, MatchSetup.Orc }; // by team: [0] player seat (west), [1] computer seat (east)
         public string difficulty = MatchSetup.Normal;                 // computer seat: "easy" | "normal" | "hard" (used from AI-094)
+        public string computerStyle = MatchSetup.Balanced;            // AI-136: computer seat; "" (and older saves) = Balanced
     }
 
     // AI-161p: partial, one file per new race (FirstMatchRaces.Dwarf.cs, .Elf.cs, .Undead.cs) so the race cards touch disjoint files.
@@ -288,14 +289,14 @@ namespace AshAndIron.Game.Rules
             string player = setup != null && IsRace(setup.playerRace) ? setup.playerRace : Human;
             string opponent = setup != null && IsRace(setup.opponentRace) ? setup.opponentRace : Opposite(player);
             string difficulty = setup != null && IsDifficulty(setup.difficulty) ? setup.difficulty : MatchSetup.Normal;
-            return new MatchSetup { playerRace = player, opponentRace = opponent, difficulty = difficulty };
+            return new MatchSetup { playerRace = player, opponentRace = opponent, difficulty = difficulty, computerStyle = FirstMatchComputer.StyleId(FirstMatchComputer.StyleFrom(setup?.computerStyle)) };
         }
 
         // The seats block NewMatch writes for a setup.
         public static MatchSeats SeatsFor(MatchSetup setup)
         {
             var r = Resolve(setup);
-            return new MatchSeats { version = SeatsVersion, races = new[] { r.playerRace, r.opponentRace }, difficulty = r.difficulty };
+            return new MatchSeats { version = SeatsVersion, races = new[] { r.playerRace, r.opponentRace }, difficulty = r.difficulty, computerStyle = setup == null || setup.computerSeat1 ? r.computerStyle : MatchSetup.Balanced };
         }
 
         // The started setup of a match (resolved: the opponent is explicit), for "Play again" and the Resume label.
@@ -303,7 +304,7 @@ namespace AshAndIron.Game.Rules
         {
             if (s == null) return Resolve(null);
             var seats = Read(s);
-            return new MatchSetup { playerRace = seats.races[PlayerTeam], opponentRace = seats.races[ComputerTeam], difficulty = seats.difficulty };
+            return new MatchSetup { playerRace = seats.races[PlayerTeam], opponentRace = seats.races[ComputerTeam], difficulty = seats.difficulty, computerStyle = seats.computerStyle ?? MatchSetup.Balanced };
         }
 
         // Phaser protocol.ts:42 factionNames. An unknown id answers the Human name. AI-161p: all five, registered or not.
@@ -326,7 +327,7 @@ namespace AshAndIron.Game.Rules
         static MatchSeats Repaired(MatchState s)
         {
             string difficulty = s.seats != null && IsDifficulty(s.seats.difficulty) ? s.seats.difficulty : MatchSetup.Normal;
-            return new MatchSeats { version = SeatsVersion, races = new[] { Infer(s, 0), Infer(s, 1) }, difficulty = difficulty };
+            return new MatchSeats { version = SeatsVersion, races = new[] { Infer(s, 0), Infer(s, 1) }, difficulty = difficulty, computerStyle = s.seats?.computerStyle ?? MatchSetup.Balanced };
         }
 
         // Team `team`'s race from its own entities: the headquarters kind first, then any kind owned by exactly one race

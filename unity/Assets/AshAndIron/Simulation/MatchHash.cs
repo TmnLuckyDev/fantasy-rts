@@ -12,7 +12,7 @@ namespace AshAndIron.Game.Rules
     //   buildings  same list and same fields as units
     //   AI-261  Elf ambush kinds also hash ambushRevealedUntil and ambushWalking directly after Code(order).
     //   stats    version sinceTick gathered[6] unitsTrained[2] troopsTrained[2] buildingsBuilt[2] buildingsRazed[2] enemiesKilled[2] unitsLost[2] buildingsLost[2]
-    //   seats    version Code(races[0]) Code(races[1]) Code(difficulty)
+    //   seats    version Code(races[0]) Code(races[1]) Code(difficulty) [Code(computerStyle), AI-136, only when not Balanced]
     //   settings version Code(mode) Code(map) randomStarts populationCap starting[3] minutes sites[3] stock[3] workers[3] progression
     //   missiles version, count, each: attacker team target arrives Code(kind)
     //   progression version hall[2] hallLeft[2] hallTotal[2] research[12], jobs count, each: building Code(kind) left total
@@ -51,7 +51,7 @@ namespace AshAndIron.Game.Rules
             }
             var se = s.seats;
             if (se == null) h = Add(h, -1);
-            else { h = Add(h, se.version); h = Add(h, se.races != null && se.races.Length > 0 ? Code(se.races[0]) : 0); h = Add(h, se.races != null && se.races.Length > 1 ? Code(se.races[1]) : 0); h = Add(h, Code(se.difficulty)); }
+            else { h = Add(h, se.version); h = Add(h, se.races != null && se.races.Length > 0 ? Code(se.races[0]) : 0); h = Add(h, se.races != null && se.races.Length > 1 ? Code(se.races[1]) : 0); h = Add(h, Code(se.difficulty)); if (!string.IsNullOrEmpty(se.computerStyle)) h = Add(h, Code(se.computerStyle)); } // AI-136: the default adds nothing
             var g = s.settings;
             if (g == null) h = Add(h, -1);
             else

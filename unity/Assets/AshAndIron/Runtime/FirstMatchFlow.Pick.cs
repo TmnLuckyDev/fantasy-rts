@@ -41,6 +41,30 @@ namespace AshAndIron.Game
             return kind == PickKind.Map ? SelectMap(id) : SelectOpponent(id);
         }
 
+        // AI-136: the styles this opponent sheet offers (none on First Land) and the marked one. A choice this difficulty does not offer is kept,
+        // and Balanced is marked and played until the difficulty changes back.
+        public IReadOnlyList<string> StyleRows
+        {
+            get
+            {
+                var rows = new List<string>();
+                if (Pick == PickKind.Opponent)
+                    foreach (ComputerStrategy style in Enum.GetValues(typeof(ComputerStrategy)))
+                        if (FirstMatchComputer.Offers(style, Choice.difficulty, MapId)) rows.Add(FirstMatchComputer.StyleId(style));
+                return rows.Count > 1 ? rows : (IReadOnlyList<string>)Array.Empty<string>();
+            }
+        }
+        public string StyleCurrent => FirstMatchComputer.Offers(FirstMatchComputer.StyleFrom(Choice.computerStyle), Choice.difficulty, MapId) ? Choice.computerStyle : MatchSetup.Balanced;
+
+        // The sheet stays open, so the line about the style can be read.
+        public bool SelectStyle(string style, float now)
+        {
+            bool listed = false; foreach (var row in StyleRows) if (row == style) listed = true;
+            if (!listed || !Accept(now)) return false;
+            Choice.computerStyle = style; lockUntil = now + .06f;
+            FirstMatchSetup.Store(store, Choice); Debug.Log("AI136_SETUP action=style value=" + FirstMatchPick.StyleName(style)); return true;
+        }
+
         public bool ClosePick(float now) { if (!PickVisible || !Accept(now)) return false; Pick = PickKind.None; return true; }
 
         // The computer's race. The default opponent stays stored as "", so it follows the player's race.
@@ -82,7 +106,8 @@ namespace AshAndIron.Game
         {
             Backdrop(h);
             var rows = PickRows; bool map = Pick == PickKind.Map, note = !map && MapId == FirstMatchSettings.FirstLand;
-            var l = FirstMatchPick.Compute(h, Pick, rows.Count, note); var p = l.Panel; var e = Event.current;
+            var styles = StyleRows;
+            var l = FirstMatchPick.Compute(h, Pick, rows.Count, note, styles.Count); var p = l.Panel; var e = Event.current;
             if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { ClosePick(now); e.Use(); return; }
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill); Outline(p, Hex("#C69B68"), 1);
             Fit(l.Title, map ? FirstMatchPick.MapTitle : FirstMatchPick.OpponentTitle, lobbyHeader);
@@ -124,6 +149,21 @@ namespace AshAndIron.Game
                 if (GUI.Button(r, GUIContent.none, plain)) PickRow(id, now);
             }
             if (note) GUI.Label(l.Note, FirstMatchPick.FirstLandNote, info2);
+            if (styles.Count > 0)
+            {
+                string style = StyleCurrent; // AI-136
+                for (int i = 0; i < styles.Count; i++)
+                {
+                    var r = l.Styles[i]; bool on = styles[i] == style;
+                    GUI.DrawTexture(r, Grad(on ? "#2A3A3E" : DarkFill, "#1D282B"), ScaleMode.StretchToFill);
+                    Outline(r, on ? Hex("#EFBD71") : Hex("#886E4D"), on ? 2 : 1);
+                    var align = label.alignment; label.alignment = TextAnchor.MiddleCenter;
+                    Fit(new Rect(r.x + 2, r.y, r.width - 4, r.height), FirstMatchPick.StyleName(styles[i]), label); label.alignment = align;
+                    if (GUI.Button(r, GUIContent.none, plain)) SelectStyle(styles[i], now);
+                }
+                var line = FirstMatchPick.StyleLine(style); int was = ShrinkToHeight(l.StyleLine, line, info2);
+                GUI.Label(l.StyleLine, line, info2); info2.fontSize = was;
+            }
             if (Btn(l.Back, FirstMatchPick.Back, lobbySecondary)) ClosePick(now);
         }
 
