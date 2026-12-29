@@ -1010,7 +1010,11 @@ namespace AshAndIron.Game.Rules
             }
             // AI-029 passage queue: a Move takes a free passage lane, else holds its stride (movement keeps counting)
             // for at most PassageWaitTicks, then passes through as AI-009 allows for friendly units.
-            if (Queues(u)) { next = Next(s, u, out _, true, workReach); if (next.x == u.x && next.y == u.y) return; }
+            if (Queues(u) && FirstMatchTerrain.Of(s) == null)
+            {
+                next = Next(s, u, out _, true, workReach);
+                if (next.x == u.x && next.y == u.y) return;
+            }
             int dbx = next.x - u.x, dby = next.y - u.y;
             int stride = dbx != 0 && dby != 0 ? -DiagonalDebt(Pace(u)) : 0; // AI-361: diagonals add a stride debt
             if ((IsCombat(u) || u.fightTarget != 0) && s.combatMoves != null)
@@ -1073,8 +1077,14 @@ namespace AshAndIron.Game.Rules
                 int sx = u.targetX, sy = u.targetY; u.targetX = drop.x; u.targetY = drop.y;
                 var step = Next(s, u, out _, workReach: 4); u.targetX = sx; u.targetY = sy; return step;
             }
-            var next = Next(s, u, out _);
-            return (next.x != u.x || next.y != u.y) && Queues(u) ? Next(s, u, out _, true) : next;
+            return PreviewStep(s, u, MovementTarget(s, u));
+        }
+
+        static Cell PreviewStep(MatchState s, MatchUnit u, MatchUnit target)
+        {
+            var next = NextToward(s, u, target, false, -1);
+            if ((next.x == u.x && next.y == u.y) || !Queues(u) || FirstMatchTerrain.Of(s) != null) return next;
+            return NextToward(s, u, target, true, -1);
         }
 
         public const int PassageWaitTicks = 20;
@@ -1092,13 +1102,22 @@ namespace AshAndIron.Game.Rules
         // R17-A36-01: a pursuer (Attack on a visible target, Raid with a target) heads for its approach cell, and every
         // Attack or pursuit treats hostile units as blocked, so a chaser never stands on an enemy. Blocking is only
         // evaluated on the mover's neighbours, which a Human unit always sees.
+        static MatchUnit MovementTarget(MatchState s, MatchUnit u) =>
+            u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Defend" ? DefenseTarget(s, u) :
+            u.order == "Raid" ? RaidTarget(s, u) : u.order == "Advance" ? AdvanceTarget(s, u) : null;
+
         static Cell Next(MatchState s, MatchUnit u, out bool pursuing, bool queue = false, int workReach = -1)
         {
-            var target = u.order == "Attack" ? VisibleAttackTarget(s, u) : u.order == "Defend" ? DefenseTarget(s, u) : u.order == "Raid" ? RaidTarget(s, u) : u.order == "Advance" ? AdvanceTarget(s, u) : null;
+            var target = MovementTarget(s, u);
             pursuing = target != null;
+            return NextToward(s, u, target, queue, workReach);
+        }
+
+        static Cell NextToward(MatchState s, MatchUnit u, MatchUnit target, bool queue, int workReach)
+        {
             int gx = u.targetX, gy = u.targetY;
-            if (pursuing && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
-            bool avoid = pursuing || u.order == "Attack" || u.order == "Defend";
+            if (target != null && !ApproachCell(s, u, target, out gx, out gy)) { gx = target.x; gy = target.y; }
+            bool avoid = target != null || u.order == "Attack" || u.order == "Defend";
             if (FirstMatchRaces.IsShip(u.kind)) return FirstMatchTerrain.ShipStep(s, u.x, u.y, gx, gy, (x, y) => avoid && HostileUnitAt(s, u.team, x, y)); // AI-163a: water cells only
             var view = FirstMatchWalls.View(s, u.team, IsWorker(u));
             bool Blocked(int x, int y) => (avoid && HostileUnitAt(s, u.team, x, y)) || (queue && PassageHeld(s, u, x, y));
@@ -1141,7 +1160,7 @@ namespace AshAndIron.Game.Rules
         static bool Taken(MatchState s, MatchUnit u, int x, int y)
         {
             bool seen = TeamSeesCell(s, u.team, x, y); // AI-093 (D4)
-            foreach (var v in s.units) if (v != u && v.hp > 0 && v.x == x && v.y == y && (v.team == u.team || (seen && FirstMatchVisibility.PassesAmbush(s, u.team, v, u)))) return true;
+            foreach (var v in s.units) if (v.x == x && v.y == y && v != u && v.hp > 0 && (v.team == u.team || (seen && FirstMatchVisibility.PassesAmbush(s, u.team, v, u)))) return true;
             foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && (b.team == u.team || seen)) return true;
             return false;
         }
@@ -1229,7 +1248,7 @@ namespace AshAndIron.Game.Rules
         { var t = AttackTarget(s, u.work); return CanSee(s, u, t) ? t : null; }
 
         // AI-127a: an Attack order's target is a unit or a building (ids are unique across both lists).
-        public static MatchUnit AttackTarget(MatchState s, int id) => Find(s, id) ?? s.buildings.Find(b => b.id == id);
+        public static MatchUnit AttackTarget(MatchState s, int id) => Find(s, id) ?? FindById(s.buildings, id);
 
         // R17-U06c: chase while visible; if hidden, walk to the last seen cell (targetX/Y) and stop there unless the
         // target is seen again first. Strikes in passing during that walk.
@@ -1259,7 +1278,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit target = null; // AI-340: the shared ranking (class, separation, hp, id) inside RaidAcquireCells
             foreach (var e in s.units)
             {
-                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                if (e.team == u.team || e.hp <= 0 || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !IsCombat(e) || !CanSee(s, u, e)) continue;
                 if (!MayChase(s, u, e)) continue; // AI-454
                 if (Outranks(s, u, e, target)) target = e;
             }
@@ -1326,7 +1345,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit target = null; // AI-340: the shared ranking
             foreach (var e in s.units)
             {
-                if (e.team == u.team || e.hp <= 0 || !IsCombat(e) || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !CanSee(s, u, e)) continue;
+                if (e.team == u.team || e.hp <= 0 || CellDist2(e, u) > RaidAcquireCells * RaidAcquireCells || !IsCombat(e) || !CanSee(s, u, e)) continue;
                 if (!MayChase(s, u, e)) continue; // AI-454: a raid is the computer's attack-move
                 if (Outranks(s, u, e, target)) target = e;
             }
@@ -1405,12 +1424,17 @@ namespace AshAndIron.Game.Rules
 
         public static MatchUnit AutoTarget(MatchState s, MatchUnit u)
         {
-            MatchUnit target = null;
-            foreach (var list in new[] { s.units, s.buildings })
-            foreach (var e in list)
+            var target = PickInReach(s, u, s.units, null);
+            return PickInReach(s, u, s.buildings, target);
+        }
+
+        static MatchUnit PickInReach(MatchState s, MatchUnit u, List<MatchUnit> candidates, MatchUnit target)
+        {
+            int rangeBonus = FirstMatchProgression.RangeBonus(s, u.team, u.kind) + FirstMatchAbilities.ReachBonus(s, u);
+            foreach (var e in candidates)
             {
-                if (e.team == u.team || e.hp <= 0 || !Reaches(s, u, u.x, u.y, e)) continue;
-                if (!CanSee(s, u, e)) continue;
+                if (e.team == u.team || e.hp <= 0 ||
+                    !FirstMatchCombat.InReach(u.kind, u.x, u.y, e.kind, e.x, e.y, rangeBonus) || !CanSee(s, u, e)) continue;
                 if (Outranks(s, u, e, target)) target = e; // AI-340: class, then AI-219 separation, then hp, then id
             }
             return target;
@@ -1462,8 +1486,8 @@ namespace AshAndIron.Game.Rules
             int r = AcquireCells(u.kind); MatchUnit target = null; bool ship = FirstMatchRaces.IsShip(u.kind);
             foreach (var e in s.units)
             {
-                if (e.team == u.team || e.hp <= 0 || !FirstMatchRaces.Of(e.kind).IsUnit || FirstMatchRaces.IsShip(e.kind) != ship) continue;
-                if (CellDist2(e, u) > r * r || !CanSee(s, u, e) || (leashed && !MayChase(s, u, e))) continue;
+                if (e.team == u.team || e.hp <= 0 || CellDist2(e, u) > r * r || !FirstMatchRaces.Of(e.kind).IsUnit || FirstMatchRaces.IsShip(e.kind) != ship) continue;
+                if (!CanSee(s, u, e) || (leashed && !MayChase(s, u, e))) continue;
                 if (Outranks(s, u, e, target)) target = e;
             }
             return target;
@@ -1581,7 +1605,7 @@ namespace AshAndIron.Game.Rules
             foreach (var e in s.units)
             {
                 if (e.team == tower.team || e.hp <= 0) continue;
-                bool inRange = hall ? IsCombat(e) && CellDist2(tower, e) <= FirstMatchRaces.HallShotCells * FirstMatchRaces.HallShotCells :
+                bool inRange = hall ? CellDist2(tower, e) <= FirstMatchRaces.HallShotCells * FirstMatchRaces.HallShotCells && IsCombat(e) :
                     FirstMatchCombat.InReach(tower.kind, tower.x, tower.y, e.kind, e.x, e.y, bonus);
                 if (!inRange || !CanSee(s, tower, e)) continue;
                 int c = target == null ? -1 : FirstMatchCombat.CompareSeparation(tower, e, tower, target);
@@ -1914,20 +1938,20 @@ namespace AshAndIron.Game.Rules
                 var foe = AdvanceTarget(s, u);
                 if (foe == null) return u.x != u.targetX || u.y != u.targetY;
                 if (Reaches(s, u, u.x, u.y, foe)) return false;
-                var step = NextCell(s, u); return step.x != u.x || step.y != u.y;
+                var step = PreviewStep(s, u, foe); return step.x != u.x || step.y != u.y;
             }
             if (u.order == "Defend")
             {
                 var foe = DefenseTarget(s, u);
                 if (foe == null || Reaches(s, u, u.x, u.y, foe)) return false;
-                var step = NextCell(s, u); return step.x != u.x || step.y != u.y;
+                var step = PreviewStep(s, u, foe); return step.x != u.x || step.y != u.y;
             }
             if (u.order == "Attack")
             {
                 var target = AttackTarget(s, u.work);
                 if (!CanSee(s, u, target)) return u.x != u.targetX || u.y != u.targetY;
                 if (Reaches(s, u, u.x, u.y, target)) return false;
-                var next = NextCell(s, u); return next.x != u.x || next.y != u.y;
+                var next = PreviewStep(s, u, target); return next.x != u.x || next.y != u.y;
             }
             if (u.order == "Gather")
             {
@@ -1961,7 +1985,13 @@ namespace AshAndIron.Game.Rules
             gy = resource == 0 ? 9 : resource == 1 ? 17 : 18;
         }
 
-        public static MatchUnit Find(MatchState s, int id) => s.units.Find(u => u.id == id);
+        public static MatchUnit Find(MatchState s, int id) => FindById(s.units, id);
+
+        static MatchUnit FindById(List<MatchUnit> actors, int id)
+        {
+            foreach (var actor in actors) if (actor.id == id) return actor;
+            return null;
+        }
         // AI-093: by role (FirstMatchRaces): Worker; Blade, Polearm or Ranged; Headquarters.
         public static bool IsWorker(MatchUnit u) => FirstMatchRaces.IsWorker(u.kind);
         public static bool IsCombat(MatchUnit u) => FirstMatchRaces.IsCombat(u.kind);

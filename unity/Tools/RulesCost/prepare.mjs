@@ -17,7 +17,7 @@ const probes = {
         NextStep: 'Path', ShipDistance: 'Path', ShipStep: 'Path',
     },
     FirstMatchWalls: { BeginRouting: 'Path', View: 'Path' },
-    FirstMatchCommands: { Apply: 'Commands' },
+    FirstMatchCommands: { 'Apply(?=\\(MatchState s, MatchCommand c, out)': 'Commands' },
 };
 
 for (const file of readdirSync(source).filter(name => name.endsWith('.cs'))) {

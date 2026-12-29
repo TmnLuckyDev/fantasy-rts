@@ -68,8 +68,7 @@ static class Program
             var samples = new[] { new Samples(), new Samples(), new Samples(), new Samples() };
             Play(map, 0, 1000, false, null, null, false);
             Play(map, 0, 200, true, null, null, false);
-            int matches = args.Contains("smoke") ? 1 : 20;
-            for (int i = 0; i < matches; i++)
+            for (int i = 0; i < 20; i++)
                 Play(map, i, 10000, false, samples, trace, profile);
             for (int i = 0; i < 4; i++)
                 Play(map, i, 400, true, samples, trace, profile);
