@@ -106,6 +106,31 @@ if (mode === 'noise' || mode === 'matches') {
         percent(delta), percent(width)].join('\t'));
     }
   }
+} else if (mode === 'guards') {
+  for (const [table, variants] of groups(runs.flatMap(load), r => r.table)) {
+    for (const [test, rows] of groups(variants, r => r.test)) {
+      const winningResult = test === 'larger' ? -1 : 1;
+      const against = [...groups(rows, r => r.raceB)].map(([race, games]) =>
+        [race, average(games.map(r => +r.result === winningResult))]);
+      if (against.length !== 5) throw new Error('Expected all five opponents for ' + table);
+      console.log([table, test, rows.length, percent(average(against.map(([, rate]) => rate))),
+        ...against.map(([race, rate]) => race + '=' + percent(rate))].join('\t'));
+    }
+  }
+} else if (mode === 'scripts') {
+  const cases = groups(runs.flatMap(load), r => r.difficulty + '/' + r.script);
+  for (const [name, rows] of cases) {
+    const offsets = groups(rows, r => r.offset);
+    if (offsets.size !== 5) throw new Error('Expected five start offsets for ' + name);
+    const trials = [...offsets.values()].map(games => {
+      const before = games.find(r => r.table === '0-0-0');
+      const after = games.find(r => r.table === 'live');
+      if (!before || !after || games.length !== 2) throw new Error('Expected one control and one treatment');
+      return { seconds: (+after.ticks - +before.ticks) / 20, changed: before.winner !== after.winner };
+    });
+    console.log([name, average(trials.map(t => t.seconds)).toFixed(2),
+      average(trials.map(t => Math.abs(t.seconds))).toFixed(2), trials.filter(t => t.changed).length].join('\t'));
+  }
 } else if (mode === 'choices') {
   for (const [table, rows] of groups(runs.flatMap(load), r => r.table)) {
     const key = r => [pair(r), r.size, r.mixB, r.seatA].join('/');
@@ -134,5 +159,5 @@ if (mode === 'noise' || mode === 'matches') {
     }
   }
 } else {
-  throw new Error('Expected noise, matches, arena, precision or choices.');
+  throw new Error('Expected noise, matches, arena, precision, guards, scripts or choices.');
 }

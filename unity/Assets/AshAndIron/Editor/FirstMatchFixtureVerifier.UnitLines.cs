@@ -21,26 +21,37 @@ public static partial class FirstMatchFixtureVerifier
 
     static void SoldierCounterClaims()
     {
-        Equal("bdc7d753", SoldierCounters.Fingerprint, "soldier counter table fingerprint");
+        Equal("30fac81e", SoldierCounters.Fingerprint, "soldier counter table fingerprint");
         string room = new AshAndIron.Game.View.RoomSetup().Encode(SoldierCounters.Fingerprint);
         True(AshAndIron.Game.View.RoomSetup.TryParse(room, out _, out _, SoldierCounters.Fingerprint), "matching soldier table joins");
-        True(!AshAndIron.Game.View.RoomSetup.TryParse(room, out _, out _, "00000000"), "different soldier table cannot join");
-        Equal(23, FirstMatchSimulation.CounterDamage(FirstMatchRaces.Pikeman, FirstMatchRaces.Grunt, 20), "guard hits close troop harder");
-        Equal(20, FirstMatchSimulation.CounterDamage(FirstMatchRaces.Grunt, FirstMatchRaces.Pikeman, 20), "reverse edge is neutral");
-        foreach (var race in FirstMatchRaces.AllRaceIds)
+        True(!AshAndIron.Game.View.RoomSetup.TryParse(room, out _, out _, "bdc7d753"), "old soldier table cannot join");
+        var strengths = new Dictionary<string, int>
         {
-            var soldiers = LineRoles.Select(role => FirstMatchRaces.Kind(race, role)).Where(k => FirstMatchRaces.Of(k).IsTrainable);
-            foreach (var target in LineRoles)
-                True(soldiers.Any(k => SoldierCounters.Bonus((int)FirstMatchRaces.Of(k).Role, (int)target) > 0), race + " answers " + target);
-            foreach (var role in new[] { Role.Worker, Role.Vanguard, Role.Pathfinder, Role.Headquarters, Role.Barracks })
-                foreach (var kind in soldiers)
-                {
-                    string other = FirstMatchRaces.Kind(race, role);
-                    Equal(20, FirstMatchSimulation.CounterDamage(kind, other, 20), "protected target " + role);
-                    Equal(20, FirstMatchSimulation.CounterDamage(other, kind, 20), "protected attacker " + role);
-                }
+            { FirstMatchRaces.Pikeman, 5 },
+            { FirstMatchRaces.Cleaver, 15 },
+            { FirstMatchRaces.Hammerguard, 15 },
+            { FirstMatchRaces.ThornGuard, 35 }
+        };
+        var roles = (Role[])Enum.GetValues(typeof(Role));
+        foreach (var race in FirstMatchRaces.AllRaceIds)
+        foreach (var attackerRole in roles)
+        {
+            string attacker = FirstMatchRaces.Kind(race, attackerRole);
+            strengths.TryGetValue(attacker, out int strength);
+            Equal(strength > 0, FirstMatchUnitLines.Of(attacker) == "Strong vs close troops", attacker + " recruit claim");
+            foreach (var targetRole in roles)
+            {
+                int expected = targetRole == Role.Blade || targetRole == Role.Heavy ? strength : 0;
+                Equal(expected, SoldierCounters.Bonus(FirstMatchRaces.RaceIndex(race), (int)attackerRole, (int)targetRole),
+                    race + " " + attackerRole + " against " + targetRole);
+                foreach (var foe in FirstMatchRaces.AllRaceIds)
+                    Equal(100 + expected, FirstMatchSimulation.CounterDamage(attacker, FirstMatchRaces.Kind(foe, targetRole), 100),
+                        attacker + " against " + foe + " " + targetRole);
+            }
         }
+        Equal(21, FirstMatchSimulation.CounterDamage(FirstMatchRaces.Pikeman, FirstMatchRaces.Grunt, 20), "guard bonus rounds to nearest damage");
     }
+
 
     static readonly Role[] LineRoles = { Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman, Role.Heavy, Role.Siege, Role.Support };
 
@@ -88,11 +99,8 @@ public static partial class FirstMatchFixtureVerifier
             Claim("range " + n + " cells", () => Shoots(cells) && !Shoots(cells + 1));
             Claim("range " + n + ",", () => Shoots(cells) && !Shoots(cells + 1));
         }
-        int Hits(Role target) => SoldierCounters.Bonus((int)r.Role, (int)target);
-        Claim("close + vs backline", () => Hits(Role.Ranged) > 0 && Hits(Role.Marksman) > 0 && Hits(Role.Siege) > 0 && Hits(Role.Support) > 0);
-        Claim("guard + vs close", () => Hits(Role.Blade) > 0 && Hits(Role.Heavy) > 0);
-        Claim("shooter + vs guards", () => Hits(Role.Polearm) > 0);
-        Claim("rear weak vs close", () => SoldierCounters.Bonus((int)Role.Blade, (int)r.Role) > 0 && SoldierCounters.Bonus((int)Role.Heavy, (int)r.Role) > 0);
+        int Hits(Role target) => SoldierCounters.Bonus(FirstMatchRaces.RaceIndex(race), (int)r.Role, (int)target);
+        Claim("strong vs close troops", () => Hits(Role.Blade) > 0 && Hits(Role.Blade) == Hits(Role.Heavy));
         Claim("very cheap", () => others.All(o => Cost(r) < Cost(o)));
         Claim("cheap", () => others.All(o => Cost(r) <= Cost(o)));
         Claim("close fighter", () => r.Damage > 0 && r.BaseRange < 2 * FirstMatchCombat.UnitsPerCell);

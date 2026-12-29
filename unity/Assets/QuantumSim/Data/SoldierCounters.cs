@@ -1,25 +1,28 @@
 namespace AshAndIron.QuantumData
 {
-    // Role indices are shared by FirstMatchRaces.Role and WorldRules.
+    // Race and role indices are shared by FirstMatchRaces and WorldRules.
     public static class SoldierCounters
     {
-        public const int Close = 1, Guard = 2, Shooter = 3, Rear = 4;
-        static readonly byte[] Groups = { 0, Close, Guard, Shooter, 0, 0, 0, 0, 0, 0, 0, 0, Rear, 0, Close, 0, 0, Shooter, 0, 0, 0, 0, Rear };
-        static readonly byte[,] ExtraPercent =
+        const int Blade = 1, Polearm = 2, Heavy = 14;
+        static readonly (byte Role, byte Percent)[] GuardStrengths =
         {
-            { 0,  0,  0,  0,  0 },
-            { 0,  0,  0, 15, 15 },
-            { 0, 15,  0,  0,  0 },
-            { 0,  0, 15,  0,  0 },
-            { 0,  0,  0,  0,  0 }
+            (Polearm, 5), // Human
+            (Polearm, 15), // Orc
+            (Polearm, 15), // Dwarf
+            (Polearm, 35), // Elf
+            (Polearm, 0)  // Undead
         };
 
-        public static int Group(int role) => (uint)role < Groups.Length ? Groups[role] : 0;
-        public static int Bonus(int attackerRole, int targetRole) => ExtraPercent[Group(attackerRole), Group(targetRole)];
-
-        public static int Adjust(int attackerRole, int targetRole, int damage)
+        public static int Bonus(int attackerRace, int attackerRole, int targetRole)
         {
-            int bonus = Bonus(attackerRole, targetRole);
+            if ((uint)attackerRace >= GuardStrengths.Length || (targetRole != Blade && targetRole != Heavy)) return 0;
+            var strength = GuardStrengths[attackerRace];
+            return attackerRole == strength.Role ? strength.Percent : 0;
+        }
+
+        public static int Adjust(int attackerRace, int attackerRole, int targetRole, int damage)
+        {
+            int bonus = Bonus(attackerRace, attackerRole, targetRole);
             return bonus == 0 ? damage : (damage * (100 + bonus) + 50) / 100;
         }
 
@@ -28,8 +31,12 @@ namespace AshAndIron.QuantumData
         static string HashTable()
         {
             uint hash = 2166136261;
-            foreach (byte value in Groups) hash = unchecked((hash ^ value) * 16777619);
-            foreach (byte value in ExtraPercent) hash = unchecked((hash ^ value) * 16777619);
+            foreach (var targetRole in new[] { Blade, Heavy }) hash = unchecked((hash ^ (uint)targetRole) * 16777619);
+            foreach (var strength in GuardStrengths)
+            {
+                hash = unchecked((hash ^ strength.Role) * 16777619);
+                hash = unchecked((hash ^ strength.Percent) * 16777619);
+            }
             return hash.ToString("x8");
         }
     }

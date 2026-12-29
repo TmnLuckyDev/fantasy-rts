@@ -1675,7 +1675,7 @@ namespace AshAndIron.Game.Rules
             ApplyDamage(s, team, kind, b, CounterDamage(kind, b.kind, HitDamage(s, team, kind, b, extra, attacker)), attacker);
 
         public static int CounterDamage(string attacker, string target, int damage) =>
-            AshAndIron.QuantumData.SoldierCounters.Adjust((int?)FirstMatchRaces.RoleOf(attacker) ?? -1, (int?)FirstMatchRaces.RoleOf(target) ?? -1, damage);
+            AshAndIron.QuantumData.SoldierCounters.Adjust(FirstMatchRaces.RaceIndex(FirstMatchRaces.OwnerRace(attacker)), (int?)FirstMatchRaces.RoleOf(attacker) ?? -1, (int?)FirstMatchRaces.RoleOf(target) ?? -1, damage);
 
         static void ApplyDamage(MatchState s, int team, string kind, MatchUnit b, int damage, int attacker)
         {

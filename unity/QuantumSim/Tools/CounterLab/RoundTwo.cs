@@ -22,6 +22,7 @@ static partial class CounterLab
     }
 
     static CounterTable roundTwo;
+    static bool liveRules;
     static FightTrace trace;
 
     sealed class FightTrace
@@ -210,7 +211,8 @@ static partial class CounterLab
                 + (choices ? ",compositionA,firstAttacker,firstTarget,firstContactsA" : ""));
         foreach (var table in args[1] == "all" ? Tables() : args[1].Split(','))
         {
-            roundTwo = new CounterTable(table);
+            liveRules = table == "live";
+            roundTwo = liveRules ? null : new CounterTable(table);
             foreach (var run in cases) Console.WriteLine(table + "," + run());
         }
     }

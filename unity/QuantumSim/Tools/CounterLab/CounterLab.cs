@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
-using AshAndIron.QuantumData;
+
 using R = AshAndIron.Game.Rules.FirstMatchRaces;
 using S = AshAndIron.Game.Rules.FirstMatchSimulation;
 
@@ -24,6 +24,7 @@ static partial class CounterLab
     };
     static readonly int[] Replies = { 1, 2, 0, 0 };
     static int bonus;
+    static readonly CounterTable OriginalEdges = new CounterTable("1-1-1");
 
     static int Group(string kind) => R.RoleOf(kind) switch
     {
@@ -36,12 +37,15 @@ static partial class CounterLab
 
     public static int Adjust(string attacker, string target, int damage)
     {
+        if (liveRules) return LiveAdjust(attacker, target, damage);
+        if (guardTrials)
+            return attacker == trialSoldier && Group(target) == 0 ? (damage * (1000 + trialBonusTenths) + 500) / 1000 : damage;
         if (roundTwo != null)
         {
             int extra = roundTwo.Bonus(Group(attacker), Group(target));
             return extra == 0 ? damage : (damage * (100 + extra) + 50) / 100;
         }
-        return bonus != 0 && SoldierCounters.Bonus((int?)R.RoleOf(attacker) ?? -1, (int?)R.RoleOf(target) ?? -1) != 0
+        return bonus != 0 && OriginalEdges.Bonus(Group(attacker), Group(target)) != 0
             ? FirstMatchCombat.Scaled(damage, 100 + bonus)
             : damage;
     }
@@ -225,6 +229,17 @@ static partial class CounterLab
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         FirstMatchMaps.TextSource = f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", f + ".txt"));
+        if (args[0] == "round2-guards")
+        {
+            guardTrials = true;
+            GuardArenas(args);
+            return;
+        }
+        if (args[0] == "round2-scripts")
+        {
+            GuardScripts(args);
+            return;
+        }
         if (args[0].StartsWith("round2-"))
         {
             RoundTwo(args);

@@ -21,15 +21,11 @@ namespace AshAndIron.Game
 
         static string CounterLine(string kind)
         {
+            int race = FirstMatchRaces.RaceIndex(FirstMatchRaces.OwnerRace(kind));
             int role = (int?)FirstMatchRaces.RoleOf(kind) ?? -1;
-            int againstShooters = SoldierCounters.Bonus(role, (int)Role.Ranged);
-            int againstRear = SoldierCounters.Bonus(role, (int)Role.Siege);
-            if (againstShooters > 0 && againstShooters == againstRear) return "Close + vs backline";
-            if (SoldierCounters.Bonus(role, (int)Role.Blade) > 0) return "Guard + vs close";
-            if (SoldierCounters.Bonus(role, (int)Role.Polearm) > 0) return "Shooter + vs guards";
-            if (SoldierCounters.Group(role) == SoldierCounters.Rear && SoldierCounters.Bonus((int)Role.Blade, role) > 0) return "Rear weak vs close";
-            return "";
+            return SoldierCounters.Bonus(race, role, (int)Role.Blade) > 0 ? "Strong vs close troops" : "";
         }
+
 
         // "" for heroes, workers, scouts, ships and buildings.
         public static string Of(string kind, int rangeBonus = 0)

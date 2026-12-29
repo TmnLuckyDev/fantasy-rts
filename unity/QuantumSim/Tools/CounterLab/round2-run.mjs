@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 
 const [mode, tables, name, ...parameters] = process.argv.slice(2);
-if (!['matches', 'arena', 'choices', 'precision'].includes(mode) || !tables || !/^[\w-]+$/.test(name ?? '')) {
-  throw new Error('Usage: node round2-run.mjs matches|arena|choices|precision TABLES NAME [SEED START COUNT]');
+if (!['matches', 'arena', 'choices', 'precision', 'guards', 'scripts'].includes(mode) || !tables || !/^[\w-]+$/.test(name ?? '')) {
+  throw new Error('Usage: node round2-run.mjs matches|arena|choices|precision|guards|scripts TABLES NAME [SEED START COUNT]');
 }
 
 const lab = fileURLToPath(new URL('.', import.meta.url));
@@ -16,7 +16,7 @@ await mkdir(output, { recursive: true });
 
 await Promise.all(Array.from({ length: 4 }, async (_, shard) => {
   const child = spawn('dotnet', [
-    join(lab, 'obj', 'run', 'CounterLab.dll'),
+    join(lab, process.env.COUNTER_LAB_BUILD ?? 'obj/run', 'CounterLab.dll'),
     'round2-' + mode, tables, shard + '/4', ...parameters,
   ], {
     cwd: lab, windowsHide: true, stdio: ['ignore', 'pipe', 'inherit'],
