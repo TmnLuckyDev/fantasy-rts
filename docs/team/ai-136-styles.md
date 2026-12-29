@@ -79,7 +79,19 @@ undecided; loss times in seconds).
 
 `FirstMatchFixtureVerifier.ComputerStyles.cs`: `computer_styles=1` (default, save and load, old save, what is offered, behaviour for Orc and
 Undead, Rush's target, Counter's hero and strike back) and `style_picker=1` (rows, remembered choice, 320x568, 360x640, 412x915 and
-landscape). RESULT
+landscape).
+
+Two whole-fixture runs stopped early: on the default-JSON identity check (the new empty field, now left out of those comparisons in
+`FirstMatchFixtureVerifier.cs` and `.Commands.cs`) and on `style_picker` (the fixture opened on First Land; the style line was too narrow in
+landscape). Up to that point `computer_styles` passed and the only pin difference against `.tmp/pins-current.txt` was the new
+`AI136_STYLES` line. The fixtures after `style_picker` ran alone through `quick.sh` and are green
+(`ONE_TEST_OK style_picker=1 unit_lines=1 support_march=1 fog_leak=1 map_messages=1`, the race card, site dressing and melee read keys,
+`lists`).
+
+## Joining
+
+Joins the joined AI-486 version (bcffc05c) without conflicts (`git merge-tree`); the merged Simulation sources compile with dotnet and the
+behaviour part of `computer_styles` passes on them.
 
 ## Weak and not verified
 
@@ -91,4 +103,5 @@ landscape). RESULT
 - Rush loses strength after about 5 minutes (army 11-26 at 10 minutes).
 - `MatchReplay` text does not carry the style, so a replay of a styled computer match would play Balanced.
 - The Quantum world has no computer (AI-247); a port must carry the style.
-- AI-486 (computer hero skills) and AI-488 (lobby layout) were not merged here.
+- AI-488 (lobby layout) was not checked against this branch.
+- No whole-fixture run has completed on this branch; the coordinator runs it on the joined version.
