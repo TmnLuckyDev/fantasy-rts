@@ -7543,7 +7543,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(AshAndIron.Game.FirstMatchSheet.ConsumesWorldTap(AshAndIron.Game.SheetKind.Hall) && AshAndIron.Game.FirstMatchSheet.ConsumesWorldTap(AshAndIron.Game.SheetKind.Research), "an open sheet consumes the tap");
         False(AshAndIron.Game.FirstMatchSheet.ConsumesWorldTap(AshAndIron.Game.SheetKind.None), "no sheet: the tap goes on");
         var src = RuntimeSource();
-        var tap = Between(src, "void TryWorldTap(", "void WorldTapAt("); True(tap.IndexOf("if(IsHud(point))return;") < tap.IndexOf("if(SheetTap())return;") && tap.IndexOf("if(SheetTap())return;") < tap.IndexOf("WorldCell("), "a touch tap or left click is consumed before the world lookup");
+        var tap = Between(src, "void TryWorldTap(", "void WorldTapAt("); True(tap.IndexOf("if(IsHud(point)||VanishedSkillHit(") >= 0 && tap.IndexOf("if(IsHud(point)||VanishedSkillHit(") < tap.IndexOf("if(SheetTap())return;") && tap.IndexOf("if(SheetTap())return;") < tap.IndexOf("WorldCell("), "a touch tap or left click is consumed before the world lookup");
         var mouse = Between(src, "void TryMouseOrder(", "MatchUnit CrowdedOrNearest("); True(mouse.IndexOf("if(SheetTap())return;") >= 0 && mouse.IndexOf("if(SheetTap())return;") < mouse.IndexOf("WorldCell("), "a right click is consumed before the world lookup");
         True(Between(src, "void TouchBox(", "void SelectionUpkeep()").Contains("if(SheetTap())return;"), "a box drag only closes the sheet");
         var close = Between(src, "bool SheetTap()", "void OpenSheet(");
