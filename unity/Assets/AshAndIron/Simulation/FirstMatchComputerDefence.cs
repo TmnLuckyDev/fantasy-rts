@@ -14,8 +14,20 @@ namespace AshAndIron.Game.Rules
         const int TowerCoverCells = 4, TowerSiteCells = 3, ApproachSteps = 5, WallSteps = 9, WallGap = 2, RepairBank = 30, Spare = 50;
 
         public static bool Fortifies(MatchState s) => !Before && s.seats?.difficulty != MatchSetup.Easy;
-        public static int TowerCap(MatchState s) => !Fortifies(s) ? 0 : s.seats?.difficulty == MatchSetup.Hard ? HardTowers : NormalTowers;
-        public static int WallCap(MatchState s) => !Fortifies(s) ? 0 : s.seats?.difficulty == MatchSetup.Hard ? HardWalls : NormalWalls;
+        // AI-136: a Rush builds none; Defensive builds more, and two towers even on Easy (they only defend).
+        public static int TowerCap(MatchState s) => StyleOf(s) is var style && style == ComputerStrategy.Rush ? 0 : !Fortifies(s) ? (style == ComputerStrategy.Defensive ? EasyDefensiveTowers : 0)
+            : (s.seats?.difficulty == MatchSetup.Hard ? HardTowers : NormalTowers) + (style == ComputerStrategy.Defensive ? DefensiveExtra : 0);
+        public static int WallCap(MatchState s) => !Fortifies(s) || StyleOf(s) == ComputerStrategy.Rush ? 0
+            : (s.seats?.difficulty == MatchSetup.Hard ? HardWalls : NormalWalls) + (StyleOf(s) == ComputerStrategy.Defensive ? DefensiveExtra : 0);
+        const int EasyDefensiveTowers = 2, DefensiveExtra = 2, DefensiveTowerTick = 600;
+
+        // AI-136: the Defensive computer pays for its defence before its other buildings, once it can produce soldiers.
+        static bool TowersFirst(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> workers, string race)
+        {
+            if (hall == null || StyleOf(s) != ComputerStrategy.Defensive || Standing(s, Role.Barracks) == 0) return false;
+            int before = s.buildings.Count; Fortify(s, terrain, hall, workers, race);
+            return s.buildings.Count != before;
+        }
 
         static int Standing(MatchState s, Role role)
         {
@@ -27,7 +39,8 @@ namespace AshAndIron.Game.Rules
         static void Fortify(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> workers, string race)
         {
             const int team = FirstMatchRaces.ComputerTeam;
-            if (!Fortifies(s) || WaveIndex(hall) < 1 || s.tick < (s.seats?.difficulty == MatchSetup.Hard ? HardTowerTick : NormalTowerTick)) return;
+            if (StyleOf(s) == ComputerStrategy.Defensive ? s.tick < DefensiveTowerTick
+                : !Fortifies(s) || WaveIndex(hall) < 1 || s.tick < (s.seats?.difficulty == MatchSetup.Hard ? HardTowerTick : NormalTowerTick)) return;
             var builder = DefenceBuilder(s, workers);
             string tower = FirstMatchRaces.Kind(race, Role.Tower);
             int towers = Standing(s, Role.Tower);
