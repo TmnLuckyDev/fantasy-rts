@@ -27,6 +27,11 @@ public static partial class FirstMatchFixtureVerifier
         var illegal = "0:" + RoomHeroKits.RuleVersion + ":" + Convert.ToBase64String(forged) + "|1:" + guest;
         True(!RoomKitStart.TryRead(illegal, setup, RoomHeroKits.TryDecode, out _, out reason), "room_kits: refuse forged wire choice");
         Equal("Invalid host hero kit (unapproved_rank_one_skill).", reason, "room_kits: clear wire refusal");
+        var forgedGuest = new HeroLoadout(4, new[] { HeroTables.ArrowStorm, 36 }, new[] { 1, 1 });
+        True(HeroLoadoutRules.TryPack(forgedGuest, out forged), "room_kits: pack unapproved guest input directly");
+        illegal = "0:" + host + "|1:" + RoomHeroKits.RuleVersion + ":" + Convert.ToBase64String(forged);
+        True(!RoomKitStart.TryRead(illegal, setup, RoomHeroKits.TryDecode, out _, out reason), "room_kits: refuse forged guest choice");
+        Equal("Invalid guest hero kit (unapproved_rank_one_skill).", reason, "room_kits: clear guest refusal");
         raider.Ranks[1] = 2;
         True(!RoomHeroKits.TryEncode(4, raider, out _, out reason), "room_kits: refuse rank two");
         Equal("rank_invalid", reason, "room_kits: rank reason");

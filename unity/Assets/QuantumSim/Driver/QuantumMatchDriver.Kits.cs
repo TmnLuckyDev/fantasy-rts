@@ -95,7 +95,9 @@ namespace AshAndIron.QuantumSim.Driver
             return true;
         }
 
-        bool AgreedConfig(RuntimeConfig cfg) => cfg != null &&
+        bool AgreedConfig(RuntimeConfig cfg) => cfg != null && cfg.World && !cfg.WorldComputerSeat1 &&
+            cfg.WorldMap == setup.Map && cfg.WorldRace0 == setup.Race0 && cfg.WorldRace1 == setup.Race1 &&
+            cfg.WorldRuleset == "pvp1v1" &&
             kitStart.MatchesConfig(cfg.WorldHeroes, cfg.WorldLoadout0, cfg.WorldLoadout1, cfg.WorldStandardKit);
     }
 }
