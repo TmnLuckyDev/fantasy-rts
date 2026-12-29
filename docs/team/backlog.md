@@ -1,21 +1,51 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-496**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-501**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 4 | 2 | 2 | 0 |
-| Next | 4 | 1 | 3 | 0 |
+| Now | 9 | 4 | 5 | 0 |
+| Next | 3 | 0 | 3 | 0 |
 | Later | 11 | 2 | 6 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **33** | 10 | 18 | 5 |
+| **Total open** | **37** | 11 | 21 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-496 The small map always shows where you are (S)
+
+- Player: At the enemy's base the small map shows that land and your view frame.
+- Left: F1 of the review, seen in 4 pictures (84 to 87). Agent running (.tmp/ai-416, c/ai-496-small-map).
+- Depends on: None
+
+### AI-497 New soldiers find their own place (M)
+
+- Player: Trained soldiers stand free of buildings and of each other, so you can see and pick them.
+- Left: Step 3 of the review. Rules in both simulations if needed. Agent running (.tmp/ai-410, c/ai-497-spawn-place).
+- Depends on: None
+
+### AI-498 A better first look (S)
+
+- Player: The first view shows your town and army, the title is always there, and workers behind a building show as a clear mark.
+- Left: Steps 4, 5 and 6 of the review (F2, F3, F6, F7). Agent running (.tmp/ai-404, c/ai-498-first-look).
+- Depends on: None
+
+### AI-499 Weapons swing and soldiers fall (M)
+
+- Player: In a fight you see blows land and who dies.
+- Left: Step 2 of the review: combat effects and clarity in fights score 4. Starts after AI-494, same files.
+- Depends on: AI-494
+
+### AI-500 Farm, barracks and hall have their own outlines (M)
+
+- Player: You know a building by its shape at a glance, for every race.
+- Left: Step 10 of review-20261229-overall.md, starting with Orc. Bake first, import later. Agent running (.tmp/ai-424, c/ai-500-outlines).
+- Depends on: None
 
 ### AI-489 A match starts faster (M)
 
@@ -42,12 +72,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-301i
 
 ## Next
-
-### AI-495 New review with scores (S)
-
-- Player: We see whether the rating has gone up from 5.4.
-- Left: Same 38 areas as review-20261227-overall.md, on the build with hero skills.
-- Depends on: AI-301i
 
 ### AI-494 Follow the middle of a big fight (M)
 
