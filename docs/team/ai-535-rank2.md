@@ -25,17 +25,16 @@ There is no in-match skill points page, and a tap on a learned active skill alre
 
 ## Checks
 
-- `VerifyAi535Rank2` (`hero_rank2=1`): see the results line below.
+- `VerifyAi535Rank2` (`hero_rank2=1`): passed alone (`ONE_TEST_OK hero_rank2=1`).
 - Determinism lint: passed, 51 files.
-- Parity: six new `p1-rank2-*` scripts (`gen-p1-rank2.mjs`); together every one of the twelve skills reaches rank 2.
-
-RESULTS
+- Parity: six new `p1-rank2-*` scripts (`gen-p1-rank2.mjs`); together every one of the twelve skills reaches rank 2. `WORLD_PARITY_OK scripts=92 areas=match,units,bank,buildings`.
+- Pins: only the fixture marker should gain `hero_rank2=1` (no table or balance number changed); not verified, the whole fixture was not run.
 
 ## Not verified, weak
 
 - Nothing was seen on screen (no development build): the plus, the "II", the hold by touch, the line lengths and the HERO SKILLS rows at 320 px with large text. Those rows shrink their text to fit, so they may become small.
 - The hold is discoverable only through the plus and the two lines.
-- The whole fixture, the skirmish goldens, two-client online and a real phone were not run. The room version string (`b6-1`) is not bumped; the release must do it, or an old and a new build can meet in a room.
+- The whole fixture, the skirmish goldens, two-client online and a real phone were not run. The room version string (`b6-1`) is not bumped; the release must do it, or an old and a new build can meet in a room. `RoomHeroKits.RuleVersion` is also not bumped: its comment asks for that when effects change, but it would reset players' saved hero skill picks to Standard.
 - Strength was not measured again; the proposal's lab is the only measure.
 
 ## Next
