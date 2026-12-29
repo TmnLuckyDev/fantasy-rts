@@ -5,7 +5,7 @@ namespace AshAndIron.Game
 {
     public enum PickKind { None = 0, Map = 1, Opponent = 2 }
 
-    public struct PickLayout { public Rect Panel, Title, Back, Note; public Rect[] Rows; public int Columns; public float Bottom; }
+    public struct PickLayout { public Rect Panel, Title, Back, Note, StyleLine; public Rect[] Rows, Styles; public int Columns; public float Bottom; }
 
     // AI-479: the MAP and OPPONENT sheets. Pure: the rows' words, the land picture of a map and the layout in HUD layout units.
     public static class FirstMatchPick
@@ -28,6 +28,16 @@ namespace AshAndIron.Game
             : race == FirstMatchRaces.Elf ? "Quick, far-shooting archers, and healers."
             : race == FirstMatchRaces.Undead ? "Cheap skeletons, and they raise the dead."
             : "Balanced army. Fast Knights, long crossbows.";
+
+        // AI-136: the computer's play style, a row of buttons under the races with one line about the marked one.
+        public static string StyleName(string style) => style == MatchSetup.Rush ? "Rush" : style == MatchSetup.Defensive ? "Defensive"
+            : style == MatchSetup.Counter ? "Counter" : style == MatchSetup.Expansion ? "Expansion" : "Balanced";
+        public static string StyleLine(string style) =>
+            style == MatchSetup.Rush ? "Early, frequent raids after your workers."
+            : style == MatchSetup.Defensive ? "Towers and walls, then late, large attacks."
+            : style == MatchSetup.Counter ? "Waits, answers your army, then hits back."
+            : style == MatchSetup.Expansion ? "Many workers first, then very large waves."
+            : "The usual opponent: steady, growing waves.";
 
         public static Vector2Int Size(string map)
         {
@@ -99,7 +109,7 @@ namespace AshAndIron.Game
         }
 
         // A title row with BACK, then the rows: one column in portrait, two in landscape. Rows share the free height and are never taller than their words need.
-        public static PickLayout Compute(HudLayout h, PickKind kind, int count, bool note)
+        public static PickLayout Compute(HudLayout h, PickKind kind, int count, bool note, int styles = 0)
         {
             var l = new PickLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, pad = 12, g = 6;
@@ -110,6 +120,9 @@ namespace AshAndIron.Game
             float head = Mathf.Max(h.ControlH, touch);
             float noteH = note ? fu * 2.6f + g : 0f, room = h.Height - h.InsetT - h.InsetB - 8;
             int per = (count + l.Columns - 1) / l.Columns;
+            // AI-136: the style row takes the note's place; in landscape its line stands beside the buttons, so the rows keep their height
+            float lineH = fu * 2.6f, styleH = styles > 0 ? touch + g + (landscape ? 0 : lineH + g) : 0f;
+            noteH += styleH;
             // name, size and two lines of text for a map; name and two lines for a race
             float want = Mathf.Max(touch, (kind == PickKind.Map ? 4.6f : 3.4f) * fu + 16);
             float row = Mathf.Min(want, (room - 2 * pad - head - g - noteH - (per - 1) * g) / per);
@@ -121,7 +134,14 @@ namespace AshAndIron.Game
             float top = y + pad + head + g, cw = (w0 - (l.Columns - 1) * g) / l.Columns;
             l.Rows = new Rect[count];
             for (int i = 0; i < count; i++) l.Rows[i] = new Rect(x + pad + (i / per) * (cw + g), top + (i % per) * (row + g), cw, row);
-            if (note) l.Note = new Rect(x + pad, top + per * (row + g), w0, noteH - g);
+            if (note) l.Note = new Rect(x + pad, top + per * (row + g), w0, noteH - styleH - g);
+            l.Styles = new Rect[styles];
+            if (styles > 0)
+            {
+                float sy = top + per * (row + g) + noteH - styleH, span = landscape ? Mathf.Max(styles * touch + (styles - 1) * 4, w0 * .52f) : w0, bw = (span - (styles - 1) * 4) / styles;
+                for (int i = 0; i < styles; i++) l.Styles[i] = new Rect(x + pad + i * (bw + 4), sy, bw, touch);
+                l.StyleLine = landscape ? new Rect(x + pad + span + g, sy, w0 - span - g, touch) : new Rect(x + pad, sy + touch + g, w0, lineH);
+            }
             l.Bottom = l.Panel.yMax;
             return l;
         }
