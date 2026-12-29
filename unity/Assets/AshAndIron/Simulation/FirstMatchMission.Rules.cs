@@ -13,9 +13,15 @@ namespace AshAndIron.Game.Rules
         public static bool Open(MatchState s, int team, Func<MissionDef, string[]> list, string id) => team != FirstMatchRaces.PlayerTeam || Allows(s, list, id);
         public static bool BuildOpen(MatchState s, int team, string kind) => Open(s, team, d => d.buildings, kind);
         public static bool ResearchOpen(MatchState s, int team, string id) => Open(s, team, d => d.research, id);
-        // A hero that may return is bought back whatever the unit list says: without that the mission could not be won again.
+        // The campaign chooses the hero: in a mission the player buys only that one back, and only where the mission allows it
+        // (a base). No unit list and no hall level is asked then.
         public static bool TrainOpen(MatchState s, int team, string kind) =>
-            Open(s, team, d => d.units, kind) || (FirstMatchRaces.IsHero(kind) && Of(s).heroMayReturn);
+            Is(s) && team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHero(kind) ? HeroReturns(s, team, kind) : Open(s, team, d => d.units, kind);
+        public static bool HeroReturns(MatchState s, int team, string kind)
+        {
+            var d = team == FirstMatchRaces.PlayerTeam ? Of(s) : null;
+            return d != null && d.heroMayReturn && Hero(d)?.Kind == kind;
+        }
         public static bool HallOpen(MatchState s, int team, int level)
         {
             var d = team == FirstMatchRaces.PlayerTeam ? Of(s) : null;

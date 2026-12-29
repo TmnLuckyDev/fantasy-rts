@@ -164,7 +164,7 @@ namespace AshAndIron.Game.Rules
                 else if (!FirstMatchMissions.TrainOpen(s, team, kind)) reason = FirstMatchMissions.Locked; // AI-527
                 else if (!FirstMatchRaces.IsHeadquarters(p.kind) && p.order != "Ready") reason = TrainUnfinished;
                 else if (p.queued >= QueueLimit) reason = TrainQueueFull;
-                else if (FirstMatchRaces.IsHero(kind) && FirstMatchProgression.HallLevel(s, team) < FirstMatchProgression.MaxHallLevel) reason = TrainTier; // AI-186: unitTier 3 (economy.ts:186)
+                else if (FirstMatchRaces.IsHero(kind) && !FirstMatchMissions.HeroReturns(s, team, kind) && FirstMatchProgression.HallLevel(s, team) < FirstMatchProgression.MaxHallLevel) reason = TrainTier; // AI-186: unitTier 3 (economy.ts:186)
                 else if (FirstMatchRaces.IsHero(kind) && HasHero(s, team)) reason = TrainHeroLimit; // match.ts:1177
                 else if (s.bank[team * 3] < gold) reason = TrainGold;
                 else if (s.bank[team * 3 + 1] < UnitWood(kind)) reason = TrainWood;

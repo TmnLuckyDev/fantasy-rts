@@ -103,6 +103,27 @@ public static partial class FirstMatchFixtureVerifier
             True(MatchSaveStore.IsValid(loaded) && !FirstMatchMissions.BuildOpen(loaded, 0, "Guard Tower") && FirstMatchMissions.BuildOpen(loaded, 0, Range), "a save keeps what is open");
             Equal(MatchHash.Compute(s), MatchHash.Compute(loaded), "and the hero's skills");
 
+            // A fallen hero in a base mission is bought back at hall level 1, with its experience and skills.
+            two.heroMayReturn = true;
+            Equal("", FirstMatchMissions.Check(two), "a base mission may let the hero return");
+            s = FirstMatchCampaign.Start(record, two.id, list, new[] { FirstMatchKits.ShoulderCharge });
+            var fallen = MissionHero(s); string kind = fallen.kind; int xp = FirstMatchHeroes.Xp(s, 0, kind); hall = FirstMatchScout.Hall(s, 0).id;
+            fallen.hp = 0; MissionSteps(s, 2);
+            Equal("", s.outcome, "the mission goes on");
+            var buy = FirstMatchCommandCard.Compute(s, new CardContext { Selection = new List<int> { hall } });
+            True(buy.Has("TRAIN " + Aldren.ToUpperInvariant()) && buy.Has(FirstMatchCommandCard.Cancel), "buy back on the hall card: " + buy.SlotList());
+            var heroRow = FirstMatchRecruit.Rows(s, p => new string[0]).Find(r => r.kind == Aldren);
+            Equal("", heroRow.locked, "and in the recruit list");
+            True(!FirstMatchMissions.TrainOpen(s, 0, "Nera the Pathfinder"), "the campaign chooses the hero");
+            int gold = s.bank[0], wood = s.bank[1];
+            Equal("", FirstMatchTroops.Train(s, 0, hall, Aldren, out _), "no hall level asked");
+            True(s.bank[0] == gold - 460 && s.bank[1] == wood - 80, "the full price");
+            for (int i = 0; i < 120 * Second && MissionHero(s) == null; i++) FirstMatchSimulation.Step(s);
+            var back = s.units.Find(u => u.team == 0 && u.hp > 0 && u.kind == kind);
+            True(back != null && FirstMatchHeroes.Xp(s, 0, kind) == xp && back.hp == FirstMatchRaces.SpawnHp(kind) + FirstMatchHeroes.HpBonus(s, 0, kind) &&
+                FirstMatchKits.Learned(s, 0, FirstMatchKits.ShoulderCharge), "back with experience and skills");
+            two.heroMayReturn = false;
+
             var plain = FirstMatchSimulation.NewMatch();
             True(FirstMatchMissions.BuildOpen(plain, 0, Range) && FirstMatchSheet.ShownKinds(plain).Length == FirstMatchSheet.BuildTiles && FirstMatchSheet.ShownLines(plain) == FirstMatchProgression.LineIds, "a normal match is open");
         }
