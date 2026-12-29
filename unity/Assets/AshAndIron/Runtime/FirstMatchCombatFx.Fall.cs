@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AshAndIron.Game
 {
     // AI-499 weapons swing and soldiers fall: a short arc when a melee blow lands, a tip-over of the fallen body and a mark
-    // in the side's colour where a soldier died. Drawing only. Both kinds have their own small pool, so a crowd cannot grow them.
+    // in the side's colour where a soldier died. Drawing only. AI-513: the trail wears the striker's colour and both sides share the few slots. Both kinds have their own small pool, so a crowd cannot grow them.
     public sealed partial class FirstMatchCombatFx
     {
         public const int ArcSlots = 10, CrowdArcs = 6, FallMarks = 24;
@@ -22,19 +22,57 @@ namespace AshAndIron.Game
         public int ActiveArcs => Live(arcs, false);
         public int ShownArcs => Live(arcs, true);
         public int ActiveFallMarks => Live(fallen, false);
+        // AI-513: the trails of the local side (false) or of the others (true).
+        public int ActiveArcsOf(bool foe) { var n = 0; foreach (var i in arcs) if (i != null && i.active && i.foe == foe) n++; return n; }
+        // Every side's trail is equally light, so no seat colour is easier to see than another.
+        public const float TrailLight = .56f;
+        public static Color TrailColour(Color seat)
+        {
+            var l = Light(seat);
+            var c = l < TrailLight ? Color.Lerp(seat, Color.white, (TrailLight - l) / (1f - l)) : seat * (TrailLight / l);
+            c.a = 1f; return c;
+        }
+        public static float Light(Color c) => .299f * c.r + .587f * c.g + .114f * c.b;
+
+        struct Blow { public Track from, to; public float t0, rank; }
+        readonly System.Collections.Generic.List<Blow> blows = new System.Collections.Generic.List<Blow>(32);
+
+        // AI-513: the tick's blows share the free slots. The side with fewer trails goes next; a hero first, then the nearest to the screen's middle.
+        void SpawnArcs()
+        {
+            if (blows.Count == 0) return;
+            for (var i = 0; i < blows.Count; i++)
+            {
+                var b = blows[i]; var off = 0f;
+                if (cam != null) { var p = cam.WorldToViewportPoint(World(b.from, 0)); off = (p.x - .5f) * (p.x - .5f) * cam.aspect * cam.aspect + (p.y - .5f) * (p.y - .5f); }
+                b.rank = off - (FirstMatchRaces.IsHero(b.from.kind) ? 100f : 0f); blows[i] = b;
+            }
+            int mine = ActiveArcsOf(false), theirs = ActiveArcsOf(true);
+            for (var free = (Crowded ? CrowdArcs : ArcSlots) - mine - theirs; free > 0 && blows.Count > 0; free--)
+            {
+                var best = 0;
+                for (var i = 1; i < blows.Count; i++)
+                {
+                    bool foe = blows[i].from.team != 0, bestFoe = blows[best].from.team != 0;
+                    if (foe == bestFoe ? blows[i].rank < blows[best].rank : foe == theirs < mine) best = i;
+                }
+                var pick = blows[best]; blows[best] = blows[blows.Count - 1]; blows.RemoveAt(blows.Count - 1);
+                SpawnArc(pick.from, pick.to, pick.t0);
+                if (pick.from.team != 0) theirs++; else mine++;
+            }
+            blows.Clear();
+        }
         public int ShownFallMarks => Live(fallen, true);
         static int Live(Item[] pool, bool shown) { var n = 0; foreach (var i in pool) if (i != null && i.active && (!shown || i.sr.enabled)) n++; return n; }
 
         void SpawnArc(Track st, Track v, float t0)
         {
-            var limit = Crowded ? CrowdArcs : ArcSlots;
-            if (ActiveArcs >= limit) return; // enough blows are on screen; this one keeps its lean only
             var it = Begin(arcs, ref arcCursor, SwingArc, t0, ArcSeconds, ArcArt(), 23);
-            it.flag = st.id; it.a = (FirstMatchRaces.IsHero(st.kind) ? 1.25f : 1f) * (Crowded ? .85f : 1f);
+            it.flag = st.id; it.foe = st.team != 0; it.a = FirstMatchRaces.IsHero(st.kind) ? 1.25f : 1f;
             var d = World(v, 0) - World(st, 0);
             if (d.x * d.x + d.z * d.z < .04f) d = new Vector3(st.sdx, 0f, st.sdz);
             it.rot = cam != null ? Mathf.Atan2(Vector3.Dot(d, cam.transform.up), Vector3.Dot(d, cam.transform.right)) * Mathf.Rad2Deg : Mathf.Atan2(d.z, d.x) * Mathf.Rad2Deg;
-            it.color = Color.Lerp(Color.white, FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(st.team)), .2f);
+            it.color = TrailColour(FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(st.team)));
             it.sr.flipY = Mathf.Cos(it.rot * Mathf.Deg2Rad) < 0f; // the bright end leads the sweep
         }
 
@@ -76,10 +114,10 @@ namespace AshAndIron.Game
             {
                 var a = Mathf.Atan2(dy, dx); if (Mathf.Abs(a) > spread) return default;
                 var tail = (a + spread) / (2f * spread); // 0 at the blade, 1 at the end of the trail
-                var half = Mathf.Lerp(3.6f, .6f, tail);
+                var half = Mathf.Lerp(4.4f, 1f, tail);
                 var off = Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - (reach - 4f)) - half;
                 var fade = 1f - tail * tail;
-                return off <= 0f ? new Color32(255, 255, 255, (byte)(255f * fade)) : off <= 1.5f ? new Color32(30, 20, 15, (byte)(150f * fade)) : default;
+                return off <= 0f ? new Color32(255, 255, 255, (byte)(255f * fade)) : off <= 2.5f ? new Color32(20, 14, 10, (byte)(240f * fade)) : default;
             });
         }
 
