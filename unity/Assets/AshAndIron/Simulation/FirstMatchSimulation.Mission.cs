@@ -1,4 +1,5 @@
 using System;
+using AshAndIron.Game;
 
 namespace AshAndIron.Game.Rules
 {
@@ -6,7 +7,10 @@ namespace AshAndIron.Game.Rules
     // MissionStep instead of the headquarters rule when the match has a mission block.
     public static partial class FirstMatchSimulation
     {
-        const int MissionCellSearch = 12;
+        const int MissionCellSearch = 12, MissionGuardLeash = 5, MissionGuardChaseTicks = 80;
+
+        internal static bool UsesMatchPopulation(MatchState s, MatchUnit u) =>
+            FirstMatchCombat.UsesPopulation(u.kind) && !FirstMatchMissions.ScriptedEnemy(s, u);
 
         // Null for an unknown mission or a map that does not load. `heroXp` is the XP carried over ([0] Vanguard, [1] Pathfinder),
         // held between the mission's hero level and limit. `learned` and `picks` are kit skill ids (AI-528): learned before, and
@@ -68,15 +72,52 @@ namespace AshAndIron.Game.Rules
             int id = s.nextId++;
             var unit = new MatchUnit { id = id, team = team, kind = kind, x = x, y = y, targetX = x, targetY = y, hp = FirstMatchRaces.SpawnHp(kind) };
             bool hero = team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHero(kind);
-            if (FirstMatchRaces.Of(kind).IsBuilding) { unit.order = "Ready"; s.buildings.Add(unit); }
+            var stats = FirstMatchRaces.Of(kind);
+            bool scriptedEnemy = team == FirstMatchRaces.ComputerTeam && stats.IsUnit && order != MissionOrder.Free;
+            if (stats.IsBuilding) { unit.order = "Ready"; s.buildings.Add(unit); }
             else
             {
-                unit.order = "Idle"; unit.hp += FirstMatchHeroes.HpBonus(s, team, kind) + FirstMatchRaces.SpawnHp(kind) * health / 100; s.units.Add(unit);
-                if (FirstMatchRaces.UsesPopulation(kind)) s.used[team] += FirstMatchTroops.Pop(kind);
+                unit.order = scriptedEnemy && order == MissionOrder.Hold ? "Guard" : "Idle";
+                unit.hp += FirstMatchHeroes.HpBonus(s, team, kind) + FirstMatchRaces.SpawnHp(kind) * health / 100; s.units.Add(unit);
+                if (!scriptedEnemy && FirstMatchRaces.UsesPopulation(kind)) s.used[team] += FirstMatchTroops.Pop(kind);
             }
-            if (tag == null && order == MissionOrder.Hold && !hero && name == null && portrait == null && health == 0) return;
-            var target = order == MissionOrder.Hold ? null : d.Area(area);
+            if (tag == null && (order == MissionOrder.Hold || order == MissionOrder.Free) && !hero && !scriptedEnemy && name == null && portrait == null && health == 0) return;
+            var target = d.Area(area);
             s.mission.tagged.Add(new MissionUnit { id = id, tag = tag, name = name, portrait = portrait, health = health, hero = hero, order = (int)order, ax = x, ay = y, bx = target?.CentreX ?? x, by = target?.CentreY ?? y });
+        }
+
+        static void MissionGuardTick(MatchState s, MatchUnit u, MissionUnit post, Action<int, int> strike)
+        {
+            bool atPost = u.x == post.ax && u.y == post.ay;
+            if (u.fightTarget == 0 && atPost && IsCombat(u) && (s.tick + u.id) % AcquireEvery == 0)
+            {
+                var nearby = PickAcquire(s, u);
+                if (nearby != null)
+                {
+                    u.fightTarget = nearby.id;
+                    u.fightHome = HomeOf(s, u);
+                    u.fightUntil = s.tick + MissionGuardChaseTicks;
+                }
+            }
+            var target = u.fightTarget == 0 ? null : Find(s, u.fightTarget);
+            if (s.tick < u.fightUntil && CanSee(s, u, target))
+            {
+                int dx = target.x - post.ax, dy = target.y - post.ay;
+                if (CanFight(u) && (Reaches(s, u, u.x, u.y, target) ||
+                    (dx * dx + dy * dy <= MissionGuardLeash * MissionGuardLeash &&
+                     (u.x - post.ax) * (u.x - post.ax) + (u.y - post.ay) * (u.y - post.ay) < MissionGuardLeash * MissionGuardLeash)))
+                {
+                    u.order = "Attack"; u.work = target.id;
+                    AttackTick(s, u, strike);
+                    u.order = "Guard"; u.work = 0;
+                    return;
+                }
+            }
+            u.fightTarget = 0; u.fightUntil = 0; u.fightHome = 0;
+            if (atPost) { u.order = "Guard"; StrikeInReach(s, u, strike); return; }
+            u.order = "Move"; u.targetX = post.ax; u.targetY = post.ay;
+            StrikeInReach(s, u, strike);
+            Walk(s, u);
         }
 
         // Fixed order: a fallen hero, the triggers in list order (later ones see what earlier ones did this tick), then the standing orders.
@@ -122,7 +163,7 @@ namespace AshAndIron.Game.Rules
                     int all = 0, gone = 0;
                     foreach (var e in s.mission.tagged)
                     {
-                        if (e.tag != c.who) continue;
+                        if (e.tag == null || e.tag != c.who) continue;
                         all++; if (!MissionAlive(s, e.id)) gone++;
                     }
                     return c.when == MissionWhen.Dead ? all > 0 && gone == all : gone >= Math.Max(1, c.count);
@@ -170,10 +211,32 @@ namespace AshAndIron.Game.Rules
                     s.bank[a.team * 3] += a.gold; s.bank[a.team * 3 + 1] += a.wood; s.bank[a.team * 3 + 2] += a.stone;
                     break;
                 case MissionDo.Open: if (!m.opened.Contains(a.text)) { m.opened.Add(a.text); FirstMatchMissions.OpenSkill(s, d, a.text); } break;
+                case MissionDo.Release: MissionRedirect(s, a.tag, null); break;
+                case MissionDo.SendAttack:
+                    if (d.Area(a.area) is MissionArea target) MissionRedirect(s, a.tag, target);
+                    break;
                 case MissionDo.Win: MissionEnd(s, d, "Victory", MissionGoalState.Done); break;
                 case MissionDo.Lose: MissionEnd(s, d, "Defeat", MissionGoalState.Failed); break;
             }
             return false;
+        }
+
+        static void MissionRedirect(MatchState s, string tag, MissionArea area)
+        {
+            foreach (var e in s.mission.tagged)
+            {
+                if (e.tag != tag) continue;
+                var u = Find(s, e.id);
+                if (u == null || u.hp <= 0 || !FirstMatchRaces.Of(u.kind).IsUnit) continue;
+                bool scripted = FirstMatchMissions.ScriptedEnemy(s, u);
+                if (area == null && e.order == (int)MissionOrder.Free) continue;
+                u.order = "Idle"; u.work = 0; u.fightTarget = 0; u.fightUntil = 0; u.fightHome = 0;
+                ClearHold(u);
+                e.order = (int)(area == null ? MissionOrder.Free : MissionOrder.Attack);
+                if (area != null) { e.bx = area.CentreX; e.by = area.CentreY; }
+                if (u.team == FirstMatchRaces.ComputerTeam && FirstMatchRaces.UsesPopulation(u.kind) && scripted != (area != null))
+                    s.used[u.team] += area == null ? FirstMatchTroops.Pop(u.kind) : -FirstMatchTroops.Pop(u.kind);
+            }
         }
 
         // Main goals still active follow the result; an optional goal keeps what the triggers gave it.
@@ -189,7 +252,7 @@ namespace AshAndIron.Game.Rules
         {
             foreach (var e in s.mission.tagged)
             {
-                if (e.order == (int)MissionOrder.Hold) continue;
+                if (e.order == (int)MissionOrder.Hold || e.order == (int)MissionOrder.Free) continue;
                 var u = Find(s, e.id);
                 if (u == null || u.hp <= 0 || u.order != "Idle" || u.fightTarget != 0) continue;
                 int x = e.bx, y = e.by;

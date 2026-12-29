@@ -203,7 +203,7 @@ namespace AshAndIron.Game.Rules
         public static string Mend(MatchState s, MatchUnit caster, Ability a)
         {
             long r2 = (long)a.Radius * a.Radius;
-            var wounded = s.units.FindAll(u => u.team == caster.team && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !FirstMatchRaces.IsShip(u.kind) && u.hp < FirstMatchProgression.MaxHp(s, u) && Px2(caster, u) <= r2);
+            var wounded = s.units.FindAll(u => u.team == caster.team && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !FirstMatchRaces.IsShip(u.kind) && u.hp < FirstMatchProgression.MaxHp(s, u) && Px2(caster, u) <= r2 && !FirstMatchMissions.HeldEnemy(s, u));
             if (wounded.Count == 0) return NoWounded;
             wounded.Sort((x, y) => { int c = ((long)x.hp * FirstMatchProgression.MaxHp(s, y)).CompareTo((long)y.hp * FirstMatchProgression.MaxHp(s, x)); return c != 0 ? c : x.id.CompareTo(y.id); });
             for (int i = 0; i < wounded.Count && i < MaxTargets; i++) { var u = wounded[i]; u.hp = Math.Min(FirstMatchProgression.MaxHp(s, u), u.hp + a.Bonus); }

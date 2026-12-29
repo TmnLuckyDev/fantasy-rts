@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net5.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <UseAppHost>false</UseAppHost>
+    <RulesRoot Condition="'$(RulesRoot)' == ''">../..</RulesRoot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TraceOnly)' != 'true'">
+    <DefineConstants>MISSION_FIXTURE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Simulation/*.cs" />
+    <Compile Include="$(RulesRoot)/Shared/MatchView/*.cs" />
+    <Compile Include="$(RulesRoot)/Assets/QuantumSim/Data/SoldierCounters.cs" />
+    <None Include="$(RulesRoot)/Assets/AshAndIron/Maps/Resources/AshAndIronMaps/*.map.txt"
+          Link="Maps/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TraceOnly)' != 'true'">
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/MatchSaveStore*.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionEnemy.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionCore.cs" />
+  </ItemGroup>
+</Project>

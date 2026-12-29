@@ -35,7 +35,47 @@ namespace AshAndIron.Game.Rules
             Hard = new Plan(5, 1160, 480, 4, 10, 2, 3, true, 120, 1800, 13, 12, 15, 18, 3600, 8400); // AI-373: workers 6 / 10 / 14 with the tier bonus; wave sizes grow, caps 10 / 13 / 18 (AI-390: Easy 4 workers, flat 5)
         // AI-350: wave strength. A wave leaves when its HP x damage sum beats the defence the computer sees by MarginPercent (Easy 200, Normal 150,
         // Hard 120), or HoldTicks after the wave was due (the timer fallback; the table above only changed by these two columns).
-        public static Plan Of(MatchState s) { var d = s != null && s.seats != null ? s.seats.difficulty : null; var p = Styled(d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal, StyleOf(s), d); return Before ? Opening(p) : p; }
+        public static Plan Of(MatchState s)
+        {
+            var d = s?.seats?.difficulty;
+            var p = Styled(d == MatchSetup.Easy ? Easy : d == MatchSetup.Hard ? Hard : Normal, StyleOf(s), d);
+            if (Before) p = Opening(p);
+            var mission = FirstMatchMissions.Enemy(s);
+            if (mission == null) return p;
+            int size = mission.waveSize, interval = mission.waveIntervalTicks;
+            return new Plan(p.Workers, mission.firstWaveTick < 0 ? p.FirstWaveTick : mission.firstWaveTick,
+                interval > 0 ? interval : p.IntervalTicks, size > 0 ? 0 : p.Guard, size > 0 ? size : p.Wave,
+                p.QueueDepth, p.FarmSlack, p.AdvancedEconomy, p.MarginPercent, p.HoldTicks, p.Target,
+                size > 0 ? size : p.Wave2, size > 0 ? size : p.Wave3, size > 0 ? size : p.Wave4,
+                p.Second, p.Third, interval > 0 ? 0 : p.Rest, size > 0 ? Math.Max(size, p.HomeCap) : p.HomeCap);
+        }
+
+        static bool Allows(string[] list, string kind) => list == null || Array.IndexOf(list, kind) >= 0;
+        static bool UsesBuilding(MatchState s, MatchUnit b) => Allows(FirstMatchMissions.Enemy(s)?.buildings, b.kind);
+        static bool CanBuild(MatchState s, string kind)
+        {
+            var mission = FirstMatchMissions.Enemy(s);
+            return Allows(mission?.buildings, kind) && (mission?.rebuild != false || s.mission.lostEnemyBuildings?.Contains(kind) != true);
+        }
+
+        static bool CanTrain(MatchState s, string kind) => Allows(FirstMatchMissions.Enemy(s)?.units, kind);
+        static bool Train(MatchState s, MatchUnit producer, string kind) => UsesBuilding(s, producer) && CanTrain(s, kind) &&
+            FirstMatchTroops.Train(s, producer.team, producer.id, kind, out _) == "";
+
+        static bool HasAllowedRecruit(MatchState s, string race, MatchUnit producer) =>
+            FirstMatchMissions.Enemy(s)?.units == null ||
+            TrainedAt(race, producer).Exists(role => CanTrain(s, FirstMatchRaces.Kind(race, role)));
+
+        static bool Recruit(MatchState s, string race, MatchUnit producer, Role role, Role fallback)
+        {
+            string kind = FirstMatchRaces.Kind(race, role), other = FirstMatchRaces.Kind(race, fallback);
+            if (CanTrain(s, kind) || CanTrain(s, other))
+                return Train(s, producer, kind) || (role != fallback && Train(s, producer, other));
+            foreach (var candidate in TrainedAt(race, producer))
+                if (CanTrain(s, FirstMatchRaces.Kind(race, candidate)))
+                    return Train(s, producer, FirstMatchRaces.Kind(race, candidate));
+            return false;
+        }
         // AI-373: the plan as it was before the escalation (no worker growth, no extra production, one wave size). Fixture-only A/B switch for the before/after
         // measurement: never set by the game, never saved or hashed; a fixture toggles it around a run and restores it.
         // det-ok: fixture-only switch, false in every real match.
@@ -74,17 +114,17 @@ namespace AshAndIron.Game.Rules
             if (terrain == null || hall == null) return;
             var plan = Of(s); string race = FirstMatchRaces.RaceOf(s, team);
             FirstMatchComputerMemory.Record(s, team); // AI-353c: write what the computer sees now into its last-seen memory
-            var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
+            var workers = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsWorker(u) && !FirstMatchMissions.ScriptedEnemy(s, u)); workers.Sort((a, b) => a.id.CompareTo(b.id));
             int tier = FirstMatchProgression.HallLevel(s, team); // 3 while tiers are off, so the off path is the AI-135 one byte for byte
             bool later = Later(race); // AI-161f: Dwarf, Elf and Undead use their own economy, production and ability rules.
             if (!later) EnsureMark(hall, s.settings.map);
             var style = StyleOf(s); // AI-136
             int target = plan.Workers + ((later && race == FirstMatchRaces.Undead) || (plan.AdvancedEconomy && tier == FirstMatchProgression.MaxHallLevel && s.tick >= AdvancedEconomyTick) ? 1 : 0); // computer.ts:132
             if (style == ComputerStrategy.Expansion || WaveIndex(hall) >= 2 || s.tick >= plan.FirstWaveTick + plan.HoldTicks) target = Math.Max(target, plan.Target + (target - plan.Workers)); // AI-373: the economy grows once the second wave has left (or the first is a hold overdue), so growth never starves the opening army (the bonus worker stays on top)
-            if (workers.Count < target && hall.queued <= 0) FirstMatchTroops.Train(s, team, hall.id, FirstMatchRaces.Kind(race, Role.Worker), out _);
+            if (workers.Count < target && hall.queued <= 0) Train(s, hall, FirstMatchRaces.Kind(race, Role.Worker));
             // AI-130i (computer.ts:137-140, 174-180, 190): with tiers on the computer orders the hall upgrade as soon as the next
             // level's buildings stand, and saves for it (no army, no research) until it is paid; then Weapons L1 and Armor L1.
-            bool saving = FirstMatchProgression.Enabled(s) && FirstMatchProgression.HallUpgrade(s, team) is var up && up.Next > 0 && !up.Upgrading && Array.TrueForAll(up.Requirements, r => r.Ready);
+            bool saving = UsesBuilding(s, hall) && FirstMatchProgression.Enabled(s) && FirstMatchProgression.HallUpgrade(s, team) is var up && up.Next > 0 && !up.Upgrading && Array.TrueForAll(up.Requirements, r => r.Ready);
             if (saving) FirstMatchProgression.UpgradeHall(s, team, out _);
             if (workers.Count >= 4) Build(s, terrain, workers, race, plan);
             Mend(s, hall, workers); // AI-445
@@ -95,7 +135,7 @@ namespace AshAndIron.Game.Rules
                 if (w.order == "Build" || w.order == FirstMatchSimulation.RepairOrder || (w.order == "Gather" && w.resource == r)) continue;
                 FirstMatchSimulation.Issue(s, team, w.id, "Gather", r, 0, 0);
             }
-            var army = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u)); army.Sort((a, b) => a.id.CompareTo(b.id));
+            var army = s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchSimulation.IsCombat(u) && !FirstMatchMissions.ScriptedEnemy(s, u)); army.Sort((a, b) => a.id.CompareTo(b.id));
             if (FirstMatchProgression.Enabled(s) && !saving) Research(s, team);
             if (later && race == FirstMatchRaces.Dwarf) Fortress(s, team);
             // AI-264 (computer.ts:187-189): the counter strategy changes only the classic hero kind.
@@ -107,7 +147,7 @@ namespace AshAndIron.Game.Rules
                 // AI-404: a capped (Easy) computer never saves up for a hero: the match's starting gold must pay for one. Its gold used to go to soldiers,
                 // so on the default start it had none; with the cap it banks gold, and a hero bought from that makes late attacks lose.
                 if (plan.HomeCap == int.MaxValue || FirstMatchSettings.StartBank(s.settings)[0] >= FirstMatchRaces.GoldCost(kind))
-                    FirstMatchTroops.Train(s, team, hall.id, kind, out _);
+                    Train(s, hall, kind);
             }
             if (!saving && !HomeCovered(s, army, plan)) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }
             if (later) { Cast(s, army); Escort(s, army); }
@@ -141,7 +181,7 @@ namespace AshAndIron.Game.Rules
         // computer.ts:174-180: an idle completed Blacksmith starts Weapons, else Armor, level 1 only, when affordable.
         static void Research(MatchState s, int team)
         {
-            var smith = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Smithy && FirstMatchProgression.ResearchQueue(s, team).Length == 0);
+            var smith = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Smithy && UsesBuilding(s, b) && FirstMatchProgression.ResearchQueue(s, team).Length == 0);
             if (smith == null) return;
             foreach (var line in new[] { FirstMatchProgression.Weapons, FirstMatchProgression.Armor })
                 if (FirstMatchProgression.Level(s, team, line) == 0 && FirstMatchProgression.StartResearch(s, team, smith.id, line, out _) == "") return;
@@ -153,7 +193,7 @@ namespace AshAndIron.Game.Rules
             const int team = FirstMatchRaces.ComputerTeam;
             var builder = workers[workers.Count - 1];
             if (builder.order == "Build") return;
-            var unfinished = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Building");
+            var unfinished = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Building" && UsesBuilding(s, b));
             if (unfinished != null && Fortifies(s) && workers.Exists(w => w.order == "Build" && w.work == unfinished.id)) return; // AI-445: the defence builder is at work
             if (unfinished != null) { builder.order = "Build"; builder.work = unfinished.id; return; }
             int limit = FirstMatchSimulation.PopulationLimit(s, team);
@@ -164,6 +204,7 @@ namespace AshAndIron.Game.Rules
             if (!needsFarm && TowersFirst(s, terrain, own, workers, race)) return; // AI-136: Defensive
             foreach (var (role, ox, oy, count, start) in StyledOrder(s, later ? RaceOrder(s, race, plan) : FirstMatchProgression.Enabled(s) ? Classic(TierOrder, plan) : Classic(BuildOrder, plan)))
             {
+                if (!CanBuild(s, FirstMatchRaces.Kind(race, role))) continue;
                 if (FirstMatchProgression.BuildError(s, team, FirstMatchRaces.Kind(race, role)) != "") continue; // AI-130i: tier gate
                 if (s.tick < start || (!later && role == Role.Elite && s.tick < EliteTick)) continue; // AI-187; AI-161f: the race order carries its own start tick
                 bool needed = role == Role.Farm ? needsFarm : role == Role.Settlement ? settle : s.buildings.FindAll(b => b.team == team && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == role).Count < count;
@@ -224,9 +265,10 @@ namespace AshAndIron.Game.Rules
         static void Scout(MatchState s, MapTerrain terrain, MatchUnit hall, string race, int workers)
         {
             const int team = FirstMatchRaces.ComputerTeam;
-            var scout = s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchScout.IsScout(u));
+            var scout = s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchScout.IsScout(u) && !FirstMatchMissions.ScriptedEnemy(s, u));
             if (scout != null && scout.order == "Idle") { terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by); if (scout.x != bx || scout.y != by) FirstMatchSimulation.Issue(s, team, scout.id, "Move", bx, by, 0); }
-            if (race == FirstMatchRaces.Elf && scout == null && hall.queued <= 0 && workers >= 4) FirstMatchScout.Train(s, team);
+            if (race == FirstMatchRaces.Elf && scout == null && hall.queued <= 0 && workers >= 4 && UsesBuilding(s, hall) &&
+                CanTrain(s, FirstMatchRaces.Kind(race, Role.Scout))) FirstMatchScout.Train(s, team);
         }
 
         // computer.ts:181-185: a Dwarf computer starts Fortress Engineering at a finished Foundry when it can pay (with or without tiers).
@@ -234,7 +276,7 @@ namespace AshAndIron.Game.Rules
         {
             if (FirstMatchProgression.FortressDone(s, team)) return;
             var foundry = s.buildings.Find(b => b.team == team && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Elite);
-            if (foundry != null && !Array.Exists(FirstMatchProgression.ResearchQueue(s, team), j => j.kind == FirstMatchProgression.Fortress)) FirstMatchProgression.StartResearch(s, team, foundry.id, FirstMatchProgression.Fortress, out _);
+            if (foundry != null && UsesBuilding(s, foundry) && !Array.Exists(FirstMatchProgression.ResearchQueue(s, team), j => j.kind == FirstMatchProgression.Fortress)) FirstMatchProgression.StartResearch(s, team, foundry.id, FirstMatchProgression.Fortress, out _);
         }
 
         // det-ok: Fixed army role preference order, read-only after initialization.
@@ -262,9 +304,9 @@ namespace AshAndIron.Game.Rules
         static void TrainRaceArmy(MatchState s, MatchUnit hall, List<MatchUnit> combat, string race, Plan plan)
         {
             const int team = FirstMatchRaces.ComputerTeam;
-            var open = s.buildings.FindAll(b => b.team == team && b.hp > 0 && b.order == "Ready" && b.queued < plan.QueueDepth && FirstMatchRaces.RoleOf(b.kind) != Role.Port && TrainedAt(race, b).Count > 0);
+            var open = s.buildings.FindAll(b => b.team == team && b.hp > 0 && b.order == "Ready" && b.queued < plan.QueueDepth && FirstMatchRaces.RoleOf(b.kind) != Role.Port && UsesBuilding(s, b) && TrainedAt(race, b).Count > 0 && HasAllowedRecruit(s, race, b));
             if (open.Count == 0) return;
-            var army = new List<MatchUnit>(combat); army.AddRange(s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support));
+            var army = new List<MatchUnit>(combat); army.AddRange(s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support && !FirstMatchMissions.ScriptedEnemy(s, u)));
             bool elf = race == FirstMatchRaces.Elf, undead = race == FirstMatchRaces.Undead, dwarf = race == FirstMatchRaces.Dwarf;
             int ranged = Count(army, Role.Ranged) + Count(army, Role.Marksman);
             bool heavySeen = WatchesHeavies(s) && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
@@ -277,11 +319,10 @@ namespace AshAndIron.Game.Rules
             var at = support ?? mortar ?? range ?? elite ?? crypt ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
             var choices = at == crypt ? new List<Role>(StyleOf(s) == ComputerStrategy.Counter ? CounterCryptMix : CryptMix) : TrainedAt(race, at);
             var role = at == support ? Role.Support : at == mortar ? Role.Siege : heavySeen && FirstMatchRaces.RoleOf(at.kind) == Role.Barracks ? Role.Polearm : choices[Math.Max(0, hall.cargo) % choices.Count];
-            if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
-                (role != choices[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, choices[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
+            if (Recruit(s, race, at, role, choices[0])) hall.cargo = Math.Max(0, hall.cargo) + 1;
             if (!undead) return;
             var other = open.Find(b => b != at && FirstMatchRaces.RoleOf(b.kind) == Role.Barracks && b.queued < plan.QueueDepth);
-            if (other != null && FirstMatchTroops.Train(s, team, other.id, FirstMatchRaces.Kind(race, hall.cargo % 2 != 0 ? Role.Blade : Role.Ranged), out _) == "") hall.cargo = Math.Max(0, hall.cargo) + 1;
+            if (other != null && Train(s, other, FirstMatchRaces.Kind(race, hall.cargo % 2 != 0 ? Role.Blade : Role.Ranged))) hall.cargo = Math.Max(0, hall.cargo) + 1;
         }
 
         // AI-228: a Vanguard uses normal melee reach. A Pathfinder waits until Arrow Storm can hit at least three enemies.
@@ -314,7 +355,7 @@ namespace AshAndIron.Game.Rules
         static void Cast(MatchState s, List<MatchUnit> combat)
         {
             const int team = FirstMatchRaces.ComputerTeam;
-            var casters = new List<MatchUnit>(combat); casters.AddRange(s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support));
+            var casters = new List<MatchUnit>(combat); casters.AddRange(s.units.FindAll(u => u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support && !FirstMatchMissions.ScriptedEnemy(s, u)));
             foreach (var u in casters)
             {
                 var a = FirstMatchAbilities.Of(u.kind); if (a == null || FirstMatchAbilities.ReadyAt(s, u) > s.tick) continue;
@@ -332,7 +373,7 @@ namespace AshAndIron.Game.Rules
             const int team = FirstMatchRaces.ComputerTeam;
             var lead = combat.Find(u => u.order == "Raid"); if (lead == null) return;
             foreach (var u in s.units)
-                if (u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support && (u.order == "Idle" || u.order == "Move") && Dist2(u, lead) > 4)
+                if (u.team == team && u.hp > 0 && FirstMatchRaces.RoleOf(u.kind) == Role.Support && (u.order == "Idle" || u.order == "Move") && Dist2(u, lead) > 4 && !FirstMatchMissions.ScriptedEnemy(s, u))
                     FirstMatchSimulation.Issue(s, team, u.id, "Move", lead.x, lead.y, 0);
         }
 
@@ -400,7 +441,8 @@ namespace AshAndIron.Game.Rules
         {
             const int team = FirstMatchRaces.ComputerTeam;
             var open = s.buildings.FindAll(b => b.team == team && b.hp > 0 && b.order == "Ready" && b.queued < plan.QueueDepth &&
-                (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || FirstMatchRaces.RoleOf(b.kind) == Role.Elite));
+                (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || FirstMatchRaces.RoleOf(b.kind) == Role.Elite) &&
+                UsesBuilding(s, b) && HasAllowedRecruit(s, race, b));
             if (open.Count == 0) return;
             int ranged = army.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Ranged || FirstMatchRaces.RoleOf(u.kind) == Role.Marksman).Count; // computer.ts:206 (AI-192: the Marksman counts)
             bool heavySeen = WatchesHeavies(s) && s.units.Exists(e => e.team != team && e.hp > 0 && FirstMatchRaces.RoleOf(e.kind) == Role.Heavy && FirstMatchSimulation.TeamSees(s, team, e));
@@ -411,8 +453,7 @@ namespace AshAndIron.Game.Rules
             at = at ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
             var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? (plan.AdvancedEconomy ? RangeMix : EasyRangeMix) : FirstMatchRaces.RoleOf(at.kind) == Role.Elite ? EliteMix : plan.AdvancedEconomy ? BarracksMix : EasyBarracksMix;
             var role = at == mortar ? Role.Siege : heavySeen && mix == BarracksMix ? Role.Polearm : mix[Math.Max(0, hall.cargo) % mix.Length];
-            if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
-                (role != mix[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, mix[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
+            if (Recruit(s, race, at, role, mix[0])) hall.cargo = Math.Max(0, hall.cargo) + 1;
         }
 
         // AI-404: fighters at home plus those already ordered: every building queue and a hero queued at the Hall (queued workers do not count).
@@ -432,6 +473,8 @@ namespace AshAndIron.Game.Rules
         static void Maneuver(MatchState s, MapTerrain terrain, MatchUnit hall, List<MatchUnit> army, Plan plan)
         {
             const int team = FirstMatchRaces.ComputerTeam;
+            var mission = FirstMatchMissions.Enemy(s);
+            bool fixedSize = mission != null && mission.waveSize > 0;
             var reserve = army.FindAll(u => !OnWave(u)); // AI-187: a bombarding engine is on the wave
             if (s.computerMemory != null && s.computerMemory.scoutId != 0) reserve.RemoveAll(u => u.id == s.computerMemory.scoutId); // AI-353e: the scout is out on its own errand
             bool grouped = s.seats?.difficulty != MatchSetup.Easy;
@@ -448,6 +491,7 @@ namespace AshAndIron.Game.Rules
                 CallBack(s, terrain, hall, army, reserve, intruder); // AI-445
                 return;
             }
+            if (mission?.attacks == false) return;
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
             int index = WaveIndex(hall), size = plan.WaveSize(index), guard = plan.Guard;
             if (grouped)
@@ -462,13 +506,14 @@ namespace AshAndIron.Game.Rules
                 reserve.RemoveAll(u => Dist2(u, hall) > HomeRecallCells * HomeRecallCells || (index > 0 && u.order == "Move") || u.fightTarget != 0);
             }
             // AI-445: Hard's first wave takes all but two fighters. Later counted waves are at least as large as the one before and grow by up to three.
-            if (index == 0 && s.seats?.difficulty == MatchSetup.Hard) guard = HardOpeningGuard;
+            if (!fixedSize && index == 0 && s.seats?.difficulty == MatchSetup.Hard) guard = HardOpeningGuard;
             if (army.Exists(u => grouped ? OnWave(u) : u.order == "Raid")) return;
             int need = index <= 1 || plan.Wave4 == plan.Wave || overdue ? 4 : (2 * size + 2) / 3;
             if (grouped && index > 0 && !overdue) need = Math.Min(size, plan.WaveSize(index - 1) + Math.Min(index, 3));
             // AI-445: Normal's second wave does not wait for the long hold: from SecondWaveHoldTicks after it was due, everyone at home leaves, seven or more.
             bool second = grouped && index == 1 && s.seats?.difficulty != MatchSetup.Hard && s.tick >= due + SecondWaveHoldTicks;
             if (second) { need = SecondWaveNeed; guard = 0; }
+            if (fixedSize) need = size;
             if (s.tick < due || reserve.Count < guard + need) return;
             // From the second wave on, use a soft remembered goal if available.
             int raidWork = 0;
@@ -485,7 +530,7 @@ namespace AshAndIron.Game.Rules
             bool siegeReady = reserve.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege);
             if ((!grouped || !overdue) && towers >= SiegeTowers && !siegeReady && reserve.Count < guard + size + towers * 2) return;
             if (towers >= SiegeTowers) { var engines = reserve.FindAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.RemoveAll(u => FirstMatchRaces.RoleOf(u.kind) == Role.Siege); reserve.InsertRange(0, engines); } // stable, as the JS sort
-            int n = Math.Min(size + (towers >= SiegeTowers ? towers : 0), reserve.Count - guard);
+            int n = Math.Min(size + (!fixedSize && towers >= SiegeTowers ? towers : 0), reserve.Count - guard);
             long mine = 0; for (int i = 0; i < n; i++) mine += Strength(reserve[i]);
             if (!overdue && !second && mine * 100 <= SeenDefence(s, team) * plan.MarginPercent) return; // AI-350: hold until the strength beats the seen defence by the margin, or the fallback timer
             for (int i = 0; i < n; i++)
