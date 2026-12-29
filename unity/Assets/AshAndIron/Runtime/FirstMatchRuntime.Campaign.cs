@@ -38,6 +38,8 @@ namespace AshAndIron.Game
                 case FirstMatchCommandCard.Retreat: return !h.Hall;
                 case FirstMatchCommandCard.Gold: case FirstMatchCommandCard.Wood: case FirstMatchCommandCard.Stone: case FirstMatchCommandCard.Build:
                 case FirstMatchCommandCard.Repair: case FirstMatchCommandCard.Split: return !h.Economy;
+                // behind MORE there is only DISMISS then, and the people of such a mission are not the player's to send home
+                case FirstMatchCommandCard.More: return !h.Economy;
                 default: return false;
             }
         }
@@ -235,6 +237,7 @@ namespace AshAndIron.Game
         List<string> talkPages; int talkPagesAt = -1; float talkPagesWidth; float talkShown; int talkPageSeen = -1;
         float newsAge; bool goalsOpen;
         Rect goalRect, talkRect; // layout units; zero while not on screen
+        Rect talkGone; float talkGoneUntil; // screen pixels
         GUIStyle missionGoalStyle, missionRowStyle, talkNameStyle, talkStyle, talkMoreStyle;
         Texture2D missionShade;
 
@@ -255,7 +258,15 @@ namespace AshAndIron.Game
             if (talkRect.width <= 0 || talkPages == null || !talk.Up) return;
             if (talkPageSeen != talk.At * 64 + talk.Page) { talkPageSeen = talk.At * 64 + talk.Page; talkShown = 0; }
             talkShown += Time.unscaledDeltaTime;
-            if (talkShown > 4f + .07f * talkPages[Mathf.Min(talk.Page, talkPages.Count - 1)].Length) talk.Next(talkPages.Count);
+            if (talkShown > 4f + .07f * talkPages[Mathf.Min(talk.Page, talkPages.Count - 1)].Length) NextTalk();
+        }
+
+        // When the last line goes, its place stays dead for half a second: a tap meant for the box gives no order.
+        void NextTalk()
+        {
+            talk.Next(talkPages.Count); talkShown = 0;
+            if (talk.Up) return;
+            talkGone = Hud().ToPixels(talkRect); talkGoneUntil = Time.unscaledTime + VanishedSeconds; talkRect = Rect.zero;
         }
 
         // The pixel is on the mission's own HUD: no order goes to the land under it.
@@ -263,6 +274,7 @@ namespace AshAndIron.Game
         {
             if (!MissionHudUp) return false;
             if (goalsOpen) return true; // the next tap anywhere only closes the list
+            if (Time.unscaledTime < talkGoneUntil && talkGone.Contains(pixel)) return true;
             var h = Hud();
             return goalRect.width > 0 && h.ToPixels(goalRect).Contains(pixel) || talkRect.width > 0 && h.ToPixels(talkRect).Contains(pixel);
         }
@@ -271,8 +283,8 @@ namespace AshAndIron.Game
         {
             if (!MissionHudUp || watch == null || missionSeen != state) { goalRect = talkRect = Rect.zero; goalsOpen = false; return; }
             MissionStyles(h);
-            if (placing.Active) talkRect = Rect.zero; else DrawTalk(h);
-            DrawMissionGoal(h);
+            DrawMissionGoal(h); // first: the dialogue stands under it
+            if (placing.Active || goalsOpen || MapWide) talkRect = Rect.zero; else DrawTalk(h);
         }
 
         // Sizes in CSS px are N * h.UnitsPerCss; text follows the CSS size of a unit, so it is 14 CSS px on any screen.
@@ -312,7 +324,9 @@ namespace AshAndIron.Game
             if (inBar) { float x = h.Menu.xMax + 6; slot = new Rect(x, h.Menu.y, right - x, h.Menu.height); }
             else slot = FirstMatchGoal.Slot(h, BigMinimapShown(h), OnlineMatch, font * 1.35f + 8, lowChip.width > 0 ? lowChip.yMax + 2 : 0);
             var words = new GUIContent(line);
+            missionGoalStyle.wordWrap = false; // a wrapping style measures narrower than its words
             float width = Mathf.Min(slot.width, missionGoalStyle.CalcSize(words).x + 2 * pad);
+            missionGoalStyle.wordWrap = true;
             float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
             goalRect = r; if (!inBar) practiceLineBottom = r.yMax; // messages go under it
@@ -352,7 +366,8 @@ namespace AshAndIron.Game
             if (e.type == EventType.MouseDown && !under.Contains(e.mousePosition)) { goalsOpen = false; e.Use(); }
         }
 
-        // One line at a time, in the message place above the lowest buttons, so it never lies over an order, a skill or DESELECT.
+        // One line at a time, high on the land under the small map and the message place: the fight in the middle of the screen and the
+        // order, skill and DESELECT buttons below stay clear.
         void DrawTalk(HudLayout h)
         {
             talkRect = Rect.zero;
@@ -367,7 +382,8 @@ namespace AshAndIron.Game
                 talkPages = FirstMatchCampaignHud.Pages(said.Text, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= two);
             }
             float high = Mathf.Max(face, line + talkStyle.CalcHeight(new GUIContent("Ag\nAg"), textW)) + 2 * pad;
-            var r = new Rect(left + (inner - width) * .5f, h.Toast.yMax - high, width, high);
+            float under = Mathf.Max(MessageRect(h, 0f).yMax, BigMinimapShown(h) ? h.MiniBig.yMax : 0f) + 4 * u;
+            var r = new Rect(left + (inner - width) * .5f, under, width, high);
             talkRect = r;
             DrawPiece(r);
             var picture = new Rect(r.x + pad, r.y + (r.height - face) * .5f, face, face);
@@ -377,7 +393,7 @@ namespace AshAndIron.Game
             int page = Mathf.Min(talk.Page, talkPages.Count - 1), more = talk.Waiting + talkPages.Count - 1 - page;
             GUI.Label(new Rect(r.x + textX, top, textW, line), more > 0 ? "+" + more + "  >" : ">", talkMoreStyle);
             GUI.Label(new Rect(r.x + textX, top + line, textW, r.yMax - top - line), talkPages[page], talkStyle);
-            if (GUI.Button(r, GUIContent.none, GUIStyle.none) && !goalsOpen) { talk.Next(talkPages.Count); talkShown = 0; sound?.Play(SoundCue.UiTap); }
+            if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
         }
 
         void DrawFace(Rect rect, string speaker)
