@@ -1,21 +1,33 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-521**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-531**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 3 | 1 | 2 | 0 |
-| Next | 6 | 3 | 3 | 0 |
-| Later | 8 | 1 | 4 | 3 |
+| Now | 5 | 2 | 3 | 0 |
+| Next | 10 | 5 | 5 | 0 |
+| Later | 12 | 3 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **31** | 10 | 16 | 5 |
+| **Total open** | **41** | 15 | 20 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-522 Mission data and evaluator (M)
+
+- Player: Missions have goals, events and dialogue.
+- Left: See ai-520b-campaign-system.md; offline engine only.
+- Depends on: None
+
+### AI-521 Map tool and the first campaign map (S)
+
+- Player: Mission 1 has its own place.
+- Left: Checksum, reachability and preview for hand-made maps; loading of c1- maps outside the skirmish list; the map of mission 1. Waits for the story (520a).
+- Depends on: AI-520
 
 ### AI-520 Human campaign: story and mission system (M)
 
@@ -36,6 +48,30 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-493
 
 ## Next
+
+### AI-526 Mission 1 playable from the menu (S)
+
+- Player: The first mission from start to end.
+- Left: Milestone 1.
+- Depends on: AI-521, AI-523, AI-524, AI-525
+
+### AI-525 Goals and dialogue in a mission (M)
+
+- Player: You see your goal and what people say, also without a base.
+- Left: Goal line, dialogue box, menu items, HUD without a headquarters (pictures of that first).
+- Depends on: AI-522
+
+### AI-524 Campaign page in the menu (M)
+
+- Player: CAMPAIGN opens a page with the missions.
+- Left: Button, 2x4 mission grid, briefing, start and end card, at 320 px too.
+- Depends on: AI-522
+
+### AI-523 Campaign save and progress (S)
+
+- Player: A mission does not overwrite your match, and stars are kept.
+- Left: Own save slot, mission state in the save, stars and hero experience.
+- Depends on: AI-522
 
 ### AI-518 One hero at a time, also at sea (S)
 
@@ -74,6 +110,30 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-425
 
 ## Later
+
+### AI-530 Missions 2 to 8 (L)
+
+- Player: The whole Human campaign.
+- Left: One small card per mission when milestone 1 is played.
+- Depends on: AI-527, AI-528, AI-529
+
+### AI-529 The enemy inside a mission (S)
+
+- Player: Enemies with a base and guards that hold their place.
+- Left: Computer player in a mission, groups held back.
+- Depends on: AI-526
+
+### AI-528 The hero grows through the campaign (S)
+
+- Player: Experience and skills carry over.
+- Left: Hero experience between missions, skill slots by mission.
+- Depends on: AI-526
+
+### AI-527 Buildings open mission by mission (M)
+
+- Player: New buildings come one after another.
+- Left: Allowed build, train and research lists with a lock text.
+- Depends on: AI-522
 
 ### AI-508 More skills to choose from (S)
 
