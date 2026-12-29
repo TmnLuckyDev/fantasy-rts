@@ -83,6 +83,7 @@ namespace AshAndIron.Game
         // The picker: three rows of the same size. A tap on a row chooses it; BACK or a tap outside keeps the choice.
         void DrawHeroPick(HudLayout h, float now)
         {
+            if (KitVisible) { DrawKit(h, now); return; } // AI-301g
             Backdrop(h); var l = FirstMatchSetupScreen.ComputeHero(h); var p = l.Panel; var e = Event.current;
             if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { HeroVisible = false; e.Use(); return; }
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill); Outline(p, Hex("#C69B68"), 1);
@@ -91,14 +92,23 @@ namespace AshAndIron.Game
             for (int i = 0; i < 3; i++)
             {
                 int pick = i - 1; var r = l.Rows[i];
+                bool skills = pick >= 0 && FirstMatchKitScreen.HasChoices(race, pick); // AI-301g
+                if (skills) r.width = l.Skills[i].x - 6 - r.x;
                 GUI.DrawTexture(r, Grad(pick == chosen ? "#2A3A3E" : DarkFill, "#1D282B"), ScaleMode.StretchToFill);
                 Outline(r, pick == chosen ? Hex("#EFBD71") : Hex("#886E4D"), pick == chosen ? 2 : 1);
-                float ic = Mathf.Min(56, r.height - 12); DrawHeroIcon(new Rect(r.x + 8, r.center.y - ic * .5f, ic, ic), race, pick);
+                float ic = Mathf.Min(skills ? 36 : 56, r.height - 12); DrawHeroIcon(new Rect(r.x + 8, r.center.y - ic * .5f, ic, ic), race, pick);
                 float x = r.x + ic + 16, w = r.xMax - x - 30, lh = FirstMatchHud.FontUnits(h.Scale) * 1.25f;
-                GUI.Label(new Rect(x, r.y + 4, w + 22, lh * 1.3f), pick == PickForMe ? "PICK FOR ME" : FirstMatchRaces.Kind(race, pick == 1 ? Role.Pathfinder : Role.Vanguard), cardBlurb);
-                GUI.Label(new Rect(x, r.y + 4 + lh * 1.3f, w + 22, r.height - 6 - lh * 1.3f), FirstMatchSetupScreen.HeroLine(race, pick), cardBlurb);
+                Fit(new Rect(x, r.y + 4, w + 6, lh * 1.3f), pick == PickForMe ? "PICK FOR ME" : FirstMatchRaces.Kind(race, pick == 1 ? Role.Pathfinder : Role.Vanguard), cardBlurb);
+                var text = new Rect(x, r.y + 4 + lh * 1.3f, w + 22, r.height - 6 - lh * 1.3f);
+                var line = FirstMatchSetupScreen.HeroLine(race, pick) + (pick >= 0 && !skills ? FirstMatchKitScreen.KitNote(race, pick) : "");
+                int was = ShrinkToHeight(text, line, cardBlurb); GUI.Label(text, line, cardBlurb); cardBlurb.fontSize = was;
                 if (pick == chosen) Check(new Rect(r.xMax - 26, r.y + 4, 20, 20));
                 if (GUI.Button(r, GUIContent.none, plain)) PickHero(pick, now);
+                if (skills)
+                {
+                    var label2 = FirstMatchKitScreen.Picked(race, pick).Length > 0 ? "HERO\nSKILLS\n(yours)" : "HERO\nSKILLS";
+                    int full = ShrinkToHeight(l.Skills[i], label2, lobbyWrap); if (Btn(l.Skills[i], label2, lobbyWrap)) OpenKit(pick, now); lobbyWrap.fontSize = full;
+                }
             }
             if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) HeroVisible = false;
         }

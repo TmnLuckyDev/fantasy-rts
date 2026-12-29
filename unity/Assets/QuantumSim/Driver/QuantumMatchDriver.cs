@@ -112,6 +112,7 @@ namespace AshAndIron.QuantumSim.Driver
             };
             cfg.WorldHeroes = r.Heroes; // AI-459
             cfg.WorldStandardKit = true; // AI-301i: a normal match
+            if (r.Loadout0 != null) cfg.WorldLoadout0 = r.Loadout0; // AI-301g
             if (r.PopulationCap > 0) cfg.WorldPopulationCap = r.PopulationCap;
             if (r.Starting != null && r.Starting.Length >= 3) cfg.WorldStarting = new[] { r.Starting[0], r.Starting[1], r.Starting[2] };
             Run(cfg);

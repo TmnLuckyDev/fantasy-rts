@@ -182,6 +182,7 @@ namespace AshAndIron.Game
             if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();
             var handoff=flow?.PracticeLaunchState;
             var choice=flow?.LaunchChoice??new MatchSetup();
+            if(handoff==null)flow?.ApplySavedKit(choice,flow.LaunchSettings); // AI-301g
             state=handoff??FirstMatchSetup.Start(choice,flow?.LaunchSettings,out _);
             if(handoff!=null)saveRecoveryRequired=false;
             if(state!=null&&handoff==null)StartSessionIfRequested(choice,state.settings); // AI-250b: ?backend=quantum hands the match to the session
