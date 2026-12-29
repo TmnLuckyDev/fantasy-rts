@@ -437,17 +437,17 @@ namespace AshAndIron.Game
                 var old = GUI.color; GUI.color = new Color(1, 1, 1, on ? 1f : .75f);
                 GUI.DrawTexture(r, ri == 0 ? Grad("#2D547B", "#232F41") : ri == 1 ? Grad("#713C36", "#362B31") : ri == 2 ? Grad("#6B5130", "#2F2A26") : ri == 3 ? Grad("#2F6347", "#22302A") : Grad("#4E3A6B", "#2A2533"), ScaleMode.StretchToFill);
                 var art = Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + race + "-headquarters-0"); // a race without the sprite draws no icon
-                float ic = l.Icon > 0 ? l.Icon : l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, l.Compact ? r.center.y - ic * .5f : r.y + 8, ic, ic);
+                float ic = l.Icon > 0 ? l.Icon : l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, l.Compact ? r.center.y - ic * .5f : r.y + (l.Narrow ? 4 : 8), ic, ic); // AI-498: a narrow card starts higher, for its blurb
                 var hk = FirstMatchSetupScreen.HallKind(race); if (hk != null) art = FirstMatchKindArt.Build(hk, ri, 0); // AI-203: Dwarf, Elf and Undead draw their Hall
                 var painted = FirstMatchAtlasArt.MenuRacePicture(race); // AI-452, AI-463: the race's own soldier as the match draws it; the old icon until it is ready, and with ?art=classic
                 if (painted != null) GUI.DrawTexture(new Rect(icon.x - 3, icon.y - 3, icon.width + 6, icon.height + 6), painted, ScaleMode.ScaleToFit); /* AI-463: a soldier is a smaller shape than a hall */ else if (art != null && !FirstMatchAtlasArt.MenuPictureComing(race)) /* AI-488: never a hall for a moment before the soldier */ GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
                 DrawMedalMark(icon, race, l.Narrow && !l.Compact); // AI-472: the highest difficulty won with this race
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
-                Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
+                Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
                 if (l.Narrow && !l.Compact) nameR.height = Mathf.Min(nameH, lobbyName.CalcHeight(new GUIContent(FirstMatchRaces.FactionName(race)), nameR.width)); // AI-498: the blurb follows the name, so a shorter card loses the empty line
-                float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
+                float ty = l.Narrow ? nameR.yMax : Mathf.Max(icon.yMax, nameR.yMax) + 4;
                 { int was = ShrinkToHeight(nameR, FirstMatchRaces.FactionName(race), lobbyName); GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName); lobbyName.fontSize = was; }
-                if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
+                if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - (l.Narrow ? 1 : 4)), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
                 GUI.color = old;
                 if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(l.Compact ? new Rect(r.x + 2, r.y + 2, 17, 17) : /* AI-488: on the icon's corner, never over the name */ new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
                 else Outline(r, Hex("#886E4D"), 1);

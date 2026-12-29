@@ -29,7 +29,7 @@ namespace AshAndIron.Game
         }
         // AI-203: the Hall kind whose art is the card icon for the races without a headquarters-0 sprite (null for Human and Orc, which keep it).
         public static string HallKind(string race) => race == AshAndIron.Game.Rules.FirstMatchRaces.Dwarf ? AshAndIron.Game.Rules.FirstMatchRaces.MountainHall : race == AshAndIron.Game.Rules.FirstMatchRaces.Elf ? AshAndIron.Game.Rules.FirstMatchRaces.AncientGrove : race == AshAndIron.Game.Rules.FirstMatchRaces.Undead ? AshAndIron.Game.Rules.FirstMatchRaces.Necropolis : null;
-        public const float TitleRoom = 56f; // AI-498: what the one-line title is given above the panel on a tall phone
+        public const float TitleRoom = 40f; // AI-498: what the one-line title is given above the panel on a tall phone
         public const string PracticeLabel = "PRACTICE (3-5 MIN)", SkipLabel = "SKIP";
         public const string Tag = "FIVE FACTIONS. ONE BATTLEFIELD.";
         // AI-093 step 4: the difficulty buttons, left to right.
