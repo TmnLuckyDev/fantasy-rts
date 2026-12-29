@@ -19,6 +19,7 @@ namespace AshAndIron.Game.Rules
         public int targetTicks;                  // the third star: main and optional goal within this time; 0 = no time limit
         public int hallLimit;                    // AI-527: highest hall level the player may upgrade to, 0 = no limit; Open(HallId(n)) lifts it
         public string[] defaultKit;              // AI-528: skill keys taken when more are open than the hero has slots (null: the Standard kit)
+        public int easyHealth;                   // AI-526: extra health in percent for the player's units on Easy
         public bool heroMayReturn;               // false (no base): a fallen hero loses the mission; true (a base): it is bought back at the hall for the full price, at any hall level
         public MissionPlace[] place = new MissionPlace[0];
         public string[] buildings, units, research; // kinds and research lines (and WallUpgrades) allowed; an empty list allows none
@@ -103,6 +104,8 @@ namespace AshAndIron.Game.Rules
     public sealed class MissionTrigger
     {
         public int after = -1;    // only once that trigger has fired; a Time condition counts from then
+        public int[] unless;      // AI-526: never once one of these triggers has fired (a line that is stale by then)
+        public MissionTrigger Unless(params int[] triggers) { unless = triggers; return this; }
         public MissionCondition when;
         public MissionAction[] actions;
     }
@@ -190,7 +193,10 @@ namespace AshAndIron.Game.Rules
     {
         public const int Version = 1, ActionStride = 64;
         // det-ok: Fixed campaign order, one line per mission. Read only.
-        public static readonly MissionDef[] All = { };
+        public static readonly MissionDef[] All =
+        {
+            Mission01.Def,
+        };
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
 
@@ -339,6 +345,7 @@ namespace AshAndIron.Game.Rules
             {
                 var t = d.triggers[i]; string at = "trigger " + i + ": ";
                 if (t.after >= d.triggers.Length || t.after == i) return at + "bad after";
+                if (t.unless != null && Array.Exists(t.unless, u => u < 0 || u >= d.triggers.Length || u == i)) return at + "bad unless";
                 if (t.actions.Length >= ActionStride) return at + "too many actions";
                 if (t.when.when == MissionWhen.Reach && d.Area(t.when.area) == null) return at + "unknown area " + t.when.area;
                 bool over = false;

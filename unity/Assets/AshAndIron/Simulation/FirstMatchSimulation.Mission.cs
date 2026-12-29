@@ -66,6 +66,7 @@ namespace AshAndIron.Game.Rules
             }
             if (best == int.MaxValue) return;
             int id = s.nextId++;
+            if (team == FirstMatchRaces.PlayerTeam && s.seats.difficulty == MatchSetup.Easy && FirstMatchRaces.Of(kind).IsUnit) health += d.easyHealth; // AI-526
             var unit = new MatchUnit { id = id, team = team, kind = kind, x = x, y = y, targetX = x, targetY = y, hp = FirstMatchRaces.SpawnHp(kind) };
             bool hero = team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHero(kind);
             if (FirstMatchRaces.Of(kind).IsBuilding) { unit.order = "Ready"; s.buildings.Add(unit); }
@@ -91,7 +92,8 @@ namespace AshAndIron.Game.Rules
             for (int i = 0; i < d.triggers.Length && s.outcome.Length == 0; i++)
             {
                 var t = d.triggers[i];
-                if (m.fired[i] >= 0 || (t.after >= 0 && m.fired[t.after] < 0) || !MissionHolds(s, d, t)) continue;
+                if (m.fired[i] >= 0 || (t.after >= 0 && m.fired[t.after] < 0) ||
+                    (t.unless != null && Array.Exists(t.unless, u => m.fired[u] >= 0)) || !MissionHolds(s, d, t)) continue;
                 m.fired[i] = s.tick;
                 for (int j = 0; j < t.actions.Length && s.outcome.Length == 0; j++)
                     redraw |= MissionAct(s, d, t.actions[j], i * FirstMatchMissions.ActionStride + j);
