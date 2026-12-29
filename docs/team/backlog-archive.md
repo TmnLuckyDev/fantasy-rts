@@ -4,6 +4,9 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-512 The last block-shaped buildings get their own outline:** DONE 2026-12-29 on int/batch6; on main with batch6.
+- **AI-509 Invite a friend with a link:** DONE 2026-12-29 on int/batch6; on main with batch6. A real phone has not been tried.
+- **AI-510 Six faults from the review:** DONE 2026-12-29 on int/batch6 (an unseen-enemy leak in the muster place among them); on main with batch6.
 - **AI-507 A whole online match judged:** DONE 2026-12-29, on main 10df79ae. Score 6 of 10, was 4; improvements in AI-514 and AI-515.
 - **AI-506 Human, Dwarf and Undead buildings told apart:** DONE 2026-12-29, on main 10df79ae. Eight buildings.
 - **AI-502 Keep training:** DONE 2026-12-29, on main 10df79ae. AUTO switch in RECRUIT, also online.
