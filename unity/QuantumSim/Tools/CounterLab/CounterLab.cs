@@ -9,7 +9,7 @@ using AshAndIron.QuantumData;
 using R = AshAndIron.Game.Rules.FirstMatchRaces;
 using S = AshAndIron.Game.Rules.FirstMatchSimulation;
 
-static class CounterLab
+static partial class CounterLab
 {
     static readonly string[] Races = { "human", "orc", "dwarf", "elf", "undead" };
     static readonly Role[][] Mixes =
@@ -36,6 +36,11 @@ static class CounterLab
 
     public static int Adjust(string attacker, string target, int damage)
     {
+        if (roundTwo != null)
+        {
+            int extra = roundTwo.Bonus(Group(attacker), Group(target));
+            return extra == 0 ? damage : (damage * (100 + extra) + 50) / 100;
+        }
         return bonus != 0 && SoldierCounters.Bonus((int?)R.RoleOf(attacker) ?? -1, (int?)R.RoleOf(target) ?? -1) != 0
             ? FirstMatchCombat.Scaled(damage, 100 + bonus)
             : damage;
@@ -109,6 +114,7 @@ static class CounterLab
         var (x, y) = Arena(state);
         Deploy(state, seat == 0 ? left : right, 0, x, y, gap);
         Deploy(state, seat == 0 ? right : left, 1, x, y, gap);
+        trace?.Start(state, seat);
         S.Step(state);
         for (int t = 0; t < 1200; t++)
         {
@@ -214,6 +220,11 @@ static class CounterLab
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         FirstMatchMaps.TextSource = f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", f + ".txt"));
+        if (args[0].StartsWith("round2-"))
+        {
+            RoundTwo(args);
+            return;
+        }
         bool choices = args[0] == "choices";
         bool arena = args[0] == "arena" || choices;
         if (arena) { var load = FirstMatchMaps.TextSource; FirstMatchMaps.TextSource = f => Flat(load(f)); }

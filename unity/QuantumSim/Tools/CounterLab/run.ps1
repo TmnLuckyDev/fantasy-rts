@@ -1,7 +1,11 @@
 ﻿param(
-    [ValidateSet('arena','matches','choices')][string]$Mode = 'arena',
+    [ValidateSet('arena','matches','choices','round2-arena','round2-matches','round2-choices')][string]$Mode = 'arena',
     [string]$Variants = '0,10,15,20',
-    [string]$Shard = '0/1'
+    [string]$Shard = '0/1',
+    [int]$Panel = 0,
+    [int]$Start = 0,
+    [int]$Count = 1,
+    [switch]$BuildOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,11 +17,18 @@ try {
     if ([regex]::Matches($simulation, [regex]::Escape($statement)).Count -ne 1) {
         throw 'Expected exactly one counter damage binding.'
     }
-    $simulation.Replace($statement, 'global::CounterLab.Adjust(attacker, target, damage);') |
+    $damageLine = 'bool alive = b.hp > 0;' + [Environment]::NewLine + '            b.hp -= damage;'
+    $simulation = $simulation -replace '\r?\n', [Environment]::NewLine
+    if ([regex]::Matches($simulation, [regex]::Escape($damageLine)).Count -ne 1) {
+        throw 'Expected exactly one direct damage observation point.'
+    }
+    $simulation.Replace($statement, 'global::CounterLab.Adjust(attacker, target, damage);').Replace(
+        $damageLine, 'global::CounterLab.RecordHit(team, kind, b, attacker);' + [Environment]::NewLine + '            ' + $damageLine) |
         Set-Content obj/FirstMatchSimulation.cs -Encoding utf8
     dotnet build -c Release -m:1 -o obj/run -p:UseSharedCompilation=false --nologo | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'Counter lab build failed.' }
-    dotnet obj/run/CounterLab.dll $Mode $Variants $Shard
+    if ($BuildOnly) { return }
+    dotnet obj/run/CounterLab.dll $Mode $Variants $Shard $Panel $Start $Count
     if ($LASTEXITCODE -ne 0) { throw 'Counter lab failed.' }
 }
 finally { Pop-Location }
