@@ -15,6 +15,11 @@ namespace AshAndIron.Game
         public Rect[] Resources;
         // Card4: upper slots 0-3 and lower slots 4-7. Card3: the lower row as three wide slots. Sheet: the MENU items.
         public Rect[] Card4, Card3, Sheet;
+        // AI-488: a short wide window is bound by its height, so a layout unit is under half a CSS px there and a 420 unit sheet is a narrow strip. Such
+        // a sheet gets the same width in CSS px as on a phone held upright. Unchanged everywhere else.
+        public float UnitsPerCss => Mathf.Max(1f, PxPerCss) / Scale;
+        public bool ShortWide => Width > Height && UnitsPerCss > 1.25f;
+        public float Wide(float normal) => ShortWide ? normal * UnitsPerCss : normal;
         public float TopPixels => Top.height * Scale;
         public float BottomPixels => Bottom.height * Scale;
         // Screen pixels, origin bottom-left (Unity input space).
@@ -129,8 +134,8 @@ namespace AshAndIron.Game
 
             float shy = l.Top.yMax + Gap;
             l.Sheet = new Rect[SheetItems];
-            for (int i = 0; i < SheetItems; i++) l.Sheet[i] = new Rect(left + Margin + 6, shy + 6 + i * (l.ControlH + Gap), SheetW - 12, l.ControlH);
-            l.SheetRect = new Rect(left + Margin, shy, SheetW, 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
+            for (int i = 0; i < SheetItems; i++) l.Sheet[i] = new Rect(left + Margin + 6, shy + 6 + i * (l.ControlH + Gap), l.Wide(SheetW) - 12, l.ControlH);
+            l.SheetRect = new Rect(left + Margin, shy, l.Wide(SheetW), 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
 
             // AI-433: DESELECT sits above the unit panel under the right thumb. AI-432: STOP BUILDING takes the same place; StopRow is the other tried position (the control row).
             float exitY = l.Bottom.y - VGap - l.ControlH, dw = Mathf.Min(150f, inner - 2 * Margin), stopW = Mathf.Min(Mathf.Max(220f, 16f * FontUnits(l.Scale)), inner - 2 * Margin), rowW = Mathf.Min(280f, inner - 2 * Margin);

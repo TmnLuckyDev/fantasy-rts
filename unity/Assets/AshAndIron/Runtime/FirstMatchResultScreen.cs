@@ -12,6 +12,7 @@ namespace AshAndIron.Game
         public Rect Title, Detail, Time, Header, Note, PlayAgain, Menu, Easier, Rematch, RematchNote, CancelRematch;
         public Rect[] Rows;
         public Rect Medal0, Medal1, Medal2, GoalLine, Art, Verdict; // AI-472
+        public Rect Panel; // AI-488: the offline end screen's frame
         public float Bottom;
     }
 
@@ -122,7 +123,7 @@ namespace AshAndIron.Game
             if (!online) return Ending(h, easier, medals, goalLine, note); // AI-472
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
-            float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 460), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
+            float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(460)), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
             l.Title = new Rect(x, y, w, fu * 2.6f); y = l.Title.yMax;
             l.Detail = new Rect(x, y, w, fu * 3.2f); y = l.Detail.yMax; // AI-093 step 4: two lines (matchup and difficulty, then the fallen hall)
             l.Time = new Rect(x, y, w, fu * 1.6f); y = l.Time.yMax + 8; // AI-457
@@ -156,7 +157,7 @@ namespace AshAndIron.Game
         {
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale);
-            float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - w) * .5f, room = h.Height - h.InsetT - h.InsetB - 20;
+            float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - w) * .5f, room = h.Height - h.InsetT - h.InsetB - 20;
             float titleH = fu * 2.55f, verdictH = fu * 2.6f, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
             float buttonsH = 8 + control + (third ? 8 + control : 0), noteH = note ? fu * 2.6f : 0, rowFull = fu * 1.45f, rowLeast = fu * 1.15f, artLeast = 48, artMost = 150;
             float fixedH = titleH + verdictH + 2 * smallH + medalH + lineH + buttonsH + noteH + 10;
@@ -185,8 +186,48 @@ namespace AshAndIron.Game
             l.Rows = new Rect[8];
             for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, row); y += row; }
             l.Bottom = y + 6;
+            l.Panel = new Rect(x - 10, l.Title.y - 6, w + 20, l.Bottom - l.Title.y + 6);
+            return h.ShortWide && l.Bottom > h.Height - h.InsetB ? WideEnding(h, third, medals, goalLine, note) : l;
+        }
+
+        // AI-488: the word, what decided it and the buttons at the left, the medals and the table at the right.
+        static ResultLayout WideEnding(HudLayout h, bool third, int medals, bool goalLine, bool note)
+        {
+            var l = new ResultLayout();
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale), inner = h.Width - h.InsetL - h.InsetR;
+            float pw = Mathf.Min(inner - 36 * u, 700 * u), x = h.InsetL + (inner - pw) * .5f, g = 16 * u, col = (pw - g) * .5f, rx = x + col + g;
+            float top = h.InsetT + 8 * u, bottom = h.Height - h.InsetB - 8 * u, room = bottom - top;
+            float titleH = fu * 2.3f, verdictH = fu * 2.6f, smallH = fu * 1.3f, buttonsH = control + (third ? vgap(u) + control : 0);
+            float art = Mathf.Clamp(room - titleH - verdictH - 2 * smallH - buttonsH - vgap(u), 0, 90 * u);
+            float y = top + Mathf.Max(0, (room - (titleH + art + verdictH + 2 * smallH + vgap(u) + buttonsH)) * .5f);
+            l.Title = new Rect(x, y, col, titleH); y += titleH;
+            l.Art = new Rect(x, y, col, art); y += art;
+            l.Verdict = new Rect(x, y, col, verdictH); y += verdictH;
+            l.Detail = new Rect(x, y, col, smallH); y += smallH;
+            l.Time = new Rect(x, y, col, smallH); y += smallH + vgap(u);
+            float bw = (col - 8) / 2f;
+            l.PlayAgain = new Rect(x, y, bw, control); l.Menu = new Rect(x + bw + 8, y, bw, control);
+            if (third) l.Easier = new Rect(x, y + control + vgap(u), col, control);
+            float medalH = medals > 0 ? fu * 4.4f : 0, lineH = goalLine ? fu * 1.5f : 0, noteH = note ? fu * 2.6f : 0;
+            float row = Mathf.Min(fu * 1.45f, (room - medalH - lineH - noteH) / 9f), ry = top + Mathf.Max(0, (room - medalH - lineH - noteH - 9 * row) * .5f);
+            if (medals > 0)
+            {
+                float mw = (col - 16) / 3f, mx = rx + (col - medals * mw - (medals - 1) * 8) * .5f;
+                l.Medal0 = new Rect(mx, ry, mw, medalH);
+                if (medals > 1) l.Medal1 = new Rect(mx + mw + 8, ry, mw, medalH);
+                if (medals > 2) l.Medal2 = new Rect(mx + 2 * (mw + 8), ry, mw, medalH);
+                ry += medalH;
+            }
+            if (goalLine) { l.GoalLine = new Rect(rx, ry, col, lineH); ry += lineH; }
+            l.Header = new Rect(rx, ry, col, row); ry += row;
+            l.Rows = new Rect[8];
+            for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(rx, ry, col, row); ry += row; }
+            if (note) l.Note = new Rect(rx, ry + 2, col, noteH - 2);
+            l.Bottom = bottom;
+            l.Panel = new Rect(x - 10, top - 4 * u, pw + 20, room + 8 * u);
             return l;
         }
+        static float vgap(float u) => 6 * u; // between the end screen's rows
 
         // AI-472: the one line on what decided the match, from the statistics and the units alive at the end.
         public static string Verdict(MatchState s)
