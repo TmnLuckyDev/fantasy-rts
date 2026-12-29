@@ -111,16 +111,30 @@ namespace AshAndIron.Game
             if (!ReferenceEquals(miniWindowState, state) || miniKnownCells < miniWindowKnown) { miniWindow = default; miniWindowState = state; }
             miniWindowKnown = miniKnownCells;
             bool held = miniBigDrag || mapTouchPress || mapMousePress || miniFinger >= 0 && miniBigTouch;
-            if (!held || miniWindow.width <= 0)
-                miniWindow = FirstMatchMiniMap.Window(miniWindow, FirstMatchMiniMap.Known(miniSeen, W, H, MiniKnownMarks()), W, H);
+            // AI-496: it changes only when it is painted, so a press is read against the picture that was on the screen
+            bool painting = Event.current == null || Event.current.type == EventType.Repaint;
+            if (miniWindow.width <= 0 || painting && !held)
+                miniWindow = FirstMatchMiniMap.Window(miniWindow, FirstMatchMiniMap.Known(miniSeen, W, H, MiniKnownMarks()), W, H, ViewCells());
             miniView = MapWide ? new Rect(0, 0, W, H) : miniWindow;
         }
-        // What the seat knows outside its explored cells: its own start mine and quarry, and the enemy headquarters once found.
+        // AI-496: the ground between the bars, in the minimap's cell-edge coordinates; zero without a camera.
+        Rect ViewCells()
+        {
+            if (gameCamera == null) return default;
+            var h = Hud();
+            FirstMatchRuntime.ViewOnGround(gameCamera.transform.eulerAngles.x, gameCamera.orthographicSize, gameCamera.pixelWidth, gameCamera.pixelHeight, h.BottomPixels, h.TopPixels, out float halfW, out float low, out float high);
+            var p = gameCamera.transform.position; float z = p.z + CameraGroundForward + .5f;
+            return Rect.MinMaxRect(p.x + .5f - halfW, z + low, p.x + .5f + halfW, z + high);
+        }
+        // What the seat knows outside its explored cells: its own start mine and quarry, and the enemy headquarters once found; and
+        // where its own units and buildings stand.
         List<Vector2Int> MiniKnownMarks()
         {
             var marks = new List<Vector2Int>();
             foreach (var d in FirstMatchKnownDeposits.MapMarks(state)) marks.Add(new Vector2Int(d.X, d.Y));
             if (FirstMatchGoal.EnemyFound(state) && FirstMatchGoal.EnemyStart(state, W, out int x, out int y)) marks.Add(new Vector2Int(x, y));
+            foreach (var u in state.units) if (u.team == 0 && u.hp > 0) marks.Add(new Vector2Int(u.x, u.y));
+            foreach (var b in state.buildings) if (b.team == 0 && b.hp > 0) marks.Add(new Vector2Int(b.x, b.y));
             return marks;
         }
         void MiniPan(Rect map, Vector2 p)

@@ -217,6 +217,7 @@ namespace AshAndIron.Game
             telemetry?.Frame(state?.tick??0);
             SoundFrame(); // AI-054
             DrainCardTouches();
+            ForgetReleasedPresses(Input.touchCount>0||Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)); // AI-496
             FirstMatchAtlasArt.PumpMenuHalls(); // AI-452: does nothing unless a race card asked
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
