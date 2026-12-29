@@ -151,7 +151,7 @@ namespace AshAndIron.Game.Rules
                 {
                     int d = Sq(ship.x, ship.y, x, y);
                     if (d > UnloadReach2 || !FirstMatchTerrain.IsPassable(s, x, y) || Built(s, x, y)) continue;
-                    if (targeted && (Sq(tx, ty, x, y) > 36 || (FirstMatchTerrain.IsPassable(s, tx, ty) && FirstMatchTerrain.Distance(s, tx, ty, x, y) < 0))) continue; // AI-198: within 6 cells of the tapped shore, same landmass (Phaser unload at)
+                    if (targeted && (Math.Abs((long)tx - x) > 6 || Math.Abs((long)ty - y) > 6 || Sq(tx, ty, x, y) > 36 || (FirstMatchTerrain.IsPassable(s, tx, ty) && FirstMatchTerrain.Distance(s, tx, ty, x, y) < 0))) continue; // AI-198: within 6 cells of the tapped shore, same landmass (Phaser unload at)
                     if (s.units.Exists(v => v.hp > 0 && ((v.x == x && v.y == y) || ((v.order == "Move" || v.order == "Advance") && v.team == team && v.targetX == x && v.targetY == y)))) continue;
                     sites.Add((targeted ? Sq(tx, ty, x, y) : d, x, y));
                 }

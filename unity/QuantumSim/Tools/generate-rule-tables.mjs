@@ -35,7 +35,7 @@ function scalar(value) {
 }
 function typedValue(value, field) {
   if (!Array.isArray(value)) return scalar(value);
-  if (value.length === 0 && (field === 'innate' || field === 'pool'))
+  if (value.length === 0 && (field === 'innate' || field === 'pool' || field === 'standard'))
     return ['IReadOnlyList<int>', 'Array.Empty<int>()'];
   assert(value.length > 0, 'Specify a type for empty arrays');
   const members = value.map(scalar);

@@ -85,6 +85,7 @@ static class Program
                 var p = rows[i].Split(' '); if (p.Length != 2 || commands.Count > 0 || Ints(p[1]).Length != 2) throw new FormatException("Invalid heroes on line " + (i + 1));
                 rules.heroes = Ints(p[1]); continue;
             }
+            if (rows[i] == "kit standard") { if (commands.Count > 0) throw new FormatException("Invalid kit row on line " + (i + 1)); config.standardKit = true; continue; } // AI-301i
             if (rows[i].StartsWith("loadout ")) // AI-301c: `loadout <seat> <hero> <skills> <ranks>`
             {
                 var p = rows[i].Split(' '); if (p.Length != 5 || commands.Count > 0 || p[1] != "0" && p[1] != "1") throw new FormatException("Invalid loadout on line " + (i + 1));

@@ -40,15 +40,16 @@ namespace AshAndIron.Game.Rules
             }
         }
 
-        // Standard kit = Auto kit (D-301-03): the signature plus the first pool skills, in pool order, that fit the budget and the slots, all at rank 1.
-        // On the Live table this is the signature alone, i.e. exactly today's hero.
+        // Standard kit = Auto kit (D-301-03): the signature plus the skills the hero row names as Standard (AI-301i), else the first pool skills that fit
+        // the budget and the slots, all at rank 1. On the Live table this is the signature alone, i.e. exactly today's hero.
         public static HeroLoadout StandardKit(HeroTable table, int heroId)
         {
             var hero = table.Hero(heroId); var l = new HeroLoadout { Hero = heroId }; if (hero == null) { l.Hero = 0; return l; }
             var picked = new int[HeroTable.MaxSlots]; int n = 0, spent = 0; picked[n++] = hero.Signature; spent += table.Skill(hero.Signature).Cost;
-            for (int i = 0; i < hero.Pool.Length && n < HeroTable.MaxSlots; i++)
+            var from = hero.Standard.Length > 0 ? hero.Standard : hero.Pool;
+            for (int i = 0; i < from.Length && n < HeroTable.MaxSlots; i++)
             {
-                var s = table.Skill(hero.Pool[i]); if (s == null || s.Prereq != 0 || spent + s.Cost > table.Budget) continue;
+                var s = table.Skill(from[i]); if (s == null || s.Prereq != 0 || spent + s.Cost > table.Budget) continue;
                 picked[n++] = s.Id; spent += s.Cost;
             }
             Sort(picked, n); for (int i = 0; i < n; i++) { l.Skills[i] = picked[i]; l.Ranks[i] = 1; }

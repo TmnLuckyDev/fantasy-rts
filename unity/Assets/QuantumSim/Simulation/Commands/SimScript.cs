@@ -26,6 +26,7 @@ namespace Quantum
         public string Ruleset;
         public int[] Heroes; // AI-459: `heroes <seat0>,<seat1>` row, as RuntimeConfig.WorldHeroes
         public int[] Loadout0, Loadout1; // AI-301c: `loadout <seat> <hero> <skills> <ranks>` rows, as RuntimeConfig.WorldLoadout0/1
+        public bool StandardKit; // AI-301i: `kit standard` row, as RuntimeConfig.WorldStandardKit
         int at;
 
         public static SimScript Parse(string text)
@@ -51,6 +52,7 @@ namespace Quantum
                     if (v == null || v.Length != 2 || s.Rows.Count > 0) throw new FormatException("bad heroes line " + (i + 1));
                     s.Heroes = new[] { int.Parse(v[0], ic), int.Parse(v[1], ic) }; continue;
                 }
+                if (rows[i] == "kit standard") { if (s.Rows.Count > 0) throw new FormatException("bad kit line " + (i + 1)); s.StandardKit = true; continue; } // AI-301i
                 if (rows[i].StartsWith("loadout ")) // AI-301c
                 {
                     var lp = rows[i].Split(' ');

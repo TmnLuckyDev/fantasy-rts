@@ -23,7 +23,23 @@ namespace AshAndIron.Game
             return t;
         }
 
+        // AI-488: a word wider than its button (WORKERS in large text at 320) gets smaller letters instead of losing its ends.
         bool IconBtn(Rect rect, string text, GUIStyle style, string key)
+        {
+            int was = style.fontSize, size = was;
+            if (size > 0)
+                foreach (var word in text.Split(' ', '\n'))
+                {
+                    measured.text = word;
+                    for (style.fontSize = size; size > MinFit && style.CalcSize(measured).x - style.padding.horizontal > rect.width - 4f;) style.fontSize = --size;
+                }
+            style.fontSize = size;
+            bool hit = FittedIconBtn(rect, text, style, key);
+            style.fontSize = was;
+            return hit;
+        }
+
+        bool FittedIconBtn(Rect rect, string text, GUIStyle style, string key)
         {
             var icon = Painted ? FirstMatchHudIcons.Get(key) : null;
             if (icon == null) return Btn(rect, text, style);

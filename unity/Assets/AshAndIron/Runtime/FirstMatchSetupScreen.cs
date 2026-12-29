@@ -9,7 +9,7 @@ namespace AshAndIron.Game
         public Rect Practice, Skip, Medals; // AI-472: the list button beside HOW TO PLAY
         public Rect Hero; // AI-459: the free place after the last race card (empty with an even number of cards)
         public Rect[] Cards, Difficulty;
-        public float Bottom, TitleFont; public bool Narrow, Compact, ShowTitle, OneLine; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel; AI-453: OneLine then puts "Ash & Iron" on one line in TitleA
+        public float Bottom, TitleFont, Icon; public bool Wide, Narrow, Compact, ShowTitle, OneLine; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel; AI-453: OneLine then puts "Ash & Iron" on one line in TitleA
     }
 
     public struct ConfirmLayout { public Rect Panel, Title, Body, Replace, Keep; public float Bottom; }
@@ -110,6 +110,54 @@ namespace AshAndIron.Game
             y += 5; l.Info = new Rect(x0, y, w0, msgH);
             l.Footer = new Rect(x, py + panelH + 6, pw, footH);
             l.Bottom = l.Footer.yMax;
+            return h.ShortWide && l.Bottom > h.Height - h.InsetB ? ComputeWideLobby(h, hasSave, canReturn, cards, online, practiceOffer) : l;
+        }
+
+        // AI-488: a short wide window (740x360, 844x390) has no room for the column. The same rows stand in two: the header and the race cards at
+        // the left, PLAY and the choices at the right, in the same order.
+        static SetupLayout ComputeWideLobby(HudLayout h, bool hasSave, bool canReturn, int cards, bool online, bool practiceOffer)
+        {
+            var l = new SetupLayout { Wide = true, Compact = true };
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 8 * u, vg = 4 * u, pad = 8 * u;
+            float pw = Mathf.Min(inner - 16 * u, 760 * u), x = h.InsetL + (inner - pw) * .5f, col = (pw - 2 * pad - g) * .5f, x0 = x + pad, x1 = x0 + col + g;
+            float prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : 0, footH = fu * 1.5f;
+            int rows = Mathf.Max(1, (cards + 1) / 2);
+            float right = (practiceOffer ? ctl + vg : 0) + prim + 3 * (ctl + vg) + (canReturn ? ctl + vg : 0) + (hasSave ? msgH + vg : 0);
+            float body = Mathf.Max(right, ctl + rows * (vg + ctl)), panelH = body + 2 * pad;
+            float top = h.InsetT + 4 * u, room = h.Height - h.InsetB - 4 * u - top;
+            bool foot = panelH + vg + footH <= room;
+            float py = top + Mathf.Max(0, (room - panelH - (foot ? vg + footH : 0)) * .5f), y = py + pad;
+            l.Panel = new Rect(x, py, pw, panelH); l.ShowTitle = false;
+            float free = py - 4 - top; l.OneLine = free >= 30 * u; if (l.OneLine) { l.TitleFont = Mathf.Min(free / 1.25f, 40 * u); l.TitleA = new Rect(x, top, pw, free); }
+            l.Header = new Rect(x0, y, col, ctl); float hw = Mathf.Min(160 * u, col * .5f); l.Help = new Rect(x0 + col - hw, y, hw, ctl);
+            float medalW = Mathf.Ceil(48f / h.Scale); l.Medals = new Rect(l.Help.x - vg - medalW, y, medalW, ctl);
+            float cardH = (body - ctl - rows * vg) / rows, cw = (col - vg) * .5f;
+            l.Icon = Mathf.Min(cardH - 8 * u, 36 * u);
+            l.Cards = new Rect[Mathf.Max(2, cards)];
+            for (int i = 0; i < l.Cards.Length; i++) l.Cards[i] = new Rect(x0 + (i % 2) * (cw + vg), y + ctl + vg + (i / 2) * (cardH + vg), cw, cardH);
+            int n = l.Cards.Length; if (n % 2 == 1) l.Hero = new Rect(x0 + cw + vg, y + ctl + vg + (n / 2) * (cardH + vg), cw, cardH);
+            float ry = y;
+            if (practiceOffer)
+            {
+                float skipW = Mathf.Max(ctl, fu * 3.2f);
+                l.Practice = new Rect(x1, ry, col - skipW - vg, ctl); l.Skip = new Rect(l.Practice.xMax + vg, ry, skipW, ctl); ry += ctl + vg;
+            }
+            float half = (col - vg) * .5f;
+            if (hasSave) { l.Resume = new Rect(x1, ry, half, prim); l.Play = new Rect(x1 + half + vg, ry, half, prim); }
+            else l.Play = new Rect(x1, ry, col, prim);
+            ry += prim + vg;
+            float dw = (col - 2 * vg) / 3f; l.Difficulty = new Rect[3];
+            for (int i = 0; i < 3; i++) l.Difficulty[i] = new Rect(x1 + i * (dw + vg), ry, dw, ctl);
+            ry += ctl + vg;
+            l.Map = new Rect(x1, ry, half, ctl); l.Settings = new Rect(x1 + half + vg, ry, half, ctl); ry += ctl + vg;
+            float ow = online ? (col - vg) * .58f : col; l.Opponent = new Rect(x1, ry, ow, ctl);
+            if (online) l.Online = new Rect(x1 + ow + vg, ry, col - ow - vg, ctl);
+            ry += ctl + vg;
+            if (canReturn) { l.Back = new Rect(x1, ry, col, ctl); ry += ctl + vg; }
+            l.Footer = foot ? new Rect(x, l.Panel.yMax + vg, pw, footH) : new Rect(x, l.Panel.yMax, pw, 0);
+            // The save line has its place under the buttons; a short message without a save stands where the footer does.
+            l.Info = hasSave ? new Rect(x1, ry, col, msgH) : foot ? l.Footer : new Rect(x1, py + panelH - fu * 1.5f, col, fu * 1.5f);
+            l.Bottom = foot ? l.Footer.yMax : l.Panel.yMax;
             return l;
         }
 
@@ -135,7 +183,7 @@ namespace AshAndIron.Game
         {
             var l = new HeroPickLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 12, g = 8;
-            float pw = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - pw) * .5f, room = h.Height - h.InsetT - h.InsetB - 16;
+            float pw = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - pw) * .5f, room = h.Height - h.InsetT - h.InsetB - 16;
             float fixedH = pad + ctl + g + 3 * g + ctl + pad, row = Mathf.Min(Mathf.Max(64, fu * 1.25f * 3.6f + 10), (room - fixedH) / 3f);
             float ph = fixedH + 3 * row, y = h.InsetT + 8 + (room - ph) * .5f;
             l.Panel = new Rect(x, y, pw, ph); l.Title = new Rect(x + pad, y + pad, pw - 2 * pad, ctl);
@@ -157,7 +205,7 @@ namespace AshAndIron.Game
             "Start: 1. Send workers to gold, wood and stone.", "2. Build a barracks.", "3. RECRUIT soldiers.", "4. Find the enemy and attack.",
             FirstMatchGoal.HowLine,
         };
-        public struct HowLayout { public Rect Panel, Title, Practice, Back; public Rect[] Lines; public float Bottom; }
+        public struct HowLayout { public Rect Panel, Title, Practice, Back; public Rect[] Lines; public float Bottom; public bool TwoColumns; }
         public static HowLayout ComputeHow(HudLayout h, bool lobby = false)
         {
             var l = new HowLayout(); float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16;
@@ -173,13 +221,29 @@ namespace AshAndIron.Game
             float backW = lobby ? Mathf.Max(ctl, fu * 3.8f) : w0;
             l.Back = new Rect(x + pad + w0 - backW, y + 6, backW, ctl);
             if (lobby) l.Practice = new Rect(x + pad, y + 6, w0 - backW - 8, ctl);
+            l.Bottom = l.Panel.yMax;
+            return h.ShortWide && l.Bottom > bottom ? ComputeWideHow(h, lobby) : l;
+        }
+
+        // AI-488: the same lines in two columns when a short wide window cannot hold one.
+        static HowLayout ComputeWideHow(HudLayout h, bool lobby)
+        {
+            var l = new HowLayout { TwoColumns = true }; float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 10 * u, g = 14 * u;
+            float pw = Mathf.Min(inner - 16 * u, 720 * u), x = h.InsetL + (inner - pw) * .5f, col = (pw - 2 * pad - g) * .5f, lineH = 2 * fu * 1.2f + 4, titleH = fu * 2f;
+            int half = (HowLines.Length + 1) / 2;
+            float panelH = pad + titleH + half * lineH + 4 * u + ctl + pad, top = h.InsetT + 4 * u, bottom = h.Height - h.InsetB - 4 * u, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
+            l.Panel = new Rect(x, py, pw, panelH); l.Title = new Rect(x + pad, py + pad, pw - 2 * pad, titleH);
+            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) l.Lines[i] = new Rect(x + pad + (i / half) * (col + g), l.Title.yMax + (i % half) * lineH, col, lineH);
+            float y = l.Title.yMax + half * lineH + 4 * u, w0 = pw - 2 * pad, backW = lobby ? col : w0;
+            l.Back = new Rect(x + pad + w0 - backW, y, backW, ctl);
+            if (lobby) l.Practice = new Rect(x + pad, y, col, ctl);
             l.Bottom = l.Panel.yMax; return l;
         }
 
         public static ConfirmLayout ComputeConfirm(HudLayout h)
         {
             var l = new ConfirmLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 32, 380), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + (h.Height - h.InsetT - h.InsetB) * .3f;
+            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 32, h.Wide(380)), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + (h.Height - h.InsetT - h.InsetB) * .3f;
             l.Title = new Rect(x + 14, y + 12, w - 28, fu * 2.2f);
             l.Body = new Rect(x + 14, l.Title.yMax + 4, w - 28, fu * 3.2f);
             float by = l.Body.yMax + 10, bw = (w - 28 - 8) / 2f;

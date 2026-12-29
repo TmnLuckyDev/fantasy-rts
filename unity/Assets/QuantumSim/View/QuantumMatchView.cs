@@ -166,6 +166,7 @@ namespace AshAndIron.QuantumSim.View
                 foreach (var kv in taken) { b.TakenKeys.Add(kv.Key); b.Taken.Add(kv.Value); }
             for (int i = 0; i < b.Research.Length; i++) b.Research[i] = g->WResearchLevel[i];
             for (int i = 0; i < 4; i++) b.HeroXp[i] = g->WHeroXp[i];
+            WorldSim.ReadKits(f, b.KitHero, b.KitLearned, b.KitSkill, b.KitReady, b.KitUntil, b.KitData, b.KitBurn); // AI-301i
         }
 
         static ViewMatchStats ReadStats(Frame f, int seat)

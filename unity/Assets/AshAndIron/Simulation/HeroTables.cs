@@ -30,10 +30,11 @@ namespace AshAndIron.Game.Rules
         public readonly int Role;                // (int)Role.Vanguard / Role.Pathfinder
         public readonly int Signature;           // skill id, always in the loadout, learned at level 1
         public readonly int[] Innate;            // passives the hero always has (cost 0, not part of the loadout), e.g. Iron Will
-        public readonly int[] Pool;              // kit skill ids a player may add, in the order the Standard kit takes them
+        public readonly int[] Pool;              // kit skill ids a player may add
+        public readonly int[] Standard;          // AI-301i: the Standard kit's pool skills (approved 2026-12-28); empty = the first ones that fit
 
-        public HeroDef(int id, string key, string race, string kind, int role, int signature, int[] innate, int[] pool)
-        { Id = id; Key = key; Race = race; Kind = kind; Role = role; Signature = signature; Innate = innate ?? new int[0]; Pool = pool ?? new int[0]; }
+        public HeroDef(int id, string key, string race, string kind, int role, int signature, int[] innate, int[] pool, int[] standard = null)
+        { Id = id; Key = key; Race = race; Kind = kind; Role = role; Signature = signature; Innate = innate ?? new int[0]; Pool = pool ?? new int[0]; Standard = standard ?? new int[0]; }
     }
 
     // One ruleset's tables. Lookups scan arrays in declaration order (no dictionaries), so nothing depends on hash or allocation order.
@@ -61,6 +62,7 @@ namespace AshAndIron.Game.Rules
                 var d = Heroes[i]; h = Mix(h, d.Id); h = Mix(h, d.Key); h = Mix(h, d.Race); h = Mix(h, d.Kind); h = Mix(h, d.Role); h = Mix(h, d.Signature);
                 h = Mix(h, d.Innate.Length); for (int k = 0; k < d.Innate.Length; k++) h = Mix(h, d.Innate[k]);
                 h = Mix(h, d.Pool.Length); for (int k = 0; k < d.Pool.Length; k++) h = Mix(h, d.Pool[k]);
+                for (int k = 0; k < d.Standard.Length; k++) h = Mix(h, d.Standard[k]); // AI-301i
             }
             for (int i = 0; i < Skills.Length; i++)
             {
@@ -101,10 +103,10 @@ namespace AshAndIron.Game.Rules
 
         static HeroDef[] Heroes(bool draft) => new[]
         {
-            new HeroDef(1, "human-vanguard", Human, FirstMatchRaces.AldrenTheWarden, V, WarCry, new[] { IronWill }, draft ? new[] { 20, 21, 22, 23, 24 } : null),
-            new HeroDef(2, "human-pathfinder", Human, FirstMatchRaces.NeraThePathfinder, P, ArrowStorm, new[] { Deadeye }, draft ? new[] { 25, 26, 27, 28, 29 } : null),
-            new HeroDef(3, "orc-vanguard", Orc, FirstMatchRaces.GorakIronhand, V, WarCry, new[] { IronWill }, draft ? new[] { 30, 31, 32, 33, 34 } : null),
-            new HeroDef(4, "orc-pathfinder", Orc, FirstMatchRaces.VeshaEmberbow, P, ArrowStorm, new[] { Deadeye }, draft ? new[] { 35, 36, 37, 38, 39 } : null),
+            new HeroDef(1, "human-vanguard", Human, FirstMatchRaces.AldrenTheWarden, V, WarCry, new[] { IronWill }, draft ? new[] { 20, 21, 22, 23, 24 } : null, draft ? new[] { 20, 21, 23 } : null),
+            new HeroDef(2, "human-pathfinder", Human, FirstMatchRaces.NeraThePathfinder, P, ArrowStorm, new[] { Deadeye }, draft ? new[] { 25, 26, 27, 28, 29 } : null, draft ? new[] { 26, 27, 28 } : null),
+            new HeroDef(3, "orc-vanguard", Orc, FirstMatchRaces.GorakIronhand, V, WarCry, new[] { IronWill }, draft ? new[] { 30, 31, 32, 33, 34 } : null, draft ? new[] { 30, 32, 34 } : null),
+            new HeroDef(4, "orc-pathfinder", Orc, FirstMatchRaces.VeshaEmberbow, P, ArrowStorm, new[] { Deadeye }, draft ? new[] { 35, 36, 37, 38, 39 } : null, draft ? new[] { 35, 36, 37 } : null),
             new HeroDef(5, "dwarf-vanguard", Dwarf, FirstMatchRaces.ThorinStoneheart, V, StoneheartAura, null, null),
             new HeroDef(6, "dwarf-pathfinder", Dwarf, FirstMatchRaces.BrommThunderforge, P, SiegeCommand, null, null),
             new HeroDef(7, "elf-vanguard", Elf, FirstMatchRaces.FaelarSwiftwind, V, Windstride, null, null),

@@ -20,7 +20,7 @@ public static class HeroTableExport
         foreach (var h in t.Heroes)
         {
             w.Obj(h.Key); w.Int("id", h.Id); w.Str("race", h.Race); w.Str("kind", h.Kind); w.Int("role", h.Role); w.Int("signature", h.Signature);
-            w.Ints("innate", h.Innate); w.Ints("pool", h.Pool); w.End();
+            w.Ints("innate", h.Innate); w.Ints("pool", h.Pool); w.Ints("standard", h.Standard); w.End();
         }
         w.End();
         w.Obj("skills");

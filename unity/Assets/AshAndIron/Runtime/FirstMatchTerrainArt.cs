@@ -368,7 +368,7 @@ namespace AshAndIron.Game
 
         static MapTile FirstLand(int x, int y)
         {
-            if (((x >= 1 && x <= 3) || (x >= 32 && x <= 34)) && y == 17) return MapTile.Forest;
+            if ((x == 2 || x == 33) && y == 17) return MapTile.Forest; // as the rule that hides units (FirstMatchTerrain.IsForest)
             if ((x == 2 || x == 33) && y == 9) return MapTile.Mine;
             if ((x == 9 || x == 26) && y == 18) return MapTile.Quarry;
             return FirstMatchPath.IsPassable(x, y) ? MapTile.Grass : MapTile.Rock;

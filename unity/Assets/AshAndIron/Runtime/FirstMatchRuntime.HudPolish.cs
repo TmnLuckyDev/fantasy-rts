@@ -158,7 +158,7 @@ namespace AshAndIron.Game
         Rect lowChip; // AI-427: the chip under the header, while it is drawn there
         Rect attackWords; // AI-460: the attack words in the message place, while drawn
         public static Rect LowAttackChip(HudLayout h, bool wideMap, bool online) =>
-            new Rect(h.Notice.x, wideMap ? h.MiniBig.yMax + FirstMatchHud.Gap : h.Top.yMax + FirstMatchHud.Gap + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0), 124, h.ControlH);
+            new Rect(h.Notice.x, wideMap ? h.MiniBig.yMax + FirstMatchHud.Gap : h.Top.yMax + FirstMatchHud.Gap + (online ? FirstMatchHud.FontUnits(h.Scale) * 1.35f + 6 : 0), Mathf.Max(124, FirstMatchHud.FontUnits(h.Scale) * 9.5f), h.ControlH); // AI-488: LAST ATTACK was cut in large text
 
         // Nothing to jump to: no attack yet, the match is over, or the attacked spot is already on screen.
         bool ShowLastAttack(HudLayout h)

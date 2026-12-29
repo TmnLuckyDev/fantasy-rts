@@ -68,6 +68,26 @@ namespace AshAndIron.Game
                 l.Notes[i] = new Rect(x + pad, y, w, note); y += note + g;
             }
             l.Back = new Rect(x + pad, y, w, ctl); l.Bottom = l.Panel.yMax;
+            return h.ShortWide && y + ctl + pad > h.Height - h.InsetB ? ComputeWide(h) : l;
+        }
+
+        // AI-488: two by two, then BACK, when a short wide window cannot hold the column.
+        static ComfortLayout ComputeWide(HudLayout h)
+        {
+            var l = new ComfortLayout();
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 10 * u, g = 10 * u;
+            float pw = Mathf.Min(inner - 16 * u, 640 * u), x = h.InsetL + (inner - pw) * .5f, col = (pw - 2 * pad - g) * .5f, title = fu * 2f, note = fu * 2.9f;
+            float ph = pad + title + 2 * (ctl + 2 + note + 4 * u) + ctl + pad;
+            float y = h.InsetT + Mathf.Max(4 * u, (h.Height - h.InsetT - h.InsetB - ph) * .5f);
+            l.Panel = new Rect(x, y, pw, ph); y += pad;
+            l.Title = new Rect(x + pad, y, pw - 2 * pad, title); y += title;
+            l.Buttons = new Rect[4]; l.Notes = new Rect[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float bx = x + pad + (i % 2) * (col + g), by = y + (i / 2) * (ctl + 2 + note + 4 * u);
+                l.Buttons[i] = new Rect(bx, by, col, ctl); l.Notes[i] = new Rect(bx, by + ctl + 2, col, note);
+            }
+            l.Back = new Rect(x + pad, y + 2 * (ctl + 2 + note + 4 * u), pw - 2 * pad, ctl); l.Bottom = l.Panel.yMax;
             return l;
         }
     }

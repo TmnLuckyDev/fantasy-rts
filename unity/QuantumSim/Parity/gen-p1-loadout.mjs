@@ -52,9 +52,9 @@ writeFileSync('p1-loadout-pinning.replay', script({ races: 'human human', fodder
 // From that cell the commands try a miss, one cell beyond reach, the inclusive
 // range edge, and an immediate recast. The replay then runs past the effect.
 function directedSkill(seat, id, hero, range) {
-  const race = hero === 4 ? 'orc' : 'human';
-  const role = hero === 1 ? 'Vanguard' : 'Pathfinder';
-  const sig = hero === 1 ? 1 : 2;
+  const race = hero >= 3 ? 'orc' : 'human';
+  const role = hero === 1 || hero === 3 ? 'Vanguard' : 'Pathfinder';
+  const sig = hero === 1 || hero === 3 ? 1 : 2;
   const foe = 1 - seat, dir = seat === 0 ? 1 : -1;
   const x = seat === 0 ? 10 : 25, y = 12, edge = x + range * dir;
   const rows = ['AIREPLAY 1', `setup ${race} ${race} normal nocomputer`,
@@ -88,6 +88,8 @@ function directedSkill(seat, id, hero, range) {
   } else {
     cmd(413, seat, 'Issue', 12, 0, 0, 17, 'Attack');
   }
+  // AI-301j: an axe aimed far from its target, or at coordinates that would wrap, is refused by both
+  if (id === 34) for (const [ax, ay] of [[x - dir, y], [x + dir, y], [2147483647, y], [-2147483648 + x, y], [x, 2147483647]]) cmd(413, seat, 'SkillCast', 12, ax, ay, id);
   cmd(414, seat, 'SkillCast', 12, edge, y, id);
   cmd(415, seat, 'SkillCast', 12, edge, y, id);
   if (id === 28 || id === 39) cmd(416, foe, 'Issue', 17, edge, y + 4, 0, 'Move');
@@ -98,7 +100,37 @@ function directedSkill(seat, id, hero, range) {
 }
 
 for (const [id, hero, range] of [[22, 1, 4], [27, 2, 5], [28, 2, 4], [29, 2, 4],
-  [35, 4, 4], [37, 4, 1], [38, 4, 3], [39, 4, 4]]) {
+  [34, 3, 4], [35, 4, 4], [37, 4, 1], [38, 4, 3], [39, 4, 4]]) {
   for (const seat of [0, 1])
     writeFileSync(`p1-loadout-skill-${id}-seat-${seat}.replay`, directedSkill(seat, id, hero, range));
 }
+
+// AI-301i: a normal match's Standard kit (`heroes` + `kit standard`, no loadout rows) in both seats. The starting heroes (ids 12, 13) kill the other
+// seat's fodder (ids 14..), learn each kit skill when a point is there and cast on a fixed beat; early and aimless tries are refused on both sides alike.
+function standardKit(races, heroes) {
+  const fodder = 16, ticks = 3000, kits = { human: [[20, 21, 23], [26, 27, 28]], orc: [[30, 32, 34], [35, 36, 37]] };
+  const rows = ['AIREPLAY 1', `setup ${races.join(' ')} normal nocomputer`, 'settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0', `ticks ${ticks}`, 'every 1',
+    `heroes ${heroes.join(',')}`, 'kit standard'];
+  for (let i = 0; i < fodder; i++) rows.push(`spawn 0 Worker ${19 + (i % 2)} ${5 + (i >> 1)}`);
+  for (let i = 0; i < fodder; i++) rows.push(`spawn 1 Worker ${15 + (i % 2)} ${5 + (i >> 1)}`);
+  const list = [];
+  const cmd = (tick, seat, kind, ids, x, y, target, extra = '') => list.push({ tick, seat, line: `cmd ${tick} ${seat} ${kind} ${ids} ${x} ${y} 0 0 ${target} ${extra}`.trimEnd() });
+  for (const seat of [0, 1]) {
+    const hero = 12 + seat, kit = kits[races[seat]][heroes[seat]];
+    for (let t = 20 + seat, n = 0; t < ticks; t += 80, n++)
+      cmd(t, seat, 'Issue', hero, 0, 0, n < fodder ? 14 + fodder * (1 - seat) + n : 13 - seat, 'Attack');
+    for (let t = 150 + seat, n = 0; t < ticks; t += 60, n++) {
+      cmd(t, seat, 'LearnSkill', '-', 0, 0, kit[n % kit.length]);
+      for (const [k, id] of kit.entries())
+        for (const [j, dx] of [0, 2, 4].entries()) cmd(t + 20 + k * 7 + j, seat, 'SkillCast', hero, (seat ? 19 : 16) + (seat ? -dx : dx), 6 + (n % 8), id);
+        // a Fire Pot needs someone under it: also the cells the other seat's fodder stands on
+        if (kit.includes(35)) for (let m = 0; m < fodder; m++) cmd(t + 45 + m % 12, seat, 'SkillCast', hero, (seat ? 19 : 15) + (m % 2), 5 + (m >> 1), 35);
+    }
+  }
+  list.sort((a, b) => a.tick - b.tick || a.seat - b.seat);
+  return rows.concat(list.filter(c => c.tick < ticks).map(c => c.line)).join('\n') + '\n';
+}
+writeFileSync('p1-kit-standard-wardens.replay', standardKit(['human', 'orc'], [0, 0]));
+writeFileSync('p1-kit-standard-shooters.replay', standardKit(['human', 'orc'], [1, 1]));
+writeFileSync('p1-kit-standard-orc-first.replay', standardKit(['orc', 'human'], [0, 1]));
+writeFileSync('p1-kit-standard-human-first.replay', standardKit(['human', 'orc'], [0, 1]));

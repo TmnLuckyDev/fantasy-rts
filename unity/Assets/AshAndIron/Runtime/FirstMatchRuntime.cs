@@ -206,6 +206,8 @@ namespace AshAndIron.Game
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
             MenuPauseUpkeep(); // AI-457
+            if(armed.Length>0&&FirstMatchTouchFlow.Disarms(menuOpen||(flow!=null&&(flow.ComfortVisible||flow.MatchHowVisible)),overviewOpen||EconomyShown,MapOrderArmed))Disarm(); // AI-301j
+            ConfirmSkillCast(); // AI-301j
             if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             bool locked=Rejoining;if(locked)LockOrders(); // AI-482
@@ -298,7 +300,7 @@ namespace AshAndIron.Game
         void TouchFrame()
         {
             FilterHoldHintTouches(Hud());
-            touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart,HoldAllowed);
+            touch.Gesture.Patient=FirstMatchSkills.Arm(armed)!=0;touch.Frame(touchFrame,Time.unscaledTime,IsHud,TouchBoxStart,HoldAllowed);
             if(state==null)return;
             if(touch.PanPixels!=Vector2.zero)Pan(touch.PanPixels);
             if(touch.ZoomRatio!=1f){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*touch.ZoomRatio);}
@@ -397,7 +399,7 @@ namespace AshAndIron.Game
         HudLayout Hud(){var safe=Screen.safeArea;var ratio=PagePixelRatio();if(hudW!=Screen.width||hudH!=Screen.height||hudSafe!=safe||hudRatio!=ratio||hudLarge!=FirstMatchComfort.LargeText){hudLarge=FirstMatchComfort.LargeText;hudW=Screen.width;hudH=Screen.height;hudSafe=safe;hudRatio=ratio;hud=FirstMatchHud.Compute(Screen.width,Screen.height,safe,ratio);}var m=state==null?hud:FirstMatchHud.WithMapShape(hud,W,H); // AI-443
             if(state!=null){bool up=PanelUp;TrackPanel(up);if(placing.Active)m=FirstMatchHud.Shrunk(m,true);else if(!up)m=FirstMatchHud.Shrunk(m,false);} // AI-460: nothing selected takes only what it uses
             if(placing.Active&&StopInRow){m.Stop=m.StopRow;return m;} // AI-432
-            return OrderMap(m);}
+            return WithSkills(OrderMap(m));}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
         bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||EconomyHit(p)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
@@ -1299,6 +1301,7 @@ namespace AshAndIron.Game
             DrawCard(h);
             DrawTrainStrip(h); // AI-303
             DrawDeselect(h); // AI-433
+            DrawSkills(h); // AI-301i
             DrawGroups(h); // AI-434
             DrawRally(h);
             Locked(false);
@@ -1373,13 +1376,13 @@ namespace AshAndIron.Game
         {
             if(card?.State=="foundation"&&id==FirstMatchCommandCard.Cancel)
                 return MatchView.Supports((int)MatchCommandKind.CancelFoundation);
-            return FirstMatchViewBridge.CardAllowed(MatchView,id,card?.UnitAbility);
+            return FirstMatchViewBridge.CardAllowed(MatchView,id,card!=null&&card.IsUnitAbility(id)?id:card?.UnitAbility);
         }
 
         GUIStyle SlotStyle(string id)
         {
             if(!SupportsCardOrder(id)&&IsCardButton(id))return systemButtonStyle; // AI-250a: the active rule set cannot apply this order yet
-            if(card!=null&&id.Length>0&&id==card.UnitAbility){int ua=FirstMatchCommandCard.UnitAbilityState(state,FirstMatchSelection.Current(selectedGroup,selected));return ua==2?systemButtonStyle:ua==1?modeOnStyle:null;} // AI-161b: the unit-ability button, tiers as the hero button
+            if(card!=null&&card.IsUnitAbility(id)){int ua=FirstMatchCommandCard.UnitAbilityState(state,FirstMatchSelection.Current(selectedGroup,selected),id);return ua==2?systemButtonStyle:ua==1?modeOnStyle:null;} // AI-161b: the unit-ability button, tiers as the hero button
             switch(id)
             {
                 case FirstMatchCommandCard.Stop:case FirstMatchCommandCard.Retreat:case FirstMatchCommandCard.Cancel:return stopButtonStyle;
@@ -1415,7 +1418,7 @@ namespace AshAndIron.Game
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
             bool wasBuildSheet=sheet==SheetKind.Build,wasRecruit=sheet==SheetKind.Recruit; // AI-182b: BUILD toggles its panel; AI-125: so does RECRUIT
             if(id!=FirstMatchCommandCard.Upgrade&&id!=FirstMatchCommandCard.Research)CloseSheet();
-            if(card!=null&&id.Length>0&&id==card.UnitAbility){CastUnitAbilityTap(id);RefreshCard();return;} // AI-161b
+            if(card!=null&&card.IsUnitAbility(id)){CastUnitAbilityTap(id);RefreshCard();return;} // AI-161b
             switch(id)
             {
                 case FirstMatchCommandCard.Upgrade:if(!hallUpgradePending&&!FirstMatchProgression.HallUpgrade(state,0).Upgrading&&SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
@@ -1470,7 +1473,7 @@ namespace AshAndIron.Game
         void CastUnitAbilityTap(string id)
         {
             if(!SelectGate())return;
-            var caster=FirstMatchCommandCard.AbilityCaster(state,FirstMatchSelection.Current(selectedGroup,selected));
+            var caster=FirstMatchCommandCard.AbilityCaster(state,FirstMatchSelection.Current(selectedGroup,selected),id);
             if(caster==null){var none="Select a unit with an ability first.";Reject(none,0,0,false);toast.Show(none,Time.unscaledTime);return;}
             Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.AbilityCast,new[]{caster.id}),(raw,reason)=>
             {
@@ -1513,6 +1516,7 @@ namespace AshAndIron.Game
         // The armed command consumes the clean world tap: an accepted order disarms, a miss or a rejection keeps it armed.
         void ArmedTap(int x,int y,MatchUnit nearest)
         {
+            if(FirstMatchSkills.Arm(armed)>0){SkillAimTap(FirstMatchSkills.Arm(armed),x,y);return;} // AI-301i
             if(armed==FirstMatchCommandCard.ArmRally){RallyTap(x,y);return;}
             if(armed==FirstMatchCommandCard.ArmRallyHere){SetArmyRally(x,y);return;} // AI-420
             var miss=FirstMatchCommandCard.ArmedOrder(state,armed,FirstMatchSelection.Current(selectedGroup,selected),x,y,nearest,out var order,out var ids,out var tx,out var ty,out var target);
@@ -1676,7 +1680,10 @@ namespace AshAndIron.Game
             for(int i=0;i<items.Length;i++)
             {
                 var it=items[i];
-                if(Btn(h.Sheet[i],MenuLabel(it),it=="NEW"&&flow==null?stopButtonStyle:p2Style))MenuItem(it);
+                var style=it=="NEW"&&flow==null?stopButtonStyle:p2Style;var label=MenuLabel(it);int size=style.fontSize,fit=size>0?FitSize(label,style,size,h.Sheet[i].width-6):-1;
+                if(fit>0)style.fontSize=fit; // AI-488: HOW TO PLAY is whole at 320
+                bool tap=Btn(h.Sheet[i],label,style);style.fontSize=size;
+                if(tap)MenuItem(it);
             }
         }
 
@@ -2196,7 +2203,7 @@ namespace AshAndIron.Game
             string full=primary.Length>0&&secondary.Length>0?primary+"  "+secondary:primary+secondary;
             if(full.Length>0)
             {
-                string compact=hall.Length>0&&hall.Contains(", ")?hall.Substring(hall.IndexOf(", ",StringComparison.Ordinal)+2):primary.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," ");
+                string compact=hall.Length>0&&hall.Contains(", ")?hall.Substring(hall.IndexOf(", ",StringComparison.Ordinal)+2):primary.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," ").Replace("Fires at nearby enemies","Shoots enemies"); // AI-488: whole in large text
                 FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
             if(unit.team==FirstMatchRaces.PlayerTeam&&full==stats)DrawUnitLine(h,unit); // AI-483: the right column's second row is free
@@ -2251,7 +2258,7 @@ namespace AshAndIron.Game
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&(ghostReason.Length>0||!FirstMatchHudTidy.Learned("place"))?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
         bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
-        string BottomLine(HudLayout h)=>toast.Active(Time.unscaledTime)?(ToastShown(h)?toast.Text:""):armed.Length>0&&!FirstMatchHudTidy.Learned("arm")?Say(FirstMatchCommandCard.ArmBanner(armed)):"";
+        string BottomLine(HudLayout h)=>toast.Active(Time.unscaledTime)?(ToastShown(h)?toast.Text:""):armed.Length>0&&!FirstMatchHudTidy.Learned("arm")?Say(FirstMatchSkills.Arm(armed)>0?FirstMatchSkills.Banner(FirstMatchSkills.Arm(armed)):FirstMatchCommandCard.ArmBanner(armed)):"";
         bool AttackOwnsHeader()=>OffScreenAlert() is { } a&&AttackHeaderText(Hud(),a).Length>0;
         // AI-451: a second tap buys only while the question is still on screen; the question stays as long as the tap counts.
         bool BuyConfirmed(string kind,int amount)

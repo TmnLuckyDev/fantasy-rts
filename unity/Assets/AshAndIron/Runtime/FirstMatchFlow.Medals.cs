@@ -94,7 +94,7 @@ namespace AshAndIron.Game
             var easier = Easier; var partial = FirstMatchResultScreen.PartialNote(state);
             var l = FirstMatchResultScreen.Compute(h, false, default, easier != null || won.Button != null, won.Shown.Count, won.Line.Length > 0, ToastActive || partial.Length > 0);
             bool victory = state.outcome == "Victory", defeat = state.outcome == "Defeat";
-            Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y + 6), brassTex, panelFill);
+            Frame(l.Panel, brassTex, panelFill);
             float t = FirstMatchCombatFx.ReducedMotion ? 1f : Mathf.Clamp01((Time.unscaledTime - endedAt) / EndingSeconds), rise = (1f - t) * (1f - t);
             if (endWord == null || endWordSize != styleUnits) { endWordSize = styleUnits; endWord = new GUIStyle(title) { fontSize = styleUnits + 26, clipping = TextClipping.Overflow }; }
             var old = GUI.color; GUI.color = new Color(1, 1, 1, .2f + .8f * t);

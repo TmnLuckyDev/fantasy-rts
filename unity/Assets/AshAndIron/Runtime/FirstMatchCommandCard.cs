@@ -24,6 +24,8 @@ namespace AshAndIron.Game
         public string State = "empty", Tab = "n", Hint = "";
         public readonly string[] Slots = { "", "", "", "", "", "", "", "" };
         public bool MoreMark; public int LowerCols = 4, HintSlots, Producer = -1, Site = -1, Workers, Combat, Scouts, Hero = -1; // AI-189: Hero = the selected own live hero the ability button casts for
+        public string SecondAbility = ""; public int SecondCaster = -1; // AI-485b: a second, different unit ability
+        public bool IsUnitAbility(string id) => id.Length > 0 && (id == UnitAbility || id == SecondAbility);
         public string UnitAbility = ""; public int Caster = -1; // AI-161c: the unit a tap would cast for when the card was built; // AI-161b: the unit-ability slot id on this card (the ability name in capitals), "" when none
         public bool Has(string id) => Array.IndexOf(Slots, id) >= 0;
         public int IndexOf(string id) => Array.IndexOf(Slots, id);
@@ -322,6 +324,10 @@ namespace AshAndIron.Game
             }
             else { k.Slots[5] = Explore; k.Slots[6] = Move; }
             if ((tab == TypeArmy || tab == TypeScouts) && !ShipsOnly(s, c.Selection) && HasOwnTransport(s)) { foreach (int bi in new[] { 1, 2, 0 }) if (k.Slots[bi].Length == 0) { k.Slots[bi] = BoardBtn; break; } } // AI-191: a free slot, never a pinned one
+            // AI-485b: a second ability (the support unit's beside the hero's) takes the free last place, before RALLY HERE can; where the tab button
+            // of a mixed selection holds that place, it takes the rally's.
+            var second = tab == TypeArmy ? AbilityIdAt(s, c.Selection, 1) : "";
+            if (second.Length > 0) foreach (int si in new[] { 7, 2 }) if (k.Slots[si].Length == 0) { k.Slots[si] = k.SecondAbility = second; k.SecondCaster = AbilityCaster(s, c.Selection, second).id; break; }
             if (tab == TypeArmy && !ShipsOnly(s, c.Selection)) foreach (int ri in new[] { 2, 1, 7 }) if (k.Slots[ri].Length == 0) { k.Slots[ri] = RallyHere; break; } // AI-420: the army rally takes the first free upper slot
             k.State = mixed ? "mixed" : tab == TypeWorkers ? "worker" : tab == TypeArmy ? "combat" : "scout";
             return k;
@@ -356,7 +362,7 @@ namespace AshAndIron.Game
         // Button text. Two lines where a single line would clip at 14 CSS px in a 98-unit slot (AI-084 finding 1).
         public static string Label(MatchState s, CardContext c, CommandCard k, string id)
         {
-            if (id.Length > 0 && id == k.UnitAbility) return UnitAbilityLabel(s, c.Selection.Count > 0 ? c.Selection : new List<int> { k.Caster }); // AI-161b (AI-161c: a bare context reads the card caster)
+            if (k.IsUnitAbility(id)) return UnitAbilityLabel(s, c.Selection.Count > 0 ? c.Selection : new List<int> { id == k.UnitAbility ? k.Caster : k.SecondCaster }, id); // AI-161b (AI-161c: a bare context reads the card caster)
             if (TryQueueSite(id, out int queued))
             {
                 var site = FirstMatchPlacement.OpenSite(s, queued);
@@ -686,26 +692,46 @@ namespace AshAndIron.Game
         // name in capitals ("STEADY AIM"). One tap casts for one unit, as Phaser's order has one caster: the first selected unit of that ability that
         // is ready (lowest id), else the refusal. The label shows the name, "ACTIVE" while a window is open and none is ready, or the seconds left.
         public static string UnitAbilityId(string kind) { var a = FirstMatchAbilities.Of(kind); return a == null ? "" : a.Name.ToUpperInvariant(); }
-        static List<MatchUnit> AbilityUnits(MatchState s, IEnumerable<int> selection)
+        // AI-485b: the selection's abilities in the card's order. 0 is the hero's, else a soldier's, else a support unit's. 1 is a different one,
+        // a support unit's before a soldier's: the hero is first in a starting army and must not hide MEND or RAISE THE FALLEN.
+        public static string AbilityIdAt(MatchState s, IEnumerable<int> selection, int place)
         {
-            var list = new List<MatchUnit>(); string id = null;
-            foreach (var uid in Ids(s, selection, TypeArmy))
+            var ids = Ids(s, selection, TypeArmy); string first = "", second = ""; int best = int.MaxValue, next = int.MaxValue;
+            foreach (var uid in ids)
             {
                 var u = FirstMatchSimulation.Find(s, uid); if (!FirstMatchAbilities.Has(u.kind)) continue; // AI-161d: a later race's hero too (Human / Orc heroes register none)
-                var aid = UnitAbilityId(u.kind); if (id == null) id = aid; if (aid == id) list.Add(u);
+                int rank = FirstMatchRaces.IsHero(u.kind) ? 0 : FirstMatchRaces.RoleOf(u.kind) == Role.Support ? 2 : 1;
+                if (rank < best) { best = rank; first = UnitAbilityId(u.kind); }
+            }
+            if (place == 0) return first;
+            foreach (var uid in ids)
+            {
+                var u = FirstMatchSimulation.Find(s, uid); if (!FirstMatchAbilities.Has(u.kind) || UnitAbilityId(u.kind) == first) continue;
+                int rank = FirstMatchRaces.RoleOf(u.kind) == Role.Support ? 0 : FirstMatchRaces.IsHero(u.kind) ? 1 : 2;
+                if (rank < next) { next = rank; second = UnitAbilityId(u.kind); }
+            }
+            return second;
+        }
+        static List<MatchUnit> AbilityUnits(MatchState s, IEnumerable<int> selection, string id)
+        {
+            var list = new List<MatchUnit>(); if (id == null) id = AbilityIdAt(s, selection, 0);
+            foreach (var uid in Ids(s, selection, TypeArmy))
+            {
+                var u = FirstMatchSimulation.Find(s, uid);
+                if (FirstMatchAbilities.Has(u.kind) && UnitAbilityId(u.kind) == id) list.Add(u);
             }
             return list;
         }
         // The unit a tap casts for: the first ready one, else the first (its refusal names the cooldown); null when the selection has none.
-        public static MatchUnit AbilityCaster(MatchState s, IEnumerable<int> selection)
+        public static MatchUnit AbilityCaster(MatchState s, IEnumerable<int> selection, string id = null)
         {
-            var list = AbilityUnits(s, selection); if (list.Count == 0) return null;
+            var list = AbilityUnits(s, selection, id); if (list.Count == 0) return null;
             foreach (var u in list) if (FirstMatchAbilities.CooldownLeft(s, u) == 0) return u;
             return list[0];
         }
-        public static string UnitAbilityLabel(MatchState s, IEnumerable<int> selection)
+        public static string UnitAbilityLabel(MatchState s, IEnumerable<int> selection, string id = null)
         {
-            var list = AbilityUnits(s, selection); if (list.Count == 0) return "";
+            var list = AbilityUnits(s, selection, id); if (list.Count == 0) return "";
             var words = new List<string>(); foreach (var w in FirstMatchAbilities.Of(list[0].kind).Name.ToUpperInvariant().Split(' ')) if (w != "THE") words.Add(w); // AI-161c: RAISE / FALLEN
             int left = int.MaxValue; bool active = false;
             foreach (var u in list) { left = Math.Min(left, FirstMatchAbilities.CooldownLeft(s, u)); active |= FirstMatchAbilities.IsActive(s, u); }
@@ -713,16 +739,16 @@ namespace AshAndIron.Game
             return words[0] + "\n" + (active ? "ACTIVE" : (left + 19) / 20 + "s");
         }
         // 0 = a selected caster is ready, 1 = a window is open, 2 = all cooling down (the Runtime's button tier).
-        public static int UnitAbilityState(MatchState s, IEnumerable<int> selection)
+        public static int UnitAbilityState(MatchState s, IEnumerable<int> selection, string id = null)
         {
-            var list = AbilityUnits(s, selection); bool active = false;
+            var list = AbilityUnits(s, selection, id); bool active = false;
             foreach (var u in list) { if (FirstMatchAbilities.CooldownLeft(s, u) == 0) return 0; active |= FirstMatchAbilities.IsActive(s, u); }
             return active ? 1 : 2;
         }
         // One tap: "" on success, else the refusal text (state unchanged).
-        public static string CastUnitAbility(MatchState s, IEnumerable<int> selection)
+        public static string CastUnitAbility(MatchState s, IEnumerable<int> selection, string id = null)
         {
-            var u = AbilityCaster(s, selection); if (u == null) return "Select a unit with an ability first.";
+            var u = AbilityCaster(s, selection, id); if (u == null) return "Select a unit with an ability first.";
             return CastUnitAbility(s, u.id);
         }
 
