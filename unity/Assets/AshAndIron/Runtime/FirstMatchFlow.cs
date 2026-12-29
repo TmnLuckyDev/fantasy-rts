@@ -44,16 +44,16 @@ namespace AshAndIron.Game
         public SaveInfo Info { get { if (dirty) { info = probe.Peek(); dirty = false; } return info; } }
         // A valid, unfinished save: RESUME is offered and replacing it needs confirmation. A finished match is read-only and never resumable.
         public bool HasSave => Info.Valid && !Info.Terminal;
-        public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length == 0; } }
-        public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length > 0; } }
-        public bool Blocking => SetupVisible || PracticeCompleteVisible || ResultVisible || MatchHowVisible || ComfortVisible || Time.unscaledTime < lockUntil;
+        public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && !FirstMatchMissions.Is(s) && s.outcome.Length == 0; } } // AI-524: a mission is resumed from its page
+        public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && !FirstMatchMissions.Is(s) && s.outcome.Length > 0; } }
+        public bool Blocking => SetupVisible || PracticeCompleteVisible || ResultVisible || CampaignEndVisible || MatchHowVisible || ComfortVisible || Time.unscaledTime < lockUntil;
         // AI-489: only the double-tap lock holds the match: no menu or screen is in front of it.
-        public bool OnlyTapLock => Blocking && !(SetupVisible || PracticeCompleteVisible || ResultVisible || MatchHowVisible || ComfortVisible);
+        public bool OnlyTapLock => Blocking && !(SetupVisible || PracticeCompleteVisible || ResultVisible || CampaignEndVisible || MatchHowVisible || ComfortVisible);
         public bool ToastActive => ToastText.Length > 0 && Time.unscaledTime < toastUntil;
 
         public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }
         public bool CloseMatchHow(float now) { if (!MatchHowVisible || !Accept(now)) return false; MatchHowVisible = false; return true; } // the lock keeps the closing tap off the land
-        public void Show() { leaveCompletedPractice = null; SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; Pick = PickKind.None; HeroVisible = false; KitHero = NoKit; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { leaveCompletedPractice = null; SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; Pick = PickKind.None; HeroVisible = false; KitHero = NoKit; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; campaignStale = true; CampaignPage = CampaignPageKind.None; if (FirstMatchMissions.Is(getState())) CampaignShowList(); } // AI-524: leaving a mission lands on its page
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -233,6 +233,8 @@ namespace AshAndIron.Game
             if (ComfortVisible) { CloseComfort(now); return true; } // AI-473
             if (MatchHowVisible) { CloseMatchHow(now); return true; }
             if (ConfirmVisible) { CancelConfirm(); return true; }
+            if (SetupVisible && CampaignPage != CampaignPageKind.None) { CampaignBack(now); return true; } // AI-524
+            if (CampaignEndVisible) { ToCampaign(now); return true; }
             if (PracticeCompleteVisible) return LeaveCompletedPractice(now);
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
             if (KitVisible) { KitHero = NoKit; return true; } // AI-301g
@@ -302,12 +304,12 @@ namespace AshAndIron.Game
 
         public bool Draw(HudLayout h, MatchState state, float now)
         {
-            if (ResultVisible) MatchHowVisible = ComfortVisible = false;
+            if (ResultVisible || CampaignEndVisible) MatchHowVisible = ComfortVisible = false;
             if (PracticeCompleteVisible) { DrawPracticeComplete(h, now); return true; }
-            if (!(SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible)) return false;
+            if (!(SetupVisible || ResultVisible || CampaignEndVisible || MatchHowVisible || ComfortVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
             if (SetupVisible && OnlineAvailable) TakeInvite(); // AI-509
-            if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && RejoinShown) DrawRejoin(h, now); else if (SetupVisible && PickVisible) DrawPick(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
+            if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && RejoinShown) DrawRejoin(h, now); else if (SetupVisible && PickVisible) DrawPick(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible && CampaignPage != CampaignPageKind.None) DrawCampaign(h, now); else if (SetupVisible) DrawSetup(h, now); else if (CampaignEndVisible) DrawCampaignEnd(h, state, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
@@ -362,8 +364,6 @@ namespace AshAndIron.Game
         }
 
         // A lobby button: gradient fill, 1 unit border (gold while pressed), invisible hit area. Returns true on tap.
-        static readonly GUIContent LobbyTitle = new GUIContent("Game lobby");
-        int fuLobby => Mathf.Max(10, styleUnits + 1); // AI-472: the narrow-phone size of "Game lobby"
         public const string DisabledInk = "#B8AC93", DarkFill = "#2A383C"; // AI-453: 5.3:1
         bool Btn(Rect r, string text, GUIStyle style, bool primary = false, bool selected = false)
         {
@@ -432,9 +432,7 @@ namespace AshAndIron.Game
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
-            { int was = lobbyHeader.fontSize; if (l.Header.width > 0 && lobbyHeader.CalcSize(LobbyTitle).x > l.Medals.x - l.Header.x - 6) lobbyHeader.fontSize = fuLobby; // AI-472: the medal button takes its place
-              var titleAt = new Rect(l.Header.x, l.Header.y, l.Medals.x - l.Header.x - 4, l.Header.height); Fitting(titleAt.width, LobbyTitle.text, lobbyHeader);
-              GUI.Label(titleAt, LobbyTitle, lobbyHeader); lobbyHeader.fontSize = was; }
+            bool campaign = CampaignButton(h, l.Campaign); // AI-524: where the heading "Game lobby" stood
             bool how = Btn(l.Help, "HOW TO PLAY", lobbyWrap), list = MedalButton(l.Medals);
             if (PracticeOffered && Btn(l.Practice, FirstMatchSetupScreen.PracticeLabel, lobbySelected) && EnterPractice(now)) { GUI.enabled = en; return; }
             if (PracticeOffered && Btn(l.Skip, FirstMatchSetupScreen.SkipLabel, lobbySecondary)) SkipPractice();
@@ -462,6 +460,7 @@ namespace AshAndIron.Game
                 if (GUI.Button(r, GUIContent.none, plain)) SelectPlayer(race);
             }
             if (l.Hero.height > 0 && DrawHeroCard(l.Hero) && OpenHero(now)) { GUI.enabled = en; return; } // AI-459
+            if (campaign && OpenCampaign(now)) { GUI.enabled = en; return; } // AI-524
             if (how && Accept(now)) { HowVisible = true; GUI.enabled = en; return; }
             if (list && OpenMedals(now)) { GUI.enabled = en; return; } // AI-472
             bool done = false;

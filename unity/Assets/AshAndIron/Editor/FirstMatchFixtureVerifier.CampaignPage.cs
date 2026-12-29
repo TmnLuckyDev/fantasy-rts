@@ -1,0 +1,123 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using AshAndIron.Game;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+public static partial class FirstMatchFixtureVerifier
+{
+    // AI-524: the campaign page: locked and open missions, start, leave, resume, end, and the layouts on phones.
+    static void VerifyCampaignPage(StringBuilder keys)
+    {
+        FirstMatchMapSource.Install();
+        CampaignPageLayouts();
+        var before = FirstMatchMissions.Extra;
+        var folder = Path.Combine(Path.GetTempPath(), "ashiron-page-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var one = FirstMatchFlow.DeveloperMission(false); var two = FirstMatchFlow.DeveloperMission(true); two.id = "c1-02";
+        FirstMatchMissions.Extra = id => id == one.id ? one : id == two.id ? two : null;
+        try { CampaignPageScript(Path.Combine(folder, "first-match.json"), one); }
+        finally { FirstMatchMissions.Extra = before; Directory.Delete(folder, true); }
+        keys.Append(" campaign_page=1");
+    }
+
+    static void CampaignPageScript(string path, MissionDef one)
+    {
+        var store = new MemorySetupStore(); MatchState current = null; bool resumed = false; int launches = 0; float now = 0;
+        var flow = MakeFlow(store, false, state: () => current);
+        flow.AttachCampaign(path, (s, r) => { current = s; resumed = r; launches++; });
+        flow.Show();
+
+        True(flow.OpenCampaign(now += 1) && flow.CampaignPage == CampaignPageKind.List, "page: opens from the menu");
+        Equal(0, flow.CampaignNext, "page: the first mission is chosen");
+        True(flow.CampaignOpen(0) && FirstMatchFlow.CampaignBuilt(1) && !flow.CampaignOpen(1) && !FirstMatchFlow.CampaignBuilt(2), "page: open, locked, coming later");
+        True(!flow.PickMission(1, now += 1) && flow.ToastText == "Win mission 1 first.", "page: a locked mission does not open");
+        True(!flow.PickMission(2, now += 1) && flow.ToastText == CampaignPageText.ComingLater, "page: a missing mission does not open");
+        True(flow.PickMission(0, now += 1) && flow.CampaignPage == CampaignPageKind.Brief, "page: the briefing");
+        Equal(MatchSetup.Easy, flow.CampaignDifficulty, "page: a new player starts on Easy");
+        flow.SelectCampaignDifficulty(MatchSetup.Hard); Equal(MatchSetup.Hard, flow.CampaignDifficulty, "page: the last choice is kept");
+
+        True(flow.StartMission(now += 1) && launches == 1 && !resumed && !flow.SetupVisible && FirstMatchMissions.Is(current), "page: start");
+        Equal(MatchSetup.Hard, current.seats.difficulty, "page: the chosen difficulty");
+        MissionSteps(current, 100); flow.CampaignAutosave(current);
+        flow.Show();
+        True(flow.CampaignPage == CampaignPageKind.List && !flow.CanReturn && flow.CampaignSaved.CanResume, "page: leaving lands on the page with the save");
+        flow.PickMission(0, now += 1); True(flow.CampaignCanResume(0), "page: RESUME is offered");
+        var left = current; True(flow.ResumeMission(now += 1) && resumed && current != left && current.tick == left.tick, "page: resume");
+
+        MissionSteps(current, 600); flow.CampaignAutosave(current);
+        Equal("Victory", current.outcome, "page: the test mission is won");
+        True(flow.CampaignEndVisible && !flow.ResultVisible && flow.Blocking, "page: its own end screen, no skirmish result or medals");
+        Equal(3, flow.CampaignEarned, "page: three stars");
+        Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "page: the slot is empty after the end");
+        var text = store.Get(FirstMatchCampaign.Key, ""); flow.CampaignFinished(current);
+        Equal(text, store.Get(FirstMatchCampaign.Key, ""), "page: recorded once");
+        True(flow.NextMission(now += 1) && flow.CampaignPage == CampaignPageKind.Brief && flow.CampaignPick == 1 && flow.CampaignOpen(1), "page: next mission is unlocked");
+
+        True(flow.StartMission(now += 1), "page: the second starts");
+        MissionSteps(current, 600); flow.CampaignAutosave(current);
+        True(current.outcome == "Defeat" && flow.CampaignEarned == 0 && flow.CampaignAfter(current) == -1, "page: lost gives nothing");
+        True(flow.TryMissionAgain(now += 1) && current.outcome == "" && current.mission.id == "c1-02", "page: try again");
+        flow.CampaignAutosave(current); flow.Show();
+        Equal("Starting here ends your saved mission 2.", flow.CampaignNote(0), "page: a start elsewhere warns");
+        var def = FirstMatchMissions.Get("c1-02"); def.revision++; flow.Show();
+        True(!flow.CampaignSaved.CanResume && flow.CampaignNote(1) == CampaignSave.ChangedReason, "page: a changed mission says why");
+        def.revision--;
+        True(flow.Back(now += 1) && flow.CampaignPage == CampaignPageKind.None && flow.SetupVisible, "page: back to the menu");
+
+        Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
+        var plain = new MissionDef { goals = new[] { MissionScript.Goal("Win") } };
+        True(CampaignPageText.MaxStars(plain) == 1 && CampaignPageText.StarReasons(plain).Length == 1, "page: one star without one");
+    }
+
+    static void CampaignPageLayouts()
+    {
+        var large = FirstMatchComfort.LargeText;
+        try
+        {
+            foreach (var big in new[] { false, true })
+            foreach (var css in new[] { new Vector2(320, 568), new Vector2(360, 640), new Vector2(412, 915) })
+            foreach (var ratio in new[] { 1f, 2f })
+            {
+                FirstMatchComfort.LargeText = big;
+                var h = FirstMatchHud.Compute(css.x * ratio, css.y * ratio, new Rect(0, 0, css.x * ratio, css.y * ratio), ratio);
+                float k = CampaignLayouts.Css(h), fu = CampaignLayouts.Font(h); var at = " at " + css + " x" + ratio + (big ? " large" : "");
+                void Page(string name, Rect panel, List<Rect> parts, params Rect[] touch)
+                {
+                    True(panel.xMin >= 0 && panel.xMax <= h.Width && panel.yMin >= 0 && panel.yMax <= h.Height + .01f, name + " fits" + at + " " + panel);
+                    for (int i = 0; i < parts.Count; i++)
+                    {
+                        True(parts[i].width > 0 && parts[i].height > 0 && parts[i].xMin >= panel.xMin && parts[i].xMax <= panel.xMax + .01f && parts[i].yMin >= panel.yMin && parts[i].yMax <= panel.yMax + .01f, name + " part " + i + " inside" + at);
+                        for (int j = i + 1; j < parts.Count; j++) False(Meet(parts[i], parts[j]), name + " parts " + i + " and " + j + " apart" + at);
+                    }
+                    foreach (var r in touch) True(r.height * k >= 47.9f && r.width * k >= 47.9f, name + " touch" + at + " " + r.height * k);
+                }
+                var list = CampaignLayouts.List(h);
+                var parts = new List<Rect>(list.Rows) { list.Title, list.Subtitle, list.Back, list.Go };
+                True(list.Columns == 1, "list is one column" + at);
+                Page("list", list.Panel, parts, new List<Rect>(list.Rows) { list.Back, list.Go }.ToArray());
+                foreach (var resume in new[] { false, true })
+                {
+                    var b = CampaignLayouts.Brief(h, 2, 2, resume);
+                    parts = new List<Rect>(b.Lines) { b.Number, b.Title, b.GoalHead, b.Note, b.Primary, b.Back }; parts.AddRange(b.Goals); parts.AddRange(b.Difficulty); if (resume) parts.Add(b.Restart);
+                    Page("brief", b.Panel, parts, b.Difficulty[0], b.Difficulty[1], b.Difficulty[2], b.Primary, b.Back);
+                    True(b.Lines[0].height >= fu * 3f, "brief lines have room" + at);
+                    var three = CampaignLayouts.Brief(h, 3, 2, resume); True(three.Bottom <= h.Height + .01f && three.Lines[0].height * k >= 40f, "brief with three lines" + at);
+                    var e = CampaignLayouts.End(h, 3, 2, resume);
+                    parts = new List<Rect>(e.Lines) { e.Title, e.Verdict, e.Stars, e.Primary, e.Campaign }; parts.AddRange(e.Reasons); if (resume) parts.Add(e.Again);
+                    Page("end", e.Panel, parts, e.Primary, e.Campaign);
+                }
+                foreach (var save in new[] { false, true })
+                {
+                    var lobby = FirstMatchSetupScreen.Compute(h, save, false, 5, true);
+                    True(lobby.Campaign.height * k >= 47.9f && lobby.Campaign.width * k >= 80f && !Meet(lobby.Campaign, lobby.Medals) && !Meet(lobby.Campaign, lobby.Help) && lobby.Campaign.yMax <= lobby.Cards[0].yMin + .01f && lobby.Campaign.yMax <= lobby.Play.yMin,
+                        "lobby: the campaign button" + at + " " + lobby.Campaign.width * k);
+                    True(LabelFits(FirstMatchFlow.CampaignButtonText, lobby.Campaign, 12f / k), "lobby: CAMPAIGN fits at 12 dp" + at);
+                }
+                foreach (var m in CampaignPageText.Missions) True(LabelFits(m.Name, new Rect(0, 0, list.Rows[0].width - 130f / k, list.Rows[0].height), 12f / k), "list: " + m.Name + at);
+            }
+        }
+        finally { FirstMatchComfort.LargeText = large; }
+    }
+}
