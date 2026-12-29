@@ -8,7 +8,7 @@ using UnityEngine;
 // AI-161c: the Undead card fixtures (rows, a playable race, corpses, Raise the Fallen). Keys reach the marker through RaceCardKeys.
 public static partial class FirstMatchFixtureVerifier
 {
-    static partial void VerifyUndeadCard(System.Text.StringBuilder keys)
+    private static partial void VerifyUndeadCard(System.Text.StringBuilder keys)
     {
         VerifyAi161cUndeadRows(); keys.Append(" undead_rows_match_ts=1");
         VerifyAi161cUndeadPlayable(); keys.Append(" undead_playable=1");
@@ -65,7 +65,7 @@ public static partial class FirstMatchFixtureVerifier
     // they come from, own ids for Scout / Wall / Siege / Warship, shared Settlement and Transport Ship, the producer overrides and the gathering factor (race-rules.ts says 0.9; since AI-464 an Undead load in Unity is the base 25).
     private static void VerifyAi161cUndeadRows()
     {
-        var units = File.ReadAllText("../src/shared/units.ts"); var rules = File.ReadAllText("../src/shared/race-rules.ts");
+        var units = ReadFixtureSource("../src/shared/units.ts"); var rules = ReadFixtureSource("../src/shared/race-rules.ts");
         foreach (var line in new[] { "blade: { health: 82, armor: 2, damage: 14 }, ranged: { health: 56, armor: 0, range: 115 }", "polearm: { health: 97, speed: 105, armor: 2, damage: 15 }",
             "marksman: { health: 68, armor: 1, range: 143 }", "heavy: { health: 295, speed: 57, armor: 6, damage: 36, cooldown: 23 }", "siege: { health: 135, damage: 31, armor: 1, range: 190, speed: 52, cooldown: 34 }",
             "tower: { health: 390, range: 205 }, wall: { health: 305 }, warship: { health: 615, damage: 31 }, support: { health: 94, speed: 73 }", "vanguard: { armor: 5, damage: 35 }, pathfinder: { health: 230, range: 146, damage: 26 }" })

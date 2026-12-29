@@ -10,11 +10,11 @@ public static partial class FirstMatchFixtureVerifier
 {
     private static void VerifyAi161fComputer(System.Text.StringBuilder keys)
     {
-        VerifyAi161fDwarf(); keys.Append(" computer_dwarf_builds_tower_first_researches_fortress=1");
-        VerifyAi161fElf(); keys.Append(" computer_elf_trains_scout_and_druid=1");
-        VerifyAi161fUndead(); keys.Append(" computer_undead_two_crypts_necromancer=1");
-        VerifyAi161fCasts(); keys.Append(" computer_casts_abilities=1");
-        VerifyAi161fMatrix(); keys.Append(" matrix_no_stall=1"); VerifyOpponentPicker(); keys.Append(" opponent_picker=1"); // AI-208
+        Timed(VerifyAi161fDwarf); keys.Append(" computer_dwarf_builds_tower_first_researches_fortress=1");
+        Timed(VerifyAi161fElf); keys.Append(" computer_elf_trains_scout_and_druid=1");
+        Timed(VerifyAi161fUndead); keys.Append(" computer_undead_two_crypts_necromancer=1");
+        Timed(VerifyAi161fCasts); keys.Append(" computer_casts_abilities=1");
+        Timed(VerifyAi161fMatrix); keys.Append(" matrix_no_stall=1"); Timed(VerifyOpponentPicker); keys.Append(" opponent_picker=1"); // AI-208
     }
 
     private static MatchState F161Rich(string computer, string player = MatchSetup.Human)

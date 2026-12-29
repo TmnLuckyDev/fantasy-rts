@@ -8,7 +8,7 @@ using UnityEngine;
 // with the pre-escalation plan (FirstMatchComputer.Before). Prints the AI373_ pin lines and appends computer_escalation=1.
 public static partial class FirstMatchFixtureVerifier
 {
-    sealed class EscalationRun { public int[] Workers = new int[2], Production = new int[2]; public List<int> Launch = new List<int>(), Peak = new List<int>(); public int SecondAt = -1, ThirdAt = -1; }
+    sealed class EscalationRun { public int[] Workers = new int[2], Production = new int[2]; public List<int> Launch = new List<int>(), Peak = new List<int>(); public int SecondAt = -1, ThirdAt = -1, NaturalScoutTick = -1; }
 
     static string Sizes(FirstMatchComputer.Plan p) => p.WaveSize(0) + "," + p.WaveSize(1) + "," + p.WaveSize(2) + "," + p.WaveSize(3);
 
@@ -23,8 +23,9 @@ public static partial class FirstMatchFixtureVerifier
             var s = Ai135Passive(MatchSetup.Human, difficulty); var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u)); int prev = 0;
             while (s.tick < 12000 && s.outcome.Length == 0)
             {
-                FirstMatchSimulation.Step(s); home.hp = FirstMatchProgression.MaxHp(s, home);
-                s.units.RemoveAll(u => u.team == c && u.hp > 0 && u.order == "Raid" && (u.x - home.x) * (u.x - home.x) + (u.y - home.y) * (u.y - home.y) < 64);
+                StepWithRaidsRepelled(s, home);
+                if (!before && s.tick <= NaturalScoutWindow && run.NaturalScoutTick < 0 && s.computerMemory.scoutId != 0)
+                    run.NaturalScoutTick = s.tick;
                 int raiders = s.units.FindAll(u => u.team == c && u.hp > 0 && u.order == "Raid").Count;
                 if (raiders > 0 && prev == 0) { run.Launch.Add(s.tick); run.Peak.Add(raiders); } else if (raiders > 0 && run.Peak.Count > 0) run.Peak[run.Peak.Count - 1] = System.Math.Max(run.Peak[run.Peak.Count - 1], raiders);
                 prev = raiders; int prod = ProductionCount(s);
@@ -37,13 +38,14 @@ public static partial class FirstMatchFixtureVerifier
         return run;
     }
 
-    static void VerifyComputerEscalation(System.Text.StringBuilder keys)
+    static void VerifyComputerEscalation(System.Text.StringBuilder keys, Dictionary<string, int> naturalScoutTicks)
     {
         const int c = FirstMatchRaces.ComputerTeam;
         var got = new Dictionary<string, EscalationRun>();
         foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
         {
             var now = EscalationMatch(d, false); var old = EscalationMatch(d, true); got[d] = now;
+            naturalScoutTicks.Add(d, now.NaturalScoutTick);
             Debug.Log("AI373_ESCALATION diff=" + d + " workers_5min=" + now.Workers[0] + " workers_10min=" + now.Workers[1] + " production_5min=" + now.Production[0] + " production_10min=" + now.Production[1] +
                 " second_at=" + now.SecondAt + " third_at=" + now.ThirdAt + " launches=" + string.Join(",", now.Launch) + " wave_sizes=" + string.Join(",", now.Peak));
             Debug.Log("AI373_BEFORE diff=" + d + " workers_5min=" + old.Workers[0] + " workers_10min=" + old.Workers[1] + " production_5min=" + old.Production[0] + " production_10min=" + old.Production[1] +
