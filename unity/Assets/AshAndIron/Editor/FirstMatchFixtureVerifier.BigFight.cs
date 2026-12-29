@@ -36,6 +36,8 @@ public static partial class FirstMatchFixtureVerifier
                 True(Mathf.Abs(sprite.transform.localScale.x - full * small) < .001f, "big_fight: and drawn at that size");
                 True(sprite.sharedMaterial.GetFloat("_Rim") == 1f && ViewSprite(stage, theirs[1].id).sharedMaterial.GetFloat("_Rim") == 0f, "big_fight: only the own side has the light outline");
                 True(ViewSprite(stage, theirs[1].id).color.r < .9f && sprite.color.r == 1f, "big_fight: the enemy is a shade darker");
+                var washed = ViewSprite(stage, theirs[1].id).color; var seatOf = FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(1));
+                True(washed.g < washed.r * .9f && seatOf.r > seatOf.g && FirstMatchFightRead.Wash(seatOf, 0f) == Color.white, "big_fight: and leans to its seat colour in the heap, " + washed);
                 // The touch area keeps its full size.
                 var about = (Vector2)stage.Cam.WorldToScreenPoint(sprite.transform.position);
                 var now = FirstMatchTapPick.BoundsRect(stage.Cam, sprite); var grown = FirstMatchTapPick.Grow(now, about, 1f / small);
@@ -61,6 +63,6 @@ public static partial class FirstMatchFixtureVerifier
             }
         }
         finally { FirstMatchMotion.FixedFrame = 0f; FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged; }
-        keys.Append(" big_fight=1 tap_drawn=1");
+        keys.Append(" big_fight=1 tap_drawn=1 crowd_wash=1");
     }
 }
