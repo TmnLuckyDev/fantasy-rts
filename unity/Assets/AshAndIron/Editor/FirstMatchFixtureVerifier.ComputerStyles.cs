@@ -115,6 +115,7 @@ public static partial class FirstMatchFixtureVerifier
         try
         {
             var store = new MemorySetupStore(); var f = MakeFlow(store, false);
+            f.MapId = FirstMatchSettings.AshfordOriginal; // the helper opens on First Land, which has no styles
             True(f.SelectDifficulty(MatchSetup.Normal) && f.OpenOpponentPick(1f), "AI-136: the opponent sheet opens");
             Equal(",rush,defensive,counter,expansion", string.Join(",", f.StyleRows), "AI-136: five styles on Normal");
             True(f.SelectStyle(MatchSetup.Rush, 2f) && f.PickVisible && f.StyleCurrent == MatchSetup.Rush, "AI-136: a style is marked and the sheet stays");
