@@ -42,9 +42,9 @@ namespace AshAndIron.Game
         public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false, int cards = 2, bool online = false, bool practiceOffer = false)
         {
             var l = new SetupLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, cw = (w0 - g) / 2f;
-            bool landscape = h.Width > h.Height, phone = inner * h.Scale <= 360.5f; l.Narrow = cw < 180;
+            bool landscape = h.Width > h.Height, phone = inner * h.CssScale <= 360.5f; l.Narrow = cw < 180;
             float hdrH = ctl, prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : fu * 1.4f, lh = fu * 1.2f;
             float cardFull = l.Narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15f + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Mathf.Max(40, 2 * (fu + 3) * 1.15f) + 4 + 2 * lh + 8;
             cardFull = Mathf.Max(72, cardFull);
@@ -56,7 +56,7 @@ namespace AshAndIron.Game
             bool split = false; // AI-253a: on a screen where even the compact lobby is full, PLAY ONLINE shares the OPPONENT row instead of taking a row of its own
             float PanelH(float card, float vgap, float p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (online && !split ? vgap + ctl : 0) + (canReturn ? vgap + ctl : 0) + 5 + msgH + p;
             l.Compact = cards > 2 && PanelH(cardFull, g, pad) > avail;
-            float vg = l.Compact ? 6 : g, cardH = l.Compact ? Mathf.Max(Mathf.Ceil(44f / h.Scale), 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8) : cardFull; if (l.Compact) pad = 12; // AI-459: a compact card is at least 44 px high (43.6 at 640x360 before)
+            float vg = l.Compact ? 6 : g, cardH = l.Compact ? Mathf.Max(Mathf.Ceil(44f / h.CssScale), 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8) : cardFull; if (l.Compact) pad = 12; // AI-459: a compact card is at least 44 px high (43.6 at 640x360 before)
             split = online && l.Compact && PanelH(cardH, vg, pad) > avail;
             w0 = pw - 2 * pad; cw = (w0 - g) / 2f;
             float offerH = practiceOffer ? ctl + vg : 0f;
@@ -75,7 +75,7 @@ namespace AshAndIron.Game
             }
             float panelH = PanelH(cardH, vg, pad) + offerH;
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
-            float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.Scale);
+            float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.CssScale);
             float fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH;
             l.ShowTitle = (bottom - top - fixedH) / 2.16f >= 22f;
             l.TitleFont = Mathf.Clamp(Mathf.Min(desired, (bottom - top - fixedH) / 2.16f), 22f, desired);
@@ -128,7 +128,7 @@ namespace AshAndIron.Game
         static SetupLayout ComputeWideLobby(HudLayout h, bool hasSave, bool canReturn, int cards, bool online, bool practiceOffer)
         {
             var l = new SetupLayout { Wide = true, Compact = true };
-            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 8 * u, vg = 4 * u, pad = 8 * u;
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 8 * u, vg = 4 * u, pad = 8 * u;
             float pw = Mathf.Min(inner - 16 * u, 760 * u), x = h.InsetL + (inner - pw) * .5f, col = (pw - 2 * pad - g) * .5f, x0 = x + pad, x1 = x0 + col + g;
             float prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : 0, footH = fu * 1.5f;
             int rows = Mathf.Max(1, (cards + 1) / 2);
@@ -193,7 +193,7 @@ namespace AshAndIron.Game
         public static HeroPickLayout ComputeHero(HudLayout h)
         {
             var l = new HeroPickLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 12, g = 8;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 12, g = 8;
             float pw = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - pw) * .5f, room = h.Height - h.InsetT - h.InsetB - 16;
             float fixedH = pad + ctl + g + 3 * g + ctl + pad, row = Mathf.Min(Mathf.Max(64, fu * 1.25f * 4.6f + 10), (room - fixedH) / 3f); // AI-301g: a line more for a Standard kit's names
             float ph = fixedH + 3 * row, y = h.InsetT + 8 + (room - ph) * .5f;
@@ -234,7 +234,7 @@ namespace AshAndIron.Game
         }
         public static HowLayout ComputeHow(HudLayout h, bool lobby = false)
         {
-            var l = new HowLayout(); float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16;
+            var l = new HowLayout(); float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16;
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, lineH = 2 * fu * 1.2f + 4, titleH = fu * 2f;
             // The steps fit in one line each (the first one only on a wider panel) and leave room for large text on a short phone.
             float step = fu * 1.5f + 4, stepGap = 6;
@@ -256,7 +256,7 @@ namespace AshAndIron.Game
         // AI-488: the same lines in two columns when a short wide window cannot hold one.
         static HowLayout ComputeWideHow(HudLayout h, bool lobby)
         {
-            var l = new HowLayout { TwoColumns = true }; float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 10 * u, g = 14 * u;
+            var l = new HowLayout { TwoColumns = true }; float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 10 * u, g = 14 * u;
             float pw = Mathf.Min(inner - 16 * u, 720 * u), x = h.InsetL + (inner - pw) * .5f, col = (pw - 2 * pad - g) * .5f, lineH = 2 * fu * 1.2f + 4, titleH = fu * 2f;
             int half = (HowLines.Length + 1) / 2;
             float panelH = pad + titleH + half * lineH + 4 * u + ctl + pad, top = h.InsetT + 4 * u, bottom = h.Height - h.InsetB - 4 * u, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
@@ -272,7 +272,7 @@ namespace AshAndIron.Game
         public static ConfirmLayout ComputeConfirm(HudLayout h)
         {
             var l = new ConfirmLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 32, h.Wide(380)), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + (h.Height - h.InsetT - h.InsetB) * .3f;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 32, h.Wide(380)), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + (h.Height - h.InsetT - h.InsetB) * .3f;
             l.Title = new Rect(x + 14, y + 12, w - 28, fu * 2.2f);
             l.Body = new Rect(x + 14, l.Title.yMax + 4, w - 28, fu * 3.2f);
             float by = l.Body.yMax + 10, bw = (w - 28 - 8) / 2f;

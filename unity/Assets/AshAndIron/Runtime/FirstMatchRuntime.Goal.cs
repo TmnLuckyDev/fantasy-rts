@@ -63,13 +63,13 @@ namespace AshAndIron.Game
             line = arrow = bar = default; angle = 0;
             if (state == null || gameCamera == null || MatchView.Outcome != ViewOutcome.None || state.outcome.Length > 0 || menuOpen || sheet != SheetKind.None || overviewOpen) return;
             bool map = BigMinimapShown(h) || placing.Active && h.MiniBig.width > 0, online = OnlineMatch; // AI-453: the goal line does not move into the hidden minimap's place
-            float text = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8, under = lowChip.width > 0 ? lowChip.yMax + 2 : 0; // AI-427
+            float text = FirstMatchHud.FontUnits(h.CssScale) * 1.35f + 8, under = lowChip.width > 0 ? lowChip.yMax + 2 : 0; // AI-427
             if (goal.Hitting(state)) { bar = FirstMatchGoal.Slot(h, map, online, text + 12, under); return; } // the bar names the target; it takes the line's place
             if (goal.Alpha <= 0f) return;
             line = FirstMatchGoal.Slot(h, map, online, text, under);
             bool found = FirstMatchGoal.EnemyFound(state);
             string words = found ? FirstMatchGoal.Line(state) : FirstMatchGoal.FindLine(state);
-            if (words.Length * FirstMatchHud.FontUnits(h.Scale) * .56f > line.width - 12) line.height += FirstMatchHud.FontUnits(h.Scale) * 1.25f; // two lines
+            if (words.Length * FirstMatchHud.FontUnits(h.CssScale) * .56f > line.width - 12) line.height += FirstMatchHud.FontUnits(h.CssScale) * 1.25f; // two lines
             if (!found || OffScreenAlert().HasValue || !FirstMatchGoal.EnemyStart(state, W, out int x, out int y) || OnScreen(x, y)) return;
             var p = CombatPoint(h, x, y, .4f);
             if (p.z <= 0 || !FirstMatchGoal.Arrow(new Vector2(p.x, p.y), h, map, line, out arrow, out angle)) arrow = default;
@@ -123,7 +123,7 @@ namespace AshAndIron.Game
             practiceLineBottom = 0;
             if (practice.Complete || gameCamera == null || menuOpen || paused) return;
             practiceStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip, normal = { textColor = new Color(.98f, .86f, .5f) } };
-            practiceStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
+            practiceStyle.fontSize = FirstMatchHud.FontUnits(h.CssScale);
             var mark = PracticeMark(h);
             var line = PracticeLine(h);
             if (line.width > 0)
@@ -160,7 +160,7 @@ namespace AshAndIron.Game
         // information may lie under it.
         Rect PracticeLine(HudLayout h)
         {
-            var line = FirstMatchGoal.Slot(h, BigMinimapShown(h), false, FirstMatchHud.FontUnits(h.Scale) * 1.35f + 8,
+            var line = FirstMatchGoal.Slot(h, BigMinimapShown(h), false, FirstMatchHud.FontUnits(h.CssScale) * 1.35f + 8,
                 lowChip.width > 0 ? lowChip.yMax + 2 : 0);
             if (sheet == SheetKind.None) return line;
             var layout = FirstMatchSheet.Compute(h, sheet);

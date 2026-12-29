@@ -293,7 +293,7 @@ namespace AshAndIron.Game
         // Sizes in CSS px are N * h.UnitsPerCss; text follows the CSS size of a unit, so it is 14 CSS px on any screen.
         void MissionStyles(HudLayout h)
         {
-            int font = FirstMatchHud.FontUnits(h.Scale / Mathf.Max(1f, h.PxPerCss));
+            int font = FirstMatchHud.FontUnits(h.CssScale);
             if (missionGoalStyle == null)
             {
                 missionGoalStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true, richText = false, clipping = TextClipping.Overflow, padding = new RectOffset(), normal = { textColor = new Color(.98f, .86f, .5f) } };

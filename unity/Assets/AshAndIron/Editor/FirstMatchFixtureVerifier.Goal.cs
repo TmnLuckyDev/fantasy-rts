@@ -74,7 +74,7 @@ public static partial class FirstMatchFixtureVerifier // AI-419: goal_419
             var l = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y));
             foreach (var online in new[] { false, true })
             {
-                var slot = FirstMatchGoal.Slot(l, true, online, FirstMatchHud.FontUnits(l.Scale) * 1.35f + 20);
+                var slot = FirstMatchGoal.Slot(l, true, online, FirstMatchHud.FontUnits(l.CssScale) * 1.35f + 20);
                 True(slot.width >= 200 && slot.xMin >= 0 && slot.xMax <= l.Width && slot.yMin >= l.Top.yMax && !slot.Overlaps(l.MiniBig), "goal_419: the line and the bar fit under the top bar at " + px + ": " + slot);
             }
         }

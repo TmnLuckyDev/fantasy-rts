@@ -112,7 +112,7 @@ namespace AshAndIron.Game
             return t;
         }
         // AI-432: with nothing tapped only a two-line hint stands above the tiles.
-        public static float HintHeight(HudLayout h) => FirstMatchHud.FontUnits(h.Scale) * 2f + 8f;
+        public static float HintHeight(HudLayout h) => FirstMatchHud.FontUnits(h.CssScale) * 2f + 8f;
         public static Rect InfoShown(HudLayout h, SheetLayout l, bool described)
         {
             var r = l.Info; if (!described) { r.yMin = Mathf.Max(r.yMin, r.yMax - HintHeight(h)); }
@@ -208,7 +208,7 @@ namespace AshAndIron.Game
         {
             if (kind == SheetKind.Recruit) return FirstMatchRecruit.Layout(h); // AI-125
             var l = new SheetLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
+            float fu = FirstMatchHud.FontUnits(h.CssScale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
             float x = h.InsetL + (inner - w) * .5f, top = h.Top.yMax + 6, avail = h.Bottom.y - 6 - top;
             float title = fu * 1.9f, ih = w - 2 * pad;
             if (kind == SheetKind.Hall)

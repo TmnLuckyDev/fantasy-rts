@@ -131,7 +131,7 @@ namespace AshAndIron.Game
 
         void DrawOnline(HudLayout h, float now)
         {
-            Backdrop(h); OnlineStyles(h.Scale);
+            Backdrop(h); OnlineStyles(h.CssScale);
             var l = FirstMatchOnlineScreen.Compute(h, onlineStep, LinkPage); var p = l.Panel; var e = Event.current;
             for (int i = 3; i >= 1; i--) Tint(new Rect(p.x - i * 5, p.y - i * 3, p.width + i * 10, p.height + i * 10), new Color(0, 0, 0, .12f));
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill);

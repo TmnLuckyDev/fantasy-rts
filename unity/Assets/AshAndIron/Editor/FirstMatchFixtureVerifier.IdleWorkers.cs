@@ -68,8 +68,8 @@ public static partial class FirstMatchFixtureVerifier
         {
             var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var row = FirstMatchHud.AwarenessRow(h); var slot = FirstMatchHud.AwarenessSlot(row, 0);
             True(v.x < 360 || slot.width * h.Scale >= 47.99f && slot.height * h.Scale >= 47.99f, "idle_workers: the button is 48 dp at " + v.x); // AI-433: seven buttons do not fit 320 at 48 dp
-            True(v.x < 360 || LabelFits(FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.Scale)), slot, FirstMatchHud.FontUnits(h.Scale)), "idle_workers: the label fits at " + v.x);
-            if (v.x == 412) Equal(FirstMatchHud.IdleWorkLabel, FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.Scale)), "idle_workers: the full label at 412 px (AI-460: two row buttons beside the groups)");
+            True(v.x < 360 || LabelFits(FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.CssScale)), slot, FirstMatchHud.FontUnits(h.CssScale)), "idle_workers: the label fits at " + v.x);
+            if (v.x == 412) Equal(FirstMatchHud.IdleWorkLabel, FirstMatchHud.IdleWorkText(slot.width, FirstMatchHud.FontUnits(h.CssScale)), "idle_workers: the full label at 412 px (AI-460: two row buttons beside the groups)");
             True(!slot.Overlaps(h.LowerRow) && !slot.Overlaps(h.AlertBtn) && !slot.Overlaps(h.Toast) && FirstMatchHud.GroupSlot(row, 3).xMax <= row.xMax + .01f, "idle_workers: clear of the card, minimap strip, alert and toast at " + v.x);
         }
 

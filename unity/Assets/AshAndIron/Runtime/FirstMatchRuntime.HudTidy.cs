@@ -35,7 +35,7 @@ namespace AshAndIron.Game
                 totalStyle = new GUIStyle(tileCountStyle) { normal = { textColor = new Color(1f, .84f, .48f) } };
                 tileShade = Solid(new Color(.02f, .03f, .03f, .82f));
             }
-            int font = FirstMatchHud.FontUnits(h.Scale);
+            int font = FirstMatchHud.FontUnits(h.CssScale);
             tileCountStyle.fontSize = totalStyle.fontSize = font;
             FirstMatchHudTidy.Tally(state, group, armyKinds);
             var plan = FirstMatchHudTidy.PlanTiles(h, armyKinds.Count);
@@ -229,7 +229,7 @@ namespace AshAndIron.Game
         {
             if (Event.current.type != EventType.Repaint || !HoldHintDue()) return;
             holdHintStyle ??= new GUIStyle(bannerStyle) { wordWrap = true };
-            holdHintStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
+            holdHintStyle.fontSize = FirstMatchHud.FontUnits(h.CssScale);
             GUI.Box(FirstMatchHudTidy.HintRect(h, selectMode), Say(FirstMatchHudTidy.HintText), holdHintStyle);
         }
 

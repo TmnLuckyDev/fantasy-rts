@@ -65,7 +65,7 @@ namespace AshAndIron.Game
 
     public static class CampaignLayouts
     {
-        public static float Css(HudLayout h) => h.Scale / Mathf.Max(1f, h.PxPerCss);
+        public static float Css(HudLayout h) => h.CssScale;
         public static int Font(HudLayout h) => FirstMatchHud.FontUnits(Css(h));
 
         static void Frame(HudLayout h, out float x, out float w, out float top, out float room, out float u)

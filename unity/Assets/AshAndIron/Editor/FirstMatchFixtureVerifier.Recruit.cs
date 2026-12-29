@@ -96,7 +96,7 @@ public static partial class FirstMatchFixtureVerifier // AI-125 recruit_sheet an
         var bad = new List<string>(); int names = 0;
         foreach (var px in new[] { new Vector2(360, 780), new Vector2(412, 915) })
         {
-            var h = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y)); int min = FirstMatchHud.FontUnits(h.Scale);
+            var h = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y)); int min = FirstMatchHud.FontUnits(h.CssScale);
             float button = h.Card4[0].width, row = FirstMatchRecruit.Plus(h, FirstMatchRecruit.Row(h, 0, 0), false).x - 4 - (FirstMatchRecruit.Row(h, 0, 0).x + 52);
             foreach (var kind in FirstMatchRaces.Kinds)
             {

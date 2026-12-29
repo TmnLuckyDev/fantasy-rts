@@ -37,7 +37,7 @@ namespace AshAndIron.Game
             return new Rect(left, top, width, Mathf.Max(0, Mathf.Min(height, bottom - top - FirstMatchHud.Gap)));
         }
 
-        public static float LineHeight(HudLayout hud) => FirstMatchHud.FontUnits(hud.Scale) * 1.18f + 1;
+        public static float LineHeight(HudLayout hud) => FirstMatchHud.FontUnits(hud.CssScale) * 1.18f + 1;
         public static float ContentHeight(HudLayout hud) => PanelRows * LineHeight(hud) + 12;
 
         public struct Workers

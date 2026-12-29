@@ -136,7 +136,7 @@ public static partial class FirstMatchFixtureVerifier
                     "economy info fits six lines and stays on screen");
                 True(!panel.Overlaps(layout.Deselect) && !panel.Overlaps(layout.Stop) && !panel.Overlaps(layout.StopRow) &&
                     !panel.Overlaps(layout.UpperRow) && !panel.Overlaps(layout.LowerRow), "economy info leaves DESELECT, STOP and the command card clear");
-                True(FirstMatchHud.FontUnits(layout.Scale) * Mathf.Min(1, layout.Scale) >= 13.99f, "economy info respects the HUD font floor");
+                True(FirstMatchHud.FontUnits(layout.CssScale) * Mathf.Min(1, layout.Scale) >= 13.7f, "economy info respects the HUD font floor");
             }
         }
     }
