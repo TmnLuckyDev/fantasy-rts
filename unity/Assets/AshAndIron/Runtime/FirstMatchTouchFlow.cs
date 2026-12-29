@@ -16,6 +16,10 @@ namespace AshAndIron.Game
         // A world tap with a menu or sheet open only closes it; on an own unit it closes it and goes on to select that unit. Never an order.
         public static MenuTap Menu(bool menuOrSheetOpen, bool ownUnitUnderTap) => !menuOrSheetOpen ? MenuTap.Pass : ownUnitUnderTap ? MenuTap.CloseAndSelect : MenuTap.Swallow;
 
+        // AI-301j: MENU puts every armed order down, so that the tap that closes it can never cast or order. The large map and the economy panel
+        // do the same, except for MOVE and ATTACK MOVE, which are given on a map (`mapOrder`).
+        public static bool Disarms(bool menu, bool page, bool mapOrder) => menu || page && !mapOrder;
+
         // 40 dp on screen, never below the old 24 px (Unity reports zero dpi when the density is unknown).
         public static float DoubleTapPixels(float dpi) => Mathf.Max(FirstMatchDoubleTap.Pixels, DoubleTapDp * (dpi >= 72f && dpi <= 1000f ? dpi : 160f) / 160f);
 

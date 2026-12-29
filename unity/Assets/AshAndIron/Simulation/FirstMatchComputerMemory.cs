@@ -137,6 +137,20 @@ namespace AshAndIron.Game.Rules
             return best >= 0 && bestDef * 100 <= baseDef * pct && SectorCell(s, best, out gx, out gy);
         }
 
+        // AI-301j: the nearest cell of a sector where an enemy was seen (soldiers or buildings), farther than `beyond` and at most `within` cells away.
+        public static bool NearestSeen(MatchState s, int x, int y, int beyond, int within, out int gx, out int gy)
+        {
+            gx = gy = 0; int n = SectorCount(s), best = int.MaxValue; var m = s.computerMemory;
+            if (m == null || m.version == 0 || m.sectors == null || m.sectors.Length != 3 * n) return false;
+            for (int i = 0; i < n; i++)
+            {
+                if (m.sectors[3 * i] <= 0 && m.sectors[3 * i + 2] <= 0 || !SectorCell(s, i, out int cx, out int cy)) continue;
+                int d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+                if (d > beyond * beyond && d <= within * within && d < best) { best = d; gx = cx; gy = cy; }
+            }
+            return best != int.MaxValue;
+        }
+
         // AI-353e: the stalest sector of the base approach (the base sector and its neighbours, rows then columns ascending; ties by lower index; sectors without a passable cell skipped).
         // Age = ticks since it was last seen (never seen = the whole match). True when that age is over StaleTicks.
         public static bool StalestApproach(MatchState s, int team, out int sector, out int age)

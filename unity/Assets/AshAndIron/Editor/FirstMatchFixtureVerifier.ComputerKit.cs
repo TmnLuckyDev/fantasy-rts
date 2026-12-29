@@ -80,9 +80,19 @@ public static partial class FirstMatchFixtureVerifier
                 var at = F161Free(ahead, bx + 10, by); scout.x = at.x; scout.y = at.y; scout.order = "Raid"; scout.targetX = bx; scout.targetY = by;
                 ahead.units.RemoveAll(u => u.team == 0 && !FirstMatchSimulation.IsHeadquarters(u));
                 FirstMatchSimulation.ThinkComputer(ahead);
-                Equal("26+idle 27+cast 28+idle", CkState(ahead), who + ": a Flare ahead of the wave near the enemy base");
+                Equal("26+idle 27+idle 28+idle", CkState(ahead), who + ": no Flare toward a start the computer has not seen"); // AI-301j
+                var memory = FirstMatchComputerMemory.Writable(ahead); int cols = (FirstMatchTerrain.Width(ahead) + 5) / 6, sector = by / 6 * cols + bx / 6;
+                memory.sectors[3 * sector + 1] = ahead.tick; memory.sectors[3 * sector + 2] = 1;
+                FirstMatchSimulation.ThinkComputer(ahead);
+                Equal("26+idle 27+cast 28+idle", CkState(ahead), who + ": a Flare ahead of the wave toward a building it has seen");
             }
         }
+        // AI-301j: a lone headquarters is no reason to Brace.
+        var (alone, warden) = CkMatch(FirstMatchRaces.Human, Role.Vanguard, MatchSetup.Normal); warden.hp = 20;
+        alone.units.RemoveAll(u => u.team == 0);
+        FirstMatchSimulation.Add(alone, alone.nextId++, 0, FirstMatchRaces.Kind(FirstMatchRaces.Orc, Role.Headquarters), CkX + 3, CkY, 1500);
+        FirstMatchSimulation.ThinkComputer(alone);
+        Equal("20+idle 21+idle 23+idle", CkState(alone), "computer_kit: no Brace against a headquarters");
         keys.Append(" computer_kit=1");
     }
 }

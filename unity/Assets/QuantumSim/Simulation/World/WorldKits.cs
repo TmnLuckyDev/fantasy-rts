@@ -267,7 +267,7 @@ namespace Quantum
             if (row.Effect == "hurled-axe" || row.Effect == "pinning-shot")
             {
                 long ax = (long)x - caster->X, ay = (long)y - caster->Y;
-                if ((ax * ax + ay * ay) * UnitsPerCell * UnitsPerCell > (long)row.Radius * row.Radius) return "out_of_range";
+                if (Math.Abs(ax) > row.Radius || Math.Abs(ay) > row.Radius || (ax * ax + ay * ay) * UnitsPerCell * UnitsPerCell > (long)row.Radius * row.Radius) return "out_of_range"; // AI-301j: bounded before squaring
                 WorldUnit* target = null;
                 long best = 0;
                 for (int i = 0; i < a->N; i++)
@@ -277,7 +277,7 @@ namespace Quantum
                     long dx = (long)actor->X - x, dy = (long)actor->Y - y, d = dx * dx + dy * dy;
                     if (target == null || d < best) { target = actor; best = d; } // the actor view is sorted by id: a tie keeps the lowest
                 }
-                if (target == null) return "no_target";
+                if (target == null || best * 4 > 25) return "no_target"; // AI-301j: within 2.5 cells of the aim (the oracle's AimSnapHalfCells)
                 AbilitySkillHit(f, a, caster, target, row.Power);
                 if (row.Effect == "pinning-shot") SetKitData(f, team, slot, target->Id);
             }

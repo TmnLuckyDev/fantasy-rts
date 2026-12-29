@@ -1,4 +1,5 @@
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -181,7 +182,7 @@ namespace AshAndIron.Game
             var aim = new Vector2(ax, ay);
             if (skill == FirstMatchKits.CaltropLine)
             {
-                FirstMatchSkills.Caltrops(hero, ax, ay, caltropCells);
+                FirstMatchSkills.Caltrops(hero, ax, ay, caltropCells, session is IRoomSession room && room.Slot == 1 ? 1 : 0);
                 foreach (var c in caltropCells) WorldDots(h, c, .45f, tone, 8, 6f);
                 return;
             }
@@ -232,10 +233,30 @@ namespace AshAndIron.Game
             {
                 Debug.Log("AI301I_CAST skill=" + skill + " x=" + x + " y=" + y + " reason=" + (text.Length > 0 ? "refused" : "ok") + " tick=" + state.tick);
                 if (text.Length > 0) { Reject(text, 0, 0, false); toast.Show(text, Time.unscaledTime); return; } // the skill stays armed
-                Disarm(); notice = FirstMatchSkills.Name(skill) + "!";
-                if (FirstMatchSkills.AimOf(skill) != FirstMatchSkills.Aim.None) presentation?.ShowMarker(x, y, MarkerKind.Cast);
-                sound?.Play(SkillSound(skill)); orderSeq++; Save();
+                Disarm();
+                if (reason != "sent") { ShowCast(skill, x, y); return; }
+                pendingSkill = skill; pendingX = x; pendingY = y; pendingReady = SkillReadyAt(skill); pendingUntil = Time.unscaledTime + PendingCastSeconds;
             });
+        }
+
+        const float PendingCastSeconds = 3f;
+        int pendingSkill, pendingX, pendingY, pendingReady; float pendingUntil;
+
+        int SkillReadyAt(int skill) { int slot = state == null ? -1 : FirstMatchKits.SlotOf(state, FirstMatchRaces.PlayerTeam, skill); return slot < 0 ? 0 : state.kits.ready[FirstMatchRaces.PlayerTeam * FirstMatchKits.Slots + slot]; }
+
+        // A session match: the order is only sent. The rules accepted when the skill's cooldown moves; a refusal is told by the session itself.
+        void ConfirmSkillCast()
+        {
+            if (pendingSkill == 0) return;
+            if (SkillReadyAt(pendingSkill) > pendingReady) { ShowCast(pendingSkill, pendingX, pendingY); pendingSkill = 0; }
+            else if (Time.unscaledTime > pendingUntil) pendingSkill = 0;
+        }
+
+        void ShowCast(int skill, int x, int y)
+        {
+            notice = FirstMatchSkills.Name(skill) + "!";
+            if (FirstMatchSkills.AimOf(skill) != FirstMatchSkills.Aim.None) presentation?.ShowMarker(x, y, MarkerKind.Cast);
+            sound?.Play(SkillSound(skill)); orderSeq++; Save();
         }
 
         static SoundCue SkillSound(int id)

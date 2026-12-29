@@ -14,7 +14,7 @@ namespace AshAndIron.Game
         public const string ArmPrefix = "skill:";
         public const float SnapCells = 2.5f, PotSnapCells = 1.5f; // how far from the finger a target still takes the cast
         public const int FlareCells = 8, PotCells = 2;            // the lit circle and the blast the rules use
-        public const string NoTargetNotice = "No enemy there. Nothing was used.", RangeNotice = "Too far. Tap inside the ring.";
+        public const string NoTargetNotice = "No enemy there. Nothing was used.", RangeNotice = "Too far. Tap inside the ring.", EmptyBlastNotice = "Nobody in the blast. Nothing was used.", BlockedNotice = "The way is blocked. Nothing was used.";
 
         public static string Short(int id)
         {
@@ -152,15 +152,19 @@ namespace AshAndIron.Game
                     if (d > bd || best != null && d == bd && e.id > best.id || !InRange(hero, skill, e.x, e.y) || !FirstMatchSimulation.CanSee(s, hero, e)) continue;
                     best = e; bd = d;
                 }
-            if (best != null) { ax = best.x; ay = best.y; target = best.id; return ""; }
-            if (aim == Aim.Enemy) return NoTargetNotice;
-            return InRange(hero, skill, x, y) ? "" : RangeNotice;
+            if (best != null) { ax = best.x; ay = best.y; target = best.id; }
+            else if (aim == Aim.Enemy) return NoTargetNotice;
+            else if (!InRange(hero, skill, x, y)) return RangeNotice;
+            // AI-301j: what the rules would refuse is refused here, so that nothing looks cast that was not
+            if ((skill == FirstMatchKits.FirePot || skill == FirstMatchKits.CaltropLine) && !FirstMatchTerrain.IsPassable(s, ax, ay)) return BlockedNotice;
+            return skill == FirstMatchKits.FirePot && !FirstMatchKits.BlastHasEnemy(s, hero, ax, ay) ? EmptyBlastNotice : "";
         }
 
-        // The four cells of a caltrop line aimed at (x, y): the rules lay it across the aim, snapped to eight headings.
-        public static void Caltrops(MatchUnit hero, int x, int y, UnityEngine.Vector2Int[] into)
+        // The four cells of a caltrop line aimed at (x, y): the rules lay it across the aim, snapped to eight headings. `seat` is the seat the rules
+        // know the hero by (the joiner of a room is seat 1); it only decides which way a line aimed at the hero's own cell lies.
+        public static void Caltrops(MatchUnit hero, int x, int y, UnityEngine.Vector2Int[] into, int seat)
         {
-            int dx = x - hero.x, dy = y - hero.y; if (dx == 0 && dy == 0) dx = hero.team == 0 ? 1 : -1;
+            int dx = x - hero.x, dy = y - hero.y; if (dx == 0 && dy == 0) dx = seat == 0 ? 1 : -1;
             int hx = Math.Abs(dx) * 1000 >= Math.Abs(dy) * 414 ? Math.Sign(dx) : 0, hy = Math.Abs(dy) * 1000 >= Math.Abs(dx) * 414 ? Math.Sign(dy) : 0;
             for (int i = 0; i < 4; i++) into[i] = new UnityEngine.Vector2Int(x - hy * (i - 1), y + hx * (i - 1));
         }
