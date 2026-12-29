@@ -51,7 +51,8 @@ namespace AshAndIron.Game.View
 
         static bool Same(int[] expected, int[] actual)
         {
-            if (expected == null || actual == null) return expected == actual;
+            if (expected == null) return actual == null || actual.Length == 0; // the config travels as JSON, where null arrives as an empty list
+            if (actual == null) return false;
             return expected.AsSpan().SequenceEqual(actual);
         }
     }

@@ -64,6 +64,10 @@ public static partial class FirstMatchFixtureVerifier
         var current = AshAndIron.QuantumSim.Driver.QuantumMatchDriver.RoomConfig(setup, standard);
         current.Seed = baseline.Seed;
         Equal(UnityEngine.JsonUtility.ToJson(baseline), UnityEngine.JsonUtility.ToJson(current), "room_kits: default runtime config JSON bytes");
+        // Online the config travels as JSON, which turns an absent kit into an empty list.
+        var sent = UnityEngine.JsonUtility.FromJson<Quantum.RuntimeConfig>(UnityEngine.JsonUtility.ToJson(current));
+        True(standard.MatchesConfig(sent.WorldHeroes, sent.WorldLoadout0, sent.WorldLoadout1, sent.WorldStandardKit), "room_kits: default pair survives the trip through the room");
+        True(!agreed.MatchesConfig(sent.WorldHeroes, sent.WorldLoadout0, sent.WorldLoadout1, sent.WorldStandardKit), "room_kits: a lost kit is noticed");
         var custom = AshAndIron.QuantumSim.Driver.QuantumMatchDriver.RoomConfig(setup, agreed);
         True(agreed.MatchesConfig(custom.WorldHeroes, custom.WorldLoadout0, custom.WorldLoadout1, custom.WorldStandardKit),
             "room_kits: both kits reach runtime config");
