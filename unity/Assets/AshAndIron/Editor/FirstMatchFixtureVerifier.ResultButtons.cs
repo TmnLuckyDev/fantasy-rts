@@ -18,7 +18,7 @@ public static partial class FirstMatchFixtureVerifier
             Equal(SheetKind.None, p.Get<SheetKind>("sheet"), "result_buttons: " + kind + " closes when the match has ended");
             False(p.Get<bool>("overviewOpen") || p.Get<bool>("recruitFinger"), "result_buttons: so do the large map and a held finger");
         }
-        string touch = System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.HudTouch.cs"), run = System.IO.ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
+        string touch = System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.HudTouch.cs"), run = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         int guard = touch.IndexOf("flow.Blocking) return false", System.StringComparison.Ordinal), recruit = touch.IndexOf("if (RecruitDown(point))", System.StringComparison.Ordinal);
         True(guard > 0 && guard < recruit, "result_buttons: the menu and the result page come before the recruit sheet's contacts");
         True(System.Text.RegularExpressions.Regex.IsMatch(run, @"flow\.Blocking\)\s*\{\s*accumulator=0;CloseEndedHud\(\);"), "result_buttons: the blocked frame closes the ended HUD");
