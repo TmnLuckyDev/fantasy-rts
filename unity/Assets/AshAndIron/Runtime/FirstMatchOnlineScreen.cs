@@ -44,8 +44,9 @@ namespace AshAndIron.Game
             {
                 l.Code = new Rect(x0, y, w0, Mathf.Max(72, fu * 4.6f)); y += l.Code.height + g;
                 l.Info = new Rect(x0, y, w0, fu * 2.6f); y += fu * 2.6f + g;
-                l.Go = new Rect(x0, y, w0, prim); y += prim + g;
-                l.Cancel = new Rect(x0, y, w0, ctl); y += ctl;
+                float touch = Mathf.Max(ctl, 48f * Mathf.Max(1f, h.PxPerCss) / h.Scale); // 48 CSS px on the narrowest phones too
+                l.Go = new Rect(x0, y, w0, Mathf.Max(prim, touch)); y += l.Go.height + g;
+                l.Cancel = new Rect(x0, y, w0, touch); y += touch;
             }
             else if (step == OnlineStep.Join)
             {

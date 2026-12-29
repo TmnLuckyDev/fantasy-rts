@@ -34,12 +34,12 @@ public static partial class FirstMatchFixtureVerifier
 
         foreach (var (w, height) in new[] { (320f, 568f), (360f, 640f), (412f, 915f) })
         {
-            var h = FirstMatchHud.Compute(w, height, new Rect(0, 0, w, height)); var l = FirstMatchOnlineScreen.Compute(h, OnlineStep.Join, true); var at = " at " + w + "x" + height;
-            True(l.Keys == null && l.Go.height * h.Scale >= 47.99f && l.Cancel.height * h.Scale >= 47.99f && l.Go.width * h.Scale >= 47.99f, "invite_link: JOIN and MAIN MENU are 48 px targets" + at);
+            var h = FirstMatchHud.Compute(w * 2, height * 2, new Rect(0, 0, w * 2, height * 2), 2f); var l = FirstMatchOnlineScreen.Compute(h, OnlineStep.Join, true); var at = " at " + w + "x" + height;
+            True(l.Keys == null && l.Go.height * h.Scale / 2 >= 47.99f && l.Cancel.height * h.Scale / 2 >= 47.99f && l.Go.width * h.Scale / 2 >= 47.99f, "invite_link: JOIN and MAIN MENU are 48 px targets" + at);
             True(l.Title.yMax <= l.Code.y && l.Code.yMax <= l.Info.y && l.Info.yMax <= l.Go.y && l.Go.yMax <= l.Cancel.y && l.Cancel.yMax <= l.Panel.yMax, "invite_link: one column inside the panel" + at);
             True(l.Panel.x >= 0 && l.Panel.xMax <= h.Width && l.Panel.y >= h.InsetT && l.Panel.yMax <= h.Height - h.InsetB + .01f, "invite_link: the panel is on the screen" + at);
             var room = FirstMatchOnlineScreen.Compute(h, OnlineStep.Room);
-            True(room.Copy.height * h.Scale >= 47.99f && room.Copy.width * h.Scale >= 47.99f, "invite_link: the share button is a 48 px target" + at);
+            True(room.Copy.height * h.Scale / 2 >= 47.99f && room.Copy.width * h.Scale / 2 >= 47.99f, "invite_link: the share button is a 48 px target" + at);
         }
 
         var backends = (IDictionary)typeof(MatchBackends).GetField("factories", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
