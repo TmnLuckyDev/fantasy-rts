@@ -1,21 +1,39 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-501**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-504**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 9 | 4 | 5 | 0 |
+| Now | 12 | 5 | 7 | 0 |
 | Next | 3 | 0 | 3 | 0 |
 | Later | 11 | 2 | 6 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **37** | 11 | 21 | 5 |
+| **Total open** | **40** | 12 | 23 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-501 Easy waits longer before your hall (S)
+
+- Player: A new player has more time before the computer goes for the hall.
+- Left: User yes 2026-12-29. Easy only; Normal and Hard unchanged. Codex queue.
+- Depends on: None
+
+### AI-502 Keep training (M)
+
+- Player: A switch makes a building go on training the same soldier until you turn it off.
+- Left: User yes 2026-12-29. Both simulations, save, online. Agent running (.tmp/ai-400d, c/ai-502-keep-training).
+- Depends on: None
+
+### AI-503 Soldiers have mild strengths against each other (M)
+
+- Player: Choosing the right soldiers helps, but numbers and control still matter more.
+- Left: User yes 2026-12-29: some units are strong against others, not very strong. Measure small bonuses that work for all five races, then show the user the table before it goes live. Codex queue.
+- Depends on: AI-493
 
 ### AI-496 The small map always shows where you are (S)
 
