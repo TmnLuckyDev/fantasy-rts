@@ -33,7 +33,7 @@ namespace AshAndIron.Game
             public PracticeStep Step => !delivered ? PracticeStep.Gather : !built ? PracticeStep.Build :
                 !trained ? PracticeStep.Recruit : !cried ? PracticeStep.WarCry : !destroyed ? PracticeStep.Camp : PracticeStep.Complete;
 
-            public static bool Applies(MatchState s) => s?.settings?.map == FirstMatchMaps.Practice;
+            public static bool Applies(MatchState s) => s?.settings?.map == FirstMatchMaps.Practice && !FirstMatchMissions.Is(s); // AI-525: a mission may play on the lesson map
 
             public Practice(MatchState s)
             {
