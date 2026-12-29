@@ -27,7 +27,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **User, about 19:49:** "Ja til det hele, historien er god, bare hold den meget warcraft 3 inspireret". Taken as yes to: story and names; hero lost = mission lost without a base, buy back with a base; experience carried over with a limit; campaign chooses the hero; the twelve rank 2 numbers (`ai-301-rank2-proposal.md`).
 - **Done:** AI-521 map committed (`65dbbe8b`, pictures pending), AI-523 `6e5ef964`, AI-142 `02efa69c`, AI-518 `416e932a` (Unity and parity not run on the last two). `int/batch6` at `587a95e3`: whole run clean, AI-505 joined.
 - **Running (Claude):** AI-511 (`ai-415`), AI-521 (`ai-416`), AI-524 (`ai-404`), AI-525 (`ai-424`), AI-527 and 528 (`ai-400d`), AI-534 campaign style (`ai-400f`), AI-535 rank 2 (`ai-410`).
-- **Codex:** review-30, then AI-529, AI-532. Last start 23:50 today.
+- **Codex:** review-30, then AI-529, AI-532 (`queue-once.ps1`).
+- **User, 19:50, replaces the earlier end times:** Claude and Codex each get one more restart after the next usage reset (about midnight); after that (second limit, or 05:00 on 30 December) both wait until the user starts them.
 - **Still unanswered:** buy back without hall level 3 in normal matches; AI-508.
 - **Next action:** join AI-511 into `int/batch6`, `chain.sh batch6`. Batch7: AI-142, 517, 518, 535 and the campaign cards.
 
