@@ -27,9 +27,13 @@ namespace AshAndIron.Game
         public static List<Vector2Int> StartSites(MatchState s)
         {
             var sites = new List<Vector2Int>(2);
+            if (NoStart(s)) return sites;
             foreach (int r in new[] { 0, 2 }) if (FirstMatchWorkers.StartDeposit(s, SeatOf(s), r, out int x, out int y)) sites.Add(new Vector2Int(x, y));
             return sites;
         }
+
+        // AI-525: in a mission without an own headquarters there is no start mine or quarry to know.
+        static bool NoStart(MatchState s) => FirstMatchMissions.Is(s) && !s.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
 
         // 0 gold or 2 stone for a mine or quarry cell, else -1 (the sites a seat can know unexplored). First Land has its four fixed cells.
         public static int SiteAt(MatchState s, int x, int y)
@@ -54,7 +58,7 @@ namespace AshAndIron.Game
         public static List<MapDeposit> MapMarks(MatchState s)
         {
             var marks = new List<MapDeposit>(); var t = FirstMatchTerrain.Of(s);
-            void Add(ResourceKind r, int x, int y) { if (Known(s, x, y)) marks.Add(new MapDeposit(r, x, y)); }
+            void Add(ResourceKind r, int x, int y) { if (NoStart(s) ? Explored(s, x, y) : Known(s, x, y)) marks.Add(new MapDeposit(r, x, y)); }
             if (t == null)
             {   // the fixed props of AshAndIronPresentation
                 Add(ResourceKind.Gold, 2, 9); Add(ResourceKind.Gold, 33, 9); Add(ResourceKind.Stone, 9, 18); Add(ResourceKind.Stone, 26, 18);

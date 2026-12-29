@@ -1717,8 +1717,8 @@ namespace AshAndIron.Game
 
         // AI-457: the solo MENU. SAVE is not offered for a session match (AI-250b), HOW TO PLAY needs the main menu's screens.
         public const string MenuPausedNotice="Paused.";
-        string[] MenuItems(){if(IsPractice)return PracticeMenuItems;var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW"&&x!="COMFORT");return items;}
-        string MenuLabel(string it)=>it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="COMFORT"?FirstMatchComfort.ButtonText:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
+        string[] MenuItems(){if(InMission&&MatchView.Outcome==ViewOutcome.None)return MissionMenuItems;if(IsPractice)return PracticeMenuItems;var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW"&&x!="COMFORT");return items;}
+        string MenuLabel(string it)=>it==RestartMission?MissionMenuLabel(it):it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="COMFORT"?FirstMatchComfort.ButtonText:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
         // A solo match stands still while MENU is open and runs on when it closes, however it closes. A match that was already paused
         // stays paused; an online match is never paused.
         void MenuPauseUpkeep()

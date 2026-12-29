@@ -118,6 +118,7 @@ namespace AshAndIron.Game
 
         bool PracticeMenuItem(string item)
         {
+            if (MissionMenuItem(item)) return true; // AI-525
             if (!IsPractice) return false;
             if (item == RestartPractice) { BeginPractice(); return true; }
             if (item == LeavePractice) { ReturnFromPractice(); return true; }
