@@ -36,19 +36,8 @@ Not changed, equal at all sharpnesses but small: fixed 14 and 15 unit text on th
 Not verified: no Web build of the fix; no physical phone; result screen, group creation and the COMFORT page were not
 photographed (layouts are covered by the check).
 
-Test result (int/batch6 at 238a4cc8 merged in): all `Verify*` fixtures run one by one, 613 passed and 9 failed. Two of the 9
-(comfort, ability icons) were mine; after the fix they and `VerifyRealSharpness` pass in one run
-(`ONE_TEST_OK comfort=1 hud_icons=1 real_sharpness=26`). The other 7 passed in the same sweep on this branch before int/batch6
-was merged, and this branch changes no simulation or art file, so they come from int/batch6 and will stop `RunOpeningEconomy`:
+Test result: full `RunOpeningEconomy` with int/batch6 (AI-505, AI-513 and the AI-503 follow-ups) merged in:
+`AI004_OPENING_FIXTURES_SUCCEEDED`, exit 0. Pins against `.tmp/pins-current.txt`: 629 added `AI489_T` timing lines, and 13
+lines changed in AI130, AI161F, AI302B, AI353F, AI390, AI404 and AI445. This branch changes no simulation or art file.
 
-- `VerifyDeterminismLint`: FirstMatchSimulation.cs(1704) CS0234, `QuantumData` not found in `AshAndIron`
-- `VerifyRacesOrcRows`: an Idle Cleaver strikes a Footman, expected 80, actual 78
-- `VerifyRacesDefaultIdentity`: D-268-03 script hash differs
-- `VerifyComputerReachesBaseEverySite`: pinned Classic raid ticks differ
-- `VerifyEasyArmyCap`: attack at 20 minutes wins from 2 of 5 start times
-- `VerifyHudPolish`: "the Grunt stands behind the Hall" (new Hall art is a likely cause)
-- `VerifyMeleePileup`: no twitch, human-orc hall
-
-The full `RunOpeningEconomy` marker was therefore not reached, and pins were not compared.
-
-Next action: settle the 7 int/batch6 failures, run the full fixture, then build the Web candidate with this branch and take the menu and match pictures at 360x640 and 412x915, sharpness 2.
+Next action: build the Web candidate from this branch and take the menu and match pictures at 360x640 and 412x915, sharpness 2.
