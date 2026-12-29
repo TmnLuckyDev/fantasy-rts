@@ -48,7 +48,7 @@ namespace AshAndIron.Game
             // AI-525: a mission without a headquarters has nothing to recruit at
             if (FirstMatchMissions.Is(s) && !s.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u))) return name + " has fallen.";
             var cost = FirstMatchTroops.GoldCost(kind) + " gold, " + FirstMatchTroops.UnitWood(kind) + " wood.";
-            return name + " has fallen. " + (FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel
+            return name + " has fallen. " + (!FirstMatchMissions.HeroReturns(s, FirstMatchRaces.PlayerTeam, kind) && FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel
                 ? "Recruiting again needs " + hall + " level " + FirstMatchProgression.MaxHallLevel + " and " + cost
                 : "Recruit again at the " + hall + " for " + cost);
         }

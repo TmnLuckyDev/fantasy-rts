@@ -27,7 +27,8 @@ namespace AshAndIron.Game.Rules
                 int entry = Entry(team, role.Value);
                 if (s.keep == null) s.keep = new List<int>();
                 if (!on) { s.keep.Remove(entry); return ""; }
-                if (!HasProducer(s, team, kind)) reason = FirstMatchTroops.TrainProducer;
+                if (!FirstMatchMissions.TrainOpen(s, team, kind)) reason = FirstMatchMissions.Locked; // AI-527
+                else if (!HasProducer(s, team, kind)) reason = FirstMatchTroops.TrainProducer;
                 else { if (!s.keep.Contains(entry)) s.keep.Add(entry); return ""; }
             }
             return FirstMatchTroops.TrainNotice(reason, kind, FirstMatchRaces.RaceOf(s, team));

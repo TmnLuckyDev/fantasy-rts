@@ -445,7 +445,8 @@ namespace AshAndIron.Game
         }
         // AI-370: any menu state a unit tap leaves behind (MORE page, queue page, BUILD sub-card, sheet) closes with the selection.
         void CloseUnitMenus(){confirm="";buildOpen=false;workerQueueOpen=false;CloseSheet();}
-        void OpenSheet(SheetKind kind,int site){economyOpen=false;sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
+        void OpenSheet(SheetKind kind,int site){if(kind==SheetKind.Build)FirstMatchSheet.Tiles=FirstMatchSheet.ShownKinds(state).Length; // AI-527
+            economyOpen=false;sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
         // AI-441: the result page is up and this frame never reaches RefreshCard, so whatever still lies over the match is closed here.
         void CloseEndedHud(){if(state==null||state.outcome.Length==0)return;CloseSheet();economyOpen=overviewOpen=menuOpen=false;recruitFinger=false;if(placing.Active)FinishPlacement(true);}
         void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;buildInfoKind="";}
@@ -1731,6 +1732,7 @@ namespace AshAndIron.Game
         // rule decision (cost, requirements, reason, payment) is the Simulation's through FirstMatchSheet.
         void DrawSheet(HudLayout h)
         {
+            if(sheet==SheetKind.Build)FirstMatchSheet.Tiles=FirstMatchSheet.ShownKinds(state).Length; // AI-527: a building may open while the sheet is up
             var l=FirstMatchSheet.Compute(h,sheet);
             if(sheet==SheetKind.Recruit){DrawRecruitSheet(h,l);return;} // AI-125
             if(sheet==SheetKind.Build){DrawBuildSheet(h,l);return;} // AI-182b: the compact panel has its own frame and no CLOSE bar
@@ -1747,10 +1749,10 @@ namespace AshAndIron.Game
             else
             {
                 GUI.Label(l.Title,Say("BLACKSMITH RESEARCH"),titleStyle);GUI.Label(l.Body,Say(FirstMatchSheet.QueueText(state)),hintStyle);
-                int full=hintStyle.fontSize;hintStyle.fontSize=Mathf.Max(MinFit,full-3);
-                for(int i=0;i<FirstMatchSheet.ResearchRows;i++)
+                int full=hintStyle.fontSize;hintStyle.fontSize=Mathf.Max(MinFit,full-3);var lines=FirstMatchSheet.ShownLines(state); // AI-527
+                for(int i=0;i<lines.Length;i++)
                 {
-                    var r=FirstMatchProgression.Research(state,0,FirstMatchProgression.LineIds[i],sheetSite);
+                    var r=FirstMatchProgression.Research(state,0,lines[i],sheetSite);
                     GUI.Label(l.Rows[i],Say(FirstMatchSheet.ResearchLine1(r)+"\n"+FirstMatchSheet.ResearchLine2(r)),hintStyle);
                     if(Btn(l.Starts[i],FirstMatchSheet.StartLabel(r),r.CanStart?modeOnStyle:systemButtonStyle))ResearchTap(r.Line);
                 }
@@ -1766,7 +1768,7 @@ namespace AshAndIron.Game
         {
             if(panelFillTex==null){panelFillTex=Solid(new Color(.106f,.153f,.169f,.96f));panelEdgeTex=Solid(new Color(.776f,.608f,.408f));tileFillTex=Solid(new Color(.145f,.2f,.215f));tileEdgeTex=Solid(new Color(.533f,.431f,.302f));}
             var pr=l.Panel;GUI.DrawTexture(pr,panelEdgeTex);GUI.DrawTexture(new Rect(pr.x+1,pr.y+1,pr.width-2,pr.height-2),panelFillTex);
-            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.BuildKinds(race);var prev=GUI.color;
+            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.ShownKinds(state);var prev=GUI.color;
             if(l.Info.height>0){var ir0=FirstMatchSheet.InfoShown(h,l,buildInfoKind.Length>0);GUI.DrawTexture(ir0,panelEdgeTex);GUI.DrawTexture(new Rect(ir0.x+1,ir0.y+1,ir0.width-2,ir0.height-2),panelFillTex);var st=TileCostStyle();bool wrap=st.wordWrap;st.wordWrap=true;st.normal.textColor=new Color(1f,.941f,.8f);
                 if(buildInfoKind.Length==0)GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),FirstMatchSheet.InfoHint,st);
                 else
@@ -1793,7 +1795,7 @@ namespace AshAndIron.Game
                 FitLabel(new Rect(tx,y0,tw,lh),kind,ns);
                 if(!large)FitLabel(new Rect(tx,y0+lh,tw,lh),FirstMatchSheet.TileCostLine(state,kind,!locked),cs);
                 else if(!locked)for(int c=0;c<costs.Length;c++)FitLabel(new Rect(tx,y0+lh*(1+c),tw,lh),costs[c],cs);
-                if(locked)FitLabel(new Rect(tx,y0+lh*(large?1:2),tw,lh),large?"Needs level "+FirstMatchProgression.BuildingTier(kind):lockText,TileLockStyle()); // AI-473: large text keeps the price for the information above
+                if(locked)FitLabel(new Rect(tx,y0+lh*(large?1:2),tw,lh),large&&FirstMatchMissions.BuildOpen(state,0,kind)?"Needs level "+FirstMatchProgression.BuildingTier(kind):lockText,TileLockStyle()); // AI-473: large text keeps the price for the information above
             }
         }
         GUIStyle tileName,tileCost,tileLock;

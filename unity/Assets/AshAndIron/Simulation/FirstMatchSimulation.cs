@@ -277,6 +277,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchTwoSeats.HumanSeat(s, team)) { reason = BuildTeam; return PlacementNotice(reason, race); } // AI-222: seat 1 builds too in no-computer mode
             race = FirstMatchRaces.RaceOf(s, team);
             if (!Buildable(s, team, kind)) { reason = BuildKind; return PlacementNotice(reason, race); } // AI-081: Archery Range; AI-093: by role
+            if (!FirstMatchMissions.BuildOpen(s, team, kind)) { reason = FirstMatchMissions.Locked; return FirstMatchMissions.LockedNotice; } // AI-527
             if (FirstMatchProgression.BuildError(s, team, kind) != "") { reason = BuildTier; return FirstMatchProgression.TierNotice(kind); } // AI-130 (match.ts:758-759)
             var w = Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !IsWorker(w)) { reason = BuildWorker; return PlacementNotice(reason, race); }
