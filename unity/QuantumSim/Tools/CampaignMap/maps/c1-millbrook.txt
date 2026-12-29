@@ -5,11 +5,11 @@ name Millbrook Road
 ships no
 
 # starts: the player at the west end, the raiders' last camp on the hill in the east
-start human 4 14
+start human 7 14
 start orc 49 21
 
 # places for units
-place shrine_foes 23 18
+place shrine_foes 26 18
 place village_foes 37 16
 place bell 36 18
 place villagers 35 27
@@ -17,7 +17,7 @@ place camp_foes 49 22
 place exit 54 24
 
 # areas for triggers: x y width height (lower left corner)
-area start 2 12 7 6
+area start 4 12 7 6
 area shrine 20 15 8 9
 area crossing 11 14 7 4
 area village 29 10 14 12
@@ -84,7 +84,7 @@ prop flower_yellow 32 21
 prop flower_cream 41 10
 prop stump_b 29 10
 
-# the pen: fence front and back, hedges at the sides, the gate stands open to the south
+# the pen: fence front and back, stone walls at the sides, the gate stands open to the south
 prop fence_a 33 29
 prop fence_a 34 29
 prop fence_a 35 29
@@ -95,19 +95,13 @@ prop fence_a 33 25
 prop fence_a 34 25
 prop fence_a 37 25
 prop fence_a 38 25
-prop bush_a 33 26 solid
-prop bush_b 38 26 solid
-prop bush_a 33 27 solid
-prop bush_b 38 27 solid
-prop bush_a 33 28 solid
-prop bush_b 38 28 solid
 prop barrel 39 26
 prop crate 32 25
 prop stump_a 40 29
 
 # the raiders' camp: the dead tree, what they pulled down, their stores and seats round the fire
 prop pine 49 25
-prop house_ruin 45 24
+prop house_burnt 44 23
 prop arch_rubble 51 20
 prop barrel 47 25
 prop barrel 48 25
@@ -144,22 +138,22 @@ prop flower_violet 6 21
 
 map
 35 ffffffffffffffwwwfffffffffffffffffffffffffffffffffffffff
-34 fffffffffff...wwwfffffffffffffffffffffffffffffffffffffff
-33 ffffffffff....wwwfffffffffffffffffkkkfffffffffffffffffff
+34 fffffffffff....wwwffffffffffffffffffffffffffffffffffffff
+33 ffffffffff.....wwwffffffffffffffffkkkfffffffffffffffffff
 32 ffff....ff....ww..fffffffffffffffkk......fffffffffffffff
-31 ffff..........ww...ffffffffffff..........fffffffffffffff
-30 fff....ff.....ww...ffff...fffff............f..ffffkfffff
-29 f....ffffff...ww...f..........................kkkkkkfkff
-28 f....ffffff..bbb...............................kkkkkkkkf
-27 ff...ffffff..bb.................................kkkkkkkf
-26 fff..ffffff.www............ffff....................kkkkf
+31 ffff.........ww....ffffffffffff..........fffffffffffffff
+30 fff....ff....ww....ffff...fffff............f..ffffkfffff
+29 f....ffffff..ww....f..........................kkkkkkfkff
+28 f....ffffff..bbb.................k....k........kkkkkkkkf
+27 ff...ffffff..bb..................k....k.........kkkkkkkf
+26 fff..ffffff.www............ffff..k....k............kkkkf
 25 ff....fffff.www.....kkk...fffff...........ff............
-24 ff.....ff...ww............ffff.....r......fff..........r
-23 fff.........ww.............fff....r......ffff......rrrr.
-22 ffff....ff..ww..............f....r.......fff.....rr...ff
-21 ffff....fff.ww...................r.......fff...rrr....ff
-20 fff.....fff.ww...................r............rrr....kkf
-19 ff..........ww......rrrrrrr......r...........rrr.....kkf
+24 ff.....ff....ww...........ffff.....r......fff..........r
+23 fff..........ww............fff....r......ffff......rrrr.
+22 ffff....ff...ww.............f....r.......fff.....rr...ff
+21 ffff....ffffww...................r.......fff...rrr....ff
+20 fff.....fffww....................r............rrr....kkf
+19 ff.........ww.......rrrrrrr......r...........rrr.....kkf
 18 ff..........www...rrrrrrrrrr.....r.........rrrr.....kkkf
 17 ff..........www.rrrrr....rrrrrr..rrrr....rrrrr....kkkkff
 16 ff........rrrbbrrrr........rrrrr.rrrrr.rrrrr......kkkkff
@@ -167,16 +161,16 @@ map
 14 rrrrrrrrrrr..ww....fff.....ff.rrrrrrrrrrr...fff.......ff
 13 rrrrrrrrrr...ww....ffff....fff....rrr......ff.....k...ff
 12 .............ww....fff.....fff............ff......kfffff
-11 ff...........www..fff.....fffff...................ffffff
-10 ff..rrrrrr...www...ff.......ff....................ffffff
+11 ff............www.fff.....fffff...................ffffff
+10 ff..rrrrrr....www..ff.......ff....................ffffff
  9 ff............www..fffff..........................ffffff
  8 ff..rrrrrr....wwww..f...............w...ffff......ffffff
  7 fff............www...............wwwwwwwfffff.....ffffff
  6 ffff..ffff......ww...............wwwwwwwwwfff....fffffff
  5 f...ffffff......ww..........ff...wwwwwwwwfffff....ffffff
- 4 f...fffff.......ww.......ffffff..wwwwwwwwfffff.....fffff
- 3 ff...........fffww.....ffffffff..ffwwwwwffffff.......fff
- 2 fffff....fffffffww....ffffffff..ffffffffffffffffff...fff
+ 4 f...fffff......ww........ffffff..wwwwwwwwfffff.....fffff
+ 3 ff...........ffww......ffffffff..ffwwwwwffffff.......fff
+ 2 fffff....ffffffww.....ffffffff..ffffffffffffffffff...fff
  1 ffffff..ffffffffwwffffffffffff..ffffffffffffffffffffffff
  0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffff
 end

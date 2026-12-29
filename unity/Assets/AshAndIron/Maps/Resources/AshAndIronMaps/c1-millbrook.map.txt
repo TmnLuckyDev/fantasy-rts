@@ -5,16 +5,16 @@ size 56 36
 legend g=grass r=road f=forest w=water k=rock b=bridge m=mine q=quarry
 row 0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffff
 row 1 ffffffggffffffffwwffffffffffffggffffffffffffffffffffffff
-row 2 fffffggggfffffffwwggggffffffffggffffffffffffffffffgggfff
-row 3 ffgggggggggggfffwwgggggffffffffggffwwwwwffffffgggggggfff
-row 4 fgggfffffgggggggwwgggggggffffffggwwwwwwwwfffffgggggfffff
+row 2 fffffggggffffffwwgggggffffffffggffffffffffffffffffgggfff
+row 3 ffgggggggggggffwwggggggffffffffggffwwwwwffffffgggggggfff
+row 4 fgggfffffggggggwwggggggggffffffggwwwwwwwwfffffgggggfffff
 row 5 fgggffffffggggggwwggggggggggffgggwwwwwwwwfffffggggffffff
 row 6 ffffggffffggggggwwgggggggggggggggwwwwwwwwwfffggggfffffff
 row 7 fffggggggggggggwwwgggggggggggggggwwwwwwwfffffgggggffffff
 row 8 ffggrrrrrrggggwwwwggfgggggggggggggggwgggffffggggggffffff
 row 9 ffggggggggggggwwwggfffffggggggggggggggggggggggggggffffff
-row 10 ffggrrrrrrgggwwwgggffgggggggffggggggggggggggggggggffffff
-row 11 ffgggggggggggwwwggfffgggggfffffgggggggggggggggggggffffff
+row 10 ffggrrrrrrggggwwwggffgggggggffggggggggggggggggggggffffff
+row 11 ffggggggggggggwwwgfffgggggfffffgggggggggggggggggggffffff
 row 12 gggggggggggggwwggggfffgggggfffggggggggggggffggggggkfffff
 row 13 rrrrrrrrrrgggwwggggffffggggfffggggrrrggggggffgggggkgggff
 row 14 rrrrrrrrrrrggwwggggfffgggggffgrrrrrrrrrrrgggfffgggggggff
@@ -22,35 +22,35 @@ row 15 ggggggggrrrrrbbrrggggggggggggrrrrrrrrrrrrrggggggggkkkfff
 row 16 ffggggggggrrrbbrrrrggggggggrrrrrgrrrrrgrrrrrggggggkkkkff
 row 17 ffggggggggggwwwgrrrrrggggrrrrrrggrrrrggggrrrrrggggkkkkff
 row 18 ffggggggggggwwwgggrrrrrrrrrrgggggrgggggggggrrrrgggggkkkf
-row 19 ffggggggggggwwggggggrrrrrrrggggggrgggggggggggrrrgggggkkf
-row 20 fffgggggfffgwwgggggggggggggggggggrggggggggggggrrrggggkkf
-row 21 ffffggggfffgwwgggggggggggggggggggrgggggggfffgggrrrggggff
-row 22 ffffggggffggwwggggggggggggggfggggrgggggggfffgggggrrgggff
-row 23 fffgggggggggwwgggggggggggggfffggggrggggggffffggggggrrrrg
-row 24 ffgggggffgggwwggggggggggggffffgggggrggggggfffggggggggggr
+row 19 ffgggggggggwwgggggggrrrrrrrggggggrgggggggggggrrrgggggkkf
+row 20 fffgggggfffwwggggggggggggggggggggrggggggggggggrrrggggkkf
+row 21 ffffggggffffwwgggggggggggggggggggrgggggggfffgggrrrggggff
+row 22 ffffggggffgggwwgggggggggggggfggggrgggggggfffgggggrrgggff
+row 23 fffggggggggggwwggggggggggggfffggggrggggggffffggggggrrrrg
+row 24 ffgggggffggggwwgggggggggggffffgggggrggggggfffggggggggggr
 row 25 ffggggfffffgwwwgggggkkkgggfffffgggggggggggffgggggggggggg
-row 26 fffggffffffgwwwggggggggggggffffggggggggggggggggggggkkkkf
-row 27 ffgggffffffggbbgggggggggggggggggggggggggggggggggkkkkkkkf
-row 28 fggggffffffggbbbgggggggggggggggggggggggggggggggkkkkkkkkf
-row 29 fggggffffffgggwwgggfggggggggggggggggggggggggggkkkkkkfkff
-row 30 fffggggffgggggwwgggffffgggfffffggggggggggggfggffffkfffff
-row 31 ffffggggggggggwwgggffffffffffffggggggggggfffffffffffffff
+row 26 fffggffffffgwwwggggggggggggffffggkggggkggggggggggggkkkkf
+row 27 ffgggffffffggbbggggggggggggggggggkggggkgggggggggkkkkkkkf
+row 28 fggggffffffggbbbgggggggggggggggggkggggkggggggggkkkkkkkkf
+row 29 fggggffffffggwwggggfggggggggggggggggggggggggggkkkkkkfkff
+row 30 fffggggffggggwwggggffffgggfffffggggggggggggfggffffkfffff
+row 31 ffffgggggggggwwggggffffffffffffggggggggggfffffffffffffff
 row 32 ffffggggffggggwwggfffffffffffffffkkggggggfffffffffffffff
-row 33 ffffffffffggggwwwfffffffffffffffffkkkfffffffffffffffffff
-row 34 fffffffffffgggwwwfffffffffffffffffffffffffffffffffffffff
+row 33 ffffffffffgggggwwwffffffffffffffffkkkfffffffffffffffffff
+row 34 fffffffffffggggwwwffffffffffffffffffffffffffffffffffffff
 row 35 ffffffffffffffwwwfffffffffffffffffffffffffffffffffffffff
-base human 4 14
+base human 7 14
 base orc 49 21
 source gold mine perhalf=1 stock=-1 workers=5
 source stone quarry perhalf=1 stock=-1 workers=5
 source wood forest perhalf=1 stock=-1 workers=-1
-place shrine_foes 23 18
+place shrine_foes 26 18
 place village_foes 37 16
 place bell 36 18
 place villagers 35 27
 place camp_foes 49 22
 place exit 54 24
-area start 2 12 7 6
+area start 4 12 7 6
 area shrine 20 15 8 9
 area crossing 11 14 7 4
 area village 29 10 14 12
@@ -120,17 +120,11 @@ prop fence_a 33 25
 prop fence_a 34 25
 prop fence_a 37 25
 prop fence_a 38 25
-prop bush_a 33 26
-prop bush_b 38 26
-prop bush_a 33 27
-prop bush_b 38 27
-prop bush_a 33 28
-prop bush_b 38 28
 prop barrel 39 26
 prop crate 32 25
 prop stump_a 40 29
 prop pine 49 25
-prop house_ruin 45 24
+prop house_burnt 44 23
 prop arch_rubble 51 20
 prop barrel 47 25
 prop barrel 48 25
@@ -211,6 +205,10 @@ block 23 21
 block 24 21
 block 23 22
 block 24 22
+block 45 23
+block 46 23
+block 45 24
+block 46 24
 block 33 25
 block 34 25
 block 37 25
@@ -218,18 +216,12 @@ block 38 25
 block 49 25
 block 50 25
 block 51 25
-block 33 26
-block 38 26
 block 49 26
 block 50 26
-block 33 27
-block 38 27
-block 33 28
-block 38 28
 block 33 29
 block 34 29
 block 35 29
 block 36 29
 block 37 29
 block 38 29
-checksum fnv1a32 eef9a181
+checksum fnv1a32 52919e74
