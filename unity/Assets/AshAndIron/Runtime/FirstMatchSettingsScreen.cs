@@ -130,7 +130,7 @@ namespace AshAndIron.Game
             // AI-054: SOUND shares the button row (a row of its own does not fit a 360x640 phone with safe-area insets). It is a device
             // setting: a tap applies and saves it at once, outside the match draft and its SAVE
             float bw = (w - 24) / 4f;
-            float wide = 18, rest = bw - wide / 3; // AI-473/488: the word COMFORT needs the room at both text sizes
+            float wide = fu >= 19 ? 26 : 18, rest = bw - wide / 3; // AI-473/488: the word COMFORT needs the room at both text sizes; AI-511: large text on a 320 wide page
             l.Sound = new Rect(x, y, bw + wide, c); l.Reset = new Rect(l.Sound.xMax + 8, y, rest, c); l.Save = new Rect(l.Reset.xMax + 8, y, rest, c); l.Close = new Rect(l.Save.xMax + 8, y, rest, c);
             y += c + 10; l.Bottom = y;
             l.Panel = new Rect(x - 10, l.Title.y - 8, w + 20, l.Bottom - l.Title.y + 4);

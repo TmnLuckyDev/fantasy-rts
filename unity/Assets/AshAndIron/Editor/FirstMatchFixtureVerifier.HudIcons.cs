@@ -102,7 +102,7 @@ public static partial class FirstMatchFixtureVerifier
                 Debug.Log("ART463 " + id.Replace(' ', '_') + at + " widest=" + Widest(name, size).ToString("0") + " button=" + button.width.ToString("0"));
                 // At 360 CSS px wide the font is 18 units and STONEHEART, one word, is 94 of 95: it can only be asked not to be cut there.
                 True(Widest(name, size) <= button.width - (size <= 15 ? 2f * FirstMatchHudIcons.SideMargin : 0f), "icons: " + id + " keeps a margin (" + Widest(name, size) + " in " + button.width + ")" + at);
-                Fits(button, name, size, dpr > 1f, "ability " + id + at); // at 1 device pixel Stoneheart keeps its whole word without an icon
+                Fits(button, name, size, size <= 15, "ability " + id + at); // at 360 CSS px wide Stoneheart keeps its whole word without an icon
             }
         }
         // "Army (8)" and "Workers (12)": the word under a full icon, the number beside it, all inside the button, 360 wide at 1 and 2 pixels.
