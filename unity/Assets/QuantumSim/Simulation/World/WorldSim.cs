@@ -667,6 +667,7 @@ namespace Quantum
         {
             var g = f.Global;
             if (g->WOutcome != 0) return;
+            BuildRules.KeepTraining(f, a); // AI-502: as an order given before this step
             g->Tick++;
             WorldProgression.Tick(f, a);
             StructureRules.TickUpgrades(f, a); // AI-242: a completed upgrade affects this tick's missile impacts.

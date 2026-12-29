@@ -10,6 +10,7 @@ namespace AshAndIron.Game.Rules
     //   state    revision, tick, nextId, bank[6], used[2], reserved[2], humanVisibility[] (length + cells), Code(outcome), Code(outcomeReason)
     //   units    count, then each: id team hp x y targetX targetY cargo cargoType work cooldown movement queued resource hero Code(kind) Code(order)
     //   buildings  same list and same fields as units
+    //   keep     (AI-502, only when not empty) -502, then every entry in turn order
     //   AI-261  Elf ambush kinds also hash ambushRevealedUntil and ambushWalking directly after Code(order).
     //   stats    version sinceTick gathered[6] unitsTrained[2] troopsTrained[2] buildingsBuilt[2] buildingsRazed[2] enemiesKilled[2] unitsLost[2] buildingsLost[2]
     //   seats    version Code(races[0]) Code(races[1]) Code(difficulty) [Code(computerStyle), AI-136, only when not Balanced]
@@ -42,6 +43,7 @@ namespace AshAndIron.Game.Rules
             h = Add(h, Code(s.outcome)); h = Add(h, Code(s.outcomeReason));
             if (s.surrendered != 0) h = Add(h, s.surrendered); // AI-270: every earlier hash is unchanged
             h = Units(h, s.units); h = Units(h, s.buildings);
+            if (s.keep != null && s.keep.Count > 0) { h = Add(h, -502); foreach (var v in s.keep) h = Add(h, v); } // AI-502: only while a soldier is on
             var st = s.stats;
             if (st == null) h = Add(h, -1);
             else

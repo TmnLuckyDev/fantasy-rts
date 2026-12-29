@@ -104,7 +104,8 @@ namespace Quantum
             if (p->Queued <= 0) return "empty_queue";
             var state = State(f, a, p->Id);
             int index = p->Queued - 1;
-            var row = Row(Race(f, team), QueuedRole(state, index));
+            int newest = QueuedRole(state, index);
+            var row = Row(Race(f, team), newest);
             if (f.Global->WReserved[team] < row.Population) return "empty_queue";
             f.Global->WReserved[team] -= row.Population;
             f.Global->Bank[team * 3 + Gold] += row.Gold;
@@ -112,6 +113,7 @@ namespace Quantum
             if (index < TrainLimit) state->TrainRoles[index] = 0;
             p->Queued--;
             if (p->Queued == 0) p->Cooldown = 0;
+            KeepCancelled(f, team, newest); // AI-502
             return "";
         }
 
