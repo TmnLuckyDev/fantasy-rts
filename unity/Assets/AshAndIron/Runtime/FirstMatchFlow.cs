@@ -567,13 +567,14 @@ namespace AshAndIron.Game
             if (untrusted) rematch = RematchStatus.Unavailable;
             var l = FirstMatchResultScreen.Compute(h, true, lossEndedMatch ? RematchStatus.Unavailable : rematch);
             string outcome = state.outcome;
-            Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
-            var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
-            GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
-            var detail = FirstMatchResultScreen.Detail(state, true);
-            if (untrusted) detail = FirstMatchResultScreen.Reason(state);
-            GUI.Label(l.Detail, detail, info2);
-            GUI.Label(l.Time, TimeText(state), info2);
+            if (l.Title.height > 0)
+            {
+                Frame(new Rect(l.Title.x - 10, l.Title.y - 6, l.Title.width + 20, l.Bottom - l.Title.y), brassTex, panelFill);
+                var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
+                GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
+            }
+            if (l.Detail.height > 0) GUI.Label(l.Detail, untrusted ? FirstMatchResultScreen.Reason(state) : FirstMatchResultScreen.Detail(state, true), info2);
+            if (l.Time.height > 0) GUI.Label(l.Time, TimeText(state), info2);
             if (l.Rows.Length > 0) DrawResultTable(l, state);
             if (departureEndedMatch) l.RematchNote = Rect.zero;
             DrawRematch(h, l, rematch, now);
@@ -581,8 +582,9 @@ namespace AshAndIron.Game
         // AI-472: the buttons of the offline end screen.
         void DrawEndingButtons(ResultLayout l, string easier, MatchMedals won, float now)
         {
-            if (GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
+            if (l.PlayAgain.height > 0 && GUI.Button(l.PlayAgain, "PLAY AGAIN", buttonOn)) { PlayAgain(now); return; }
             if (GUI.Button(l.Menu, "BACK TO MENU", button)) { BackToMenu(now); return; }
+            if (l.Easier.height <= 0) return;
             if (easier != null) { if (GUI.Button(l.Easier, FirstMatchResultScreen.EasierLabel(easier), button)) { PlayEasier(now); } }
             else if (won.Button != null && GUI.Button(l.Easier, won.Button, button)) PlayGoal(now); // after a win this place offers the goal
         }
@@ -626,7 +628,7 @@ namespace AshAndIron.Game
                 bool was = GUI.enabled; GUI.enabled = false;
                 Fitted(l.RematchDead, FirstMatchResultScreen.RematchText(status), button); GUI.enabled = was;
             }
-            if ((request || cancel) && GUI.Button(action, request ? "REMATCH" : "CANCEL", buttonOn) && Accept(now))
+            if ((request || cancel) && action.height > 0 && GUI.Button(action, request ? "REMATCH" : "CANCEL", buttonOn) && Accept(now))
                 rematchSession?.VoteRematch(request);
             if (GUI.Button(l.Menu, "BACK TO MENU", buttonOn)) BackToMenu(now);
         }
