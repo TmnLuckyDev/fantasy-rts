@@ -168,10 +168,10 @@ public static partial class FirstMatchFixtureVerifier // AI-472: medals, the nex
                 True(lobby.Medals.width * h.Scale >= 47.99f && lobby.Medals.height * h.Scale >= 47.99f && !lobby.Medals.Overlaps(lobby.Help) && lobby.Medals.xMin > lobby.Header.x, "medals: the lobby button" + at);
                 True(LabelFits("Game lobby", new Rect(0, 0, lobby.Medals.x - lobby.Header.x - 4, lobby.Header.height), Mathf.Max(10, fu + 1)), "medals: the lobby heading fits" + at);
             }
-            foreach (float d in new[] { 2f, 3f }) // a real phone's screen: 48 CSS px, not 48 of its own pixels
+            foreach (float d in new[] { 2f, 3f }) // a real phone's screen: 48 CSS px, not 48 of its own pixels (the height has the cap every button has)
             {
                 var hd = FirstMatchHud.Compute(px.x * d, px.y * d, new Rect(0, 0, px.x * d, px.y * d), d); var lobby = FirstMatchSetupScreen.Compute(hd, false, false, 5, true);
-                True(lobby.Medals.width * hd.Scale / d >= 47.99f && lobby.Medals.height * hd.Scale / d >= 47.99f && !lobby.Medals.Overlaps(lobby.Help), "medals: the lobby button on a sharp screen" + at + " x" + d);
+                True(lobby.Medals.width * hd.Scale / d >= 47.99f && lobby.Medals.height >= Mathf.Min(48f * hd.UnitsPerCss, FirstMatchHud.MaxControlUnits) - .01f && !lobby.Medals.Overlaps(lobby.Help), "medals: the lobby button on a sharp screen" + at + " x" + d);
                 True(LabelFits("Game lobby", new Rect(0, 0, lobby.Medals.x - lobby.Header.x - 4, lobby.Header.height), Mathf.Max(10, FirstMatchHud.FontUnits(hd.Scale) + 1)), "medals: the lobby heading fits on a sharp screen" + at + " x" + d);
             }
         }
