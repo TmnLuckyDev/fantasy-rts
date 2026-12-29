@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 14:20 / Coordinator (Claude): resumed after the usage limit
+
+- **User 14:08:** Claude and Codex go on every time there is usage, until 31 December (end set to 2026-12-31 00:00). The coordinator checks three times an hour; the Codex queue is `.tmp/coordinator/codex/queue31.ps1` and takes over when `queue24.ps1` has finished AI-492.
+- **`int/batch5` in `.tmp/ai-419` (2e5ae678):** AI-501, AI-490, AI-301e, AI-489, AI-494, AI-500, AI-497, AI-496, one text size on the style row, room version `b5-1`. An early whole-fixture run on the first of these gave ten failures. All came from new soldiers taking their own places and the longer Easy period, and the checks are updated. Not run again yet.
+- **Measured (five start times, scripts, `.tmp/coordinator/guardlab`):** Normal beats the average script at tick 7950 on average (8082 before), Hard at 7215 (6649 before), a late attack wins Easy 3 of 5 (4 of 5 before). Easy first hits the hall at about 7:22 (4:03 before).
+- **Claude agents running:** AI-498 (.tmp/ai-404) and AI-502 (.tmp/ai-400d), both wanted in batch5; AI-499 (.tmp/ai-400f), AI-301g (.tmp/ai-415), AI-506 (.tmp/ai-424, keep art/ and .tmp-lab/) for batch6.
+- **Next action:** join AI-498 and AI-502 into `int/batch5`, merge into `.tmp/ai-270`, `chain.sh batch5`, pictures, live online cases.
+
 ### 2026-12-29 11:50 / Coordinator (Claude): play styles on main
 
 - **On main, not deployed (tested as d483352c):** AI-136 play styles on the opponent page. `gate-full.sh batch4` green: fixture (1113 pins, new line `AI136_STYLES`), 80 parity scripts, goldens unchanged, build check 0 hits, strict online match and rematch. The row was seen at 320, 360 and 412; its words are uneven in size on small phones.
