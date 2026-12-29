@@ -6,7 +6,7 @@ namespace AshAndIron.Game
 {
     // AI-478: where a new match looks. The zoom is already the nearest one, so only the place is chosen. AI-498: the Hall, the own units and the start
     // mine and quarry stand in the middle of the free part of the screen, with as much explored land around them as that leaves. In a corner of a map the
-    // view goes past the map edge for it, by no more than EdgeSlack. Presentation only; it reads the explored grid and nothing hidden.
+    // view goes past the map edge for it: at the bottom as far as panning always could, at the top by TopSlack. Presentation only; it reads the explored grid and nothing hidden.
     public sealed partial class FirstMatchRuntime
     {
         public const int StartFrameTicks = 100; // a match older than 5 s is being resumed: it opens on the Hall as before
@@ -14,9 +14,10 @@ namespace AshAndIron.Game
 
         public const float CentreWeight = 40f; // score of one cell between the town's middle and the free part's middle, in explored cells
 
-        // AI-498: how far the camera may go past a map edge, in screen pixels: what the tall panel takes more than the panel of a fresh match. At the
-        // bottom the camera always could (ClampCamera keeps the edge above the tall panel); at the top it now can too.
-        public static float EdgeSlack(HudLayout tall) => Mathf.Max(0f, tall.BottomPixels - FirstMatchHud.Shrunk(tall, false).BottomPixels);
+        // AI-498: how far the camera may go past the map's top edge, in screen pixels, so that a town in that corner can stand near the middle. At the
+        // bottom ClampCamera already keeps the edge only above the tall panel, which is higher than the panel of a fresh match.
+        public const float TopShare = .3f; // of the free height of a fresh match
+        public static float TopSlack(HudLayout tall, float screenH) => Mathf.Max(0f, TopShare * (screenH - tall.TopPixels - FirstMatchHud.Shrunk(tall, false).BottomPixels));
 
         // What has to be seen: a point on the ground and how much picture stands to its sides, above it and below it (cells on the ground).
         public struct StartMust { public float x, y, side, above, below, weight; }
@@ -36,13 +37,13 @@ namespace AshAndIron.Game
             // the goal line and the small map hang over the top of the land
             float covered = h.MiniBig.width > 0 ? (h.MiniBig.yMax - h.Top.yMax) * h.Scale : 0f;
             gameCamera.transform.position = StartFrame(gameCamera.transform.position, gameCamera.transform.eulerAngles.x, gameCamera.orthographicSize,
-                gameCamera.pixelWidth, gameCamera.pixelHeight, h.BottomPixels, h.TopPixels, covered, state.humanVisibility, W, H, must, EdgeSlack(hud));
+                gameCamera.pixelWidth, gameCamera.pixelHeight, h.BottomPixels, h.TopPixels, covered, state.humanVisibility, W, H, must, Mathf.Max(0f, hud.BottomPixels - h.BottomPixels), TopSlack(hud, gameCamera.pixelHeight));
         }
 
-        // The camera place within StartReach of `position` (within `slack` pixels of the map) that shows the most: first what must be seen, then the
+        // The camera place within StartReach of `position` (past the map by at most the two slacks, in pixels) that shows the most: first what must be seen, then the
         // town (all of `must`) in the middle of the free part together with the explored cells. Cells under the covered strip at the top count for little.
         public static Vector3 StartFrame(Vector3 position, float pitch, float size, float screenW, float screenH, float bottomPx, float topPx, float coveredPx,
-            int[] fog, int mapW, int mapH, IList<StartMust> must, float slack = 0f)
+            int[] fog, int mapW, int mapH, IList<StartMust> must, float bottomSlack = 0f, float topSlack = 0f)
         {
             float sin = Mathf.Sin(pitch * Mathf.Deg2Rad), forward = position.y * Mathf.Cos(pitch * Mathf.Deg2Rad) / sin;
             float unit = 2f * size / Mathf.Max(1f, screenH), halfW = unit * screenW * .5f;
@@ -61,7 +62,7 @@ namespace AshAndIron.Game
             for (int j = -steps; j <= steps; j++)
             for (int i = -steps; i <= steps; i++)
             {
-                var p = ClampToMap(position + new Vector3(i * StartStep, 0, j * StartStep), pitch, size, screenW, screenH, bottomPx + slack, topPx + slack, mapW, mapH);
+                var p = ClampToMap(position + new Vector3(i * StartStep, 0, j * StartStep), pitch, size, screenW, screenH, bottomPx + bottomSlack, topPx + topSlack, mapW, mapH);
                 float left = p.x - halfW, right = p.x + halfW, near = p.z + forward + low, far = p.z + forward + high, open = p.z + forward + clear;
                 float score = 0;
                 for (int n = 0; n < must.Count; n++)

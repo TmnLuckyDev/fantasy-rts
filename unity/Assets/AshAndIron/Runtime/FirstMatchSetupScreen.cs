@@ -65,14 +65,12 @@ namespace AshAndIron.Game
                 l.Compact = true;
                 cardH = (avail - PanelH(0, vg, pad) - offerH) / rows;
             }
-            // AI-498: a tall phone with full cards and the PRACTICE row had no place left for the title. The gaps close first, then the cards give
-            // up the second name line they keep free.
-            float Above(float card, float v, float p) => h.Height - h.InsetB - 8 - footH - 6 - (PanelH(card, v, p) + (practiceOffer ? ctl + v : 0f)) - 4 - (h.InsetT + 8);
-            if (!landscape && !l.Compact && cards > 2 && Above(cardH, vg, pad) < 30f)
+            // AI-498: a tall phone with full cards and the PRACTICE row had no place left for the title. Each card gives up the second name line it kept
+            // free; the rows from PLAY down stay where they are without the offer.
+            if (practiceOffer && !landscape && !l.Compact && l.Narrow && cards > 2)
             {
-                vg = 6; pad = 12; offerH = practiceOffer ? ctl + vg : 0f; w0 = pw - 2 * pad; cw = (w0 - g) / 2f;
-                float missing = TitleRoom - Above(cardH, vg, pad);
-                if (missing > 0 && l.Narrow) cardH -= Mathf.Min(Mathf.Ceil(missing / rows), (fu + 3) * 1.15f);
+                float missing = TitleRoom - (h.Height - h.InsetB - 8 - footH - 6 - (PanelH(cardH, vg, pad) + offerH) - 4 - (h.InsetT + 8));
+                if (missing > 0) cardH -= Mathf.Min(Mathf.Ceil(missing / rows), (fu + 3) * 1.15f);
             }
             float panelH = PanelH(cardH, vg, pad) + offerH;
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;

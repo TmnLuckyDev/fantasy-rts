@@ -148,7 +148,7 @@ namespace AshAndIron.Game
         {
             if(density||gameCamera==null||state==null)return;
             var h=Hud();
-            float edge=h.TopPixels+EdgeSlack(hud); /* AI-498: a town in a corner of the map can stand in the middle */
+            float edge=h.TopPixels+TopSlack(hud,gameCamera.pixelHeight); /* AI-498: a town in a corner of the map can stand in the middle */
             gameCamera.transform.position=ClampToMap(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,edge,W,H); /* AI-460: the tall panel, so selecting never moves the camera */
             gameCamera.transform.position=ClampToMap(KeepExplored(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,state.humanVisibility,W,H),gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,edge,W,H); // AI-462: never only black
         }
