@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
 using AshAndIron.Game.View;
@@ -82,14 +81,13 @@ public static partial class FirstMatchFixtureVerifier
 
         var room = new RoomSetup { Map = FirstMatchSettings.AshfordOriginal, Cap = 400, Gold = 0, Wood = 0, Stone = 0 };
         True(RoomSetup.TryParse(room.Encode(), out var guest, out _), "the existing room payload carries the host's bank and cap");
-        var driver = typeof(AshAndIron.QuantumSim.Driver.RoomMatchView).Assembly.GetType("AshAndIron.QuantumSim.Driver.QuantumMatchDriver");
-        var roomConfig = driver.GetMethod("RoomConfig", BindingFlags.Static | BindingFlags.NonPublic);
         foreach (var setup in new[] { room, guest })
         {
-            var config = roomConfig.Invoke(null, new object[] { setup });
-            var type = config.GetType();
-            Equal(400, (int)type.GetField("WorldPopulationCap").GetValue(config), "Quantum receives the host's cap");
-            Equal("0,0,0", string.Join(",", (int[])type.GetField("WorldStarting").GetValue(config)), "Quantum receives the full zero bank");
+            True(RoomKitStart.TryRead("0:|0:", setup, RoomHeroKits.TryDecode, out var kits, out _),
+                "the room has a Standard kit agreement");
+            var config = AshAndIron.QuantumSim.Driver.QuantumMatchDriver.RoomConfig(setup, kits);
+            Equal(400, config.WorldPopulationCap, "Quantum receives the host's cap");
+            Equal("0,0,0", string.Join(",", config.WorldStarting), "Quantum receives the full zero bank");
         }
     }
 }

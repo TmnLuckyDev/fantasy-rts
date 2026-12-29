@@ -146,13 +146,15 @@ namespace AshAndIron.QuantumSim.Driver
                 if (result != ErrorCode.Ok) { c.Disconnect(); Retry("join " + result); return; } // e.g. the old connection is still counted as active
                 client = c;
 
-                bool otherHere = false;
-                foreach (var p in c.CurrentRoom.Players.Values) if (!p.IsLocal && !p.IsInactive) { otherHere = true; opponentActor = p.ActorNumber; }
+                var peer = RoomPeer();
                 if (RoomText(RoundProperty) != match.RoundId.ToString("N")) { GiveUp(Over, "other round"); return; }
                 if (c.CurrentRoom.CustomProperties.ContainsKey(ForfeitProperty)) { GiveUp(Over, "forfeited", true); return; }
-                if (!otherHere) { GiveUp(Over, "nobody to sync from"); return; } // both away = no result
+                if (peer == null) { GiveUp(Over, "nobody to sync from"); return; } // both away = no result
                 if (!RoomSetup.TryParse(RoomText("cfg"), out var joined, out var bad)) { GiveUp(bad, "setup"); return; }
+                opponentActor = peer.ActorNumber;
                 setup = joined;
+                bool returningHost = c.LocalPlayer.ActorNumber == RoomHost.CreatorActor;
+                if (!ReadRejoinKits(peer, returningHost, out var kitError)) { GiveUp(Over, kitError); return; }
                 RoundNumber = c.CurrentRoom.CustomProperties[RoundNumberProperty] is int n ? n : 0;
                 MatchId = RoundNumber > 0 ? match.RoundId : Guid.Empty;
 
@@ -161,11 +163,12 @@ namespace AshAndIron.QuantumSim.Driver
                 c.EventReceived += ObserveRoomEvent;
                 ReadRematchRound();
                 var args = new SessionRunner.Arguments();
-                args.InitForMultiplayer(RoomConfig(setup), c, c.UserId, ShutdownConnectionOptions.None);
+                args.InitForMultiplayer(RoomConfig(setup, kitStart), c, c.UserId, ShutdownConnectionOptions.None);
                 args.StartGameTimeoutInSeconds = SyncSeconds;
                 args.CancellationToken = token;
                 var started = (QuantumRunner)await SessionRunner.StartAsync(args); // returns once the other client's snapshot is in
                 if (token.IsCancellationRequested) { started.Shutdown(); return; }
+                if (!AgreedConfig(started.Game.Configurations.Runtime)) { started.Shutdown(); GiveUp(Over, KitChanged); return; }
                 runner = started;
                 syncDeadline = Time.realtimeSinceStartup + SyncSeconds;
                 runner.Game.AddPlayer(new RuntimePlayer());
@@ -179,8 +182,6 @@ namespace AshAndIron.QuantumSim.Driver
             Seed = runner.Game.Configurations.Runtime.Seed;
             if (roomView == null) // cold start: the lobby launches the match from the setup
             {
-                localHero = client.LocalPlayer.CustomProperties[HeroProperty] is int hero && hero == 1 ? 1 : 0;
-                setup.Heroes = RoomHeroes();
                 roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch, () => lostReason);
                 SetPhase(RoomPhase.Running);
             }

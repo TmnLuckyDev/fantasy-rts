@@ -50,6 +50,9 @@ namespace AshAndIron.Game
         bool OpenRoom(MatchSessionRequest req)
         {
             LeaveRoom();
+            req.HeroKitRuleVersion = RoomHeroKits.RuleVersion;
+            req.HeroKitFor = RoomHeroKitStore.ReadCode;
+            req.DecodeHeroKit = RoomHeroKits.TryDecode;
             var s = MatchBackends.Create(OnlineBackend) as IRoomSession;
             if (s == null) { onlineNote = "Online matches are not available in this build."; return false; }
             if (!s.Start(req)) { onlineNote = s.Status.Length > 0 ? s.Status : "Could not open the room."; return false; }
