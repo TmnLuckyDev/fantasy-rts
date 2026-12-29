@@ -16,6 +16,7 @@ namespace AshAndIron.Game.Rules
         public int[] bank0 = { 0, 0, 0 }, bank1 = { 0, 0, 0 }; // gold, wood, stone
         public int[] heroLevel = { 1, 1 };       // the player's hero start level (floor): [0] Vanguard, [1] Pathfinder
         public int[] heroLimit = { 0, 0 };       // highest level in this mission, 0 = none; equal to heroLevel = fixed level
+        public int targetTicks;                  // the third star: main and optional goal within this time; 0 = no time limit
         public bool heroMayReturn;               // false: the mission is lost when a hero of the player falls; true: it may be bought back at the hall
         public MissionPlace[] place = new MissionPlace[0];
         public string[] buildings, units, research; // kinds and research lines allowed at the start (locks arrive with AI-527)
