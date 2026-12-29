@@ -122,7 +122,7 @@ namespace AshAndIron.Game
         {
             if (!online) return Ending(h, easier, medals, goalLine, note); // AI-472
             var l = new ResultLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
+            float fu = FirstMatchHud.FontUnits(h.CssScale), rowH = Mathf.Max(28f, fu * 1.9f);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(460)), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
             l.Title = new Rect(x, y, w, fu * 2.6f); y = l.Title.yMax;
             l.Detail = new Rect(x, y, w, fu * 3.2f); y = l.Detail.yMax; // AI-093 step 4: two lines (matchup and difficulty, then the fallen hall)
@@ -131,7 +131,7 @@ namespace AshAndIron.Game
             l.Rows = new Rect[8];
             for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, rowH); y = l.Rows[i].yMax; }
             float bw = (w - 8) / 2f;
-            float control = Mathf.Max(h.ControlH, 48f / h.Scale);
+            float control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss);
             bool waiting = rematch == RematchStatus.Waiting;
             bool offer = OffersRematch(rematch);
             bool showNote = RematchText(rematch).Length > 0;
@@ -156,7 +156,7 @@ namespace AshAndIron.Game
         static ResultLayout Ending(HudLayout h, bool third, int medals, bool goalLine, bool note)
         {
             var l = new ResultLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale);
+            float fu = FirstMatchHud.FontUnits(h.CssScale), control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - w) * .5f, room = h.Height - h.InsetT - h.InsetB - 20;
             float titleH = fu * 2.55f, verdictH = fu * 2.6f, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
             float buttonsH = 8 + control + (third ? 8 + control : 0), noteH = note ? fu * 2.6f : 0, rowFull = fu * 1.45f, rowLeast = fu * 1.15f, artLeast = 48, artMost = 150;
@@ -194,7 +194,7 @@ namespace AshAndIron.Game
         static ResultLayout WideEnding(HudLayout h, bool third, int medals, bool goalLine, bool note)
         {
             var l = new ResultLayout();
-            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale), inner = h.Width - h.InsetL - h.InsetR;
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.CssScale), control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss), inner = h.Width - h.InsetL - h.InsetR;
             float pw = Mathf.Min(inner - 36 * u, 700 * u), x = h.InsetL + (inner - pw) * .5f, g = 16 * u, col = (pw - g) * .5f, rx = x + col + g;
             float top = h.InsetT + 8 * u, bottom = h.Height - h.InsetB - 8 * u, room = bottom - top;
             float titleH = fu * 2.3f, verdictH = fu * 2.6f, smallH = fu * 1.3f, buttonsH = control + (third ? vgap(u) + control : 0);

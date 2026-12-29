@@ -146,7 +146,7 @@ namespace AshAndIron.Game
                 groupNumberStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.UpperLeft };
                 groupCountStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.LowerRight, normal = { textColor = Color.white } };
             }
-            groupNumberStyle.fontSize = groupCountStyle.fontSize = FirstMatchHud.FontUnits(h.Scale);
+            groupNumberStyle.fontSize = groupCountStyle.fontSize = FirstMatchHud.FontUnits(h.CssScale);
             bool groupable = GroupableSelection;
             for (int n = 1; n <= ArmyGroupCount; n++)
             {
@@ -154,7 +154,7 @@ namespace AshAndIron.Game
                 var info = Group(n);
                 if (info.Count == 0)
                 {
-                    DrawEmptyGroup(r, n, h.Scale, groupable);
+                    DrawEmptyGroup(r, n, h.CssScale, groupable);
                 }
                 else
                 {

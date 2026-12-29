@@ -17,7 +17,7 @@ namespace AshAndIron.Game
         // The banner: on the land under the top bar, the opponent line and the floating minimap, never over the command block.
         public static Rect TroubleRect(HudLayout h, bool leave)
         {
-            float fu = FirstMatchHud.FontUnits(h.Scale) + 1, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 2 * FirstMatchHud.Margin, 380);
+            float fu = FirstMatchHud.FontUnits(h.CssScale) + 1, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 2 * FirstMatchHud.Margin, 380);
             float height = (leave ? 2 : 1) * fu * 1.4f + 16;
             float y = FirstMatchGoal.SlotTop(h, true); if (h.MiniBig.height > 0) y = Mathf.Max(y, h.MiniBig.yMax);
             y = Mathf.Min(y + 8, h.Bottom.y - height - 4);
@@ -27,7 +27,7 @@ namespace AshAndIron.Game
         public static OnlineMenuLayout Compute(HudLayout h)
         {
             var l = new OnlineMenuLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, pad = 14, pw = Mathf.Min(inner - 32, 300), w = pw - 2 * pad;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, pad = 14, pw = Mathf.Min(inner - 32, 300), w = pw - 2 * pad;
             float titleH = fu * 2f, clockH = fu * 1.5f, bodyH = fu * 2.8f, button = Mathf.Max(52, h.ControlH), g = 10;
             float ph = pad + titleH + clockH + bodyH + g + button + g + button + g + button + pad; // AI-473: COMFORT under the other two
             float x = h.InsetL + (inner - pw) * .5f, y = Mathf.Max(h.Top.yMax + 4, (h.Top.yMax + h.Bottom.y - ph) * .5f);
@@ -61,7 +61,7 @@ namespace AshAndIron.Game
             float right = h.MiniBig.width > 0 && h.MiniBig.y < plate.yMax ? h.MiniBig.x - 4 : h.Width - h.InsetR - FirstMatchHud.Margin;
             return right - plate.xMax;
         }
-        public static Rect IdentityRect(HudLayout h, float textWidth) { float t = FirstMatchHud.FontUnits(h.Scale) * 1.35f + 4; return new Rect(h.InsetL + FirstMatchHud.Margin, h.Top.yMax + 2, textWidth + 24, t); }
+        public static Rect IdentityRect(HudLayout h, float textWidth) { float t = FirstMatchHud.FontUnits(h.CssScale) * 1.35f + 4; return new Rect(h.InsetL + FirstMatchHud.Margin, h.Top.yMax + 2, textWidth + 24, t); }
     }
 
     // AI-470: has an online match stopped getting ticks? Presentation only. Short hiccups never show: the banner needs ShowAfter seconds with no

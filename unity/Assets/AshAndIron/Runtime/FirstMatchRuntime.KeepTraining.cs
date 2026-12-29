@@ -33,9 +33,9 @@ namespace AshAndIron.Game
             GUI.Box(r, "", buttonStyle);
             if (on) GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4), keepFill);
             var style = TileCostStyle(); int size = style.fontSize; var color = style.normal.textColor; var align = style.alignment;
-            float word = FirstMatchHud.FontUnits(h.Scale) * 1.18f;
+            float word = FirstMatchHud.FontUnits(h.CssScale) * 1.18f;
             DrawQueuePortrait(new Rect(r.x, r.y - 1, r.width, r.height - word + 8), kind);
-            style.fontSize = FirstMatchHud.FontUnits(h.Scale); style.alignment = TextAnchor.MiddleCenter; style.normal.textColor = on ? Color.white : new Color(.831f, .78f, .686f);
+            style.fontSize = FirstMatchHud.FontUnits(h.CssScale); style.alignment = TextAnchor.MiddleCenter; style.normal.textColor = on ? Color.white : new Color(.831f, .78f, .686f);
             FitLabel(new Rect(r.x + 1, r.yMax - word - 1, r.width - 2, word), on ? "ON" : "AUTO", style);
             style.fontSize = size; style.normal.textColor = color; style.alignment = align;
             GUI.color = tone;

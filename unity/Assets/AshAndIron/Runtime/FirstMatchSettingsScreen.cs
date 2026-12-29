@@ -113,7 +113,7 @@ namespace AshAndIron.Game
         public static SettingsLayout Compute(HudLayout h)
         {
             var l = new SettingsLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 40, 440), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 14;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), c = h.ControlH, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 40, 440), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 14;
             l.Title = new Rect(x, y, w, fu * 2.2f); y = l.Title.yMax + 4;
             float vw = Mathf.Max(80, fu * 5.2f), lw = w - 2 * c - vw - 18;
             l.Labels = new Rect[MatchSettingsForm.Rows]; l.Minus = new Rect[MatchSettingsForm.Rows]; l.Values = new Rect[MatchSettingsForm.Rows]; l.Plus = new Rect[MatchSettingsForm.Rows];
@@ -141,7 +141,7 @@ namespace AshAndIron.Game
         static SettingsLayout ComputeWide(HudLayout h)
         {
             var l = new SettingsLayout();
-            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, gap = 2 * u, inner = h.Width - h.InsetL - h.InsetR;
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.CssScale), c = h.ControlH, gap = 2 * u, inner = h.Width - h.InsetL - h.InsetR;
             float w = Mathf.Min(inner - 36 * u, 700 * u), x = h.InsetL + (inner - w) * .5f, g = 14 * u, col = (w - g) * .5f, y = h.InsetT + 8 * u;
             l.Title = new Rect(x, y, w, fu * 2f); y = l.Title.yMax + gap;
             float vw = Mathf.Max(80, fu * 4.4f), lw = col - 2 * c - vw - 18;
