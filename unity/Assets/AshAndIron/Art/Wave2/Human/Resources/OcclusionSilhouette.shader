@@ -39,8 +39,8 @@ Shader "AshAndIron/OcclusionSilhouette"
                     if (_Halo > .5) return fixed4(_Colour.rgb, (Ring(i.uv, px * 2, false) < .08 ? .95 : _Alpha) * i.color.a); // the old look
                     // AI-498: a filled shape over a roof read as a stain (the AI-448 shading too); the outline alone says "someone is behind this"
                     if (Ring(i.uv, px * 1.5, false) < .08) return fixed4(.07, .05, .04, .95 * i.color.a);
-                    if (Ring(i.uv, px * 4, false) < .08) return fixed4(lerp(_Colour.rgb, fixed3(1, 1, 1), .2), i.color.a);
-                    if (Ring(i.uv, px * 5.5, false) < .08) return fixed4(.07, .05, .04, .7 * i.color.a);
+                    if (Ring(i.uv, px * 5, false) < .08) return fixed4(lerp(_Colour.rgb, fixed3(1, 1, 1), .5), i.color.a); // light enough to show on a roof of the same seat colour
+                    if (Ring(i.uv, px * 6.5, false) < .08) return fixed4(.07, .05, .04, .7 * i.color.a);
                     return fixed4(_Colour.rgb, _Alpha * i.color.a);
                 }
                 clip(_Halo - .5); // nothing is drawn outside the shape, so a unit in front of an occluder gets no halo
