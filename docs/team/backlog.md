@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-531**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-541**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 5 | 2 | 3 | 0 |
-| Next | 10 | 5 | 5 | 0 |
-| Later | 12 | 3 | 5 | 4 |
+| Next | 14 | 7 | 7 | 0 |
+| Later | 15 | 4 | 7 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **41** | 15 | 20 | 6 |
+| **Total open** | **48** | 18 | 24 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -48,6 +48,30 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-493
 
 ## Next
+
+### AI-532 Map for campaign mission 2 (S)
+
+- Player: A marsh with reeds, causeways and three camps.
+- Left: Codex queue.
+- Depends on: AI-521
+
+### AI-535 Rank 2 of the hero skills (M)
+
+- Player: A hero can make a learned skill better.
+- Left: Twelve numbers approved 2026-12-29. Claude agent running (c/ai-535-rank2).
+- Depends on: AI-518
+
+### AI-536 Faults from code review 30 (S)
+
+- Player: A way out of the result page in low windows, invite links in an open page, quiet logs, unseen walls stay unseen.
+- Left: Codex queue.
+- Depends on: AI-517
+
+### AI-537 Talk scenes, named people and finds (M)
+
+- Player: Each mission opens and closes with people talking, with camera and portraits.
+- Left: Claude agent running (c/ai-537-talk-scenes).
+- Depends on: AI-525
 
 ### AI-526 Mission 1 playable from the menu (S)
 
@@ -110,6 +134,24 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-425
 
 ## Later
+
+### AI-538 Portraits for the people of the campaign (M)
+
+- Player: Oda, Tam, Corven, Gorak and the soldiers have faces.
+- Left: Original art after the brief in ai-520a-human-campaign.md; until then unit pictures stand in.
+- Depends on: AI-537
+
+### AI-539 Keepsakes for the campaign hero (M)
+
+- Player: What you find off the road gives your hero a lasting bonus.
+- Left: Four permanent bonuses from the optional finds in missions 1, 2, 4 and 7 (AI-534, addition 4). Numbers shown to the user before they go live.
+- Depends on: AI-526
+
+### AI-540 Time of day on campaign maps (S)
+
+- Player: Dawn, mist, night and evening set the mood of each mission.
+- Left: Soft ground tint per mission, units and rings not tinted (AI-534, addition 5).
+- Depends on: AI-526
 
 ### AI-530 Missions 2 to 8 (L)
 
