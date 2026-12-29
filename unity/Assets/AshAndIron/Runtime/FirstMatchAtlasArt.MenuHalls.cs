@@ -29,6 +29,9 @@ namespace AshAndIron.Game
         public static string MenuRaceKind(string race) => race == FirstMatchRaces.Dwarf ? "Hammerguard" : FirstMatchRaces.Kind(race, Role.Blade);
         public static Texture MenuRacePicture(string race) => race == null ? null : MenuHero(race, MenuRaceKind(race));
 
+        // AI-488: true while the soldier is still on its way (false once it could not be made, or with ?art=classic).
+        public static bool MenuPictureComing(string race) => Enabled && !hallFailed.Contains(race + "|" + MenuRaceKind(race));
+
         // AI-459: the picture of a race's hero for the lobby, kept and let go like the hall's.
         public static Texture MenuHero(string race, string kind) => race == null || kind == null ? null : MenuHall(race + "|" + kind);
 

@@ -163,8 +163,9 @@ namespace AshAndIron.Game.Rules
             if (skillId == HurledAxe || skillId == PinningShot)
             {
                 long r2 = (long)d.Radius * d.Radius; const long px2 = (long)FirstMatchCombat.UnitsPerCell * FirstMatchCombat.UnitsPerCell;
-                long ax = x - u.x, ay = y - u.y;
-                if ((ax * ax + ay * ay) * px2 > r2) { reason = FirstMatchHeroes.CastRange; return "Out of range."; }
+                long ax = (long)x - u.x, ay = (long)y - u.y;
+                // AI-301j: bounded before squaring, so that no coordinate of an order can wrap into range
+                if (Math.Abs(ax) > d.Radius || Math.Abs(ay) > d.Radius || (ax * ax + ay * ay) * px2 > r2) { reason = FirstMatchHeroes.CastRange; return "Out of range."; }
                 MatchUnit target = null; long best = 0;
                 foreach (var e in s.units)
                 {
@@ -172,7 +173,8 @@ namespace AshAndIron.Game.Rules
                     long dx = e.x - x, dy = e.y - y, c = dx * dx + dy * dy;
                     if (target == null || c < best || c == best && e.id < target.id) { target = e; best = c; }
                 }
-                if (target == null) { reason = FirstMatchAbilities.NoTarget; return "No visible enemy within reach."; }
+                // AI-301j: the aim has to be at the enemy, as the preview demands (2.5 cells)
+                if (target == null || best * 4 > AimSnapHalfCells * AimSnapHalfCells) { reason = FirstMatchAbilities.NoTarget; return "No visible enemy within reach."; }
                 FirstMatchSimulation.SkillHit(s, team, u.kind, target, d.Power);
                 if (skillId == PinningShot) s.kits.data[at] = target.id;
             }
@@ -187,6 +189,7 @@ namespace AshAndIron.Game.Rules
             reason = CastOk; return "";
         }
 
+        public const int AimSnapHalfCells = 5; // 2.5 cells, the farthest an aimed enemy skill may land from its target
         const int FlareRadius = 8, FireRadius = 64, BurnInterval = 20, BurnPower = 3;
 
         static bool Within(int ax, int ay, int bx, int by, int radius)
@@ -297,10 +300,14 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
+        static bool InBlast(MatchState s, MatchUnit caster, MatchUnit e, int x, int y) => FirstMatchRaces.Of(e.kind).IsUnit && !FirstMatchRaces.IsShip(e.kind) &&
+            Within(x, y, e.x, e.y, FireRadius) && FirstMatchSimulation.CanSee(s, caster, e);
+        // AI-301j: would a Fire Pot on (x, y) reach anybody? The preview asks before it offers the cast.
+        public static bool BlastHasEnemy(MatchState s, MatchUnit caster, int x, int y) => s.units.Exists(e => InBlast(s, caster, e, x, y));
+
         static string CastFirePot(MatchState s, MatchUnit caster, SkillDef skill, int x, int y)
         {
-            var victims = s.units.FindAll(e => FirstMatchRaces.Of(e.kind).IsUnit && !FirstMatchRaces.IsShip(e.kind) &&
-                Within(x, y, e.x, e.y, FireRadius) && FirstMatchSimulation.CanSee(s, caster, e));
+            var victims = s.units.FindAll(e => InBlast(s, caster, e, x, y));
             if (victims.Count == 0) return FirstMatchAbilities.NoTarget;
             // Closest to impact first, then lowest id.
             victims.Sort((a, b) =>

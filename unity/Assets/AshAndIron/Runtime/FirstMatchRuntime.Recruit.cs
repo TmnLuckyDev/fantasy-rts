@@ -87,21 +87,21 @@ namespace AshAndIron.Game
         public static SheetLayout Layout(HudLayout h)
         {
             var l = new SheetLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 12, 420);
-            float high = Mathf.Min(h.Height * .5f, h.Bottom.y - h.Top.yMax - 4), title = fu * 1.6f;
+            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 12, h.Wide(420));
+            float high = Mathf.Min(h.Height * (h.ShortWide ? 1f : .5f), h.Bottom.y - h.Top.yMax - 4), title = fu * 1.6f;
             l.Panel = new Rect(h.InsetL + (inner - w) * .5f, h.Bottom.y - high, w, high);
             l.Title = new Rect(l.Panel.x + 8, l.Panel.y + 3, w - 16, title);
             l.Body = new Rect(l.Panel.x + 4, l.Title.yMax + 2, w - 8, l.Panel.yMax - l.Title.yMax - 5);
             return l;
         }
         public static int Lines(bool does, bool locked) => does || locked ? 3 : 2; // AI-483: name, what it does, price (and why not)
-        public const float RowGap = 4f;
+        public const float RowGap = 4f, PlusInset = 2f; // AI-488: +5 flush with the row lost its right edge in large text
         public static float RowHeight(HudLayout h) => Mathf.Max(h.ControlH, FirstMatchHud.FontUnits(h.Scale) * 3.6f);
         public static float MaxScroll(HudLayout h, int rows) => Mathf.Max(0f, rows * (RowHeight(h) + RowGap) - RowGap - Layout(h).Body.height);
         public static Rect Row(HudLayout h, int n, float scroll) { var b = Layout(h).Body; return new Rect(b.x, b.y + n * (RowHeight(h) + RowGap) - scroll, b.width - 6, RowHeight(h)); }
         // AI-475: a tap anywhere on a row trains one; +5 trains five (never a hero). `row` must hold the point.
         public static int TapAmount(HudLayout h, Rect row, Vector2 at, bool hero) => !hero && Plus(h, row, true).Contains(at) ? Batch : 1;
-        public static Rect Plus(HudLayout h, Rect row, bool five) => new Rect(row.xMax - (five ? h.ControlH : h.ControlH * 2 + RowGap), row.y + (row.height - h.ControlH) * .5f, h.ControlH, h.ControlH);
+        public static Rect Plus(HudLayout h, Rect row, bool five) => new Rect(row.xMax - PlusInset - (five ? h.ControlH : h.ControlH * 2 + RowGap), row.y + (row.height - h.ControlH) * .5f, h.ControlH, h.ControlH);
     }
 
     public sealed partial class FirstMatchRuntime

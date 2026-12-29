@@ -52,9 +52,9 @@ writeFileSync('p1-loadout-pinning.replay', script({ races: 'human human', fodder
 // From that cell the commands try a miss, one cell beyond reach, the inclusive
 // range edge, and an immediate recast. The replay then runs past the effect.
 function directedSkill(seat, id, hero, range) {
-  const race = hero === 4 ? 'orc' : 'human';
-  const role = hero === 1 ? 'Vanguard' : 'Pathfinder';
-  const sig = hero === 1 ? 1 : 2;
+  const race = hero >= 3 ? 'orc' : 'human';
+  const role = hero === 1 || hero === 3 ? 'Vanguard' : 'Pathfinder';
+  const sig = hero === 1 || hero === 3 ? 1 : 2;
   const foe = 1 - seat, dir = seat === 0 ? 1 : -1;
   const x = seat === 0 ? 10 : 25, y = 12, edge = x + range * dir;
   const rows = ['AIREPLAY 1', `setup ${race} ${race} normal nocomputer`,
@@ -88,6 +88,8 @@ function directedSkill(seat, id, hero, range) {
   } else {
     cmd(413, seat, 'Issue', 12, 0, 0, 17, 'Attack');
   }
+  // AI-301j: an axe aimed far from its target, or at coordinates that would wrap, is refused by both
+  if (id === 34) for (const [ax, ay] of [[x - dir, y], [x + dir, y], [2147483647, y], [-2147483648 + x, y], [x, 2147483647]]) cmd(413, seat, 'SkillCast', 12, ax, ay, id);
   cmd(414, seat, 'SkillCast', 12, edge, y, id);
   cmd(415, seat, 'SkillCast', 12, edge, y, id);
   if (id === 28 || id === 39) cmd(416, foe, 'Issue', 17, edge, y + 4, 0, 'Move');
@@ -98,7 +100,7 @@ function directedSkill(seat, id, hero, range) {
 }
 
 for (const [id, hero, range] of [[22, 1, 4], [27, 2, 5], [28, 2, 4], [29, 2, 4],
-  [35, 4, 4], [37, 4, 1], [38, 4, 3], [39, 4, 4]]) {
+  [34, 3, 4], [35, 4, 4], [37, 4, 1], [38, 4, 3], [39, 4, 4]]) {
   for (const seat of [0, 1])
     writeFileSync(`p1-loadout-skill-${id}-seat-${seat}.replay`, directedSkill(seat, id, hero, range));
 }

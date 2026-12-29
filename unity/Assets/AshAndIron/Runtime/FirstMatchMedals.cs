@@ -198,7 +198,7 @@ namespace AshAndIron.Game
         {
             var l = new ListLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, pad = 12, g = 8;
-            float ctl = Mathf.Max(h.ControlH, 48f / h.Scale), pw = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - pw) * .5f, w = pw - 2 * pad;
+            float ctl = Mathf.Max(h.ControlH, 48f / h.Scale), pw = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - pw) * .5f, w = pw - 2 * pad;
             float room = h.Height - h.InsetT - h.InsetB - 16, titleH = fu * 2f, lineH = fu * 1.4f, rows = FirstMatchRaces.AllRaceIds.Length + FirstMatchMedals.Play.Length;
             float fixedH = pad + titleH + lineH + g + lineH + g + ctl + pad;
             l.Row = Mathf.Min(fu * 2f, (room - fixedH) / rows);

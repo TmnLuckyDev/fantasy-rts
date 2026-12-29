@@ -130,10 +130,36 @@ namespace AshAndIron.Game
             // AI-054: SOUND shares the button row (a row of its own does not fit a 360x640 phone with safe-area insets). It is a device
             // setting: a tap applies and saves it at once, outside the match draft and its SAVE
             float bw = (w - 24) / 4f;
-            float wide = FirstMatchComfort.LargeText ? 18 : 0, rest = bw - wide / 3; // AI-473: the word COMFORT needs more room in large text
+            float wide = 18, rest = bw - wide / 3; // AI-473/488: the word COMFORT needs the room at both text sizes
             l.Sound = new Rect(x, y, bw + wide, c); l.Reset = new Rect(l.Sound.xMax + 8, y, rest, c); l.Save = new Rect(l.Reset.xMax + 8, y, rest, c); l.Close = new Rect(l.Save.xMax + 8, y, rest, c);
             y += c + 10; l.Bottom = y;
             l.Panel = new Rect(x - 10, l.Title.y - 8, w + 20, l.Bottom - l.Title.y + 4);
+            return h.ShortWide && l.Panel.yMax > h.Height - h.InsetB ? ComputeWide(h) : l;
+        }
+
+        // AI-488: the steppers at the left, the rest at the right, when a short wide window cannot hold the column.
+        static SettingsLayout ComputeWide(HudLayout h)
+        {
+            var l = new SettingsLayout();
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), c = h.ControlH, gap = 2 * u, inner = h.Width - h.InsetL - h.InsetR;
+            float w = Mathf.Min(inner - 36 * u, 700 * u), x = h.InsetL + (inner - w) * .5f, g = 14 * u, col = (w - g) * .5f, y = h.InsetT + 8 * u;
+            l.Title = new Rect(x, y, w, fu * 2f); y = l.Title.yMax + gap;
+            float vw = Mathf.Max(80, fu * 4.4f), lw = col - 2 * c - vw - 18;
+            l.Labels = new Rect[MatchSettingsForm.Rows]; l.Minus = new Rect[MatchSettingsForm.Rows]; l.Values = new Rect[MatchSettingsForm.Rows]; l.Plus = new Rect[MatchSettingsForm.Rows];
+            for (int i = 0; i < MatchSettingsForm.Rows; i++)
+            {
+                float ry = y + i * (c + gap);
+                l.Labels[i] = new Rect(x, ry, lw, c); l.Minus[i] = new Rect(x + lw + 6, ry, c, c);
+                l.Values[i] = new Rect(l.Minus[i].xMax + 6, ry, vw, c); l.Plus[i] = new Rect(l.Values[i].xMax + 6, ry, c, c);
+            }
+            float end = y + MatchSettingsForm.Rows * (c + gap) - gap, rx = x + col + g;
+            l.Tiers = new Rect(rx, y, col, c);
+            float wide = 18, bw = (col - 8) * .5f;
+            l.Save = new Rect(rx, end - c, bw, c); l.Close = new Rect(rx + bw + 8, end - c, bw, c);
+            l.Sound = new Rect(rx, l.Save.y - c - 8, bw + wide, c); l.Reset = new Rect(l.Sound.xMax + 8, l.Sound.y, bw - wide, c);
+            l.Message = new Rect(rx, l.Tiers.yMax + gap, col, l.Sound.y - l.Tiers.yMax - 2 * gap);
+            l.Bottom = end + 6 * u;
+            l.Panel = new Rect(x - 10, l.Title.y - 4 * u, w + 20, l.Bottom - l.Title.y + 4 * u);
             return l;
         }
     }

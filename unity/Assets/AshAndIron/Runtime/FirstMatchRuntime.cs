@@ -206,6 +206,8 @@ namespace AshAndIron.Game
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
             MenuPauseUpkeep(); // AI-457
+            if(armed.Length>0&&FirstMatchTouchFlow.Disarms(menuOpen||(flow!=null&&(flow.ComfortVisible||flow.MatchHowVisible)),overviewOpen||EconomyShown,MapOrderArmed))Disarm(); // AI-301j
+            ConfirmSkillCast(); // AI-301j
             if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             bool locked=Rejoining;if(locked)LockOrders(); // AI-482
@@ -1678,7 +1680,10 @@ namespace AshAndIron.Game
             for(int i=0;i<items.Length;i++)
             {
                 var it=items[i];
-                if(Btn(h.Sheet[i],MenuLabel(it),it=="NEW"&&flow==null?stopButtonStyle:p2Style))MenuItem(it);
+                var style=it=="NEW"&&flow==null?stopButtonStyle:p2Style;var label=MenuLabel(it);int size=style.fontSize,fit=size>0?FitSize(label,style,size,h.Sheet[i].width-6):-1;
+                if(fit>0)style.fontSize=fit; // AI-488: HOW TO PLAY is whole at 320
+                bool tap=Btn(h.Sheet[i],label,style);style.fontSize=size;
+                if(tap)MenuItem(it);
             }
         }
 
@@ -2198,7 +2203,7 @@ namespace AshAndIron.Game
             string full=primary.Length>0&&secondary.Length>0?primary+"  "+secondary:primary+secondary;
             if(full.Length>0)
             {
-                string compact=hall.Length>0&&hall.Contains(", ")?hall.Substring(hall.IndexOf(", ",StringComparison.Ordinal)+2):primary.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," ");
+                string compact=hall.Length>0&&hall.Contains(", ")?hall.Substring(hall.IndexOf(", ",StringComparison.Ordinal)+2):primary.Replace("DMG ","D").Replace("ARM ","A").Replace(" - "," ").Replace("Fires at nearby enemies","Shoots enemies"); // AI-488: whole in large text
                 FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
             if(unit.team==FirstMatchRaces.PlayerTeam&&full==stats)DrawUnitLine(h,unit); // AI-483: the right column's second row is free
