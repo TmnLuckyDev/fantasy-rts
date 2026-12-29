@@ -27,6 +27,6 @@ The precision run completed 10,080 fights with 420 independently drawn scenarios
 
 The guard-only 20% match pilot reproduced the opening and seat of each of the 480 control games. Across ten race pairs, score shifts ranged from −4.2 to +5.2 points, with paired 95% half-widths of 2.2–9.1 points. No interval lay outside the five-point band. The precision extension is adding 72, 48 or 32 opening pairs where the pilot was wider or borderline, with both seats under both rules.
 
-The first extension is complete. Human/Dwarf now measures +0.3 ± 3.9 points and Human/Elf +2.3 ± 4.1, with 96 opening pairs each.
+The first two extensions are complete. Human/Dwarf measures +0.3 ± 3.9 points and Human/Elf +2.3 ± 4.1, with 96 opening pairs each. Orc/Elf measures +3.5 ± 3.8 and Dwarf/Elf −4.9 ± 4.0, with 72 opening pairs each.
 
-**Next action.** Finish `guard-mid` and `guard-narrow`, then run `node round2-summary.mjs matches noise-a,noise-b,guard-wide,guard-mid,guard-narrow guard-a guard-b guard-wide guard-mid guard-narrow` from CounterLab.
+**Next action.** Finish `guard-narrow`, then run `node round2-summary.mjs matches noise-a,noise-b,guard-wide,guard-mid,guard-narrow guard-a guard-b guard-wide guard-mid guard-narrow` from CounterLab.
