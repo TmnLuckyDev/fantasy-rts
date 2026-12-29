@@ -250,7 +250,9 @@ namespace AshAndIron.Game
             var hall = RepairHallLine(state, unit);
             if (hall.Length > 0) FitFixed(name, statusStyle, hall, "Upgrading" + hall.Substring(hall.LastIndexOf(' ')));
             else GUI.Label(name, repairName, statusStyle);
-            GUI.Label(hud.SelWide2, repairHealth, statusStyle);
+            // AI-510: with keep training on, AUTO stands at the right of this row, so the health ends before it and takes a shorter wording.
+            var health = hud.SelWide2; if (KeptAt(state, unit).Count > 0) health.xMax = cost.x - 6;
+            FitFixed(health, statusStyle, repairHealth, repairHealth.Replace("s repair", "s").Replace("  ·  ", " · "), repairHealth.Substring(0, repairHealth.IndexOf("  ·", System.StringComparison.Ordinal)));
             FitFixed(cost, statusStyle, repairCost, repairCost.Replace("Repair left: ", "Repair: "), repairCost.Replace("Repair left: ", ""));
             return true;
         }
