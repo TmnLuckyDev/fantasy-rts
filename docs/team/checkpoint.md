@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 19:20 / Coordinator (Claude): after the usage limit, campaign started
+
+- **User, 2026-12-29 19:13:** work on a campaign (hero, missions, buildings open gradually, like Warcraft III in structure; Humans first; unique maps and the existing ones). Memory `campaign-humans-first`.
+- **Running:** AI-520a story (`.tmp/ai-400f`), AI-520b mission system (`.tmp/ai-416`), AI-511 (`.tmp/ai-415`). Codex: AI-504, then AI-301r2, AI-142; last start 23:50 today.
+- **`int/batch6`** (`.tmp/ai-419`): AI-503, 509, 510, 512, 513, 514 joined. Easy trains no guards, because the strengths had cut a late Easy attack from 17 to 10 wins of 20; now 17 again (`guardlab/late`). Missing: AI-511, then AI-505.
+- **For batch7:** AI-517 (`c/ai-517-unseen-walls`, 42eb5110) with new generated Quantum files.
+- **Exact next action:** read `soft-batch6b.log`, re-pin what the strengths moved, join AI-511 and AI-505, `chain.sh batch6`.
+
 ### 2026-12-29 17:10 / Coordinator (Claude): batch5c on main
 
 - **On main:** 10df79ae, game equal to the tested 6dffe286. Full fixture 1115 pins, 84 parity runs equal, references unchanged over a second run, build check 0 hits, online start, rematch, reload, 20 second cut and a new guest all passed. Preview 4220 has it. Not deployed (Render is suspended).

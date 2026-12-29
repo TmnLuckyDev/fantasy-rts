@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-519**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-521**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 2 | 1 | 1 | 0 |
-| Next | 7 | 4 | 3 | 0 |
-| Later | 9 | 2 | 4 | 3 |
+| Now | 3 | 1 | 2 | 0 |
+| Next | 6 | 3 | 3 | 0 |
+| Later | 8 | 1 | 4 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **32** | 12 | 15 | 5 |
+| **Total open** | **31** | 10 | 16 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-520 Human campaign: story and mission system (M)
+
+- Player: A story campaign with a hero: missions where buildings slowly open up.
+- Left: The user asked for it on 2026-12-29: Humans first, unique maps and the existing ones, original story. 520a story and missions, 520b mission system; then the user sees the story in Danish and the build cards follow.
+- Depends on: None
 
 ### AI-511 Every page checked as a real phone shows it (S)
 
@@ -55,12 +61,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: The room page shows your own race, hero card and HERO SKILLS for that race, locked by READY (AI-507, improvement 2). Starts when AI-511 has let go of the online page.
 - Depends on: AI-511
 
-### AI-513 Big fights and corners read clearly (S)
-
-- Player: You see who strikes in a crowd of 40, and no dark strip under a town in a corner.
-- Left: The swing trail is pale in 20 against 20 heaps, and a dark strip shows under towns in a map corner (both noted in the AI-498 and AI-499 reports).
-- Depends on: None
-
 ### AI-449 The computer withstands an early rush (M)
 
 - Player: On Normal and Hard a fast attack with many soldiers no longer wins every time
@@ -86,12 +86,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: A match lasts long enough for bigger units and a comeback, without softer waves.
 - Left: AI-493: against the computer a match has a median of 3.8 minutes and few reach 10. Proposals with measurements only; the user decides. Codex queue 2026-12-29.
 - Depends on: AI-493
-
-### AI-505 Tests that finish sooner (S)
-
-- Player: New versions reach you faster.
-- Left: The whole fixture and its queue are the slowest step. Find the slow methods and speed them up without testing less. Codex queue 2026-12-29.
-- Depends on: None
 
 ### AI-430 One order across water (M)
 
