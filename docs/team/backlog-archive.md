@@ -4,6 +4,20 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-507 A whole online match judged:** DONE 2026-12-29, on main 10df79ae. Score 6 of 10, was 4; improvements in AI-514 and AI-515.
+- **AI-506 Human, Dwarf and Undead buildings told apart:** DONE 2026-12-29, on main 10df79ae. Eight buildings.
+- **AI-502 Keep training:** DONE 2026-12-29, on main 10df79ae. AUTO switch in RECRUIT, also online.
+- **AI-501 Easy waits longer before your hall:** DONE 2026-12-29, on main 10df79ae. First hall hit about 7:22 when undefended, was 4:03.
+- **AI-500 Farm, barracks and hall have their own outlines:** DONE 2026-12-29, on main 10df79ae. Orc, Elf, Dwarf barracks.
+- **AI-499 Weapons swing and soldiers fall:** DONE 2026-12-29, on main 10df79ae. Follow-up in AI-513.
+- **AI-498 A better first look:** DONE 2026-12-29, on main 10df79ae. Follow-up in AI-513.
+- **AI-497 New soldiers find their own place:** DONE 2026-12-29, on main 10df79ae. Covered soldiers 35 to 3 of 48; follow-up in AI-510.
+- **AI-496 The small map always shows where you are:** DONE 2026-12-29, on main 10df79ae. Six review follow-ups are in AI-510.
+- **AI-494 Follow the middle of a big fight:** DONE 2026-12-29, on main 10df79ae. Fight colours and readability.
+- **AI-492 Big fights cost less:** DONE 2026-12-29, on main 10df79ae. Same results, about half the time in the rules.
+- **AI-491 Old saved matches keep working:** DONE 2026-12-29, on main 10df79ae. 380 old saves load; hall health capped at 2000.
+- **AI-490 Rooms are private from the first one:** DONE 2026-12-29, on main 10df79ae. Live log visible=0 in the first room.
+- **AI-489 A match starts faster:** DONE 2026-12-29, on main 10df79ae. PLAY NOW to first order 0.7 to 0.4 s.
 - **AI-136 Computer play styles:** DONE 2026-12-29. Balanced (unchanged), Rush, Defensive, Counter and Expansion on Normal and Hard; Easy has Balanced and Defensive. Fixture, 80 parity scripts, goldens, build and online match green; row seen at 320, 360 and 412. Open: the words are uneven in size on small phones.
 - **AI-493 How long and how fair are matches now:** DONE 2026-12-29 ([report](ai-493-match-length.md)). Median 3.8 minutes against the computer; Easy is easy for average players, Normal slightly easier than before, Hard the same; Dwarf against Elf is the most uneven pair (bots).
 - **AI-488 Small screens show everything:** DONE 2026-12-29 on main (7d931b59), not deployed. The match screen itself in a short wide window is unchanged.

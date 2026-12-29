@@ -6,12 +6,12 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 15 | 7 | 8 | 0 |
-| Next | 6 | 1 | 5 | 0 |
-| Later | 12 | 4 | 5 | 3 |
+| Now | 5 | 4 | 1 | 0 |
+| Next | 5 | 1 | 4 | 0 |
+| Later | 9 | 2 | 4 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **47** | 17 | 25 | 5 |
+| **Total open** | **33** | 12 | 16 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -41,71 +41,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Friends only, as decided (D-256-01). The code still works. Agent running (.tmp/ai-400d, c/ai-509-invite-link).
 - Depends on: AI-490
 
-### AI-507 A whole online match judged from start to end (M)
-
-- Player: Playing a friend feels as good as playing the computer.
-- Left: Player against player scored 4 because only the lobby was seen. After batch5 is built: two browsers play one match on a local server, from room code to rematch; score, pictures and the three best fixes.
-- Depends on: None
-
-### AI-506 Human, Dwarf and Undead buildings told apart (M)
-
-- Player: You know a Human or Dwarf building by its shape too.
-- Left: After AI-500: Human hall, barracks and stables differ mostly by size; Dwarf range, smithy and barracks are the same block. Agent running (.tmp/ai-424, c/ai-506-outlines-2).
-- Depends on: AI-500
-
-### AI-501 Easy waits longer before your hall (S)
-
-- Player: A new player has more time before the computer goes for the hall.
-- Left: User yes 2026-12-29. Easy only; Normal and Hard unchanged. Codex queue.
-- Depends on: None
-
-### AI-502 Keep training (M)
-
-- Player: A switch makes a building go on training the same soldier until you turn it off.
-- Left: User yes 2026-12-29. Both simulations, save, online. Agent running (.tmp/ai-400d, c/ai-502-keep-training).
-- Depends on: None
-
 ### AI-503 Soldiers have mild strengths against each other (M)
 
 - Player: Choosing the right soldiers helps, but numbers and control still matter more.
 - Left: The user approved the table on 2026-12-29 (Pikeman +5 %, Cleaver +15 %, Hammerguard +15 %, Thorn Guard +35 % against close troops, Undead none). Joined in `int/batch6` with room version b6-1; needs the full gate and a live online match.
 - Depends on: AI-493
-
-### AI-496 The small map always shows where you are (S)
-
-- Player: At the enemy's base the small map shows that land and your view frame.
-- Left: F1 of the review, seen in 4 pictures (84 to 87). Agent running (.tmp/ai-416, c/ai-496-small-map).
-- Depends on: None
-
-### AI-497 New soldiers find their own place (M)
-
-- Player: Trained soldiers stand free of buildings and of each other, so you can see and pick them.
-- Left: Step 3 of the review. Rules in both simulations if needed. Agent running (.tmp/ai-410, c/ai-497-spawn-place).
-- Depends on: None
-
-### AI-498 A better first look (S)
-
-- Player: The first view shows your town and army, the title is always there, and workers behind a building show as a clear mark.
-- Left: Steps 4, 5 and 6 of the review (F2, F3, F6, F7). Agent running (.tmp/ai-404, c/ai-498-first-look).
-- Depends on: None
-
-### AI-499 Weapons swing and soldiers fall (M)
-
-- Player: In a fight you see blows land and who dies.
-- Left: Step 2 of the review: combat effects and clarity in fights score 4. Starts after AI-494, same files.
-- Depends on: AI-494
-
-### AI-500 Farm, barracks and hall have their own outlines (M)
-
-- Player: You know a building by its shape at a glance, for every race.
-- Left: Step 10 of review-20261229-overall.md, starting with Orc. Bake first, import later. Agent running (.tmp/ai-424, c/ai-500-outlines).
-- Depends on: None
-
-### AI-489 A match starts faster (M)
-
-- Player: Less waiting from PLAY NOW to the first order.
-- Left: The sharper ground of AI-456 made match start longer. Measure first, then remove the largest cost without changing the picture. No art on demand. Agent running (.tmp/ai-415, c/ai-489-match-start).
-- Depends on: None
 
 ## Next
 
@@ -126,12 +66,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: You know every building at a glance, also the halls.
 - Left: Human hall and smithy, Dwarf foundry, Undead Fleshworks and the Elf hall are still blocks with a roof; the Dwarf barracks and Deep Mine icons look alike, and so do Human barracks and Wall. Same method as AI-500 and AI-506.
 - Depends on: AI-506
-
-### AI-494 Follow the middle of a big fight (M)
-
-- Player: In a packed fight you can tell your soldiers from the enemy's and see who is winning.
-- Left: The centre of a staged 20 against 20 is still a heap (AI-477). Drawing only. Agent running (.tmp/ai-400f, c/ai-494-fight-centre).
-- Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
 
@@ -163,24 +97,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: New versions reach you faster.
 - Left: The whole fixture and its queue are the slowest step. Find the slow methods and speed them up without testing less. Codex queue 2026-12-29.
-- Depends on: None
-
-### AI-492 Big fights cost less on a phone (M)
-
-- Player: Large fights late in a match stay smooth and use less battery.
-- Left: Measure what the rules cost per tick in late matches, remove the largest costs, identical results. Codex queue 2026-12-29.
-- Depends on: None
-
-### AI-491 Old saved matches keep working (S)
-
-- Player: A match saved before an update can be continued after it.
-- Left: Saves from the live version and from every rules step since must load and play on in the newest version. Codex queue 2026-12-29.
-- Depends on: None
-
-### AI-490 Rooms are private from the first one (S)
-
-- Player: A room you make with a code never shows up for strangers, also the first one.
-- Left: Seen in AI-482: the first room of a session is still listed as visible. Codex queue 2026-12-29; the coordinator tests it live.
 - Depends on: None
 
 ### AI-430 One order across water (M)

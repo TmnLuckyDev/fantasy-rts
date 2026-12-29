@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 17:10 / Coordinator (Claude): batch5c on main
+
+- **On main:** 10df79ae, game equal to the tested 6dffe286. Full fixture 1115 pins, 84 parity runs equal, references unchanged over a second run, build check 0 hits, online start, rematch, reload, 20 second cut and a new guest all passed. Preview 4220 has it. Not deployed (Render is suspended).
+- **Not verified:** a learned hero skill after a rejoin; a real phone.
+- **Next version:** `int/batch6` in `.tmp/ai-419` at 2ac898c4 (AI-509 invite link, AI-503 strengths, room version b6-1). To join: AI-510, AI-511, AI-512, AI-514, AI-505 (faster tests, Codex, done).
+- **Exact next action:** join the finished cards, then `chain.sh batch6`.
+
 ### 2026-12-29 16:10 / Coordinator (Claude): online rooms repaired, joined version in test
 
 - **Fault found by the live gate:** with AI-301e no online match could start. The room settings travel as JSON, where an absent hero kit becomes an empty list, and the agreement check refused it. `InitKit` had the same blind spot, so by the code online heroes on main have no Standard skills either. Fixed in 3849f033; the parity runs now send empty lists. Two live matches passed (reload and rejoin; rematch, reload and rejoin) with equal checksums.
