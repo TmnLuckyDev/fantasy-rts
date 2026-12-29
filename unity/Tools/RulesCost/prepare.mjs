@@ -1,13 +1,18 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const source = new URL('../../Assets/AshAndIron/Simulation/', import.meta.url);
 const output = new URL('obj/sources/', import.meta.url);
-const profile = process.argv[2] === 'profile';
+const options = process.argv.slice(2);
+const profile = options.includes('profile');
+const revision = options.find(option => option.startsWith('--revision='))?.slice('--revision='.length);
+const root = fileURLToPath(new URL('../../../', import.meta.url));
 mkdirSync(output, { recursive: true });
 
 const probes = {
     FirstMatchSimulation: {
-        Walk: 'Path', WillWalk: 'Path', TeamSees: 'Sight',
+        Walk: 'Path', WillWalk: 'Path', TeamSees: 'Sight', TeamSeesCell: 'Sight',
         AutoTarget: 'Targets', AdvanceTarget: 'Targets', RaidTarget: 'Targets',
         PickAcquire: 'Targets', DefenseShot: 'Targets', AttackTarget: 'Targets',
         Find: 'Targets', ThinkComputer: 'Computer',
@@ -21,7 +26,9 @@ const probes = {
 };
 
 for (const file of readdirSync(source).filter(name => name.endsWith('.cs'))) {
-    let code = readFileSync(new URL(file, source), 'utf8');
+    let code = revision
+        ? execFileSync('git', ['show', `${revision}:unity/Assets/AshAndIron/Simulation/${file}`], { cwd: root, encoding: 'utf8' })
+        : readFileSync(new URL(file, source), 'utf8');
     for (const [method, part] of Object.entries(profile ? probes[file.slice(0, -3)] ?? {} : {})) {
         const declaration = new RegExp(
             '^(        (?:public |internal |private )?(?:static )?\\w+ ' + method +
