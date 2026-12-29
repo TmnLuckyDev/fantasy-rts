@@ -370,7 +370,7 @@ namespace AshAndIron.Game
         }
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
-        public const float FlashWhite = .36f, CrowdFlash = .25f; // AI-476: the seat's parts keep their colour (TeamSprite); .48 and .7 made pale cut-outs of the unmasked bodies
+        public const float FlashWhite = .36f, CrowdFlash = .1f; // AI-494: .25 still cut pale shapes out of a heap, and any crowd counts (not only the thick of it). AI-476: the seat's parts keep their colour (TeamSprite); .48 and .7 made pale cut-outs of the unmasked bodies
         // AI-473: with clear colours an enemy's whole body is darker and warmer, so pale races (Undead bone) stay apart from your light blue. Alpha is kept.
         public static Color BodyColour(int team, Color c) => FirstMatchComfort.ClearColours && team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam ? new Color(c.r * .62f, c.g * .5f, c.b * .4f, c.a) : c;
 
@@ -622,7 +622,7 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchComfort.Calm, pose.rim, pose.dense > .5f);
+            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchComfort.Calm, pose.rim, pose.dense > FirstMatchFightRead.RimOff);
             renderer.color = BodyColour(e.team, renderer.color); // AI-473
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;

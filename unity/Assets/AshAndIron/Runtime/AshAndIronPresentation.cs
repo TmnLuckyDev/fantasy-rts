@@ -379,6 +379,8 @@ namespace AshAndIron.Game
                 renderer.color = !structure && painted ? tint : FirstMatchComfort.Calm ? tint : FirstMatchCombatFx.Tint(tint, pose); // AI-473: calm has no hit flash; AI-455: a painted unit flashes white by material, not red
                 if (entity.team != FirstMatchRaces.PlayerTeam && dense > 0f) // AI-469: the enemy a shade darker, sides told apart by value
                 { var v = Mathf.Lerp(1f, FirstMatchFightRead.EnemyShade, dense); var col = renderer.color; renderer.color = new Color(col.r * v, col.g * v, col.b * v, col.a); }
+                if (entity.team != FirstMatchRaces.PlayerTeam && dense > 0f && !FirstMatchComfort.ClearColours) // AI-494: clear colours has its own enemy tint
+                    renderer.color *= FirstMatchFightRead.Wash(FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(entity.team)), dense);
                 if (worker != null)
                     insideMine = worker.Paint(art, renderer, entity, nextPosition, renderTick, camera.transform.rotation, painted);
                 // AI-302b/c. AI-421: a gold worker fading out of the mine stays painted (the worker's alpha is on the renderer), not the classic sprite.
