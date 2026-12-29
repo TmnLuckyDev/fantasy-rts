@@ -7,7 +7,7 @@ namespace AshAndIron.Game
     // Mirrored from inside the map, it can show nothing the fog does not show there. Drawing only.
     public static class FirstMatchApron
     {
-        public const float Cells = 14f, Band = .6f, Shade = .66f; // how far past the edge, over how many cells the shade comes in, and how light it stays
+        public const float Cells = 14f, Band = .6f, Shade = .38f; // how far past the edge, over how many cells the shade comes in, and how light it stays
 
         // The unit quad of the map plane (-.5 to .5), grown by Cells on every side; uv inside is that of Unity's quad.
         public static Mesh Mesh(int cols, int rows, float shade)
