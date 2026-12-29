@@ -18,7 +18,7 @@ Cause: a site kept the post-shaped picture whatever its neighbours.
 
 - Pictures (360x640, five races, staged in the browser save on First Land, untracked) in `.tmp-lab/ai487/`: `ba-queued.png`, `ba-lines.png`, `ba-joins.png` (before left, after right), `before/` and `after/` (also `elf-forest.png`, `work-a.png` with three builders hammering, `work-tap.png` with a queued site selected by touch).
 - Web build of 6ad05b18: `AI018_WEBGL_BUILD_SUCCEEDED path=Builds/Web bytes=19375912` (wasm about 16 KB more than the build before this card; no art added). The pictures are from this build.
-- Whole fixture on 6ad05b18 failed: `art_release: undead_wall_atlas of undead was not released`. The lowered pieces were cached in a static table that outlived their atlas. Fixed: they live on the atlas and are destroyed with it; the fixture reset also clears the tap-piece table. The result of the rerun is in the handover; the coordinator runs the whole fixture on the joined version.
+- Whole fixture on 6ad05b18 failed: `art_release: undead_wall_atlas of undead was not released`. The lowered pieces were cached in a static table that outlived their atlas. Fixed: they live on the atlas and are destroyed with it; the fixture reset also clears the tap-piece table. Rerun of the card methods with art_release after them: `ONE_TEST_OK site_dressing=1 damaged_cloth=1 wall_pieces=1 wall_sites=1 art_release=1`. The coordinator runs the whole fixture on the joined version.
 - New key `wall_sites=1`. Pins were not compared, because no whole run has finished on this branch.
 
 ### Not verified
