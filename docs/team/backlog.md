@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-512**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-514**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 14 | 6 | 8 | 0 |
-| Next | 3 | 0 | 3 | 0 |
+| Next | 5 | 1 | 4 | 0 |
 | Later | 12 | 4 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **43** | 15 | 23 | 5 |
+| **Total open** | **45** | 16 | 24 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -102,6 +102,18 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-513 Big fights and corners read clearly (S)
+
+- Player: You see who strikes in a crowd of 40, and no dark strip under a town in a corner.
+- Left: The swing trail is pale in 20 against 20 heaps, and a dark strip shows under towns in a map corner (both noted in the AI-498 and AI-499 reports).
+- Depends on: None
+
+### AI-512 The last block-shaped buildings get their own outline (M)
+
+- Player: You know every building at a glance, also the halls.
+- Left: Human hall and smithy, Dwarf foundry, Undead Fleshworks and the Elf hall are still blocks with a roof; the Dwarf barracks and Deep Mine icons look alike, and so do Human barracks and Wall. Same method as AI-500 and AI-506.
+- Depends on: AI-506
 
 ### AI-494 Follow the middle of a big fight (M)
 
