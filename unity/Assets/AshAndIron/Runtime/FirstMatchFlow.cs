@@ -559,7 +559,7 @@ namespace AshAndIron.Game
         {
             Backdrop(h);
             var rematch = OnlineMatch ? rematchSession?.RematchStatus ?? RematchStatus.Unavailable : RematchStatus.Unavailable;
-            // Keep a departure or connection loss on a single line when it caused the result itself.
+            // AI-514: a departure or connection loss that caused the result is told under the headline like every reason, not again below.
             bool departureEndedMatch = rematch == RematchStatus.OpponentLeft && state.outcomeReason == "opponent_left";
             bool lossEndedMatch = rematch == RematchStatus.ConnectionLost && state.outcomeReason == "connection_lost";
             if (!OnlineMatch) { DrawEnding(h, state, now); return; } // AI-472
@@ -571,11 +571,11 @@ namespace AshAndIron.Game
             var tint = title.normal.textColor; title.normal.textColor = outcome == "Victory" ? new Color(.95f, .8f, .35f) : outcome == "Defeat" ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
             GUI.Label(l.Title, FirstMatchResultScreen.Headline(state), title); title.normal.textColor = tint;
             var detail = FirstMatchResultScreen.Detail(state, true);
-            if (departureEndedMatch) detail = detail.Substring(0, detail.IndexOf('\n'));
             if (untrusted) detail = FirstMatchResultScreen.Reason(state);
             GUI.Label(l.Detail, detail, info2);
             GUI.Label(l.Time, TimeText(state), info2);
             if (l.Rows.Length > 0) DrawResultTable(l, state);
+            if (departureEndedMatch) l.RematchNote = Rect.zero;
             DrawRematch(h, l, rematch, now);
         }
         // AI-472: the buttons of the offline end screen.
@@ -607,7 +607,7 @@ namespace AshAndIron.Game
         {
             bool request = FirstMatchResultScreen.OffersRematch(status);
             bool cancel = status == RematchStatus.Waiting;
-            var action = request ? l.Rematch : l.CancelRematch;
+            var action = request ? l.Rematch : cancel ? l.CancelRematch : l.RematchDead;
             if (rematchSession != null)
             {
                 string ScreenPoint(Rect rect) => Mathf.RoundToInt(rect.center.x * h.Scale) + "," + Mathf.RoundToInt(rect.center.y * h.Scale);
@@ -620,6 +620,11 @@ namespace AshAndIron.Game
                 rematchNoteStyle ??= new GUIStyle(info2) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
                 rematchNoteStyle.fontSize = buttonOn.fontSize;
                 GUI.Label(l.RematchNote, FirstMatchResultScreen.RematchText(status), rematchNoteStyle);
+            }
+            if (l.RematchDead.height > 0)
+            {
+                bool was = GUI.enabled; GUI.enabled = false;
+                Fitted(l.RematchDead, FirstMatchResultScreen.RematchText(status), button); GUI.enabled = was;
             }
             if ((request || cancel) && GUI.Button(action, request ? "REMATCH" : "CANCEL", buttonOn) && Accept(now))
                 rematchSession?.VoteRematch(request);
