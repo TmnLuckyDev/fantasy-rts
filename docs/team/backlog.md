@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-516**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-518**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 5 | 4 | 1 | 0 |
-| Next | 5 | 1 | 4 | 0 |
+| Next | 7 | 3 | 4 | 0 |
 | Later | 9 | 2 | 4 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **33** | 12 | 16 | 5 |
+| **Total open** | **35** | 14 | 16 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -48,6 +48,18 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-493
 
 ## Next
+
+### AI-517 Workers do not know about walls you have not seen (S)
+
+- Player: Your workers' path no longer gives away an enemy wall in the dark.
+- Left: Found by AI-510: a player's units route around enemy walls they have not seen (old pathing). Measure the cost first; the same rule in both simulations.
+- Depends on: None
+
+### AI-516 The next version checked where nobody has looked (S)
+
+- Player: A learned hero skill is still there when you come back after a cut.
+- Left: On the joined build after batch6: learn a skill online, reload, come back and cast it; a damaged Barracks with AUTO on at 320 px with large text; the four soldier strengths' text in RECRUIT; the invite link.
+- Depends on: None
 
 ### AI-515 Choose your hero in the room (M)
 
