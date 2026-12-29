@@ -90,6 +90,9 @@ namespace AshAndIron.Game.Rules
     {
         public const string ResourceFolder = "AshAndIronMaps/";
         public const string Practice = "practice";
+        // AI-521: campaign maps load by their prefix. Known() and Selectable leave them out, so no menu, setting or room offers one.
+        public const string CampaignPrefix = "c1-";
+        public static bool IsCampaign(string id) => id != null && id.StartsWith(CampaignPrefix, StringComparison.Ordinal);
         // det-ok: Fixed map-id-to-resource lookup. Callers use key lookups.
         static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
@@ -135,9 +138,9 @@ namespace AshAndIron.Game.Rules
             if (Loaded.TryGetValue(id, out var t)) return t;
             t = null;
             // Practice can load terrain without becoming a valid ordinary match setting.
-            if (id == Practice || Files.TryGetValue(id, out _))
+            if (id == Practice || IsCampaign(id) || Files.TryGetValue(id, out _))
             {
-                var file = id == Practice ? "practice.map" : Files[id];
+                var file = Files.TryGetValue(id, out var known) ? known : id + ".map";
                 if (TextSource == null) return null; // not installed yet: answer nothing and cache nothing
                 var text = TextSource(file);
                 if (text == null) LastError = "Map file missing for " + id + ".";

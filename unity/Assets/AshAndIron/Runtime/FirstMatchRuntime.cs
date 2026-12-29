@@ -226,6 +226,7 @@ namespace AshAndIron.Game
             MenuPauseUpkeep(); // AI-457
             if(armed.Length>0&&FirstMatchTouchFlow.Disarms(menuOpen||(flow!=null&&(flow.ComfortVisible||flow.MatchHowVisible)),overviewOpen||EconomyShown,MapOrderArmed))Disarm(); // AI-301j
             ConfirmSkillCast(); // AI-301j
+            MapLookHook(); // AI-521
             if(flow!=null&&flow.SetupVisible)PrepareStart(); // AI-468, AI-489
             if(flow!=null&&flow.Blocking)
             {

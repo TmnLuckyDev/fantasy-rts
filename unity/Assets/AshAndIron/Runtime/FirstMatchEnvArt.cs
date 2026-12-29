@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     // match state (exhausted deposits, building cells) and never writes logical cell coordinates. Plain colour atlases (no team mask), one baked shadow ellipse per
     // variant. Scale follows the buildings (BuildingScale times the JSON draw_scale); the pivot is the ground contact, placed on the cell centre.
     // Y-sort: atlas units, buildings and props share sorting order YOrder and sort along the camera axis by their foot pivot (FirstMatchAtlasArt.YSort).
-    public sealed class FirstMatchEnvArt
+    public sealed partial class FirstMatchEnvArt
     {
         public enum Kind { Tree, Rock, Mine, Quarry, Decor, Landmark }
         public const int YOrder = 10, ShadowOrder = 6, DecorOrder = 3, DecorShadowOrder = 2;
