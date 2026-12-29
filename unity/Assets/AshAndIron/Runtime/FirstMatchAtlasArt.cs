@@ -171,10 +171,7 @@ namespace AshAndIron.Game
             foreach (var race in new[] { race0, race1 })
                 foreach (AshAndIron.Game.Rules.Role role in Enum.GetValues(typeof(AshAndIron.Game.Rules.Role)))
                 {
-                    var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
-                    if (Deferred(UnitPrefix(kind, race) ?? BuildingPrefix(kind, race))) continue;
-                    var unit = Has(kind, race) ? Get(kind, race) : null;
-                    if (unit == null && HasBuilding(kind, race)) ShadowOf(GetBuilding(kind, race));
+                    Hold(race, role);
                 }
             // The build list draws the player's harbour before there is one: make that picture now (the load frame) and let the atlas go again.
             var port = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race0, AshAndIron.Game.Rules.Role.Port);
@@ -182,6 +179,33 @@ namespace AshAndIron.Game
             if (sheet == null || loaded.ContainsKey(sheet)) return;
             BuildingPortrait(port, race0, AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam);
             Drop(new List<string> { sheet }, true);
+        }
+
+        static void Hold(string race, AshAndIron.Game.Rules.Role role)
+        {
+            var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
+            if (Deferred(UnitPrefix(kind, race) ?? BuildingPrefix(kind, race))) return;
+            var unit = Has(kind, race) ? Get(kind, race) : null;
+            if (unit == null && HasBuilding(kind, race)) ShadowOf(GetBuilding(kind, race));
+        }
+
+        // AI-489: Preload one atlas a call, for the frames behind the menu. The same atlases as Preload, so a match holds no more than before.
+        static string stepping0, stepping1;
+        static int step;
+        public static void PreloadStep(string race0, string race1)
+        {
+            if (!Enabled || (race0 == preloaded0 && race1 == preloaded1)) return;
+            if (race0 != stepping0 || race1 != stepping1) { stepping0 = race0; stepping1 = race1; step = 0; preloaded0 = preloaded1 = null; ReleaseAllBut(race0, race1); }
+            var roles = (AshAndIron.Game.Rules.Role[])Enum.GetValues(typeof(AshAndIron.Game.Rules.Role));
+            while (step < 2 * roles.Length)
+            {
+                var held = loaded.Count;
+                Hold(step < roles.Length ? race0 : race1, roles[step % roles.Length]);
+                step++;
+                if (loaded.Count > held) return;
+            }
+            stepping0 = stepping1 = null;
+            Preload(race0, race1);
         }
 
         static bool IsPortAtlas(string name) => name != null && name.EndsWith("harbor");
@@ -346,7 +370,7 @@ namespace AshAndIron.Game
         }
 
         // AI-455: the material of a painted unit: enemies keep most of their own colours, a struck unit flashes. Made once per atlas and seat.
-        public const float FlashWhite = .36f, CrowdFlash = .25f; // AI-476: the seat's parts keep their colour (TeamSprite); .48 and .7 made pale cut-outs of the unmasked bodies
+        public const float FlashWhite = .36f, CrowdFlash = .1f; // AI-494: .25 still cut pale shapes out of a heap, and any crowd counts (not only the thick of it). AI-476: the seat's parts keep their colour (TeamSprite); .48 and .7 made pale cut-outs of the unmasked bodies
         // AI-473: with clear colours an enemy's whole body is darker and warmer, so pale races (Undead bone) stay apart from your light blue. Alpha is kept.
         public static Color BodyColour(int team, Color c) => FirstMatchComfort.ClearColours && team != AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam ? new Color(c.r * .62f, c.g * .5f, c.b * .4f, c.a) : c;
 
@@ -598,7 +622,7 @@ namespace AshAndIron.Game
             st.wasWalking = walkShown;
             st.lastCooldown = e.cooldown;
             renderer.sprite = SpriteAt(at, clip, side, frame);
-            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchComfort.Calm, pose.rim, pose.dense > .5f);
+            renderer.sharedMaterial = UnitMaterial(at, e.team, pose.flash > 0f && !FirstMatchComfort.Calm, pose.rim, pose.dense > FirstMatchFightRead.RimOff);
             renderer.color = BodyColour(e.team, renderer.color); // AI-473
             renderer.flipX = face == 3;
             if (at.ship && st.shadow.parent == art) st.shadow.GetComponent<SpriteRenderer>().flipX = face == 3;

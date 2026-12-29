@@ -21,7 +21,7 @@ public static partial class FirstMatchFixtureVerifier
         string touch = System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.HudTouch.cs"), run = System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
         int guard = touch.IndexOf("flow.Blocking) return false", System.StringComparison.Ordinal), recruit = touch.IndexOf("if (RecruitDown(point))", System.StringComparison.Ordinal);
         True(guard > 0 && guard < recruit, "result_buttons: the menu and the result page come before the recruit sheet's contacts");
-        True(run.Contains("flow.Blocking){accumulator=0;CloseEndedHud();"), "result_buttons: the blocked frame closes the ended HUD");
+        True(System.Text.RegularExpressions.Regex.IsMatch(run, @"flow\.Blocking\)\s*\{\s*accumulator=0;CloseEndedHud\(\);"), "result_buttons: the blocked frame closes the ended HUD");
 
         Equal("1/1/1", IdleSplit(IdleArena(300, 180, 120, 3)), "result_buttons: the opening sends one worker to each resource");
         Equal("0/1/1", IdleSplit(IdleArena(300, 180, 120, 2)), "result_buttons: two idle workers follow the shortage");

@@ -54,5 +54,12 @@ namespace AshAndIron.Game
         public const float SmallBody = .82f, SmallWide = .77f /* AI-477: the sword soldiers are the wide ones */, EnemyShade = .76f, HeroLift = 1f;
         // AI-469: the own side gets its light outline from this density on and keeps it down to the second value (no blinking).
         public const float RimOn = .3f, RimOff = .08f;
+        // AI-494: at full density an enemy's whole body leans this far to its seat colour, so the heap reads as two colours and not as brown, bone and hide.
+        public const float EnemyWash = .55f;
+        public static Color Wash(Color seat, float dense)
+        {
+            var top = Mathf.Max(.01f, seat.maxColorComponent);
+            return Color.Lerp(Color.white, new Color(seat.r / top, seat.g / top, seat.b / top), EnemyWash * Mathf.Clamp01(dense));
+        }
     }
 }

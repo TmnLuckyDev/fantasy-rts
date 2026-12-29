@@ -20,7 +20,10 @@ namespace AshAndIron.Game.View
         public int[] Starting;              // gold, wood, stone of both seats; null = the rule default
         public int[] Heroes;                // AI-459, Local: the starting heroes by seat (0 or 1); null = none
         public Func<string, int> HeroFor;   // AI-459, Room: this player's hero (0 or 1) for the race the room gives them, asked once per room
-        public string Rejoin;               // AI-481, Room: an UnfinishedMatch record to go back to; the other fields except HeroFor are unused
+        public string HeroKitRuleVersion;
+        public Func<string, int, string> HeroKitFor;
+        public RoomKitStart.Decoder DecodeHeroKit;
+        public string Rejoin;               // AI-481, Room: an UnfinishedMatch record to go back to
     }
 
     // One running match behind the seam. Update is called once per rendered frame by the owner: it advances the session clock (Quantum: QuantumRunner), refreshes the view

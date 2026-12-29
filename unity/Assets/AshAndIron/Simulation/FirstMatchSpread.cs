@@ -90,10 +90,90 @@ namespace AshAndIron.Game.Rules
             if (stacked && FindCell(s, u, u.x, u.y, IdleRings, out int nx, out int ny)) { u.order = "Move"; u.targetX = nx; u.targetY = ny; u.work = 0; FirstMatchSimulation.ClearHold(u); }
         }
 
+        // AI-497: a player's new soldier gets its own cell at spawn: the nearest one to the rally point that the player can see. A rally the player set is
+        // taken exactly while it is free. Among the cells walkable from the point within MusterReach, the best tier wins, then the distance, then SeatOrder:
+        // 0 in the open, off the workers' roads and no soldier on an edge neighbour; 1 in the open and off the roads; 2 in the open; 3 any free cell.
+        public const int MusterReach = 8, MusterAhead = 1, MusterBelow = 2;
+
+        static bool Soldier(MatchUnit v) => v.hp > 0 && FirstMatchRaces.IsCombat(v.kind) && !FirstMatchRaces.IsShip(v.kind);
+
+        // Screen up is +y and structures are tall: a building covers the two rows behind it and one column to each side (a Hall three rows and two columns);
+        // a tree, rock, mine or quarry covers the cell behind it. Walls are low.
+        static bool Covers(MatchUnit b, int x, int y)
+        {
+            if (b.hp <= 0 || FirstMatchWalls.IsWall(b.kind)) return false;
+            bool hall = FirstMatchRaces.IsHeadquarters(b.kind);
+            return Math.Abs(x - b.x) <= (hall ? 2 : 1) && y > b.y && y - b.y <= (hall ? 3 : 2);
+        }
+
+        public static bool Hidden(MatchState s, int x, int y)
+        {
+            foreach (var b in s.buildings) if (Covers(b, x, y)) return true;
+            foreach (var u in s.units) if (FirstMatchSimulation.IsHeadquarters(u) && Covers(u, x, y)) return true;
+            var map = FirstMatchTerrain.Of(s)?.Map; if (map == null || y <= 0) return false;
+            var tile = map.TileAt(x, y - 1);
+            return tile == MapTile.Forest || tile == MapTile.Rock || tile == MapTile.Mine || tile == MapTile.Quarry;
+        }
+
+        // Within 1.4 cells of a straight line from an own Hall to one of the seat's deposits.
+        static bool OnRoad(MatchState s, int team, int x, int y)
+        {
+            foreach (var h in s.units)
+            {
+                if (h.hp <= 0 || h.team != team || !FirstMatchSimulation.IsHeadquarters(h)) continue;
+                for (int r = 0; r < 3; r++)
+                {
+                    FirstMatchSimulation.DepositFor(s, team, r, out int gx, out int gy);
+                    long dx = gx - h.x, dy = gy - h.y, px = x - h.x, py = y - h.y, len = dx * dx + dy * dy, along = px * dx + py * dy, cross = px * dy - py * dx;
+                    if (along <= 0 ? px * px + py * py <= 2 : along >= len ? (x - gx) * (x - gx) + (y - gy) * (y - gy) <= 2 : cross * cross <= 2 * len) return true;
+                }
+            }
+            return false;
+        }
+
+        static bool SoldierBeside(MatchState s, MatchUnit self, int x, int y)
+        {
+            foreach (var v in s.units)
+            {
+                if (v == self || !Soldier(v)) continue;
+                bool leaving = Leaving(v); int vx = leaving ? v.targetX : v.x, vy = leaving ? v.targetY : v.y;
+                if (Math.Abs(vx - x) + Math.Abs(vy - y) == 1) return true;
+            }
+            return false;
+        }
+
+        public static void Muster(MatchState s, MatchUnit self, bool set, ref int x, ref int y)
+        {
+            if (set && CandidateFree(s, self, x, y)) return;
+            bool firstLand = FirstMatchTerrain.Of(s) == null;
+            const int Side = 2 * MusterReach + 1;
+            var seen = new bool[Side * Side]; var queue = new int[Side * Side]; int head = 0, tail = 0, cx = x, cy = y;
+            seen[MusterReach * Side + MusterReach] = true; queue[tail++] = MusterReach * Side + MusterReach;
+            int tier = 4, best = int.MaxValue, order = int.MaxValue;
+            while (head < tail)
+            {
+                int i = queue[head++], lx = i % Side, ly = i / Side, nx = cx - MusterReach + lx, ny = cy - MusterReach + ly;
+                if (lx > 0) Reach(i - 1, nx - 1, ny);
+                if (lx < Side - 1) Reach(i + 1, nx + 1, ny);
+                if (ly > 0) Reach(i - Side, nx, ny - 1);
+                if (ly < Side - 1) Reach(i + Side, nx, ny + 1);
+                if ((firstLand && FirstMatchSimulation.InPassage(nx, ny)) || !CandidateFree(s, self, nx, ny)) continue;
+                int d = (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy);
+                int t = Hidden(s, nx, ny) ? 3 : OnRoad(s, self.team, nx, ny) ? 2 : SoldierBeside(s, self, nx, ny) ? 1 : 0;
+                if (t > tier || (t == tier && d > best)) continue;
+                int o = FirstMatchSimulation.SeatOrder(s, self.team, nx, ny); if (t == tier && d == best && o > order) continue;
+                tier = t; best = d; order = o; x = nx; y = ny;
+            }
+
+            void Reach(int i, int nx, int ny) { if (!seen[i] && FirstMatchTerrain.IsPassable(s, nx, ny)) { seen[i] = true; queue[tail++] = i; } }
+        }
+
         // The default rally of a producer: RallyAhead cells out toward the map centre (the door side), else the nearest passable cell around that point.
+        // AI-497: a player's soldiers gather in front of the building instead, on the side the player sees (MusterAhead toward the centre, MusterBelow down).
         public static bool DefaultRally(MatchState s, MatchUnit producer, out int x, out int y)
         {
-            int facing = producer.x < FirstMatchTerrain.Width(s) / 2 ? 1 : -1, tx = producer.x + RallyAhead * facing, ty = producer.y;
+            bool human = FirstMatchTwoSeats.HumanSeat(s, producer.team);
+            int facing = producer.x < FirstMatchTerrain.Width(s) / 2 ? 1 : -1, tx = producer.x + (human ? MusterAhead : RallyAhead) * facing, ty = producer.y - (human ? MusterBelow : 0);
             x = tx; y = ty; if (FirstMatchTerrain.IsPassable(s, tx, ty)) return true;
             int best = int.MaxValue, order = int.MaxValue;
             for (int cy = ty - 2; cy <= ty + 2; cy++)
