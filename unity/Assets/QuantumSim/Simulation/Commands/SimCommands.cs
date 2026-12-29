@@ -90,6 +90,7 @@ namespace Quantum
                 case SimKind.Dismiss: reason = BuildRules.Dismiss(f, w, seat, o.Ids); break;
                 case SimKind.Train: reason = BuildRules.Train(f, w, seat, o.Ids[0], extra); break;
                 case SimKind.CancelNewest: reason = BuildRules.CancelNewest(f, w, seat, o.Ids[0], false); break;
+                case SimKind.KeepTraining: reason = BuildRules.Keep(f, w, seat, extra, o.Target != 0); break; // AI-502
                 case SimKind.ScoutTrain: reason = BuildRules.ScoutTrain(f, w, seat); break;
                 case SimKind.ScoutCancel: reason = BuildRules.CancelNewest(f, w, seat, 0, true); break;
                 case SimKind.RallySet: reason = BuildRules.Rally(f, w, seat, o.Ids[0], o.X, o.Y, false); break;

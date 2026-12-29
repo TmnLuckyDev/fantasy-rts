@@ -99,6 +99,9 @@ namespace AshAndIron.Game
         public static float RowHeight(HudLayout h) => Mathf.Max(h.ControlH, FirstMatchHud.FontUnits(h.Scale) * 3.6f);
         public static float MaxScroll(HudLayout h, int rows) => Mathf.Max(0f, rows * (RowHeight(h) + RowGap) - RowGap - Layout(h).Body.height);
         public static Rect Row(HudLayout h, int n, float scroll) { var b = Layout(h).Body; return new Rect(b.x, b.y + n * (RowHeight(h) + RowGap) - scroll, b.width - 6, RowHeight(h)); }
+        // AI-502: the keep training switch is the picture at the left of the row, a full button. A third button beside +1 and +5 would leave
+        // the words about 100 px on a 320 px phone; the picture's place costs them about 15.
+        public static Rect Switch(HudLayout h, Rect row) => new Rect(row.x + PlusInset, row.y + (row.height - h.ControlH) * .5f, h.ControlH, h.ControlH);
         // AI-475: a tap anywhere on a row trains one; +5 trains five (never a hero). `row` must hold the point.
         public static int TapAmount(HudLayout h, Rect row, Vector2 at, bool hero) => !hero && Plus(h, row, true).Contains(at) ? Batch : 1;
         public static Rect Plus(HudLayout h, Rect row, bool five) => new Rect(row.xMax - PlusInset - (five ? h.ControlH : h.ControlH * 2 + RowGap), row.y + (row.height - h.ControlH) * .5f, h.ControlH, h.ControlH);
@@ -165,8 +168,9 @@ namespace AshAndIron.Game
             var rows = RecruitRows();
             for (int i = 0; i < rows.Count; i++)
             {
-                if (rows[i].locked.Length > 0) continue;
                 var row = FirstMatchRecruit.Row(h, i, recruitScroll);
+                if (KeepSwitchShown(rows[i]) && FirstMatchRecruit.Switch(h, row).Contains(at)) { ToggleKeep(rows[i].kind); return; } // AI-502: also on a greyed row
+                if (rows[i].locked.Length > 0) continue;
                 if (row.Contains(at)) { Recruit(rows[i].kind, FirstMatchRecruit.TapAmount(h, row, at, FirstMatchRaces.IsHero(rows[i].kind))); return; }
             }
         }
@@ -217,16 +221,19 @@ namespace AshAndIron.Game
                 DrawPiece(row);
                 var tone = GUI.color; if (locked) GUI.color = new Color(tone.r, tone.g, tone.b, tone.a * FirstMatchRecruit.LockedTone); // AI-457: greyed; the reason stays at full strength
                 float icon = Mathf.Min(40f, row.height - 8);
-                DrawQueuePortrait(new Rect(row.x + 3, row.y + (row.height - icon - 12) * .5f, icon + 4, icon + 12), item.kind);
+                bool keeps = FirstMatchKeepTraining.IsOn(state, FirstMatchRaces.PlayerTeam, item.kind);
+                if (KeepSwitchShown(item)) DrawKeepSwitch(h, FirstMatchRecruit.Switch(h, row), item.kind, keeps, tone);
+                else DrawQueuePortrait(new Rect(row.x + (h.ControlH - icon - 4) * .5f, row.y + (row.height - icon - 12) * .5f, icon + 4, icon + 12), item.kind);
                 int gold = FirstMatchTroops.GoldCost(item.kind), wood = FirstMatchTroops.UnitWood(item.kind);
                 string cost = gold + "g" + (wood > 0 ? " " + wood + "w" : "");
                 if (MatchView.Bank(0, 0) < gold || MatchView.Bank(0, 1) < wood) cost = "<color=#FFA78C>" + cost + "</color>";
-                float x = row.x + icon + 12, width = (locked ? row.xMax - 4 : FirstMatchRecruit.Plus(h, row, false).x - 4) - x;
+                float x = row.x + h.ControlH + 6, width = (locked ? row.xMax - 4 : FirstMatchRecruit.Plus(h, row, false).x - 4) - x;
                 string does = hero ? "" : FirstMatchUnitLines.Of(state, FirstMatchRaces.PlayerTeam, item.kind); // AI-483
                 int lines = FirstMatchRecruit.Lines(does.Length > 0, locked); float y = row.y + (row.height - lines * line) * .5f;
                 var nameStyle = TileNameStyle(); var costStyle = TileCostStyle(); int size = nameStyle.fontSize, small = costStyle.fontSize;
                 nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.Scale); nameStyle.normal.textColor = new Color(1f, .941f, .8f);
-                GUI.Label(new Rect(x, y, width, line), item.kind, nameStyle);
+                if (keeps) FitLabel(new Rect(x, y, width, line), item.kind + "  <color=#9BE37A>\u00b7  AUTO</color>", nameStyle);
+                else GUI.Label(new Rect(x, y, width, line), item.kind, nameStyle);
                 if (does.Length > 0) { y += line; costStyle.normal.textColor = new Color(.945f, .765f, .46f); FitLabel(new Rect(x, y, width, line), does, costStyle); }
                 costStyle.normal.textColor = new Color(.831f, .78f, .686f);
                 string price = cost + (item.waiting > 0 ? "  -  " + item.waiting + " queued" : "");

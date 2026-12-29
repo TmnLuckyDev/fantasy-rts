@@ -1632,12 +1632,13 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
+            string newest="";if(p!=null){var line=QueueOf(p,out _);if(line.Length>0&&FirstMatchKeepTraining.IsOn(state,FirstMatchRaces.PlayerTeam,line[line.Length-1]))newest=line[line.Length-1];} // AI-502: cancelling it switches it off
             Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})},rs=>
             {
                 var text=rs[0].Text;var reason=rs[0].Reason;int refund=reason=="sent"?0:state.bank[0]-rs[0].Gold; // AI-303: a session has no result yet
                 Debug.Log("AI087_CANCEL producer="+id+" reason="+(reason.Length>0?reason:"ok")+" refund="+refund+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);return;}
-                notice=reason=="sent"?"Cancel ordered.":"Newest unit canceled. Refunded "+refund+" gold and 1 population.";Save();
+                notice=reason=="sent"?"Cancel ordered.":"Newest unit canceled. Refunded "+refund+" gold and 1 population.";if(newest.Length>0)toast.Show("Keep training "+newest+": off",Time.unscaledTime);Save();
             });
         }
 
@@ -2207,6 +2208,7 @@ namespace AshAndIron.Game
                 FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
             if(unit.team==FirstMatchRaces.PlayerTeam&&full==stats)DrawUnitLine(h,unit); // AI-483: the right column's second row is free
+            DrawKeepLine(h,unit); // AI-502: buildings only
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
         Texture2D hpAmber,hpRed;

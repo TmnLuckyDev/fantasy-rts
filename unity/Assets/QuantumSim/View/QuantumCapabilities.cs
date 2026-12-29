@@ -38,6 +38,7 @@ namespace AshAndIron.QuantumSim.View
                 case SimKind.AbilityCast:
                 case SimKind.LearnSkill: // AI-301c
                 case SimKind.SkillCast:
+                case SimKind.KeepTraining: // AI-502
                 case SimKind.Surrender: // AI-270
                     return true;
                 default:

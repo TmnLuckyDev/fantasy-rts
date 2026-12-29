@@ -253,6 +253,7 @@ namespace AshAndIron.Game
         static void FillBlocks(MatchState s, IMatchView v, ViewBlocks b)
         {
             var missiles = FirstMatchMissiles.Ensure(s); missiles.list.Clear();
+            s.keep.Clear(); s.keep.AddRange(b.Keep); // AI-502
             foreach (var m in b.Shots) missiles.list.Add(new MatchMissile { attacker = m.Attacker, team = m.Seat, target = m.Target, arrives = m.Arrives, kind = m.Kind });
 
             var corpses = s.corpses ?? (s.corpses = new MatchCorpses());

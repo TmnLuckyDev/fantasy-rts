@@ -111,7 +111,7 @@ public static partial class FirstMatchFixtureVerifier
                 var plus = h.ToPixels(FirstMatchRecruit.Plus(h, row, false));
                 True(plus.height >= FirstMatchGesture.MinTargetDp - .01f && plus.width >= FirstMatchGesture.MinTargetDp - .01f, at + ": 48 dp buttons");
                 // the narrow column beside +1 and +5 holds the longest line at about .43 em a letter
-                True(FirstMatchRecruit.Plus(h, row, false).x - 4 - row.x - 52 >= FirstMatchUnitLines.MaxLength * .4f * font, at + ": room for the words");
+                True(FirstMatchRecruit.Plus(h, row, false).x - 4 - (row.x + h.ControlH + 6) >= FirstMatchUnitLines.MaxLength * .4f * font, at + ": room for the words");
             }
         }
     }

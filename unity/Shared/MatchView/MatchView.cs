@@ -55,9 +55,11 @@ namespace AshAndIron.Game.View
         public readonly int[] KitHero = new int[2], KitLearned = new int[2], KitSkill = new int[2 * KitSlots], KitReady = new int[2 * KitSlots],
             KitUntil = new int[2 * KitSlots], KitData = new int[2 * KitSlots], KitBurn = new int[8];
 
+        public readonly System.Collections.Generic.List<int> Keep = new System.Collections.Generic.List<int>(); // AI-502: seat * 100 + role, in turn order
+
         public void Clear()
         {
-            Shots.Clear(); Corpses.Clear(); Summons.Clear(); Jobs.Clear(); TakenKeys.Clear(); Taken.Clear();
+            Keep.Clear(); Shots.Clear(); Corpses.Clear(); Summons.Clear(); Jobs.Clear(); TakenKeys.Clear(); Taken.Clear();
             System.Array.Clear(Research, 0, Research.Length); System.Array.Clear(HeroXp, 0, HeroXp.Length);
             foreach (var a in new[] { KitHero, KitLearned, KitSkill, KitReady, KitUntil, KitData, KitBurn }) System.Array.Clear(a, 0, a.Length);
         }

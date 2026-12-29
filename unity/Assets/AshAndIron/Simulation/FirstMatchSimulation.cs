@@ -655,6 +655,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchWalls.Ensure(s); // AI-123: a missing block means every wall and tower is level 1 with no upgrade running
             FirstMatchDeposits.Ensure(s); // AI-118: a missing block means every deposit is untouched
             FirstMatchFerry.Ensure(s); // AI-163c: a missing block means nobody is aboard
+            FirstMatchKeepTraining.Step(s); // AI-502: as an order given before this step
             if (!FirstMatchTwoSeats.Human1(s) && s.tick % FirstMatchDifficulty.ThinkTicks(s) == 0) (think ?? ThinkComputer)(s); // AI-222: a human seat 1 gets no computer orders
             s.tick++;
             FirstMatchProgression.Tick(s, notice); // AI-130 (D-130-05): hall and research jobs complete before arrows land and units act
