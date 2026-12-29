@@ -22,6 +22,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return "Match ended. Tap NEW to start another match.";
             var hall = Hall(s, team);
             if (hall == null) return "A Town Hall is required to train a Scout.";
+            if (!FirstMatchMissions.TrainOpen(s, team, FirstMatchRaces.Trained(s, team, Role.Scout))) return FirstMatchMissions.LockedNotice; // AI-527
             if (s.bank[team * 3] < GoldCost || s.used[team] + s.reserved[team] + 1 > FirstMatchSimulation.PopulationLimit(s, team))
                 return "Town Hall, 85 gold and free population required.";
             s.bank[team * 3] -= GoldCost; s.reserved[team]++; FirstMatchTroops.Append(hall, FirstMatchRaces.Trained(s, team, Role.Scout)); // AI-161p: the team's own Scout kind ("Scout" for Human and Orc)
