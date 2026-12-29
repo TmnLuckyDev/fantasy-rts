@@ -8,26 +8,8 @@ namespace AshAndIron.Game
     public static class FirstMatchSkills
     {
         public enum Aim { None, Ground, Enemy }
-        public enum Face { Locked, Learn, Passive, Ready, Cooling }
+        public enum Face { Locked, Learn, Passive, Ready, Cooling, Spend, Empty } // AI-535: Spend = SKILL +, Empty = a gap in the row
         public struct Button { public int Skill; public Face Face; public int Seconds, NeedsLevel, Rank; public bool CanRank; }
-
-        // AI-535: a learned skill that can take rank 2 is held, not tapped (a tap still casts): held this long the button says what gets better,
-        // held on to the second mark it takes the rank; letting go in between does nothing.
-        public const float RankHintSeconds = .5f, RankTakeSeconds = 1.3f;
-        public struct Hold
-        {
-            public int Skill; float since; int stage;
-            public void Down(int skill, float now) { Skill = skill; since = now; stage = 0; }
-            // 1 = show the line now, 2 = take rank 2 now, each once; 0 = nothing.
-            public int Step(float now)
-            {
-                if (Skill == 0) return 0;
-                if (stage == 0 && now - since >= RankHintSeconds) return stage = 1;
-                if (stage == 1 && now - since >= RankTakeSeconds) return stage = 2;
-                return 0;
-            }
-            public bool Swallows(int skill) => Skill == skill && stage > 0; // the release after a long press is no tap
-        }
 
         public const string ArmPrefix = "skill:";
         public const float SnapCells = 2.5f, PotSnapCells = 1.5f; // how far from the finger a target still takes the cast
@@ -57,25 +39,24 @@ namespace AshAndIron.Game
         public static string Name(int id) => FirstMatchKits.Table.Skill(id)?.Name ?? "";
 
         // AI-535: what rank 2 makes better, with the numbers now and after; "" for a skill without one.
-        public static string Rank2Line(int id)
+        public static string Rank2Line(int id) => FirstMatchKits.HasRank2(id) ? "Rank 2: " + Change(id) + "." : "";
+
+        public static string Change(int id)
         {
             if (!FirstMatchKits.HasRank2(id)) return "";
             int a = FirstMatchKits.ValueAt(id, 1), b = FirstMatchKits.ValueAt(id, 2);
-            string was = FirstMatchKits.IsTimedRank(id) ? Seconds(a) + " s" : a.ToString(), is2 = FirstMatchKits.IsTimedRank(id) ? Seconds(b) + " s" : b.ToString();
+            string was = FirstMatchKits.IsTimedRank(id) ? Seconds(a) + " s" : a.ToString(), then = FirstMatchKits.IsTimedRank(id) ? Seconds(b) + " s" : b.ToString();
             switch (id)
             {
-                case FirstMatchKits.RallyingHorn: return "Rank 2: troops " + is2 + "% faster (now " + was + "%).";
-                case FirstMatchKits.Brace: return "Rank 2: takes " + is2 + "% less (now " + was + "%).";
-                case FirstMatchKits.BannerPlant: return "Rank 2: banner lasts " + is2 + " (now " + was + ").";
-                case FirstMatchKits.Quickdraw: return "Rank 2: lasts " + is2 + " (now " + was + ").";
-                case FirstMatchKits.SpottersFlare: return "Rank 2: lights " + is2 + " (now " + was + ").";
-                case FirstMatchKits.CaltropLine: return "Rank 2: spikes last " + is2 + " (now " + was + ").";
-                case FirstMatchKits.BloodRush: return "Rank 2: +" + is2 + " damage (now +" + was + ").";
-                case FirstMatchKits.ThickHide: return "Rank 2: only " + is2 + "% slower (now " + was + "%).";
-                case FirstMatchKits.HurledAxe: return "Rank 2: hits for " + is2 + " (now " + was + ").";
-                case FirstMatchKits.FirePot: return "Rank 2: first hit " + is2 + " (now " + was + ").";
-                case FirstMatchKits.Scavenger: return "Rank 2: a kill heals " + is2 + " (now " + was + ").";
-                default: return "Rank 2: runs " + is2 + "% faster (now " + was + "%).";
+                case FirstMatchKits.RallyingHorn:
+                case FirstMatchKits.PaceBreaker: return "Speed bonus " + was + "% -> " + then + "%";
+                case FirstMatchKits.Brace: return "Damage cut " + was + "% -> " + then + "%";
+                case FirstMatchKits.BloodRush: return "Extra damage +" + was + " -> +" + then;
+                case FirstMatchKits.ThickHide: return "Slows the hero " + was + "% -> " + then + "%";
+                case FirstMatchKits.HurledAxe: return "Damage " + was + " -> " + then;
+                case FirstMatchKits.FirePot: return "First hit " + was + " -> " + then;
+                case FirstMatchKits.Scavenger: return "Heal per kill " + was + " -> " + then;
+                default: return "Lasts " + was + " -> " + then;
             }
         }
 
@@ -157,11 +138,49 @@ namespace AshAndIron.Game
             return n;
         }
 
+        // AI-535: a point is free and something can take it, and the hero is the kit's own.
+        public static bool CanSpend(MatchState s, MatchUnit hero)
+        {
+            if (!KitHero(s, hero) || FirstMatchKits.Points(s, hero.team) <= 0) return false;
+            for (int i = 0; i < FirstMatchKits.Slots; i++)
+            {
+                int id = s.kits.skill[hero.team * FirstMatchKits.Slots + i];
+                if (id != 0 && (!FirstMatchKits.Learned(s, hero.team, id) || FirstMatchKits.CanRank2(s, hero.team, id))) return true;
+            }
+            return false;
+        }
+
+        // AI-535: the row as drawn: the kit's buttons, and while a point can be used SKILL + where the first unlearned skill stood (the other
+        // unlearned ones leave their places empty, so a learned button never moves). With all learned it is a fourth place. `into` needs Slots + 1.
+        public static int Row(MatchState s, MatchUnit hero, Button[] into)
+        {
+            int n = Buttons(s, hero, into);
+            if (n == 0 || !CanSpend(s, hero)) return n;
+            var spend = new Button { Face = Face.Spend, Seconds = FirstMatchKits.Points(s, hero.team) };
+            bool placed = false;
+            for (int i = 0; i < n; i++)
+            {
+                if (into[i].Face != Face.Learn && into[i].Face != Face.Locked) continue;
+                into[i] = placed ? new Button { Face = Face.Empty } : spend; placed = true;
+            }
+            if (!placed) into[n++] = spend;
+            return n;
+        }
+
+        // The sheet's button for a skill, or the words that stand in its place.
+        public const string LearnLabel = "LEARN", RankLabel = "RANK 2", RankDone = "Rank 2", LearnedWord = "Learned";
+        public static readonly string LevelWord = "Level " + FirstMatchKits.Rank2Level;
+        public static string SheetWord(Button b) =>
+            b.Face == Face.Learn || b.Face == Face.Locked ? LearnLabel : b.CanRank ? RankLabel : b.Rank == 2 ? RankDone :
+            FirstMatchKits.HasRank2(b.Skill) ? LevelWord : LearnedWord;
+        public static bool SheetTakes(Button b) => b.Face == Face.Learn || b.CanRank;
+        // What it does now; a learned skill that has a rank 2 to come shows the change instead.
+        public static string SheetText(Button b) =>
+            b.Rank == 1 && FirstMatchKits.HasRank2(b.Skill) ? Change(b.Skill) + "." : Line(b.Skill, Math.Max(1, b.Rank));
+
         // Why the button does nothing but explain itself; "" when a tap learns or casts.
         public static string Reason(Button b)
         {
-            // AI-535: a skill that can take rank 2 says so where a tap only explains
-            if (b.CanRank && (b.Face == Face.Passive || b.Face == Face.Cooling)) return Rank2Line(b.Skill) + " Hold the button.";
             switch (b.Face)
             {
                 case Face.Locked: return Name(b.Skill) + " can be learned at level " + b.NeedsLevel + ". " + Line(b.Skill);
@@ -181,7 +200,7 @@ namespace AshAndIron.Game
 
         public static UnityEngine.Rect ButtonRect(HudLayout h, int i, int n, bool army)
         {
-            var d = Deselect(h, army);
+            var d = Deselect(h, army || n > FirstMatchKits.Slots); // AI-535: four places need DESELECT at its narrow width
             float left = h.InsetL + FirstMatchHud.Margin, right = d.xMin - h.GapX - (army ? ArmyWidth + h.GapX : 0f);
             float w = Math.Min(MaxWidth, (right - left - (n - 1) * h.GapX) / n);
             return new UnityEngine.Rect(left + i * (w + h.GapX), d.y, w, d.height);

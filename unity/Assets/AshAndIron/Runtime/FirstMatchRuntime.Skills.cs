@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     public sealed partial class FirstMatchRuntime
     {
         const float SkillLineSeconds = 4f;
-        readonly FirstMatchSkills.Button[] skillButtons = new FirstMatchSkills.Button[FirstMatchKits.Slots];
+        readonly FirstMatchSkills.Button[] skillButtons = new FirstMatchSkills.Button[FirstMatchKits.Slots + 1];
         readonly Vector2Int[] caltropCells = new Vector2Int[4];
         int skillCount;
         GUIStyle skillName, skillNote;
@@ -25,18 +25,18 @@ namespace AshAndIron.Game
 
         HudLayout WithSkills(HudLayout h)
         {
-            if (SkillStripShown) h.Deselect = FirstMatchSkills.Deselect(h, ArmyShortcutCount() > 0);
+            if (SkillStripShown) h.Deselect = FirstMatchSkills.Deselect(h, ArmyShortcutCount() > 0 || ReadSkills() > FirstMatchKits.Slots);
             return h;
         }
 
         Rect SkillRect(HudLayout h, int i, int n) => FirstMatchSkills.ButtonRect(h, i, n, ArmyShortcutCount() > 0);
 
-        int ReadSkills() => skillCount = SkillStripShown ? FirstMatchSkills.Buttons(state, SkillHero(), skillButtons) : 0;
+        int ReadSkills() => skillCount = SkillStripShown ? FirstMatchSkills.Row(state, SkillHero(), skillButtons) : 0;
 
         bool SkillHit(Vector2 pixel)
         {
             int n = ReadSkills(); var h = Hud();
-            for (int i = 0; i < n; i++) if (h.ToPixels(SkillRect(h, i, n)).Contains(pixel)) return true;
+            for (int i = 0; i < n; i++) if (skillButtons[i].Face != FirstMatchSkills.Face.Empty && h.ToPixels(SkillRect(h, i, n)).Contains(pixel)) return true;
             return false;
         }
 
@@ -77,27 +77,95 @@ namespace AshAndIron.Game
             for (int i = 0; i < n; i++)
             {
                 var b = skillButtons[i]; var r = SkillRect(h, i, n);
+                if (b.Face == FirstMatchSkills.Face.Empty) continue;
+                if (b.Face == FirstMatchSkills.Face.Spend) // AI-535: the one way to spend a point; it never casts
+                {
+                    if (Btn(r, "", modeOnStyle)) OpenSkillSheet();
+                    if (Event.current.type == EventType.Repaint) DrawSpendFace(r, b.Seconds);
+                    continue;
+                }
                 bool dim = b.Face == FirstMatchSkills.Face.Locked || b.Face == FirstMatchSkills.Face.Cooling;
-                var style = armedSkill == b.Skill ? armedStyle : b.Face == FirstMatchSkills.Face.Learn ? modeOnStyle : dim ? systemButtonStyle : b.Face == FirstMatchSkills.Face.Passive ? p2Style : buttonStyle;
-                var type = Event.current.type;
-                if (type == EventType.MouseDown && r.Contains(Event.current.mousePosition)) { if (b.CanRank) hold.Down(b.Skill, Time.unscaledTime); else hold = default; }
+                var style = armedSkill == b.Skill ? armedStyle : dim ? systemButtonStyle : b.Face == FirstMatchSkills.Face.Passive ? p2Style : buttonStyle;
                 bool tapped = Btn(r, "", style);
-                if (type == EventType.Repaint) { DrawSkillFace(r, b); HoldSkill(r, b); }
-                if (tapped && !hold.Swallows(b.Skill)) SkillTap(b);
+                if (Event.current.type == EventType.Repaint) DrawSkillFace(r, b);
+                if (tapped) SkillTap(b);
             }
         }
 
-        // AI-535: the long press that takes rank 2. It ends when the finger lifts or leaves the button.
-        FirstMatchSkills.Hold hold;
-        void HoldSkill(Rect r, FirstMatchSkills.Button b)
+        // A gold disc with the number of points over the words, like the other buttons' picture over their name.
+        void DrawSpendFace(Rect r, int points)
         {
-            if (hold.Skill != b.Skill) return;
-            bool down = Input.GetMouseButton(0) || Input.touchCount == 1;
-            if (!down || !r.Contains(Event.current.mousePosition)) { if (!Input.GetMouseButtonUp(0)) hold = default; return; }
-            // once the rank is taken the hold stays until the finger lifts, so that the lift does not cast
-            int step = b.CanRank ? hold.Step(Time.unscaledTime) : 0;
-            if (step == 1) ShowNotice(FirstMatchSkills.Rank2Line(b.Skill) + " Keep holding.", Time.unscaledTime + SkillLineSeconds);
-            else if (step == 2) Learn(b.Skill, true);
+            float nameH = skillName.fontSize * 1.25f, side = Mathf.Min(30f, r.height - nameH - 4f);
+            var disc = new Rect(r.center.x - side * .5f, r.y + Mathf.Max(2f, (r.height - side - nameH) * .5f), side, side);
+            SkillDot(disc, new Color(.12f, .08f, .02f)); SkillDot(new Rect(disc.x + 2, disc.y + 2, disc.width - 4, disc.height - 4), new Color(1f, .82f, .3f));
+            var keep = GUI.color; var ink = skillNote.normal.textColor; skillNote.normal.textColor = new Color(.2f, .12f, .02f);
+            GUI.Label(new Rect(disc.x - 8f, disc.y, disc.width + 16f, disc.height), points.ToString(), skillNote);
+            skillNote.normal.textColor = ink; GUI.color = keep;
+            FitLabel(new Rect(r.x + 1f, disc.yMax, r.width - 2f, nameH), "SKILL +", skillName);
+        }
+
+        void OpenSkillSheet()
+        {
+            var hero = SkillHero(); if (hero == null || !SelectGate()) return;
+            OpenSheet(SheetKind.Skills, hero.id);
+            skillSheetGuard = Time.unscaledTime + SkillSheetGrace;
+        }
+
+        // AI-535: the sheet. A tap takes one thing; it closes by itself when no point can be used any more. The short guard stops a double tap
+        // from buying rank 2 where LEARN just stood.
+        const float SkillSheetGrace = .35f;
+        float skillSheetGuard;
+        readonly FirstMatchSkills.Button[] sheetSkills = new FirstMatchSkills.Button[FirstMatchKits.Slots];
+        GUIStyle sheetName, sheetText;
+
+        void DrawSkillSheet(HudLayout h, SheetLayout l)
+        {
+            var hero = Find(sheetSite);
+            if (hero == null || !FirstMatchSkills.CanSpend(state, hero)) { CloseSheet(); return; }
+            if (sheetName == null || sheetName.font != buttonStyle.font)
+            {
+                sheetName = new GUIStyle(statusStyle) { alignment = TextAnchor.UpperLeft, wordWrap = false, fontStyle = FontStyle.Bold, padding = new RectOffset() };
+                sheetText = new GUIStyle(statusStyle) { alignment = TextAnchor.UpperLeft, wordWrap = true, fontStyle = FontStyle.Normal, padding = new RectOffset() };
+            }
+            int font = FirstMatchHud.FontUnits(h.CssScale), floor = FirstMatchHud.NormalFont(h.CssScale), points = FirstMatchKits.Points(state, hero.team);
+            DrawFrame(l.Panel);
+            GUI.Label(l.Title, "SKILLS  \u00b7  " + points + (points == 1 ? " POINT" : " POINTS"), titleStyle);
+            int n = FirstMatchSkills.Buttons(state, hero, sheetSkills);
+            for (int i = 0; i < n; i++)
+            {
+                var b = sheetSkills[i]; var row = l.Rows[i]; var take = l.Starts[i];
+                DrawPiece(row);
+                float icon = Mathf.Min(32f, row.height - 8f);
+                var tex = FirstMatchHudIcons.Get(SkillIcon(b.Skill));
+                if (tex != null) GUI.DrawTexture(new Rect(row.x + 6f, row.y + (row.height - icon) * .5f, icon, icon), tex, ScaleMode.ScaleToFit);
+                float x = row.x + icon + 12f, w = take.x - x - 6f;
+                // the largest size from the page's own down to 13.7 CSS px at which name and text stand in the row
+                var words = new GUIContent(FirstMatchSkills.SheetText(b));
+                int size = font; float nameH, textH;
+                while (true)
+                {
+                    sheetName.fontSize = sheetText.fontSize = size;
+                    nameH = size * 1.25f; textH = sheetText.CalcHeight(words, w);
+                    if (size <= floor || nameH + textH <= row.height - 4f) break;
+                    size--;
+                }
+                float top = row.y + Mathf.Max(2f, (row.height - nameH - textH) * .5f);
+                FitLabel(new Rect(x, top, w, nameH), FirstMatchSkills.Name(b.Skill), sheetName, FirstMatchSkills.Short(b.Skill));
+                GUI.Label(new Rect(x, top + nameH, w, row.yMax - top - nameH), words, sheetText);
+                if (FirstMatchSkills.SheetTakes(b))
+                {
+                    if (Btn(take, FirstMatchSkills.SheetWord(b), modeOnStyle) && !paused && Time.unscaledTime >= skillSheetGuard) SheetTake(b);
+                }
+                else FitLabel(take, FirstMatchSkills.SheetWord(b), skillName);
+            }
+            if (Btn(l.Close, "CLOSE", stopButtonStyle)) CloseSheet();
+        }
+
+        void SheetTake(FirstMatchSkills.Button b)
+        {
+            if (Rejoining || !SelectGate()) return;
+            skillSheetGuard = Time.unscaledTime + SkillSheetGrace;
+            Learn(b.Skill, b.CanRank);
         }
 
         void DrawSkillFace(Rect r, FirstMatchSkills.Button b)
@@ -114,7 +182,6 @@ namespace AshAndIron.Game
             // The level a locked skill waits for sits in the corner, so that the icon stays readable.
             var spot = b.Face == FirstMatchSkills.Face.Locked ? new Rect(r.xMax - 25f, r.y + 1f, 23f, nameH) : icon;
             if (note.Length > 0) Outlined(spot, note, b.Face == FirstMatchSkills.Face.Passive ? new Color(.65f, .95f, .55f) : Color.white);
-            if (b.Face == FirstMatchSkills.Face.Learn || b.CanRank) Plus(new Rect(r.xMax - 20f, r.y + 2f, 18f, 18f));
             if (b.Rank == 2) Outlined(new Rect(r.x + 3f, r.y + 1f, 16f, nameH), "II", new Color(1f, .82f, .3f)); // AI-535
         }
 
@@ -153,9 +220,8 @@ namespace AshAndIron.Game
         void DrawSkillBadge(HudLayout h)
         {
             if (Event.current.type != EventType.Repaint || state == null || state.outcome.Length > 0 || menuOpen || sheet != SheetKind.None || overviewOpen || gameCamera == null) return;
-            var kit = FirstMatchKits.HeroOfSeat(state, FirstMatchRaces.PlayerTeam); if (kit == null || FirstMatchKits.Points(state, FirstMatchRaces.PlayerTeam) <= 0) return;
             MatchUnit hero = null; foreach (var u in state.units) if (FirstMatchSkills.KitHero(state, u)) { hero = u; break; }
-            if (hero == null) return;
+            if (hero == null || !FirstMatchSkills.CanSpend(state, hero)) return; // AI-535: only for a point that can be used
             if (!h.Short && h.Portrait.width > 0 && selected == hero.id && !FirstMatchGroup.IsGroup(selectedGroup) && enemySel <= 0) Plus(new Rect(h.Portrait.xMax - 14f, h.Portrait.y - 4f, 18f, 18f));
             if (!ScreenSpot(new Vector2(hero.x, hero.y), hero.id, 1.9f, h, out var at) || IsHud(new Vector2(at.x * h.Scale, Screen.height - at.y * h.Scale))) return;
             Plus(new Rect(at.x - 11f, at.y - 22f, 22f, 22f));
@@ -218,7 +284,6 @@ namespace AshAndIron.Game
             var hero = SkillHero(); if (hero == null || !SelectGate()) return;
             float now = Time.unscaledTime;
             Debug.Log("AI301I_TAP skill=" + b.Skill + " face=" + b.Face + " tick=" + state.tick);
-            if (b.Face == FirstMatchSkills.Face.Learn) { Learn(b.Skill); return; }
             var why = FirstMatchSkills.Reason(b);
             if (why.Length > 0) { Disarm(); ShowNotice(why, now + SkillLineSeconds); return; }
             if (FirstMatchSkills.AimOf(b.Skill) == FirstMatchSkills.Aim.None) { Disarm(); CastSkill(hero.id, b.Skill, hero.x, hero.y); return; }
@@ -274,7 +339,7 @@ namespace AshAndIron.Game
 
         void ShowCast(int skill, int x, int y)
         {
-            notice = FirstMatchSkills.Name(skill) + "!" + (state != null && FirstMatchKits.CanRank2(state, FirstMatchRaces.PlayerTeam, skill) ? " Hold it for rank 2." : "");
+            notice = FirstMatchSkills.Name(skill) + "!";
             if (FirstMatchSkills.AimOf(skill) != FirstMatchSkills.Aim.None) presentation?.ShowMarker(x, y, MarkerKind.Cast);
             sound?.Play(SkillSound(skill)); orderSeq++; Save();
         }

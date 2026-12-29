@@ -1,6 +1,7 @@
 using System.Text;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
+using UnityEngine;
 
 public static partial class FirstMatchFixtureVerifier
 {
@@ -39,10 +40,10 @@ public static partial class FirstMatchFixtureVerifier
             Equal(2, FirstMatchKits.Rank(back, 0, id), who + ": saved");
             back.kits.learned[0] &= (1 << FirstMatchKits.Slots) - 1; // a state from before rank 2
             Equal(1, FirstMatchKits.Rank(back, 0, id), who + ": an old state is rank 1");
-            True(FirstMatchSkills.Rank2Line(id).StartsWith("Rank 2: ") && FirstMatchSkills.Rank2Line(id).Contains("(now ") && FirstMatchSkills.Rank2Line(id).Length <= 45, who + ": words " + FirstMatchSkills.Rank2Line(id));
+            True(FirstMatchSkills.Rank2Line(id).StartsWith("Rank 2: ") && FirstMatchSkills.Rank2Line(id).Contains(" -> ") && FirstMatchSkills.Rank2Line(id).Length <= 45, who + ": words " + FirstMatchSkills.Rank2Line(id));
         }
-        Equal("Rank 2: banner lasts 5.25 s (now 5 s).", FirstMatchSkills.Rank2Line(23), "hero_rank2: quarter seconds");
-        Equal("Rank 2: troops 20% faster (now 15%).", FirstMatchSkills.Rank2Line(20), "hero_rank2: numbers now and after");
+        Equal("Rank 2: Lasts 5 s -> 5.25 s.", FirstMatchSkills.Rank2Line(23), "hero_rank2: quarter seconds");
+        Equal("Rank 2: Speed bonus 15% -> 20%.", FirstMatchSkills.Rank2Line(20), "hero_rank2: numbers now and after");
 
         // Not learned, no point, no rank 2; a stray rank bit is dropped on load.
         var k = SkillMatch(0, 1, new[] { 20, 22 }, out var kh);
@@ -65,12 +66,88 @@ public static partial class FirstMatchFixtureVerifier
             Equal(difficulty == MatchSetup.Easy ? 0 : 1, FirstMatchKits.Rank(c, Ck, 32), "hero_rank2: computer learns the rest " + difficulty);
         }
 
-        // The button: a short press casts as before, a long one says what rank 2 gives, a longer one takes it.
-        var hold = new FirstMatchSkills.Hold(); hold.Down(20, 10f);
-        Equal(0, hold.Step(10.3f), "hero_rank2: a tap"); True(!hold.Swallows(20), "hero_rank2: a tap casts");
-        Equal(1, hold.Step(10.6f), "hero_rank2: the line"); Equal(0, hold.Step(10.9f), "hero_rank2: once"); True(hold.Swallows(20), "hero_rank2: the lift casts nothing");
-        Equal(2, hold.Step(11.4f), "hero_rank2: taken"); Equal(0, hold.Step(12f), "hero_rank2: taken once");
+        VerifyRank2Row();
+        VerifyRank2Campaign();
         keys.Append(" hero_rank2=1");
+    }
+
+    // SKILL + in the row: only while a point can be used, never casting, learned buttons staying put; the sheet's words and layout.
+    static void VerifyRank2Row()
+    {
+        var s = SkillMatch(0, 3, new[] { 34, 32, 30 }, out var h);
+        var row = new FirstMatchSkills.Button[FirstMatchKits.Slots + 1]; var sheet = new FirstMatchSkills.Button[FirstMatchKits.Slots];
+        s.kits.learned[0] = 0; s.heroes.xp[0] = 0;
+        Equal(3, FirstMatchSkills.Row(s, h, row), "hero_rank2: no point, three buttons");
+        True(!FirstMatchSkills.CanSpend(s, h) && row[0].Face == FirstMatchSkills.Face.Locked, "hero_rank2: no point, no SKILL +");
+        s.heroes.xp[0] = 60; FirstMatchSkills.Row(s, h, row);
+        True(row[0].Face == FirstMatchSkills.Face.Spend && row[0].Seconds == 1 && row[1].Face == FirstMatchSkills.Face.Empty && row[2].Face == FirstMatchSkills.Face.Empty, "hero_rank2: SKILL + with one point");
+        Equal("", KitDo(s, 0, MatchCommandKind.LearnSkill, 0, 32), "hero_rank2: learns the second"); s.heroes.xp[0] = 140;
+        Equal(3, FirstMatchSkills.Row(s, h, row), "hero_rank2: three places");
+        True(row[0].Face == FirstMatchSkills.Face.Spend && row[1].Skill == 32 && row[1].Face == FirstMatchSkills.Face.Passive, "hero_rank2: the learned button stays in its place");
+        FirstMatchSkills.Buttons(s, h, sheet);
+        True(FirstMatchSkills.SheetWord(sheet[0]) == "LEARN" && FirstMatchSkills.SheetWord(sheet[1]) == "RANK 2" && FirstMatchSkills.SheetTakes(sheet[1]), "hero_rank2: sheet words");
+        Equal("Slows the hero 5% -> 3%.", FirstMatchSkills.SheetText(sheet[1]), "hero_rank2: now and then");
+        s.heroes.xp[0] = 60; FirstMatchSkills.Buttons(s, h, sheet);
+        True(FirstMatchSkills.SheetWord(sheet[1]) == "Level 3" && !FirstMatchSkills.SheetTakes(sheet[1]), "hero_rank2: what needs a level says so");
+        s.heroes.xp[0] = FirstMatchHeroes.MaxXp;
+        foreach (int id in new[] { 30, 34 }) Equal("", KitDo(s, 0, MatchCommandKind.LearnSkill, 0, id), "hero_rank2: learns " + id);
+        Equal(4, FirstMatchSkills.Row(s, h, row), "hero_rank2: all learned, SKILL + is a fourth place");
+        True(row[3].Face == FirstMatchSkills.Face.Spend, "hero_rank2: the fourth");
+        Equal("", Rank2Order(s, 34), "hero_rank2: the last point");
+        Equal(3, FirstMatchSkills.Row(s, h, row), "hero_rank2: SKILL + leaves with the last point");
+
+        bool large = FirstMatchComfort.LargeText;
+        foreach (var size in new[] { new Vector2(320, 568), new Vector2(360, 640), new Vector2(412, 915) })
+            foreach (bool big in new[] { false, true })
+            {
+                FirstMatchComfort.LargeText = big;
+                var hud = FirstMatchHud.Compute(size.x * 2, size.y * 2, new Rect(0, 0, size.x * 2, size.y * 2), 2f);
+                string at = " at " + size.x + (big ? " large" : "");
+                float min = 47.9f / hud.CssScale;
+                for (int i = 0; i < 4; i++)
+                {
+                    var r = FirstMatchSkills.ButtonRect(hud, i, 4, false);
+                    True(r.width >= min && r.height >= min && r.xMax <= FirstMatchSkills.Deselect(hud, true).xMin, "hero_rank2: four places" + at);
+                }
+                var l = FirstMatchSheet.Compute(hud, SheetKind.Skills);
+                True(l.Panel.y >= hud.Top.yMax && l.Panel.yMax <= hud.Bottom.y, "hero_rank2: the sheet fits" + at);
+                True(l.Close.height >= min && l.Close.yMax <= l.Panel.yMax, "hero_rank2: CLOSE" + at);
+                for (int i = 0; i < 3; i++)
+                {
+                    True(l.Starts[i].width >= min && l.Starts[i].height >= min, "hero_rank2: LEARN target" + at);
+                    True(l.Rows[i].height >= FirstMatchHud.NormalFont(hud.CssScale) * 3.4f, "hero_rank2: room for name and two lines" + at + " " + l.Rows[i].height);
+                }
+            }
+        FirstMatchComfort.LargeText = large;
+    }
+
+    // Rank 2 goes on to the next mission through the campaign record, and a record from before it reads as rank 1.
+    static void VerifyRank2Campaign()
+    {
+        FirstMatchMapSource.Install();
+        MissionDef Make(string id) => new MissionDef
+        {
+            id = id, map = FirstMatchMaps.Practice, heroLevel = new[] { 3, 1 }, skills = new[] { "rallying-horn" },
+            place = new[] { MissionScript.Put(0, "Aldren the Warden", 6, 11), MissionScript.Put(1, "Grunt", 24, 11, "last") },
+            triggers = new[] { MissionScript.On(MissionScript.Dead("last"), MissionScript.Win()) }
+        };
+        var list = new System.Collections.Generic.List<MissionDef> { Make("rank-1"), Make("rank-2") };
+        var before = FirstMatchMissions.Extra;
+        FirstMatchMissions.Extra = id => list.Find(d => d.id == id);
+        try
+        {
+            var record = new CampaignRecord();
+            var s = FirstMatchCampaign.Start(record, "rank-1", list);
+            Equal("", KitDo(s, 0, MatchCommandKind.LearnSkill, 0, 20), "hero_rank2: mission learns");
+            Equal("", Rank2Order(s, 20), "hero_rank2: mission rank 2");
+            MissionKill(s, "last"); MissionSteps(s, 2);
+            True(FirstMatchCampaign.Record(record, s, list) > 0, "hero_rank2: mission won");
+            Equal("20,120", string.Join(",", record.Of("rank-1").heroes[0].skills), "hero_rank2: the record holds rank 2");
+            Equal(2, FirstMatchKits.Rank(FirstMatchCampaign.Start(record, "rank-2", list), 0, 20), "hero_rank2: carried over");
+            record.Of("rank-1").heroes[0].skills = new[] { 20 }; // a record from before rank 2
+            Equal(1, FirstMatchKits.Rank(FirstMatchCampaign.Start(record, "rank-2", list), 0, 20), "hero_rank2: an old record is rank 1");
+        }
+        finally { FirstMatchMissions.Extra = before; }
     }
 
     static string Rank2Order(MatchState s, int id) => KitDo(s, 0, MatchCommandKind.LearnSkill, 0, id + FirstMatchKits.Rank2Order);

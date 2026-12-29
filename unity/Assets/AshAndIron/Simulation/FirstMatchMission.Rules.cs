@@ -131,6 +131,8 @@ namespace AshAndIron.Game.Rules
             if (learned == null) return;
             foreach (var id in ids)
                 if (Array.IndexOf(learned, id) >= 0) FirstMatchKits.TryLearn(s, FirstMatchRaces.PlayerTeam, id, out _);
+            foreach (var id in ids) // AI-535: rank 2 after every skill has its point
+                if (Array.IndexOf(learned, id + FirstMatchKits.Rank2Order) >= 0) FirstMatchKits.TryLearn(s, FirstMatchRaces.PlayerTeam, id + FirstMatchKits.Rank2Order, out _);
         }
 
         // A skill opened in the middle of the mission takes a free slot, if the hero has one.

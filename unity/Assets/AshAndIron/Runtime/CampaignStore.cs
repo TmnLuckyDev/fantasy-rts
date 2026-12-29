@@ -10,7 +10,7 @@ namespace AshAndIron.Game
     public sealed class CampaignHero
     {
         public int xp;
-        public int[] skills = new int[0]; // learned SkillDef ids
+        public int[] skills = new int[0]; // learned SkillDef ids; AI-535: id + Rank2Order as well for a skill at rank 2
     }
 
     [Serializable]
@@ -91,7 +91,9 @@ namespace AshAndIron.Game
                 if (kit != null && slot == (kit.Role == (int)Role.Pathfinder ? 1 : 0))
                 {
                     var learned = new List<int>();
-                    for (int i = 0; i < FirstMatchKits.Slots; i++) if ((s.kits.learned[0] & 1 << i) != 0 && s.kits.skill[i] != 0) learned.Add(s.kits.skill[i]);
+                    for (int i = 0; i < 2 * FirstMatchKits.Slots; i++) // AI-535: the upper bits are rank 2
+                        if ((s.kits.learned[0] & 1 << i) != 0 && s.kits.skill[i % FirstMatchKits.Slots] != 0)
+                            learned.Add(s.kits.skill[i % FirstMatchKits.Slots] + (i < FirstMatchKits.Slots ? 0 : FirstMatchKits.Rank2Order));
                     end.skills = learned.ToArray();
                 }
                 var best = entry.heroes[slot]; // a weaker replay changes nothing: less XP, or the same XP with fewer skills learned

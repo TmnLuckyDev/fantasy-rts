@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum SheetKind { None, Hall, Research, Build, Recruit }
+    public enum SheetKind { None, Hall, Research, Build, Recruit, Skills }
 
     public struct SheetLayout
     {
@@ -231,7 +231,22 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.CssScale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
             float x = h.InsetL + (inner - w) * .5f, top = h.Top.yMax + 6, avail = h.Bottom.y - 6 - top;
             float title = fu * 1.9f, ih = w - 2 * pad;
-            if (kind == SheetKind.Hall)
+            if (kind == SheetKind.Skills) // AI-535: one row per kit skill with its LEARN / RANK 2 button, and CLOSE
+            {
+                int n = FirstMatchKits.Slots;
+                float rowH = Mathf.Min(Mathf.Max(c * 1.5f, fu * 4.9f + 6), (avail - pad * 2 - title - c - gap * (n + 1)) / n);
+                float full = pad + title + gap + n * (rowH + gap) + c + pad, y = top, bw = Mathf.Max(c, fu * 4.6f);
+                l.Panel = new Rect(x, y, w, full); y += pad;
+                l.Title = new Rect(x + pad, y, ih, title); y = l.Title.yMax + gap;
+                l.Rows = new Rect[n]; l.Starts = new Rect[n];
+                for (int i = 0; i < n; i++)
+                {
+                    l.Rows[i] = new Rect(x + pad, y, ih, rowH);
+                    l.Starts[i] = new Rect(x + pad + ih - bw - 4, y + (rowH - c) * .5f, bw, c); y += rowH + gap;
+                }
+                l.Close = new Rect(x + pad, y, ih, c);
+            }
+            else if (kind == SheetKind.Hall)
             {
                 float body = fu * 1.4f * 9, bar = 10, full = pad + title + body + bar + gap * 3 + c * 2 + pad;
                 if (full > avail) { body -= full - avail; full = avail; }
