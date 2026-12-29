@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-136 Computer play styles:** DONE 2026-12-29. Balanced (unchanged), Rush, Defensive, Counter and Expansion on Normal and Hard; Easy has Balanced and Defensive. Fixture, 80 parity scripts, goldens, build and online match green; row seen at 320, 360 and 412. Open: the words are uneven in size on small phones.
 - **AI-493 How long and how fair are matches now:** DONE 2026-12-29 ([report](ai-493-match-length.md)). Median 3.8 minutes against the computer; Easy is easy for average players, Normal slightly easier than before, Hard the same; Dwarf against Elf is the most uneven pair (bots).
 - **AI-488 Small screens show everything:** DONE 2026-12-29 on main (7d931b59), not deployed. The match screen itself in a short wide window is unchanged.
 - **AI-487 Walls look like walls while they are built:** DONE 2026-12-29 on main (7d931b59), not deployed.

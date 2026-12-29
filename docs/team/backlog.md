@@ -8,10 +8,10 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | --- | --- | --- | --- | --- |
 | Now | 9 | 3 | 6 | 0 |
 | Next | 3 | 0 | 3 | 0 |
-| Later | 12 | 3 | 6 | 3 |
+| Later | 11 | 3 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **38** | 11 | 22 | 5 |
+| **Total open** | **37** | 11 | 21 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -160,13 +160,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Set your hero's skills before a match, also online.
 - Left: Learn and cast buttons with the approved Standard kit are on main (7d931b59), offline and online, and the computer uses its kit on Normal and Hard. Next: both players' kits in the online room (301e, Codex queue), then a picker (301g), rank 2 numbers shown to the user first (AI-301r2, Codex queue).
 - Depends on: AI-270
-
-### AI-136 Computer personalities (offline and campaign) (M)
-
-- Player: Offline opponents play visibly different styles you can pick.
-- Left: Agent running since 2026-12-28 (.tmp/ai-404, c/ai-136-styles); today's behaviour stays the default. Only the hero kind differs today; do the AI-297 ruling (explicit strategy setting), then rush, defensive, counter and expansion behaviour. Unbuilt, untested Codex draft in .tmp/codex-ai-297-unity (uncommitted, no longer applies cleanly; keep until used).
-- Depends on: None
-- Merges: AI-297
 
 ## Waiting for the user
 

@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-29 11:50 / Coordinator (Claude): play styles on main
+
+- **On main, not deployed (tested as d483352c):** AI-136 play styles on the opponent page. `gate-full.sh batch4` green: fixture (1113 pins, new line `AI136_STYLES`), 80 parity scripts, goldens unchanged, build check 0 hits, strict online match and rematch. The row was seen at 320, 360 and 412; its words are uneven in size on small phones.
+- **Next round, `int/batch5` in `.tmp/ai-419` (not tested in Unity):** AI-501 (Easy waits until 7:00 before going for the hall), AI-490 (private first room), AI-301e (room kits). One common room version, `b5-1`.
+- **AI-503 (mild strengths) stays off main:** its own balance gate failed and the user has not seen a table. AI-503b measures again with more matches.
+- **Claude agents:** AI-489 and AI-502 wait for their own test runs. AI-494 and AI-496 were asked for a status. AI-497, AI-498 and AI-500 are working.
+- **Codex:** usage limit at 11:24 during AI-492; the queue goes on by itself at 14:00. Then review-29b, AI-503b, AI-491, AI-505, AI-504, AI-301r2, AI-142.
+- **Next action:** join the finished agent branches into `int/batch5`, then `chain.sh batch5` in `.tmp/ai-270`.
+
 ### 2026-12-29 10:45 / Coordinator (Claude): hero skills on main
 
 - **On main, not deployed (7d931b59, tested as a6c2ee93):** hero skill buttons (AI-301i), six review fixes (AI-301j), second ability button (AI-485b), the computer's hero kit (AI-486), connected wall sites (AI-487), small screens (AI-488). `gate-full.sh batch3` green: fixture, 80 parity scripts, goldens unchanged, build, strict online rematch (opened at tick 40 and 53). Live cases reload, cut20, guestLobby and reloadRematch passed. Online room version ai301j-1. Pins 1112 lines, one changed (AI301_HERO_TABLE). Preview 4220 updated. Not checked live: learned skills after a rejoin.
