@@ -82,7 +82,7 @@ namespace AshAndIron.Game
 
         void Start()
         {
-            Application.targetFrameRate=30;FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
+            Application.targetFrameRate=30;FirstMatchStartCost.Reset();FirstMatchStartCost.ReadOption();FirstMatchStartCost.Watch=()=>StartCoroutine(WatchStart());FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
             Screen.orientation=ScreenOrientation.Portrait;
             touch=new FirstMatchTouch(FirstMatchGesture.TouchSlopFromDpi(Screen.dpi));
             StartWebCardTouch();
@@ -103,7 +103,7 @@ namespace AshAndIron.Game
             else NewMatch();
             telemetry?.Marker("LOAD_END");
             telemetry?.Marker("MATCH_READY");
-            FirstMatchStartCost.Mark("boot_done");StartCoroutine(WatchStart());
+            FirstMatchStartCost.Mark("boot_done");
         }
 
         // AI-489: the first frames of a start, as they are drawn.
