@@ -1374,13 +1374,13 @@ namespace AshAndIron.Game
         {
             if(card?.State=="foundation"&&id==FirstMatchCommandCard.Cancel)
                 return MatchView.Supports((int)MatchCommandKind.CancelFoundation);
-            return FirstMatchViewBridge.CardAllowed(MatchView,id,card?.UnitAbility);
+            return FirstMatchViewBridge.CardAllowed(MatchView,id,card!=null&&card.IsUnitAbility(id)?id:card?.UnitAbility);
         }
 
         GUIStyle SlotStyle(string id)
         {
             if(!SupportsCardOrder(id)&&IsCardButton(id))return systemButtonStyle; // AI-250a: the active rule set cannot apply this order yet
-            if(card!=null&&id.Length>0&&id==card.UnitAbility){int ua=FirstMatchCommandCard.UnitAbilityState(state,FirstMatchSelection.Current(selectedGroup,selected));return ua==2?systemButtonStyle:ua==1?modeOnStyle:null;} // AI-161b: the unit-ability button, tiers as the hero button
+            if(card!=null&&card.IsUnitAbility(id)){int ua=FirstMatchCommandCard.UnitAbilityState(state,FirstMatchSelection.Current(selectedGroup,selected),id);return ua==2?systemButtonStyle:ua==1?modeOnStyle:null;} // AI-161b: the unit-ability button, tiers as the hero button
             switch(id)
             {
                 case FirstMatchCommandCard.Stop:case FirstMatchCommandCard.Retreat:case FirstMatchCommandCard.Cancel:return stopButtonStyle;
@@ -1416,7 +1416,7 @@ namespace AshAndIron.Game
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
             bool wasBuildSheet=sheet==SheetKind.Build,wasRecruit=sheet==SheetKind.Recruit; // AI-182b: BUILD toggles its panel; AI-125: so does RECRUIT
             if(id!=FirstMatchCommandCard.Upgrade&&id!=FirstMatchCommandCard.Research)CloseSheet();
-            if(card!=null&&id.Length>0&&id==card.UnitAbility){CastUnitAbilityTap(id);RefreshCard();return;} // AI-161b
+            if(card!=null&&card.IsUnitAbility(id)){CastUnitAbilityTap(id);RefreshCard();return;} // AI-161b
             switch(id)
             {
                 case FirstMatchCommandCard.Upgrade:if(!hallUpgradePending&&!FirstMatchProgression.HallUpgrade(state,0).Upgrading&&SelectGate())OpenSheet(SheetKind.Hall,card.Producer);break;
@@ -1471,7 +1471,7 @@ namespace AshAndIron.Game
         void CastUnitAbilityTap(string id)
         {
             if(!SelectGate())return;
-            var caster=FirstMatchCommandCard.AbilityCaster(state,FirstMatchSelection.Current(selectedGroup,selected));
+            var caster=FirstMatchCommandCard.AbilityCaster(state,FirstMatchSelection.Current(selectedGroup,selected),id);
             if(caster==null){var none="Select a unit with an ability first.";Reject(none,0,0,false);toast.Show(none,Time.unscaledTime);return;}
             Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.AbilityCast,new[]{caster.id}),(raw,reason)=>
             {
