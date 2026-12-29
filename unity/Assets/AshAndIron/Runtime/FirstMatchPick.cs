@@ -138,7 +138,7 @@ namespace AshAndIron.Game
             l.Styles = new Rect[styles];
             if (styles > 0)
             {
-                float sy = top + per * (row + g) + noteH - styleH, span = landscape ? w0 * .68f : w0, bw = (span - (styles - 1) * 4) / styles;
+                float sy = top + per * (row + g) + noteH - styleH, span = landscape ? Mathf.Max(styles * touch + (styles - 1) * 4, w0 * .52f) : w0, bw = (span - (styles - 1) * 4) / styles;
                 for (int i = 0; i < styles; i++) l.Styles[i] = new Rect(x + pad + i * (bw + 4), sy, bw, touch);
                 l.StyleLine = landscape ? new Rect(x + pad + span + g, sy, w0 - span - g, touch) : new Rect(x + pad, sy + touch + g, w0, lineH);
             }
