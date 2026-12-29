@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-509**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-510**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 11 | 3 | 8 | 0 |
+| Now | 12 | 4 | 8 | 0 |
 | Next | 3 | 0 | 3 | 0 |
 | Later | 12 | 4 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **40** | 12 | 23 | 5 |
+| **Total open** | **41** | 13 | 23 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-509 Invite a friend with a link (S)
+
+- Player: Tap SHARE, your friend taps the link and stands in your room. No code to type.
+- Left: Friends only, as decided (D-256-01). The code still works. Agent running (.tmp/ai-400d, c/ai-509-invite-link).
+- Depends on: AI-490
 
 ### AI-507 A whole online match judged from start to end (M)
 
@@ -268,5 +274,5 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-167e Find an opponent online (M)
 
 - Player: Play a stranger without sharing a room code.
-- Left: Unranked matchmaking on Quantum with cancel.
+- Left: Unranked matchmaking on Quantum with cancel. Waits: the user chose friends with a room code only for the first version (D-256-01), so ask before starting.
 - Depends on: AI-270, AI-293
