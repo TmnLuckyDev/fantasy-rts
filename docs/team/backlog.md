@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-510**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-511**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 12 | 4 | 8 | 0 |
+| Now | 13 | 5 | 8 | 0 |
 | Next | 3 | 0 | 3 | 0 |
 | Later | 12 | 4 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **41** | 13 | 23 | 5 |
+| **Total open** | **42** | 14 | 23 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-510 Six faults from the review (S)
+
+- Player: New soldiers never give away an enemy you cannot see, and five smaller faults are gone.
+- Left: docs/team/codex-review-20261229b.md: muster and unseen enemies, launch logging, full muster area, Counter timer, AUTO over the repair text, small map shrinking. Agent running (.tmp/ai-410, c/ai-510-review-fixes).
+- Depends on: AI-497
 
 ### AI-509 Invite a friend with a link (S)
 
