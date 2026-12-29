@@ -39,6 +39,7 @@ public static partial class FirstMatchFixtureVerifier
             var env = new FirstMatchEnvArt(camera, root.transform);
             env.AddMapProps(map);
             Equal(map.PropCount, env.Count, at + "every piece of scenery has its picture");
+            foreach (var kind in MapProps.All) True(FirstMatchEnvArt.HasMapProp(kind.Art), at + "every prop has its picture: " + kind.Art);
             var bodies = root.GetComponentsInChildren<SpriteRenderer>(true);
             var fog = new int[map.Width * map.Height];
             env.Refresh(fog, map.Width, map.Height);
