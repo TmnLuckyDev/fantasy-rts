@@ -17,4 +17,3 @@ static partial class Lab
 
 
 }
-
