@@ -134,7 +134,7 @@ namespace AshAndIron.Game
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
             PrepareTargetPreview();
             presentation=new AshAndIronPresentation(gameCamera,materials);
-            if(density||!FirstMatchFlow.Enabled)presentation.BuildWorld(); // AI-489: with a menu, the world of the chosen map is made behind it
+            if(density||!FirstMatchFlow.Enabled)presentation.BuildWorld();else presentation.WarmUp(); // AI-489: with a menu, the world of the chosen map is made behind it
         }
 
         // AI-489: while the menu is up, what a start needs: the map's ground, then its world, then the two races' art. A match that can be returned to

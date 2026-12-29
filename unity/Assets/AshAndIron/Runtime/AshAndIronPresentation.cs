@@ -72,7 +72,7 @@ namespace AshAndIron.Game
         // map alone are made here; BuildWorld takes them, or finishes them itself, and nothing of an unfinished one is ever shown.
         // AI-489: with `build` the whole world of the map is then made behind the menu, so a start on that map builds nothing.
         public const int AheadWait = 15; // frames the menu must hold one map before it is painted, so stepping through the maps paints none of them
-        public const double AheadMs = 20; // the most one menu frame spends on it
+        public const double AheadMs = 30; // the most one menu frame spends on it
         bool unused; // AI-489: built behind the menu; no match has looked at it yet
         FirstMatchTerrainArt.Job ahead; FirstMatchSoftFog aheadFog; string aheadMap; int aheadHeld;
 
@@ -82,7 +82,7 @@ namespace AshAndIron.Game
             if (!FirstMatchEnvArt.Available) return false; // the painted art only
             if (mapId == worldMap) { DropPrepared(); return true; }
             if (mapId != aheadMap) { DropPrepared(); aheadMap = mapId; return false; }
-            if (aheadHeld < AheadWait) { aheadHeld++; return false; }
+            if (aheadHeld < AheadWait && worldMap.Length > 0) { aheadHeld++; return false; } // AI-489: the first map of a page load is painted at once
             var terrain = mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
             if (terrain == null && mapId != FirstMatchSettings.FirstLand) return false;
             int w = terrain == null ? FirstMatchVisibility.Width : terrain.Map.Width, h = terrain == null ? FirstMatchVisibility.Height : terrain.Map.Height;
@@ -95,6 +95,9 @@ namespace AshAndIron.Game
 
         // AI-489: true once for a world the menu built, so its first match is framed as a newly built one is.
         public bool TakeUnused() { var was = unused; unused = false; return was; }
+
+        // AI-489: what every painted world needs once, read at page load, so a quick tap does not pay for it.
+        public void WarmUp() { if (FirstMatchEnvArt.Available) _ = FirstMatchGroundDetail.Material; }
 
         public void DropPrepared() { ahead = null; aheadFog = null; aheadMap = null; aheadHeld = 0; }
 
