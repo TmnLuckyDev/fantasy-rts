@@ -55,20 +55,27 @@ namespace AshAndIron.Game
             return new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
         }
 
-        // Calm steps: the window never gets smaller, and it stays where it is while it still holds everything known.
-        public static Rect Window(Rect previous, RectInt known, int width, int height)
+        // Calm steps: the window never gets smaller, and it stays where it is while it still holds everything known. AI-496: `view` is the
+        // part of the map on the screen, in the same cell-edge coordinates; it is held too. A window that must move, moves no farther than it has to.
+        public static Rect Window(Rect previous, RectInt known, int width, int height, Rect view = default)
         {
             var whole = new Rect(0, 0, width, height);
             if (known.width <= 0 || known.height <= 0) return whole;
             float left = Mathf.Max(0, known.xMin - Pad), right = Mathf.Min(width, known.xMax + Pad);
             float low = Mathf.Max(0, known.yMin - Pad), high = Mathf.Min(height, known.yMax + Pad);
+            if (view.width > 0 && view.height > 0)
+            {
+                left = Mathf.Min(left, Mathf.Clamp(view.xMin, 0, width)); right = Mathf.Max(right, Mathf.Clamp(view.xMax, 0, width));
+                low = Mathf.Min(low, Mathf.Clamp(view.yMin, 0, height)); high = Mathf.Max(high, Mathf.Clamp(view.yMax, 0, height));
+            }
             float before = previous.width > 0 && previous.width < width ? previous.width / width : 0f, scale = 1f;
             foreach (float s in Steps)
-                if (s >= before - .001f && width * s >= right - left && height * s >= high - low && width * s >= MinCells && height * s >= MinCells) { scale = s; break; }
+                if (s >= before - .001f && width * s >= right - left - .01f && height * s >= high - low - .01f && width * s >= MinCells && height * s >= MinCells) { scale = s; break; }
             float w = width * scale, h = height * scale;
-            if (Mathf.Abs(previous.width - w) < .01f && previous.x <= left && previous.xMax >= right && previous.y <= low && previous.yMax >= high) return previous;
-            // centred on the known part, held on the map; it still holds the known part, since that is inside the map and no larger than the window
-            return new Rect(Mathf.Clamp((left + right - w) * .5f, 0, width - w), Mathf.Clamp((low + high - h) * .5f, 0, height - h), w, h);
+            if (Mathf.Abs(previous.width - w) < .01f && previous.x <= left + .01f && previous.xMax >= right - .01f && previous.y <= low + .01f && previous.yMax >= high - .01f) return previous;
+            // the first window is centred on the known part; later ones keep their middle and give way only as far as needed
+            var middle = previous.width > 0 ? previous.center : new Vector2((left + right) * .5f, (low + high) * .5f);
+            return new Rect(Mathf.Clamp(Mathf.Clamp(middle.x - w * .5f, right - w, left), 0, width - w), Mathf.Clamp(Mathf.Clamp(middle.y - h * .5f, high - h, low), 0, height - h), w, h);
         }
 
         // Cell (x, y) is centred on world (x, y) and covers half a cell to each side. map is the drawn rect in GUI coordinates (y down).

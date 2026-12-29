@@ -170,6 +170,8 @@ namespace AshAndIron.Game.Rules
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
         // The shared base view's map-derived memos and route buffer have one simulation-thread owner.
         readonly Dictionary<int, int[]> fields = new Dictionary<int, int[]>();
+        readonly Queue<int> fieldOrder = new Queue<int>();
+        readonly Queue<int> fieldFrontier = new Queue<int>();
         readonly Dictionary<long, int> steps = new Dictionary<long, int>();
         readonly List<Cell> route = new List<Cell>(256);
         readonly int[] deposits = new int[6]; // seat * 3 + resource -> cell index, -1 none
@@ -189,7 +191,7 @@ namespace AshAndIron.Game.Rules
         {
             Array.Copy(source.open, Grid.open, Grid.open.Length);
             foreach (var c in cells) Grid.open[c] = false;
-            fields.Clear(); steps.Clear(); depositLists.Clear(); buildSites.Clear();
+            fields.Clear(); fieldOrder.Clear(); steps.Clear(); depositLists.Clear(); buildSites.Clear();
             for (int i = 0; i < deposits.Length; i++) deposits[i] = -2;
         }
 
@@ -276,25 +278,30 @@ namespace AshAndIron.Game.Rules
             int key = ty * Width + tx;
             if (fields.TryGetValue(key, out var field)) return field;
             field = new int[Width * Height];
-            for (int i = 0; i < field.Length; i++) field[i] = -1;
-            var queue = new Queue<int>();
-            field[key] = 0; queue.Enqueue(key);
-            while (queue.Count > 0)
+            Array.Fill(field, -1);
+            var open = Grid.open;
+            field[key] = 0;
+            fieldFrontier.Enqueue(key);
+            while (fieldFrontier.Count > 0)
             {
-                int cell = queue.Dequeue(), cx = cell % Width, cy = cell / Width;
-                for (int i = 0; i < 8; i++)
+                int cell = fieldFrontier.Dequeue(), cx = cell % Width, cy = cell / Width;
+                int distance = field[cell] + 1;
+                // Only the seed may be blocked. Every cell added to the frontier is open.
+                for (int i = 0; i < DirX.Length; i++)
                 {
-                    int nx = cx - DirX[i], ny = cy - DirY[i];
-                    if (!InBounds(nx, ny) || field[ny * Width + nx] >= 0) continue;
-                    if (!IsPassable(nx, ny)) continue;
-                    if (cell != key && !IsPassable(cx, cy)) continue;
-                    if (DirX[i] != 0 && DirY[i] != 0 && (!IsPassable(nx + DirX[i], ny) || !IsPassable(nx, ny + DirY[i]))) continue;
-                    field[ny * Width + nx] = field[cell] + 1;
-                    queue.Enqueue(ny * Width + nx);
+                    int dx = DirX[i], dy = DirY[i], nx = cx - dx, ny = cy - dy;
+                    if (!InBounds(nx, ny)) continue;
+                    int neighbor = ny * Width + nx;
+                    if (field[neighbor] >= 0 || !open[neighbor]) continue;
+                    if (dx != 0 && dy != 0 && (!open[neighbor + dx] || !open[neighbor + dy * Width])) continue;
+                    field[neighbor] = distance;
+                    fieldFrontier.Enqueue(neighbor);
                 }
             }
-            if (fields.Count >= FieldCacheLimit) fields.Clear();
-            fields[key] = field;
+            // Keep recently built fields when one new goal would overflow the cache.
+            if (fields.Count >= FieldCacheLimit) fields.Remove(fieldOrder.Dequeue());
+            fields.Add(key, field);
+            fieldOrder.Enqueue(key);
             return field;
         }
 

@@ -178,17 +178,18 @@ namespace AshAndIron.Game
             return second ? "Ranged. Arrow Storm: hits up to 6 foes." : "Melee. War Cry: harder hits for 6 s.";
         }
 
-        public struct HeroPickLayout { public Rect Panel, Title, Back; public Rect[] Rows; public float Bottom; }
+        public struct HeroPickLayout { public Rect Panel, Title, Back; public Rect[] Rows, Skills; public float Bottom; } // AI-301g: Skills[i] = the right end of row i, for HERO SKILLS
         public static HeroPickLayout ComputeHero(HudLayout h)
         {
             var l = new HeroPickLayout();
             float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 12, g = 8;
             float pw = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - pw) * .5f, room = h.Height - h.InsetT - h.InsetB - 16;
-            float fixedH = pad + ctl + g + 3 * g + ctl + pad, row = Mathf.Min(Mathf.Max(64, fu * 1.25f * 3.6f + 10), (room - fixedH) / 3f);
+            float fixedH = pad + ctl + g + 3 * g + ctl + pad, row = Mathf.Min(Mathf.Max(64, fu * 1.25f * 4.6f + 10), (room - fixedH) / 3f); // AI-301g: a line more for a Standard kit's names
             float ph = fixedH + 3 * row, y = h.InsetT + 8 + (room - ph) * .5f;
             l.Panel = new Rect(x, y, pw, ph); l.Title = new Rect(x + pad, y + pad, pw - 2 * pad, ctl);
-            l.Rows = new Rect[3]; y += pad + ctl + g;
-            for (int i = 0; i < 3; i++) { l.Rows[i] = new Rect(x + pad, y, pw - 2 * pad, row); y += row + g; }
+            l.Rows = new Rect[3]; l.Skills = new Rect[3]; y += pad + ctl + g;
+            float bw = Mathf.Max(80, 76 * Mathf.Max(1f, h.PxPerCss) / h.Scale);
+            for (int i = 0; i < 3; i++) { l.Rows[i] = new Rect(x + pad, y, pw - 2 * pad, row); l.Skills[i] = new Rect(l.Rows[i].xMax - bw, y, bw, row); y += row + g; }
             l.Back = new Rect(x + pad, y, pw - 2 * pad, ctl); l.Bottom = l.Panel.yMax;
             return l;
         }

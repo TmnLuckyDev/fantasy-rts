@@ -90,6 +90,7 @@ namespace AshAndIron.Game
                 if (error.Length > 0) { Toast(error); return false; }
                 try
                 {
+                    ApplySavedKit(LaunchChoice, settings); // AI-301g
                     PracticeLaunchState = FirstMatchSetup.Start(LaunchChoice, settings, out error);
                 }
                 catch (Exception e)

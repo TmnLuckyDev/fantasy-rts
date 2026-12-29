@@ -15,9 +15,10 @@ namespace AshAndIron.Game
             Research = "research", Split = "split", Fortify = "fortify", Resume = "resume", More = "more", Queue = "queue", Board = "board", Unload = "unload",
             // The abilities, one picture per kind of effect: a rally for others, arrows on an area, defence, healing, the dead raised, frost on an area, speed, the caster's own blows.
             Cry = "cry", Volley = "volley", Shield = "shield", Heal = "heal", Raise = "raise", Chill = "chill", Haste = "haste", Aim = "aim",
-            Caltrop = "caltrop", Flame = "flame"; // AI-301i
+            Caltrop = "caltrop", Flame = "flame", // AI-301i
+            Charge = "charge", Quarry = "quarry", Mark = "mark", Dart = "dart"; // AI-301g
         public static readonly string[] All = { Gold, Wood, Stone, Pop, Attack, AttackMove, Move, Stop, Army, Workers, Recruit, Build, Repair, Retreat, Back, Explore,
-            Cancel, Select, Map, Menu, Base, SendIdle, Rally, Upgrade, Research, Split, Fortify, Resume, More, Queue, Board, Unload, Cry, Volley, Shield, Heal, Raise, Chill, Haste, Aim, Caltrop, Flame };
+            Cancel, Select, Map, Menu, Base, SendIdle, Rally, Upgrade, Research, Split, Fortify, Resume, More, Queue, Board, Unload, Cry, Volley, Shield, Heal, Raise, Chill, Haste, Aim, Caltrop, Flame, Charge, Quarry, Mark, Dart };
 
         // The icon of a command card slot id; null = the button keeps its words only (training, building kinds). A unit ability's id is its name in capitals.
         public static string ForCommand(string id)
@@ -327,6 +328,17 @@ namespace AshAndIron.Game
                 case Flame: // AI-301i: a burning pot
                     p.Fill(Poly(32, 4, 44, 22, 50, 14, 54, 34, 46, 44, 18, 44, 10, 32, 16, 18, 22, 26), Yellow); p.Fill(Poly(32, 22, 40, 36, 36, 44, 27, 44, 24, 34), Red, 0f);
                     p.Fill(Poly(16, 44, 48, 44, 42, 60, 22, 60), 0x8A5A38); return true;
+                case Charge: // AI-301g: a shield driven forward
+                    p.Fill(Line(3, 20, 18, 20, 3f), Bone, 2.4f); p.Fill(Line(2, 32, 16, 32, 3f), Bone, 2.4f); p.Fill(Line(3, 44, 18, 44, 3f), Bone, 2.4f);
+                    p.Fill(Poly(22, 10, 40, 7, 62, 32, 40, 57, 22, 54), Steel); p.Fill(Poly(29, 18, 39, 17, 51, 32, 39, 47, 29, 46), Red, 1.6f); return true;
+                case Quarry: // AI-301g: a sight on the prey
+                    p.Fill(Ring(32, 32, 20, 4.5f), Yellow); p.Fill(Circle(32, 32, 6.5f), Red);
+                    p.Fill(Line(32, 4, 32, 16, 3.2f), Bone, 2.2f); p.Fill(Line(32, 48, 32, 60, 3.2f), Bone, 2.2f); p.Fill(Line(4, 32, 16, 32, 3.2f), Bone, 2.2f); p.Fill(Line(48, 32, 60, 32, 3.2f), Bone, 2.2f); return true;
+                case Mark: // AI-301g: a painted shield with a raider's cross
+                    p.Fill(Poly(8, 9, 32, 4, 56, 9, 54, 34, 45, 50, 32, 60, 19, 50, 10, 34), Parchment); Cross(p, 32, 29, 12, 5f, Red); return true;
+                case Dart: // AI-301g: a feathered dart
+                    p.Fill(Line(20, 44, 46, 18, 4f), WoodBrown); p.Fill(Poly(60, 4, 54, 24, 40, 10), Steel);
+                    p.Fill(Poly(6, 44, 20, 34, 24, 40), Green); p.Fill(Poly(20, 58, 30, 44, 24, 40), Green); return true;
                 default: return PaintMedal(p, key); // AI-472
             }
         }

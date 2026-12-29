@@ -47,7 +47,7 @@ namespace AshAndIron.Game
             var req = new MatchSessionRequest
             {
                 Mode = MatchSessionMode.Local, Map = settings != null ? settings.map : "first-land", Race = choice.playerRace, Opponent = choice.opponentRace.Length > 0 ? choice.opponentRace : "",
-                Difficulty = choice.difficulty, Progression = settings != null && settings.progression, PopulationCap = settings != null ? settings.populationCap : 0, Starting = settings != null ? settings.starting : null, Heroes = settings?.heroes, LocalSeat = 0
+                Difficulty = choice.difficulty, Progression = settings != null && settings.progression, PopulationCap = settings != null ? settings.populationCap : 0, Starting = settings != null ? settings.starting : null, Heroes = settings?.heroes, LocalSeat = 0, Loadout0 = FirstMatchKitScreen.Packed(choice.loadout0) // AI-301g
             };
             if (!s.Start(req)) { notice = s.Status.Length > 0 ? s.Status : "The match could not start."; return false; }
             session = s; matchView = s.View; sink = s.Sink; shadowTick = int.MinValue;
@@ -253,6 +253,7 @@ namespace AshAndIron.Game
         static void FillBlocks(MatchState s, IMatchView v, ViewBlocks b)
         {
             var missiles = FirstMatchMissiles.Ensure(s); missiles.list.Clear();
+            s.keep.Clear(); s.keep.AddRange(b.Keep); // AI-502
             foreach (var m in b.Shots) missiles.list.Add(new MatchMissile { attacker = m.Attacker, team = m.Seat, target = m.Target, arrives = m.Arrives, kind = m.Kind });
 
             var corpses = s.corpses ?? (s.corpses = new MatchCorpses());

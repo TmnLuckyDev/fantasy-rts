@@ -189,7 +189,7 @@ namespace AshAndIron.Game.Rules
             {
                 int last = p.queued - 1; string kind = KindAt(s, p, last);
                 if (FirstMatchRecruitment.TryCancelNewest(ref p.queued, ref p.cooldown, ref s.bank[team * 3], ref s.reserved[team], GoldCost(kind), Pop(kind), ref s.bank[team * 3 + 1], UnitWood(kind)))
-                { MaskQueue(p); return ""; }
+                { MaskQueue(p); FirstMatchKeepTraining.Cancelled(s, team, kind); return ""; }
                 reason = TrainEmpty;
             }
             return TrainNotice(reason, "");

@@ -51,6 +51,7 @@ namespace AshAndIron.QuantumSim.Driver
                 var from = inner is IMatchBlocksView b ? b.Blocks : null;
                 if (!flip || from == null) return from;
                 blocks.Clear();
+                foreach (int entry in from.Keep) blocks.Keep.Add(S(entry / 100) * 100 + entry % 100); // AI-502
                 foreach (var shot in from.Shots) { var f = shot; f.Seat = S(f.Seat); blocks.Shots.Add(f); }
                 blocks.Corpses.AddRange(from.Corpses); blocks.Summons.AddRange(from.Summons); blocks.Jobs.AddRange(from.Jobs); blocks.TakenKeys.AddRange(from.TakenKeys); blocks.Taken.AddRange(from.Taken);
                 for (int seat = 0; seat < 2; seat++)

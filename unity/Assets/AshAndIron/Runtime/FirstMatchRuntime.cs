@@ -182,6 +182,7 @@ namespace AshAndIron.Game
             if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();
             var handoff=flow?.PracticeLaunchState;
             var choice=flow?.LaunchChoice??new MatchSetup();
+            if(handoff==null)flow?.ApplySavedKit(choice,flow.LaunchSettings); // AI-301g
             state=handoff??FirstMatchSetup.Start(choice,flow?.LaunchSettings,out _);
             if(handoff!=null)saveRecoveryRequired=false;
             if(state!=null&&handoff==null)StartSessionIfRequested(choice,state.settings); // AI-250b: ?backend=quantum hands the match to the session
@@ -217,6 +218,7 @@ namespace AshAndIron.Game
             telemetry?.Frame(state?.tick??0);
             SoundFrame(); // AI-054
             DrainCardTouches();
+            ForgetReleasedPresses(Input.touchCount>0||Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)); // AI-496
             FirstMatchAtlasArt.PumpMenuHalls(); // AI-452: does nothing unless a race card asked
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
@@ -1652,12 +1654,13 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
+            string newest="";if(p!=null){var line=QueueOf(p,out _);if(line.Length>0&&FirstMatchKeepTraining.IsOn(state,FirstMatchRaces.PlayerTeam,line[line.Length-1]))newest=line[line.Length-1];} // AI-502: cancelling it switches it off
             Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})},rs=>
             {
                 var text=rs[0].Text;var reason=rs[0].Reason;int refund=reason=="sent"?0:state.bank[0]-rs[0].Gold; // AI-303: a session has no result yet
                 Debug.Log("AI087_CANCEL producer="+id+" reason="+(reason.Length>0?reason:"ok")+" refund="+refund+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);return;}
-                notice=reason=="sent"?"Cancel ordered.":"Newest unit canceled. Refunded "+refund+" gold and 1 population.";Save();
+                notice=reason=="sent"?"Cancel ordered.":"Newest unit canceled. Refunded "+refund+" gold and 1 population.";if(newest.Length>0)toast.Show("Keep training "+newest+": off",Time.unscaledTime);Save();
             });
         }
 
@@ -2205,7 +2208,7 @@ namespace AshAndIron.Game
                 statusStyle.wordWrap=false;
                 return;
             }
-            if (DrawRepairInfo(h, unit)) return;
+            if (DrawRepairInfo(h, unit)) { DrawKeepLine(h, unit); return; } // AI-502: a damaged building keeps its line
             if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
@@ -2227,6 +2230,7 @@ namespace AshAndIron.Game
                 FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
             if(unit.team==FirstMatchRaces.PlayerTeam&&full==stats)DrawUnitLine(h,unit); // AI-483: the right column's second row is free
+            DrawKeepLine(h,unit); // AI-502: buildings only
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
         Texture2D hpAmber,hpRed;
