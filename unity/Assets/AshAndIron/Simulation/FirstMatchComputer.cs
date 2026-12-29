@@ -46,7 +46,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed opening resource assignments, read by index.
         static readonly int[] Assignments = { 0, 1, 2, 0 }, ExtraAssignments = { 0, 1, 0, 2, 0, 1 }; // AI-373: workers past the fourth split gold 3 : wood 2 : stone 1 // computer.ts:11 gold, wood, stone, gold; the rest gold
         // det-ok: Fixed recruitment mixes. The planner reads the arrays in their declared order.
-        static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, RangeMix = { Role.Ranged, Role.Ranged, Role.Marksman }, EasyRangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }, EliteMix = { Role.Heavy }; // computer.ts:32-33; AI-192: the Marksman (Crossbowman / Axe Thrower) takes the third Range slot on Normal and Hard (D-192-01: Easy keeps Archers only); :33 elite heavy
+        static readonly Role[] BarracksMix = { Role.Blade, Role.Blade, Role.Polearm }, EasyBarracksMix = { Role.Blade }, /* AI-503: guards got stronger against close troops; without them Easy stays as easy as it was (a late attack wins 17 of 20, 10 of 20 with them) */ RangeMix = { Role.Ranged, Role.Ranged, Role.Marksman }, EasyRangeMix = { Role.Ranged, Role.Ranged, Role.Ranged }, EliteMix = { Role.Heavy }; // computer.ts:32-33; AI-192: the Marksman (Crossbowman / Axe Thrower) takes the third Range slot on Normal and Hard (D-192-01: Easy keeps Archers only); :33 elite heavy
         // AI-187 (computer.ts:27, :257): the Elite building (Stables / Ogre Den) closes both orders, at offset (3, -2), once the match
         // reaches 90 s (Human and Orc) and the hall is at tier 3; one at a time like every other kind.
         // AI-192 (D-192-02, no Phaser counterpart: computer.ts never builds a Settlement): after the Range, Normal and Hard place one Settlement
@@ -409,7 +409,7 @@ namespace AshAndIron.Game.Rules
             MatchUnit at = mortar ?? (WantsRanged(s, ranged, army.Count, heavySeen ? 4 : 3) ? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Range) : null);
             at = at ?? (army.Count >= EliteArmy && !army.Exists(u => FirstMatchRaces.RoleOf(u.kind) == Role.Heavy) ? elite : null);
             at = at ?? open.Find(b => FirstMatchRaces.RoleOf(b.kind) == Role.Barracks) ?? open[0];
-            var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? (plan.AdvancedEconomy ? RangeMix : EasyRangeMix) : FirstMatchRaces.RoleOf(at.kind) == Role.Elite ? EliteMix : BarracksMix;
+            var mix = FirstMatchRaces.RoleOf(at.kind) == Role.Range ? (plan.AdvancedEconomy ? RangeMix : EasyRangeMix) : FirstMatchRaces.RoleOf(at.kind) == Role.Elite ? EliteMix : plan.AdvancedEconomy ? BarracksMix : EasyBarracksMix;
             var role = at == mortar ? Role.Siege : heavySeen && mix == BarracksMix ? Role.Polearm : mix[Math.Max(0, hall.cargo) % mix.Length];
             if (FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, role), out _) == "" ||
                 (role != mix[0] && FirstMatchTroops.Train(s, team, at.id, FirstMatchRaces.Kind(race, mix[0]), out _) == "")) hall.cargo = Math.Max(0, hall.cargo) + 1;
