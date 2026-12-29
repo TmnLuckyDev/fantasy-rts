@@ -181,6 +181,11 @@ namespace AshAndIron.Game
             if (state != null) state.armyRally = JsonUtility.FromJson<ArmyRallyNote>(json).armyRally ?? new MatchArmyRally();
             if (state != null) state.armyGroups = ReadArmyGroups(json, state);
             if (state != null) state.kits = FirstMatchKits.Clean(state, JsonUtility.FromJson<KitsNote>(json).kits);
+            // AI-491: AI-480 briefly saved halls with up to 2250 HP. Keep saved damage in the current HP range.
+            if (state?.units != null)
+                foreach (var unit in state.units)
+                    if (unit != null && unit.hp > FirstMatchRaces.HallHitPoints && FirstMatchSimulation.IsHeadquarters(unit))
+                        unit.hp = FirstMatchRaces.HallHitPoints;
             return state;
         }
 

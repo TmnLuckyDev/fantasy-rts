@@ -1,9 +1,9 @@
 // AI-319: WC3-style occlusion silhouette. Drawn last over a unit's own sprite shape, only where the stencil still holds 1 (an occluder was drawn after the unit),
-// as a see-through copy of the unit in seat colour: AI-448 shades the fill at _Alpha with the sprite's own light and dark, with a dark rim and a light seat colour band,
-// all inside the shape (AI-377 flat fill and outer edge stay behind _Halo for the comparison). Pixels where the unit stands in front keep stencil 0 and show nothing.
+// AI-498: as its outline only: a dark rim, a seat colour line inside it and a second thin dark line, with the roof showing through the middle (_Alpha), so the
+// covered unit reads as a small marked shape and not as a coloured patch on the building. All inside the shape (AI-377 flat fill and outer edge stay behind _Halo for the comparison). Pixels where the unit stands in front keep stencil 0 and show nothing.
 Shader "AshAndIron/OcclusionSilhouette"
 {
-    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Colour ("Seat colour", Color) = (.2, .4, .9, 1) _Alpha ("Alpha", Float) = .65 _Halo ("AI-448 comparison: the old edge outside the shape", Float) = 0 }
+    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Colour ("Seat colour", Color) = (.2, .4, .9, 1) _Alpha ("Alpha", Float) = .12 _Halo ("AI-448 comparison: the old edge outside the shape", Float) = 0 }
     SubShader
     {
         Tags { "Queue"="Transparent+10" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" }
@@ -37,11 +37,11 @@ Shader "AshAndIron/OcclusionSilhouette"
                 if (a >= .08)
                 {
                     if (_Halo > .5) return fixed4(_Colour.rgb, (Ring(i.uv, px * 2, false) < .08 ? .95 : _Alpha) * i.color.a); // the old look
-                    // AI-448: a flat shape over a roof read as a coloured patch; a dark rim and the unit's own shading read as a unit
-                    if (Ring(i.uv, px * 1.5, false) < .08) return fixed4(.07, .05, .04, .9 * i.color.a);
-                    if (Ring(i.uv, px * 3.5, false) < .08) return fixed4(lerp(_Colour.rgb, fixed3(1, 1, 1), .45), .95 * i.color.a);
-                    float lum = dot(tex2D(_MainTex, i.uv).rgb, float3(.2126, .7152, .0722));
-                    return fixed4(saturate(_Colour.rgb * (.25 + 1.5 * lum)), _Alpha * i.color.a);
+                    // AI-498: a filled shape over a roof read as a stain (the AI-448 shading too); the outline alone says "someone is behind this"
+                    if (Ring(i.uv, px * 1.5, false) < .08) return fixed4(.07, .05, .04, .95 * i.color.a);
+                    if (Ring(i.uv, px * 5, false) < .08) return fixed4(lerp(_Colour.rgb, fixed3(1, 1, 1), .5), i.color.a); // light enough to show on a roof of the same seat colour
+                    if (Ring(i.uv, px * 6.5, false) < .08) return fixed4(.07, .05, .04, .7 * i.color.a);
+                    return fixed4(_Colour.rgb, _Alpha * i.color.a);
                 }
                 clip(_Halo - .5); // nothing is drawn outside the shape, so a unit in front of an occluder gets no halo
                 clip(Ring(i.uv, px, true) - .08);

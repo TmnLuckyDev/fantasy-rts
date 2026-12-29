@@ -37,6 +37,7 @@ namespace AshAndIron.Game
             MapId = FirstMatchSetup.LoadMap(store);
             medals = FirstMatchMedals.Load(store); // AI-472: before any result can store a best time
             Settings = FirstMatchSetup.LoadSettings(store, out var reset, out bankOverrides);
+            OfferInvite(Application.absoluteURL); // AI-509
             if (reset) { Toast(FirstMatchSetup.SettingsResetToast); Debug.Log("AI106_SETTINGS action=pref-reset"); }
         }
 
@@ -305,6 +306,7 @@ namespace AshAndIron.Game
             if (PracticeCompleteVisible) { DrawPracticeComplete(h, now); return true; }
             if (!(SetupVisible || ResultVisible || MatchHowVisible || ComfortVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.Scale);
+            if (SetupVisible && OnlineAvailable) TakeInvite(); // AI-509
             if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && RejoinShown) DrawRejoin(h, now); else if (SetupVisible && PickVisible) DrawPick(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible) DrawSetup(h, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
@@ -401,6 +403,7 @@ namespace AshAndIron.Game
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
             GUI.Label(l.Title, FirstMatchSetupScreen.HowTitle, lobbyHeader);
             for (int i = 0; i < l.Lines.Length; i++) GUI.Label(l.Lines[i], FirstMatchSetupScreen.HowLines[i], cardBlurb);
+            for (int i = 0; i < l.Pictures.Length; i++) { var picture = FirstMatchAtlasArt.Enabled ? FirstMatchHudIcons.Get(FirstMatchSetupScreen.StepPictures[i]) : null; if (picture != null) GUI.DrawTexture(l.Pictures[i], picture, ScaleMode.ScaleToFit); } // AI-498
             if (SetupVisible && Btn(l.Practice, FirstMatchSetupScreen.PracticeLabel, lobbySecondary) && EnterPractice(now)) return;
             if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) CloseHow(now);
         }
@@ -441,16 +444,17 @@ namespace AshAndIron.Game
                 var old = GUI.color; GUI.color = new Color(1, 1, 1, on ? 1f : .75f);
                 GUI.DrawTexture(r, ri == 0 ? Grad("#2D547B", "#232F41") : ri == 1 ? Grad("#713C36", "#362B31") : ri == 2 ? Grad("#6B5130", "#2F2A26") : ri == 3 ? Grad("#2F6347", "#22302A") : Grad("#4E3A6B", "#2A2533"), ScaleMode.StretchToFill);
                 var art = Resources.Load<Sprite>("AshAndIron/ReferenceArt/" + race + "-headquarters-0"); // a race without the sprite draws no icon
-                float ic = l.Icon > 0 ? l.Icon : l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, l.Compact ? r.center.y - ic * .5f : r.y + 8, ic, ic);
+                float ic = l.Icon > 0 ? l.Icon : l.Narrow ? 36 : 40; var icon = new Rect(r.x + 8, l.Compact ? r.center.y - ic * .5f : r.y + (l.Narrow ? 4 : 8), ic, ic); // AI-498: a narrow card starts higher, for its blurb
                 var hk = FirstMatchSetupScreen.HallKind(race); if (hk != null) art = FirstMatchKindArt.Build(hk, ri, 0); // AI-203: Dwarf, Elf and Undead draw their Hall
                 var painted = FirstMatchAtlasArt.MenuRacePicture(race); // AI-452, AI-463: the race's own soldier as the match draws it; the old icon until it is ready, and with ?art=classic
                 if (painted != null) GUI.DrawTexture(new Rect(icon.x - 3, icon.y - 3, icon.width + 6, icon.height + 6), painted, ScaleMode.ScaleToFit); /* AI-463: a soldier is a smaller shape than a hall */ else if (art != null && !FirstMatchAtlasArt.MenuPictureComing(race)) /* AI-488: never a hall for a moment before the soldier */ GUI.DrawTexture(icon, art.texture, ScaleMode.ScaleToFit);
                 DrawMedalMark(icon, race, l.Narrow && !l.Compact); // AI-472: the highest difficulty won with this race
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
-                Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
-                float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
+                Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
+                if (l.Narrow && !l.Compact) nameR.height = Mathf.Min(nameH, lobbyName.CalcHeight(new GUIContent(FirstMatchRaces.FactionName(race)), nameR.width)); // AI-498: the blurb follows the name, so a shorter card loses the empty line
+                float ty = l.Narrow ? nameR.yMax : Mathf.Max(icon.yMax, nameR.yMax) + 4;
                 { int was = ShrinkToHeight(nameR, FirstMatchRaces.FactionName(race), lobbyName); GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName); lobbyName.fontSize = was; }
-                if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
+                if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - (l.Narrow ? 1 : 4)), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);
                 GUI.color = old;
                 if (on) { Outline(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), Hex("#EFBD71"), 2); Check(l.Compact ? new Rect(r.x + 2, r.y + 2, 17, 17) : /* AI-488: on the icon's corner, never over the name */ new Rect(r.xMax - 28, r.y + 6, 22, 22)); }
                 else Outline(r, Hex("#886E4D"), 1);

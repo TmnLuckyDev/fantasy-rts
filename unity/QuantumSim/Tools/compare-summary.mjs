@@ -10,6 +10,7 @@ function parse(text) {
   const [header, ...rows] = text.trimEnd().split(/\r?\n/).map(line => JSON.parse(line));
   assert.equal(header.format, 'ash-and-iron-summary');
   assert.equal(header.version, 2);
+  if (header.soldierCounters !== undefined) assert.match(header.soldierCounters, /^[0-9a-f]{8}$/, "invalid soldier-counter fingerprint");
   assert(Number.isSafeInteger(header.ticks) && header.ticks >= 0);
   assert(Number.isSafeInteger(header.every) && header.every > 0);
   assert.equal(rows.length, 1 + Math.ceil(header.ticks / header.every), 'incomplete checkpoints');

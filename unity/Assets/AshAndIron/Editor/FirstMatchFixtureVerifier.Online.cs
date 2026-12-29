@@ -66,7 +66,7 @@ public static partial class FirstMatchFixtureVerifier
             }
         }
         // words
-        Equal("Waiting for your opponent. Send them the code above.", FirstMatchOnlineScreen.StatusLine(RoomPhase.Waiting, true, 1, false, false, ""), "online_lobby: waiting words");
+        Equal("Waiting for your opponent. Send them the link or the code.", FirstMatchOnlineScreen.StatusLine(RoomPhase.Waiting, true, 1, false, false, ""), "online_lobby: waiting words");
         True(FirstMatchOnlineScreen.StatusLine(RoomPhase.Lobby, true, 2, true, false, "").Contains("ready") && FirstMatchOnlineScreen.StatusLine(RoomPhase.Failed, false, 0, false, false, "No room with that code.") == "No room with that code.", "online_lobby: lobby and failure words");
         Equal("K 7 _ _ _", FirstMatchOnlineScreen.Spaced("K7", 5), "online_lobby: spaced code");
         // seat-relative view

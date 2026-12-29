@@ -474,6 +474,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyFightRead(autoKeys); // AI-455
         VerifyBigFight(autoKeys); // AI-469
         VerifyPrivateRooms(autoKeys); // AI-490
+        VerifyInviteLink(autoKeys); // AI-509
         VerifyHits(autoKeys); // AI-476
         VerifySwingFall(autoKeys); // AI-499
         VerifyTroopShapes(autoKeys); // AI-477
@@ -506,6 +507,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyHudReview(autoKeys); // AI-451
         VerifyHeroKits(autoKeys); // AI-301c
         VerifyHallAndOgre(autoKeys); // AI-480
+        VerifyOldSaves(autoKeys); // AI-491
         VerifyHeroSkills(autoKeys); // AI-301d
         VerifyRemainingHeroSkills(autoKeys); // AI-301d2
         VerifyAi301iHeroButtons(autoKeys); // AI-301i
@@ -7594,7 +7596,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static void VerifyProgressionOffUnchanged()
     {
         var s = ProgressionScene(false);
-        True(JsonUtility.ToJson(s).EndsWith(Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "AI-130: the default block is pinned (the AI-118 deposits block follows)");
+        True(JsonUtility.ToJson(s).EndsWith(Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + Ai502DefaultKeep + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "AI-130: the default block is pinned (the AI-118 deposits block follows)");
         Equal(3, FirstMatchProgression.HallLevel(s, 0), "tiers off: the hall counts as level 3"); Equal("", FirstMatchProgression.HallLabel(s, 0), "tiers off: no level line");
         string before = JsonUtility.ToJson(s);
         Equal("Town Hall tiers are off in this match.", FirstMatchProgression.UpgradeHall(s, 0, out var why), "tiers off: the upgrade is refused"); Equal(FirstMatchProgression.Off, why, "reason code");
@@ -8178,7 +8180,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(new MatchSetup())), "NewMatch(setup) == NewMatch()");
         Equal(a, JsonUtility.ToJson(FirstMatchSimulation.NewMatch(null, null)), "NewMatch(null, null) is the default and does not throw");
         Equal(JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer())), JsonUtility.ToJson(FirstMatchSimulation.NewMatch(OrcPlayer(), FirstMatchSettings.Defaults())), "Orc player: the settings overload with Defaults() is the same state");
-        True(a.Replace(Ai136DefaultStyle, "").EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + Ai091DefaultMissiles + Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "member order stats, seats, settings, missiles, progression; the removed members equal the pinned default blocks"); // AI-091 appends missiles, AI-130 progression
+        True(a.Replace(Ai136DefaultStyle, "").EndsWith(Ai093S2DefaultSeats + Ai105DefaultSettings + Ai091DefaultMissiles + Ai130DefaultProgression + Ai118DefaultDeposits + Ai123DefaultFort + ",\"buildQueue\":{\"version\":0,\"entries\":[]}" + Ai502DefaultKeep + ",\"rally\":{\"version\":0,\"entries\":[]}" + Ai186DefaultHeroes + Ai163DefaultFerry + Ai161DefaultAbilities + Ai161cDefaultCorpses + Ai353bDefaultMemory + Ai222DefaultTwoSeats + "}"), "member order stats, seats, settings, missiles, progression; the removed members equal the pinned default blocks"); // AI-091 appends missiles, AI-130 progression
         var legacy = StripMissiles(StripSeats(StripSettings(a)));
         Equal(Ai093S2NewMatchBytes, legacy.Length, "default JSON without seats and settings has the AI-093 parent's length");
         Equal(Ai093S2NewMatchGolden, Sha256Hex(legacy), "default JSON without seats and settings equals the AI-093 parent's NewMatch() JSON");
@@ -8908,6 +8910,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 
     private const string Ai186DefaultHeroes = ",\"heroes\":{\"version\":0,\"xp\":[0,0,0,0],\"recover\":[0,0],\"ready\":[0,0],\"cry\":[0,0]}"; // AI-186: the unused hero block
 
+    private const string Ai502DefaultKeep = ",\"keep\":[]"; // AI-502: no soldier is kept in training, after the build queue
     private const string Ai163DefaultFerry = ",\"ferry\":{\"version\":0,\"cargo\":[],\"ship\":[]}"; // AI-163c: the unused ferry block, last member
     private const string Ai161cDefaultCorpses = ",\"corpses\":{\"version\":0,\"list\":[],\"summoned\":[]}"; // AI-161c: the unused corpse block, appended after the abilities block
     private const string Ai161DefaultAbilities = ",\"abilities\":{\"version\":0,\"timers\":[],\"fortress\":0}"; // AI-161p: the unused unit-ability block, appended after the ferry block
@@ -8920,6 +8923,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         r = System.Text.RegularExpressions.Regex.Replace(r, @",""fort"":\{""version"":-?\d+,""levels"":\[(\{[^{}]*\},?)*\],""jobs"":\[(\{[^{}]*\},?)*\]\}", ""); // AI-123: an empty fortification block is stripped with the missiles
         r = System.Text.RegularExpressions.Regex.Replace(r, @",""buildQueue"":\{""version"":-?\d+,""entries"":\[(\{[^{}]*\},?)*\]\}", ""); // AI-170a: an empty queue block is stripped with the missiles
         r = System.Text.RegularExpressions.Regex.Replace(r, @",""rally"":\{""version"":-?\d+,""entries"":\[(\{[^{}]*\},?)*\]\}", ""); // AI-122: an unused rally block is stripped with the missiles
+        r = r.Replace(Ai502DefaultKeep, ""); // AI-502: an unused keep-training list is stripped with the missiles
         r = r.Replace(Ai163DefaultFerry, ""); // AI-163c: an unused ferry block is stripped with the missiles
         r = r.Replace(Ai186DefaultHeroes, ""); // AI-186: an unused hero block is stripped with the missiles
         r = r.Replace(Ai161DefaultAbilities, ""); // AI-161p: an unused unit-ability block is stripped with the missiles

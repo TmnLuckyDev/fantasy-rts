@@ -29,6 +29,7 @@ namespace AshAndIron.Game
         }
         // AI-203: the Hall kind whose art is the card icon for the races without a headquarters-0 sprite (null for Human and Orc, which keep it).
         public static string HallKind(string race) => race == AshAndIron.Game.Rules.FirstMatchRaces.Dwarf ? AshAndIron.Game.Rules.FirstMatchRaces.MountainHall : race == AshAndIron.Game.Rules.FirstMatchRaces.Elf ? AshAndIron.Game.Rules.FirstMatchRaces.AncientGrove : race == AshAndIron.Game.Rules.FirstMatchRaces.Undead ? AshAndIron.Game.Rules.FirstMatchRaces.Necropolis : null;
+        public const float TitleRoom = 40f; // AI-498: what the one-line title is given above the panel on a tall phone
         public const string PracticeLabel = "PRACTICE (3-5 MIN)", SkipLabel = "SKIP";
         public const string Tag = "FIVE FACTIONS. ONE BATTLEFIELD.";
         // AI-093 step 4: the difficulty buttons, left to right.
@@ -64,6 +65,13 @@ namespace AshAndIron.Game
                 l.Compact = true;
                 cardH = (avail - PanelH(0, vg, pad) - offerH) / rows;
             }
+            // AI-498: a tall phone with full cards and the PRACTICE row had no place left for the title. Each card gives up the second name line it kept
+            // free; the rows from PLAY down stay where they are without the offer.
+            if (practiceOffer && !landscape && !l.Compact && l.Narrow && cards > 2)
+            {
+                float missing = TitleRoom - (h.Height - h.InsetB - 8 - footH - 6 - (PanelH(cardH, vg, pad) + offerH) - 4 - (h.InsetT + 8));
+                if (missing > 0) cardH -= Mathf.Min(Mathf.Ceil(missing / rows), (fu + 3) * 1.15f);
+            }
             float panelH = PanelH(cardH, vg, pad) + offerH;
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.Scale);
@@ -83,7 +91,7 @@ namespace AshAndIron.Game
             if (l.OneLine) { l.TitleFont = Mathf.Min(desired, free / 1.25f); l.TitleA = new Rect(x, top, pw, free); }
             float x0 = x + pad, y = py + pad;
             l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH);
-            float medalW = Mathf.Ceil(48f / h.Scale); l.Medals = new Rect(l.Help.x - 8 - medalW, y, medalW, hdrH); y += hdrH + vg; // AI-472
+            float medalW = Mathf.Ceil(48f * h.UnitsPerCss); l.Medals = new Rect(l.Help.x - 8 - medalW, y, medalW, hdrH); y += hdrH + vg; // AI-472
             if (practiceOffer)
             {
                 float skipW = Mathf.Max(ctl, fu * 3.2f);
@@ -130,7 +138,7 @@ namespace AshAndIron.Game
             l.Panel = new Rect(x, py, pw, panelH); l.ShowTitle = false;
             float free = py - 4 - top; l.OneLine = free >= 30 * u; if (l.OneLine) { l.TitleFont = Mathf.Min(free / 1.25f, 40 * u); l.TitleA = new Rect(x, top, pw, free); }
             l.Header = new Rect(x0, y, col, ctl); float hw = Mathf.Min(160 * u, col * .5f); l.Help = new Rect(x0 + col - hw, y, hw, ctl);
-            float medalW = Mathf.Ceil(48f / h.Scale); l.Medals = new Rect(l.Help.x - vg - medalW, y, medalW, ctl);
+            float medalW = Mathf.Ceil(48f * h.UnitsPerCss); l.Medals = new Rect(l.Help.x - vg - medalW, y, medalW, ctl);
             float cardH = (body - ctl - rows * vg) / rows, cw = (col - vg) * .5f;
             l.Icon = Mathf.Min(cardH - 8 * u, 36 * u);
             l.Cards = new Rect[Mathf.Max(2, cards)];
@@ -203,22 +211,38 @@ namespace AshAndIron.Game
             "Tap a mine, forest or quarry to send your selected workers.",
             "BUILD: pick, press BUILD, then press the ground and lift to place.", "Walls: drag a line, lift to build.",
             "RECRUIT trains units. RALLY sets where new ones walk.",
-            "Start: 1. Send workers to gold, wood and stone.", "2. Build a barracks.", "3. RECRUIT soldiers.", "4. Find the enemy and attack.",
+            "1. Send workers to gold, wood and stone.", "2. Build a barracks.", "3. RECRUIT soldiers.", "4. Find the enemy and attack.",
             FirstMatchGoal.HowLine,
         };
-        public struct HowLayout { public Rect Panel, Title, Practice, Back; public Rect[] Lines; public float Bottom; public bool TwoColumns; }
+        public struct HowLayout { public Rect Panel, Title, Practice, Back; public Rect[] Lines, Pictures; public float Bottom; public bool TwoColumns; }
+        // AI-498: the four numbered steps stand as one list, each with the game's own button picture at its left.
+        public const int FirstStep = 6;
+        public static readonly string[] StepPictures = { FirstMatchHudIcons.Workers, FirstMatchHudIcons.Build, FirstMatchHudIcons.Recruit, FirstMatchHudIcons.Attack };
+        static void Picture(ref HowLayout l, float fu)
+        {
+            l.Pictures = new Rect[StepPictures.Length];
+            float side = fu * 1.5f;
+            for (int i = 0; i < StepPictures.Length; i++)
+            {
+                var r = l.Lines[FirstStep + i];
+                l.Pictures[i] = new Rect(r.x, r.y + Mathf.Max(0, fu * 1.2f - side) * .5f - 2, side, side);
+                l.Lines[FirstStep + i] = new Rect(r.x + side + 6, r.y, r.width - side - 6, r.height);
+            }
+        }
         public static HowLayout ComputeHow(HudLayout h, bool lobby = false)
         {
             var l = new HowLayout(); float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16;
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, lineH = 2 * fu * 1.2f + 4, titleH = fu * 2f;
-            // The three short steps fit in one line and leave room for large text on a short phone.
-            float LineHeight(int i) => i >= 7 && i <= 9 && w0 >= fu * 15f ? lineH - fu * 1.2f : lineH;
-            float panelH = pad + titleH + 8 + 6 + ctl + pad;
+            // The steps fit in one line each (the first one only on a wider panel) and leave room for large text on a short phone.
+            float step = fu * 1.5f + 4, stepGap = 6;
+            float LineHeight(int i) => i == FirstStep ? (w0 >= fu * 19.5f ? step : lineH) : i > FirstStep && i < FirstStep + 4 && w0 >= fu * 15f ? step : lineH;
+            float panelH = pad + titleH + 8 + stepGap + 6 + ctl + pad;
             for (int i = 0; i < HowLines.Length; i++) panelH += LineHeight(i);
             float top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
             l.Panel = new Rect(x, py, pw, panelH); float y = py + pad;
             l.Title = new Rect(x + pad, y, w0, titleH); y += titleH + 8;
-            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) { l.Lines[i] = new Rect(x + pad, y, w0, LineHeight(i)); y += l.Lines[i].height; }
+            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) { if (i == FirstStep) y += stepGap; l.Lines[i] = new Rect(x + pad, y, w0, LineHeight(i)); y += l.Lines[i].height; }
+            Picture(ref l, fu);
             float backW = lobby ? Mathf.Max(ctl, fu * 3.8f) : w0;
             l.Back = new Rect(x + pad + w0 - backW, y + 6, backW, ctl);
             if (lobby) l.Practice = new Rect(x + pad, y + 6, w0 - backW - 8, ctl);
@@ -235,6 +259,7 @@ namespace AshAndIron.Game
             float panelH = pad + titleH + half * lineH + 4 * u + ctl + pad, top = h.InsetT + 4 * u, bottom = h.Height - h.InsetB - 4 * u, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
             l.Panel = new Rect(x, py, pw, panelH); l.Title = new Rect(x + pad, py + pad, pw - 2 * pad, titleH);
             l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) l.Lines[i] = new Rect(x + pad + (i / half) * (col + g), l.Title.yMax + (i % half) * lineH, col, lineH);
+            Picture(ref l, fu);
             float y = l.Title.yMax + half * lineH + 4 * u, w0 = pw - 2 * pad, backW = lobby ? col : w0;
             l.Back = new Rect(x + pad + w0 - backW, y, backW, ctl);
             if (lobby) l.Practice = new Rect(x + pad, y, col, ctl);
