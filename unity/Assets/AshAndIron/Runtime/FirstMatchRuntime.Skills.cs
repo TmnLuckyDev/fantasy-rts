@@ -79,10 +79,25 @@ namespace AshAndIron.Game
                 var b = skillButtons[i]; var r = SkillRect(h, i, n);
                 bool dim = b.Face == FirstMatchSkills.Face.Locked || b.Face == FirstMatchSkills.Face.Cooling;
                 var style = armedSkill == b.Skill ? armedStyle : b.Face == FirstMatchSkills.Face.Learn ? modeOnStyle : dim ? systemButtonStyle : b.Face == FirstMatchSkills.Face.Passive ? p2Style : buttonStyle;
+                var type = Event.current.type;
+                if (type == EventType.MouseDown && r.Contains(Event.current.mousePosition)) { if (b.CanRank) hold.Down(b.Skill, Time.unscaledTime); else hold = default; }
                 bool tapped = Btn(r, "", style);
-                if (Event.current.type == EventType.Repaint) DrawSkillFace(r, b);
-                if (tapped) SkillTap(b);
+                if (type == EventType.Repaint) { DrawSkillFace(r, b); HoldSkill(r, b); }
+                if (tapped && !hold.Swallows(b.Skill)) SkillTap(b);
             }
+        }
+
+        // AI-535: the long press that takes rank 2. It ends when the finger lifts or leaves the button.
+        FirstMatchSkills.Hold hold;
+        void HoldSkill(Rect r, FirstMatchSkills.Button b)
+        {
+            if (hold.Skill != b.Skill) return;
+            bool down = Input.GetMouseButton(0) || Input.touchCount == 1;
+            if (!down || !r.Contains(Event.current.mousePosition)) { if (!Input.GetMouseButtonUp(0)) hold = default; return; }
+            // once the rank is taken the hold stays until the finger lifts, so that the lift does not cast
+            int step = b.CanRank ? hold.Step(Time.unscaledTime) : 0;
+            if (step == 1) ShowNotice(FirstMatchSkills.Rank2Line(b.Skill) + " Keep holding.", Time.unscaledTime + SkillLineSeconds);
+            else if (step == 2) Learn(b.Skill, true);
         }
 
         void DrawSkillFace(Rect r, FirstMatchSkills.Button b)
@@ -99,7 +114,8 @@ namespace AshAndIron.Game
             // The level a locked skill waits for sits in the corner, so that the icon stays readable.
             var spot = b.Face == FirstMatchSkills.Face.Locked ? new Rect(r.xMax - 25f, r.y + 1f, 23f, nameH) : icon;
             if (note.Length > 0) Outlined(spot, note, b.Face == FirstMatchSkills.Face.Passive ? new Color(.65f, .95f, .55f) : Color.white);
-            if (b.Face == FirstMatchSkills.Face.Learn) Plus(new Rect(r.xMax - 20f, r.y + 2f, 18f, 18f));
+            if (b.Face == FirstMatchSkills.Face.Learn || b.CanRank) Plus(new Rect(r.xMax - 20f, r.y + 2f, 18f, 18f));
+            if (b.Rank == 2) Outlined(new Rect(r.x + 3f, r.y + 1f, 16f, nameH), "II", new Color(1f, .82f, .3f)); // AI-535
         }
 
         void Outlined(Rect r, string text, Color colour)
@@ -207,17 +223,17 @@ namespace AshAndIron.Game
             if (why.Length > 0) { Disarm(); ShowNotice(why, now + SkillLineSeconds); return; }
             if (FirstMatchSkills.AimOf(b.Skill) == FirstMatchSkills.Aim.None) { Disarm(); CastSkill(hero.id, b.Skill, hero.x, hero.y); return; }
             ToggleArm(FirstMatchSkills.ArmPrefix + b.Skill); // a second tap on the button cancels; nothing is used
-            if (FirstMatchSkills.Arm(armed) == b.Skill) ShowNotice(FirstMatchSkills.Line(b.Skill), now + SkillLineSeconds);
+            if (FirstMatchSkills.Arm(armed) == b.Skill) ShowNotice(FirstMatchSkills.Line(b.Skill, b.Rank), now + SkillLineSeconds);
         }
 
-        void Learn(int skill)
+        void Learn(int skill, bool rank2 = false)
         {
             Disarm();
-            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.LearnSkill, null, 0, 0, skill), (text, reason) =>
+            Sink.Submit(FirstMatchOrders.Of(MatchCommandKind.LearnSkill, null, 0, 0, rank2 ? skill + FirstMatchKits.Rank2Order : skill), (text, reason) =>
             {
                 Debug.Log("AI301I_LEARN skill=" + skill + " reason=" + (text.Length > 0 ? "refused" : "ok") + " tick=" + state.tick);
                 if (text.Length > 0) { Reject(text, 0, 0, false); toast.Show(text, Time.unscaledTime); return; }
-                ShowNotice(FirstMatchSkills.Name(skill) + " learned. " + FirstMatchSkills.Line(skill), Time.unscaledTime + SkillLineSeconds);
+                ShowNotice(FirstMatchSkills.Name(skill) + (rank2 ? " is rank 2. " : " learned. ") + FirstMatchSkills.Line(skill, rank2 ? 2 : 1), Time.unscaledTime + SkillLineSeconds);
                 orderSeq++; Save();
             });
         }
@@ -258,7 +274,7 @@ namespace AshAndIron.Game
 
         void ShowCast(int skill, int x, int y)
         {
-            notice = FirstMatchSkills.Name(skill) + "!";
+            notice = FirstMatchSkills.Name(skill) + "!" + (state != null && FirstMatchKits.CanRank2(state, FirstMatchRaces.PlayerTeam, skill) ? " Hold it for rank 2." : "");
             if (FirstMatchSkills.AimOf(skill) != FirstMatchSkills.Aim.None) presentation?.ShowMarker(x, y, MarkerKind.Cast);
             sound?.Play(SkillSound(skill)); orderSeq++; Save();
         }
