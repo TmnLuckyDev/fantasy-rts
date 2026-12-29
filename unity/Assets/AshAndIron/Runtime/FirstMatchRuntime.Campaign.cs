@@ -207,8 +207,10 @@ namespace AshAndIron.Game
         {
             var next = FirstMatchCampaign.Start(FirstMatchCampaign.Load(new PlayerPrefsSetupStore()), id);
             if (next == null) return false;
+            if (flow != null) next.seats.difficulty = flow.CampaignDifficulty; // AI-524: a restart keeps the chosen difficulty
             CampaignSave.Clear(SavePath);
-            return ShowMission(next);
+            if (!ShowMission(next)) return false;
+            Save(); return true;
         }
 
         float restartUntil = -1f;

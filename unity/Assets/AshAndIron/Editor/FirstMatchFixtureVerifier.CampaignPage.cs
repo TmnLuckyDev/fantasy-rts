@@ -104,6 +104,7 @@ public static partial class FirstMatchFixtureVerifier
                     Page("brief", b.Panel, parts, b.Difficulty[0], b.Difficulty[1], b.Difficulty[2], b.Primary, b.Back);
                     True(b.Lines[0].height >= fu * 3f, "brief lines have room" + at);
                     var three = CampaignLayouts.Brief(h, 3, 2, resume); True(three.Bottom <= h.Height + .01f && three.Lines[0].height * k >= 40f, "brief with three lines" + at);
+                    var four = CampaignLayouts.Brief(h, 3, 4, resume); True(four.Panel.yMin >= 0 && four.Bottom <= h.Height + .01f && four.Lines[0].height * k >= 40f && four.Goals[0].height >= fu * 1.3f, "brief with four goals" + at);
                     var e = CampaignLayouts.End(h, 3, 2, resume);
                     parts = new List<Rect>(e.Lines) { e.Title, e.Verdict, e.Stars, e.Primary, e.Campaign }; parts.AddRange(e.Reasons); if (resume) parts.Add(e.Again);
                     Page("end", e.Panel, parts, e.Primary, e.Campaign);

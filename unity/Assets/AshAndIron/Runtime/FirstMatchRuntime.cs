@@ -95,7 +95,7 @@ namespace AshAndIron.Game
             FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state,StartPractice); // AI-092 hook 2
-            if(flow!=null){FirstMatchFlow.CampaignDeveloperOption(Application.absoluteURL);flow.AttachCampaign(SavePath,CampaignAdopt);} // AI-524
+            if(flow!=null){FirstMatchFlow.CampaignDeveloperOption(Application.absoluteURL);flow.AttachCampaign(SavePath,CampaignAdopt);campaignPage=()=>flow.Show();} // AI-524
             else if (MatchSaveStore.HasAny(SavePath))
             {
                 if(LoadSave()){paused=true;notice=FirstMatchHud.LoadedNotice(state.outcome);}

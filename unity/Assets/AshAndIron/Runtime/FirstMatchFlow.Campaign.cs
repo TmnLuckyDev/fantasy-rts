@@ -26,8 +26,8 @@ namespace AshAndIron.Game
             new Mission
             {
                 Id = "c1-01", Name = "The Silent Bell",
-                Briefing = new[] { new[] { "Oda", "Millbrook's bell did not ring this morning." }, new[] { "Oda", "Take four men, Warden. Find out why." } },
-                Won = new[] { new[] { "Oda", "These axes are too new, Warden." }, new[] { "Aldren", "Then we follow whoever dropped them." } },
+                Briefing = new[] { new[] { "Oda", "Millbrook's bell never rang this morning." }, new[] { "Oda", "Take four men, Warden. Find out why." } },
+                Won = new[] { new[] { "Nera", "New iron. Odd thing for a raider to carry." }, new[] { "Aldren", "Then we follow them. Together." } },
                 Lost = new[] { new[] { "Oda", "Fall back, Warden. We try again." } },
             },
             M(2, "Eyes in the Reeds"), M(3, "Smoke at Ashford"), M(4, "The Long Night"), M(5, "The Empty Camp"),
@@ -49,9 +49,12 @@ namespace AshAndIron.Game
 
         public static string[] StarReasons(MissionDef d)
         {
-            foreach (var g in d.goals)
-                if (g.optional) return new[] { "Win the mission", "Optional: " + g.text, d.targetTicks > 0 ? "Both within " + Clock(d.targetTicks) : "Both in the same game" };
-            return new[] { "Win the mission" };
+            var optional = new List<string>();
+            foreach (var g in d.goals) if (g.optional) optional.Add(g.text);
+            if (optional.Count == 0) return new[] { "Win the mission" };
+            bool one = optional.Count == 1;
+            return new[] { "Win the mission", one ? "Optional: " + optional[0] : "All optional goals",
+                d.targetTicks > 0 ? (one ? "Both" : "All of it") + " within " + Clock(d.targetTicks) : one ? "Both in the same game" : "All in the same game" };
         }
     }
 
@@ -100,7 +103,7 @@ namespace AshAndIron.Game
         {
             var l = new CampaignBriefLayout();
             Frame(h, out var x, out var w, out var top, out var room, out var u);
-            float fu = Font(h), pad = 10 * u, g = 6 * u, numberH = fu * 1.4f, titleH = fu * 2f, headH = fu * 1.4f, goalH = fu * 2.5f, noteH = fu * 2.6f;
+            float fu = Font(h), pad = 10 * u, g = 6 * u, numberH = fu * 1.4f, titleH = fu * 2f, headH = fu * 1.4f, goalH = fu * (goals > 2 ? 1.6f : 2.5f), noteH = fu * 2.6f;
             float touch = 48 * u, primary = 56 * u, line = Mathf.Max(44 * u, fu * 3.7f);
             float fixedH = pad + numberH + titleH + g + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
             if (lines > 0 && fixedH + lines * (line + g) > room) line = Mathf.Max(40 * u, (room - fixedH) / lines - g);
@@ -239,7 +242,7 @@ namespace AshAndIron.Game
             if (save.CanResume) return "Starting here ends your saved mission " + (CampaignIndex(save.MissionId) + 1) + ".";
             if (CampaignSaveLost && (save.MissionId == id || save.MissionId.Length == 0)) return save.Reason;
             var d = FirstMatchMissions.Get(id);
-            return d != null && d.targetTicks > 0 && CampaignPageText.MaxStars(d) > 1 ? "Third star: both goals within " + CampaignPageText.Clock(d.targetTicks) + "." : "";
+            return d != null && d.targetTicks > 0 && CampaignPageText.MaxStars(d) > 1 ? "Third star: every goal within " + CampaignPageText.Clock(d.targetTicks) + "." : "";
         }
 
         public bool CampaignBack(float now)
@@ -622,25 +625,8 @@ namespace AshAndIron.Game
         void CampaignAdopt(MatchState mission, bool resumed)
         {
             StopSession();
-            ResetPracticeRuntime();
-            state = mission;
-            AdoptPractice();
-            if (resumed) { FirstMatchTerrain.EnsureFog(state); FirstMatchTerrain.RecomputeFog(state); }
-            ObserveIncome();
-            CentreOnHome();
-            CampaignCentreOnHero();
-            paused = false;
-            if (!resumed) Save();
-        }
-
-        // A party mission has no hall: the camera opens on the player's hero.
-        void CampaignCentreOnHero()
-        {
-            if (gameCamera == null || state.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && FirstMatchSimulation.IsHeadquarters(u))) return;
-            var hero = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
-            if (hero == null) return;
-            gameCamera.transform.position = new Vector3(hero.x, gameCamera.transform.position.y, hero.y - CameraGroundForward);
-            ClampCamera();
+            if (resumed) { FirstMatchTerrain.EnsureFog(mission); FirstMatchTerrain.RecomputeFog(mission); }
+            if (ShowMission(mission) && !resumed) Save();
         }
     }
 }
