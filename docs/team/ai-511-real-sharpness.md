@@ -4,7 +4,7 @@ Cause: the HUD's scale counts device pixels, so on a phone with 2 or 3 pixels pe
 button floors and several thresholds were chosen from it. They now use `HudLayout.CssScale` (`Scale / PxPerCss`).
 
 Layer: browser emulation (Playwright, touch), candidate `cand-batch5b`, port 4294. No physical phone. Pictures (not in git):
-`.tmp/ai-511-shots/before`. A sharpness 1 picture of the old build is what every sharpness shows now, except at 390 to 412 wide
+`.tmp/ai-511-shots/before`. A sharpness 1 picture of the old build is what every sharpness shows now, except at 412 to 419 wide
 (see the last row), because the layout in units is the same.
 
 | What differed at sharpness 2 and 3 (against 1) | Fixed |
