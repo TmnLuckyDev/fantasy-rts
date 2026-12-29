@@ -5,7 +5,7 @@ namespace AshAndIron.Game.Rules
 {
     // AI-036: the 20 Hz match step and player intents, moved out of FirstMatchRuntime so Editor fixtures drive the
     // exact code the player runs. Pure integer state in MatchState; presentation only reads it.
-    public static class FirstMatchSimulation
+    public static partial class FirstMatchSimulation
     {
         public const int ThinkInterval = 20, RaidStartTick = 3600, RaidAcquireCells = 3, ProductionTicks = 95;
         const int SpawnSearchCells = 4, ShipSpawnCells = 6;
@@ -682,6 +682,7 @@ namespace AshAndIron.Game.Rules
                     if (u.order == "Move") Walk(s, u);
                     continue;
                 }
+                if (EarlyEasyRaidRetreat(s, u)) continue;
                 bool wasChase = u.order == "Attack" || u.order == "Defend"; // AI-341: a kill ends these orders Idle; the unit then takes the next target in the same tick
                 if (u.fightHome != 0 && u.fightTarget == 0 && u.order == "Idle" && IsCombat(u)) u.fightHome = 0; // AI-454: home again (or stopped on the way)
                 bool engaged = false; // AI-320: acquire (Idle/Guard combat units) and the fight overlay run before the unit's own order
