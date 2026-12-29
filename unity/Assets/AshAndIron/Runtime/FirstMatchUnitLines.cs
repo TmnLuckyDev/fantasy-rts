@@ -19,15 +19,15 @@ namespace AshAndIron.Game
 
         public static string Of(MatchState s, int team, string kind) => Of(kind, FirstMatchProgression.RangeBonus(s, team, kind));
 
-        public static string CounterLine(string kind)
+        static string CounterLine(string kind)
         {
             int role = (int?)FirstMatchRaces.RoleOf(kind) ?? -1;
             int againstShooters = SoldierCounters.Bonus(role, (int)Role.Ranged);
             int againstRear = SoldierCounters.Bonus(role, (int)Role.Siege);
-            if (againstShooters > 0 && againstShooters == againstRear) return "Bonus vs backline";
-            if (SoldierCounters.Bonus(role, (int)Role.Blade) > 0) return "Bonus vs close";
-            if (SoldierCounters.Bonus(role, (int)Role.Polearm) > 0) return "Bonus vs guards";
-            if (SoldierCounters.Group(role) == SoldierCounters.Rear && SoldierCounters.Bonus((int)Role.Blade, role) > 0) return "Weak vs close";
+            if (againstShooters > 0 && againstShooters == againstRear) return "Close + vs backline";
+            if (SoldierCounters.Bonus(role, (int)Role.Blade) > 0) return "Guard + vs close";
+            if (SoldierCounters.Bonus(role, (int)Role.Polearm) > 0) return "Shooter + vs guards";
+            if (SoldierCounters.Group(role) == SoldierCounters.Rear && SoldierCounters.Bonus((int)Role.Blade, role) > 0) return "Rear weak vs close";
             return "";
         }
 

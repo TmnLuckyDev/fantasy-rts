@@ -89,10 +89,10 @@ public static partial class FirstMatchFixtureVerifier
             Claim("range " + n + ",", () => Shoots(cells) && !Shoots(cells + 1));
         }
         int Hits(Role target) => SoldierCounters.Bonus((int)r.Role, (int)target);
-        Claim("bonus vs backline", () => Hits(Role.Ranged) > 0 && Hits(Role.Marksman) > 0 && Hits(Role.Siege) > 0 && Hits(Role.Support) > 0);
-        Claim("bonus vs close", () => Hits(Role.Blade) > 0 && Hits(Role.Heavy) > 0);
-        Claim("bonus vs guards", () => Hits(Role.Polearm) > 0);
-        Claim("weak vs close", () => SoldierCounters.Bonus((int)Role.Blade, (int)r.Role) > 0 && SoldierCounters.Bonus((int)Role.Heavy, (int)r.Role) > 0);
+        Claim("close + vs backline", () => Hits(Role.Ranged) > 0 && Hits(Role.Marksman) > 0 && Hits(Role.Siege) > 0 && Hits(Role.Support) > 0);
+        Claim("guard + vs close", () => Hits(Role.Blade) > 0 && Hits(Role.Heavy) > 0);
+        Claim("shooter + vs guards", () => Hits(Role.Polearm) > 0);
+        Claim("rear weak vs close", () => SoldierCounters.Bonus((int)Role.Blade, (int)r.Role) > 0 && SoldierCounters.Bonus((int)Role.Heavy, (int)r.Role) > 0);
         Claim("very cheap", () => others.All(o => Cost(r) < Cost(o)));
         Claim("cheap", () => others.All(o => Cost(r) <= Cost(o)));
         Claim("close fighter", () => r.Damage > 0 && r.BaseRange < 2 * FirstMatchCombat.UnitsPerCell);
