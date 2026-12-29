@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-514 Result buttons that stay put, and a word when your hero falls:** DONE 2026-12-29 on int/batch6; on main with batch6.
 - **AI-512 The last block-shaped buildings get their own outline:** DONE 2026-12-29 on int/batch6; on main with batch6.
 - **AI-509 Invite a friend with a link:** DONE 2026-12-29 on int/batch6; on main with batch6. A real phone has not been tried.
 - **AI-510 Six faults from the review:** DONE 2026-12-29 on int/batch6 (an unseen-enemy leak in the muster place among them); on main with batch6.

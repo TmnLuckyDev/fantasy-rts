@@ -1,13 +1,13 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-518**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-519**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 3 | 2 | 1 | 0 |
-| Next | 6 | 3 | 3 | 0 |
+| Now | 2 | 1 | 1 | 0 |
+| Next | 7 | 4 | 3 | 0 |
 | Later | 9 | 2 | 4 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
@@ -16,12 +16,6 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
-
-### AI-514 Result buttons that stay put, and a word when your hero falls (S)
-
-- Player: A double tap on REMATCH no longer throws you out, and you are told when your hero dies and how to get it back.
-- Left: The three-match report AI-507: result buttons never move after REMATCH; the reason shows under VICTORY also when the opponent left; one message when your own hero falls; a tap where a skill button has just gone gives no order; a rematch says when your colour has changed.
-- Depends on: None
 
 ### AI-511 Every page checked as a real phone shows it (S)
 
@@ -36,6 +30,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-493
 
 ## Next
+
+### AI-518 One hero at a time, also at sea (S)
+
+- Player: Nobody gets two heroes by hiding one in a ship.
+- Left: HasHero does not count a hero aboard a Transport (found by AI-514, not tried). Confirm in a test, then count it in both simulations.
+- Depends on: None
 
 ### AI-517 Workers do not know about walls you have not seen (S)
 
