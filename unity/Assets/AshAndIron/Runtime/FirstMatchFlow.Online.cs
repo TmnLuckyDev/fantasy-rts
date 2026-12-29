@@ -200,7 +200,7 @@ namespace AshAndIron.Game
             if (r == null) { onlineStep = OnlineStep.Menu; return; }
             bool host = r.IsHost, failed = r.Phase == RoomPhase.Failed;
             GUI.Label(l.Title, failed ? "Room unavailable" : host ? "Your room" : "Room joined", lobbyHeader);
-            Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(r.RoomCode, RoomCodes.Length), codeStyle);
+            Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); Fit(new Rect(l.Code.x + 6, l.Code.y, l.Code.width - 12, l.Code.height), FirstMatchOnlineScreen.Spaced(r.RoomCode, RoomCodes.Length), codeStyle); // AI-515: inside its frame at 320 wide
             var link = host && !failed ? InviteLink.Build(Application.absoluteURL, r.RoomCode) : "";
             if (link.Length > 0) DrawShare(l.Copy, link, r.RoomCode, r.Phase == RoomPhase.Waiting); // AI-509: the host sends a link
             else if (Btn(l.Copy, copiedUntil > Time.unscaledTime ? "COPIED" : "COPY", lobbySecondary)) { Clipboard.Copy(r.RoomCode); copiedUntil = Time.unscaledTime + 2f; Debug.Log("AI253A_LOBBY action=copy"); }
