@@ -26,6 +26,7 @@ namespace AshAndIron.Game
         bool AwarenessIsHud(Vector2 p)
         {
             if (state == null) return false;
+            if (MissionHit(p)) return true; // AI-525
             var h = Hud();
             var row = AwarenessButtons(h); if (!GroupsShown) row.xMax = FirstMatchHud.AwarenessSlot(row, FirstMatchHud.AwarenessSlots - 1).xMax; // AI-434: without the group buttons their places are land
             return !(placing.Active && StopInRow) && h.ToPixels(row).Contains(p) || BigMinimapShown(h) && h.ToPixels(h.MiniBig).Contains(p)  || (overviewOpen && (h.ToPixels(AwarenessOverviewRect(h)).Contains(p) || h.ToPixels(ZoomRect(h)).Contains(p))) || attackWords.width > 0 && h.ToPixels(attackWords).Contains(p) || lowChip.width > 0 && h.ToPixels(lowChip).Contains(p);
@@ -36,7 +37,7 @@ namespace AshAndIron.Game
             var row = AwarenessButtons(h);
             Rect Button(int n) => FirstMatchHud.AwarenessSlot(row, n + 1); // AI-304: slot 0, above IDLE, is ALL IDLE TO WORK; the four keep their places while it is hidden
             Locked(Rejoining); // AI-482: an order; the map buttons stay
-            if (FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && IconBtn(FirstMatchHud.AwarenessSlot(row, 0), Cased(FirstMatchHud.IdleWorkText(FirstMatchHud.AwarenessSlot(row, 0).width, FirstMatchHud.FontUnits(h.Scale))), p2Style, FirstMatchHudIcons.SendIdle)) SendIdleToWork();
+            if ((!InMission || Have().Economy) && FirstMatchHud.ShowIdleWork(FirstMatchViewBridge.IdleWorkers(MatchView).Length, state.outcome.Length == 0) && IconBtn(FirstMatchHud.AwarenessSlot(row, 0), Cased(FirstMatchHud.IdleWorkText(FirstMatchHud.AwarenessSlot(row, 0).width, FirstMatchHud.FontUnits(h.Scale))), p2Style, FirstMatchHudIcons.SendIdle)) SendIdleToWork();
             Locked(false);
             if (IconBtn(Button(0), Cased(overviewOpen ? "HIDE\nMAP" : "MAP"), overviewOpen ? modeOnStyle : p2Style, FirstMatchHudIcons.Map)) { overviewOpen = !overviewOpen; mapWhole = false; largeState = null; }
             if (overviewOpen && !MapOrderArmed && Btn(ZoomRect(h), FirstMatchMapFrame.SwitchLabel(mapWhole), p2Style)) mapWhole = !mapWhole; // AI-475: a pinch zooms the camera

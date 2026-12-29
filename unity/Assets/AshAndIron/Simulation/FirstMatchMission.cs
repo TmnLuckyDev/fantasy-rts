@@ -36,7 +36,8 @@ namespace AshAndIron.Game.Rules
 
     public enum MissionOrder { Hold, Patrol, Attack }
     public enum MissionWhen { Time, Reach, Stands, Dead, Lost }
-    public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose }
+    public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop }
+    public enum MissionPropState { Closed, Open, Lit }
     public enum MissionGoalState { Hidden, Active, Done, Failed }
 
     // A start unit, building or wall piece. `tag` names it for conditions; `area` is the far end of a patrol or the target of an attack.
@@ -45,12 +46,25 @@ namespace AshAndIron.Game.Rules
         public int team, x, y;
         public string kind, tag, area;
         public MissionOrder order;
+        // AI-537: a named person, and the lowest difficulty the unit is there on
+        public string name, portrait, from;
+        public int health;                       // extra health in percent of the kind's own
+        public MissionPlace Named(string who, int health = 0, string portrait = null) { name = who; this.health = health; this.portrait = portrait; return this; }
+        public MissionPlace From(string difficulty) { from = difficulty; return this; }
+    }
+
+    // AI-537: one line of a talk scene. `look`: an area name, a unit tag or MissionScript.Hero; null keeps the camera where it is.
+    public sealed class MissionSpoken
+    {
+        public string speaker, text, look;
     }
 
     public sealed class MissionArea
     {
         public string name;
         public int x, y, width, height;
+        public string prop;                       // AI-537: a find that is drawn on the area's centre: one of FirstMatchMissions.Props
+        public MissionArea Shows(string key) { prop = key; return this; }
         public bool Contains(int cx, int cy) => cx >= x && cy >= y && cx < x + width && cy < y + height;
         public int CentreX => x + width / 2;
         public int CentreY => y + height / 2;
@@ -77,6 +91,13 @@ namespace AshAndIron.Game.Rules
         public string[] kinds;                  // Spawn
         public MissionOrder order;
         public int team, x, y, goal, gold, wood, stone;
+        // AI-537
+        public MissionSpoken[] lines;            // Talk
+        public MissionPropState state;           // Prop
+        public string name, portrait, from;      // Spawn: as on MissionPlace
+        public int health;
+        public MissionAction Named(string who, int health = 0, string portrait = null) { name = who; this.health = health; this.portrait = portrait; return this; }
+        public MissionAction From(string difficulty) { from = difficulty; return this; }
     }
 
     public sealed class MissionTrigger
@@ -110,6 +131,9 @@ namespace AshAndIron.Game.Rules
 
         public static MissionAction Spawn(int team, string tag, int x, int y, MissionOrder order, string area, params string[] kinds) =>
             new MissionAction { act = MissionDo.Spawn, team = team, tag = tag, x = x, y = y, order = order, area = area, kinds = kinds };
+        public static MissionSpoken Tell(string speaker, string text, string look = null) => new MissionSpoken { speaker = speaker, text = text, look = look };
+        public static MissionAction Talk(params MissionSpoken[] lines) => new MissionAction { act = MissionDo.Talk, lines = lines };
+        public static MissionAction SetProp(string area, MissionPropState state) => new MissionAction { act = MissionDo.Prop, area = area, state = state };
         public static MissionAction Say(string speaker, string text) => new MissionAction { act = MissionDo.Say, speaker = speaker, text = text };
         public static MissionAction Reveal(string area) => new MissionAction { act = MissionDo.Reveal, area = area };
         public static MissionAction Show(int goal) => new MissionAction { act = MissionDo.Show, goal = goal };
@@ -131,7 +155,8 @@ namespace AshAndIron.Game.Rules
         public int[] goals = new int[0];   // by goal: MissionGoalState
         public List<MissionUnit> tagged = new List<MissionUnit>(); // tagged, ordered and hero units; kept after death
         public List<string> opened = new List<string>();
-        public List<int> said = new List<int>(); // dialogue lines in order: trigger * FirstMatchMissions.ActionStride + action
+        public List<int> said = new List<int>(); // dialogue lines and talk scenes in order: trigger * FirstMatchMissions.ActionStride + action
+        public int[] props = new int[0];         // AI-537: by area: MissionPropState
     }
 
     [Serializable]
@@ -140,6 +165,8 @@ namespace AshAndIron.Game.Rules
         public int id, order, ax, ay, bx, by; // order: MissionOrder; a = where it was placed, b = the patrol end or attack target
         public bool hero;                     // a hero of the player
         public string tag;
+        public string name, portrait;         // AI-537: a named person
+        public int health;                    // AI-537: extra health in percent
     }
 
     // What the screen reads.
@@ -166,6 +193,41 @@ namespace AshAndIron.Game.Rules
         public static readonly MissionDef[] All = { };
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
+
+        public static readonly string[] Props = { "chest", "shrine", "cage", "bell" };
+
+        // AI-537: the extra health of a named unit; 0 outside missions.
+        public static int ExtraHp(MatchState s, MatchUnit u)
+        {
+            var p = Person(s, u.id);
+            return p == null ? 0 : FirstMatchRaces.SpawnHp(u.kind) * p.health / 100;
+        }
+
+        // The mission's note on a named or healthier unit, else null.
+        public static MissionUnit Person(MatchState s, int id)
+        {
+            if (!Is(s)) return null;
+            foreach (var e in s.mission.tagged)
+                if (e.id == id && (e.health != 0 || !string.IsNullOrEmpty(e.name) || !string.IsNullOrEmpty(e.portrait))) return e;
+            return null;
+        }
+
+        // The lines of the talk scene at `index` of the dialogue queue, or null for a single line.
+        public static MissionSpoken[] SceneAt(MatchState s, int index)
+        {
+            var a = SaidAt(s, index);
+            return a.act == MissionDo.Talk ? a.lines : null;
+        }
+
+        static MissionAction SaidAt(MatchState s, int index)
+        {
+            int at = s.mission.said[index];
+            return Of(s).triggers[at / ActionStride].actions[at % ActionStride];
+        }
+
+        static int Rank(string difficulty) => difficulty == MatchSetup.Hard ? 2 : difficulty == MatchSetup.Normal ? 1 : 0;
+        // Whether something with this lowest difficulty is there in this match.
+        public static bool There(MatchState s, string from) => Rank(s.seats?.difficulty ?? MatchSetup.Normal) >= Rank(from);
 
         public static MissionDef Get(string id)
         {
@@ -246,6 +308,15 @@ namespace AshAndIron.Game.Rules
             return d == null || d.heroLimit[slot] <= 0 ? FirstMatchHeroes.MaxXp : FirstMatchHeroes.XpFor(d.heroLimit[slot]);
         }
 
+        static bool Tagged(MissionDef d, string tag)
+        {
+            foreach (var p in d.place) if (p.tag == tag) return true;
+            foreach (var t in d.triggers)
+                foreach (var a in t.actions)
+                    if (a.act == MissionDo.Spawn && a.tag == tag) return true;
+            return false;
+        }
+
         // "" or the first authoring mistake (cells on open ground are the map tool's job).
         public static string Check(MissionDef d)
         {
@@ -253,8 +324,12 @@ namespace AshAndIron.Game.Rules
             {
                 if (FirstMatchRaces.RoleOf(p.kind) == null) return "unknown kind " + p.kind;
                 if (p.order != MissionOrder.Hold && d.Area(p.area) == null) return "order without an area: " + p.kind;
+                if (p.from != null && !FirstMatchRaces.IsDifficulty(p.from)) return "unknown difficulty " + p.from;
+                if (p.health < 0) return "negative health: " + p.kind;
             }
             if (d.heroMayReturn && !Array.Exists(d.place, p => p.team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHeadquarters(p.kind))) return "heroMayReturn without a headquarters";
+            foreach (var a in d.areas)
+                if (a.prop != null && Array.IndexOf(Props, a.prop) < 0) return "unknown prop " + a.prop;
             foreach (var g in d.goals)
                 if (g.clock >= 0 && (g.clock >= d.triggers.Length || d.triggers[g.clock].when.when != MissionWhen.Time)) return "goal clock is not a Time trigger: " + g.text;
             foreach (var list in new[] { d.skills, d.defaultKit })
@@ -266,8 +341,19 @@ namespace AshAndIron.Game.Rules
                 if (t.after >= d.triggers.Length || t.after == i) return at + "bad after";
                 if (t.actions.Length >= ActionStride) return at + "too many actions";
                 if (t.when.when == MissionWhen.Reach && d.Area(t.when.area) == null) return at + "unknown area " + t.when.area;
+                bool over = false;
                 foreach (var a in t.actions)
                 {
+                    if (over) return at + "nothing runs after Win or Lose";
+                    over = a.act == MissionDo.Win || a.act == MissionDo.Lose;
+                    if (a.act == MissionDo.Prop && d.Area(a.area)?.prop == null) return at + "area without a prop " + a.area;
+                    if (a.act == MissionDo.Spawn && a.from != null && !FirstMatchRaces.IsDifficulty(a.from)) return at + "unknown difficulty " + a.from;
+                    if (a.act == MissionDo.Talk)
+                    {
+                        if (a.lines == null || a.lines.Length == 0) return at + "empty talk";
+                        foreach (var l in a.lines)
+                            if (l.look != null && l.look != MissionScript.Hero && d.Area(l.look) == null && !Tagged(d, l.look)) return at + "nothing to look at: " + l.look;
+                    }
                     if (a.act == MissionDo.Reveal && d.Area(a.area) == null) return at + "unknown area " + a.area;
                     if ((a.act == MissionDo.Show || a.act == MissionDo.Done || a.act == MissionDo.Fail) && (a.goal < 0 || a.goal >= d.goals.Length)) return at + "unknown goal " + a.goal;
                     if (a.act != MissionDo.Spawn) continue;

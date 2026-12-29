@@ -127,11 +127,11 @@ namespace AshAndIron.Game
         }
 
         // `picks`: the kit skill ids chosen on the start page (FirstMatchMissions.KitChoices), null = the mission's default.
-        public static MatchState Start(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null, int[] picks = null)
+        public static MatchState Start(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null, int[] picks = null, string difficulty = null)
         {
             var heroes = StartHeroes(r, id, missions);
             var learned = new List<int>(heroes[0].skills); learned.AddRange(heroes[1].skills); // AI-528: ids are per hero
-            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks);
+            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty);
         }
 
         static int At(IReadOnlyList<MissionDef> list, string id)
