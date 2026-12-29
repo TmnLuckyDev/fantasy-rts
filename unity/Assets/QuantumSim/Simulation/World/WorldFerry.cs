@@ -210,7 +210,7 @@ namespace Quantum
                     {
                         int distance = D2(ship->X, ship->Y, x, y);
                         if (distance > 49 || !nav.Passable(x, y) || BuildingAt(a, x, y) || FerryOccupied(a, team, x, y)) continue;
-                        if (targeted && (D2(tx, ty, x, y) > 36 || (nav.Passable(tx, ty) && nav.Distance(tx, ty, x, y) < 0))) continue;
+                        if (targeted && (Math.Abs((long)tx - x) > 6 || Math.Abs((long)ty - y) > 6 || D2(tx, ty, x, y) > 36 || (nav.Passable(tx, ty) && nav.Distance(tx, ty, x, y) < 0))) continue;
                         sites.Add((targeted ? D2(tx, ty, x, y) : distance, x, y));
                     }
                 sites.Sort(CompareFerrySites);

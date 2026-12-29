@@ -100,7 +100,7 @@ public static partial class FirstMatchFixtureVerifier
         s = SkillMatch(0, 2, new[] { 27, 28 }, out h); cx = h.x; cy = h.y;
         Equal(FirstMatchSkills.RangeNotice, FirstMatchSkills.Snap(s, h, 27, cx + 6, cy, out _, out _, out _), "kit_aim: flare too far");
         Equal("", FirstMatchSkills.Snap(s, h, 27, cx + 5, cy, out _, out _, out _), "kit_aim: flare at 5"); Equal("", SkillCastAt(s, h, 27, cx + 5, cy), "kit_aim: flare cast");
-        var cells = new Vector2Int[4]; FirstMatchSkills.Caltrops(h, cx + 3, cy, cells);
+        var cells = new Vector2Int[4]; FirstMatchSkills.Caltrops(h, cx + 3, cy, cells, 0);
         Equal("", SkillCastAt(s, h, 28, cx + 3, cy), "kit_aim: caltrops cast");
         int data = s.kits.data[FirstMatchKits.SlotOf(s, 0, 28)];
         for (int i = -1; i <= 2; i++) Equal(new Vector2Int((data & 1023) + ((data >> 20 & 3) - 1) * i, (data >> 10 & 1023) + ((data >> 22 & 3) - 1) * i), cells[i + 1], "kit_aim: preview cell " + i);

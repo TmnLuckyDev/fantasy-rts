@@ -34,14 +34,15 @@ namespace AshAndIron.Game.Rules
             var hero = s.units.Find(u => u.team == team && u.hp > 0 && u.kind == def.Kind); if (hero == null) return;
 
             // The nearest seen enemy soldier or hero (threat), any seen enemy unit (prey, soldiers first), and how many threats are close.
-            MatchUnit threat = null, prey = null; int threatD = int.MaxValue, close = 0, adjacent = 0;
+            MatchUnit threat = null, prey = null; int threatD = int.MaxValue, close = 0, adjacent = 0, soldiers = 0;
             foreach (var e in s.units)
             {
                 if (e.team == team || e.hp <= 0 || !FirstMatchSimulation.CanSee(s, hero, e)) continue;
                 if (FirstMatchSimulation.IsWorker(e)) continue;
                 int d = Dist2(hero, e);
                 if (d <= KitFightCells * KitFightCells) close++;
-                if (d <= 2) adjacent++;
+                // AI-301j: Brace answers soldiers, not a headquarters that happens to be in the unit list
+                if (!FirstMatchSimulation.IsHeadquarters(e)) { if (d <= KitFightCells * KitFightCells) soldiers++; if (d <= 2) adjacent++; }
                 if (d < threatD || (d == threatD && e.id < threat.id)) { threat = e; threatD = d; }
             }
             bool fight = close > 0, hurt = hero.hp * 100 < FirstMatchProgression.MaxHp(s, hero) * 70;
@@ -57,7 +58,7 @@ namespace AshAndIron.Game.Rules
                         if (!fight || TroopsWithin(s, hero, skill.Radius) < KitTroopsNear) continue;
                         break;
                     case FirstMatchKits.Brace:
-                        if (adjacent < 2 && !(hurt && fight)) continue;
+                        if (adjacent < 2 && !(hurt && soldiers > 0)) continue;
                         break;
                     case FirstMatchKits.Quickdraw:
                         if (FirstMatchSimulation.AutoTarget(s, hero) == null) continue;
@@ -88,12 +89,11 @@ namespace AshAndIron.Game.Rules
                         while ((x - hero.x) * (x - hero.x) + (y - hero.y) * (y - hero.y) > reach * reach) { x += Math.Sign(hero.x - x); y += Math.Sign(hero.y - y); }
                         break;
                     case FirstMatchKits.SpottersFlare:
-                        // Looking ahead on a wave near the enemy start (public map knowledge) while no enemy soldier is in sight.
-                        var terrain = FirstMatchTerrain.Of(s);
-                        if (terrain == null || hero.order != "Raid" || threatD <= KitFlareQuietCells * KitFlareQuietCells) continue;
-                        terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
+                        // AI-301j: looking ahead on a wave toward where the enemy has been seen (never the map's start cell), while no
+                        // enemy soldier is in sight.
+                        if (hero.order != "Raid" || threatD <= KitFlareQuietCells * KitFlareQuietCells) continue;
+                        if (!FirstMatchComputerMemory.NearestSeen(s, hero.x, hero.y, KitFlareStep, KitFlareBaseCells, out int bx, out int by)) continue;
                         int dx = bx - hero.x, dy = by - hero.y, len = Math.Max(Math.Abs(dx), Math.Abs(dy));
-                        if (len == 0 || dx * dx + dy * dy > KitFlareBaseCells * KitFlareBaseCells) continue;
                         x += dx * KitFlareStep / len; y += dy * KitFlareStep / len;
                         break;
                     case FirstMatchKits.PaceBreaker:

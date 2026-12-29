@@ -206,6 +206,8 @@ namespace AshAndIron.Game
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
             MenuPauseUpkeep(); // AI-457
+            if(armed.Length>0&&FirstMatchTouchFlow.Disarms(menuOpen||(flow!=null&&(flow.ComfortVisible||flow.MatchHowVisible)),overviewOpen||EconomyShown,MapOrderArmed))Disarm(); // AI-301j
+            ConfirmSkillCast(); // AI-301j
             if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
             if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
             bool locked=Rejoining;if(locked)LockOrders(); // AI-482
