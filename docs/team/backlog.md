@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-506**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-507**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 9 | 3 | 6 | 0 |
+| Now | 10 | 3 | 7 | 0 |
 | Next | 3 | 0 | 3 | 0 |
 | Later | 11 | 3 | 5 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **37** | 11 | 21 | 5 |
+| **Total open** | **38** | 11 | 22 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-506 Human, Dwarf and Undead buildings told apart (M)
+
+- Player: You know a Human or Dwarf building by its shape too.
+- Left: After AI-500: Human hall, barracks and stables differ mostly by size; Dwarf range, smithy and barracks are the same block. Agent running (.tmp/ai-424, c/ai-506-outlines-2).
+- Depends on: AI-500
 
 ### AI-501 Easy waits longer before your hall (S)
 
