@@ -1,35 +1,47 @@
-# Kampagne 1: Menneskene (Valorian Crown)
+# Kampagne 1: Menneskene (The Bells of the March)
 
-Arbejdstitel: **The Bells of the March**. 8 missioner på 4 til 15 minutter, offline.
+8 missioner på 4 til 15 minutter, offline. Historien, navnene og slutningen er godkendt. Målet er en kampagne, der føles meget som Warcraft III, men alt indhold er vores eget.
 
 ## Historien
 
-Aldren the Warden vogter grænselandet, hvor hver landsby har en jernklokke. En morgen tier klokken i Millbrook: folk er væk, og der ligger orkøkser på vejen. Sammen med spejderen Nera, hvis bror Tam er blandt de bortførte, og den gamle bygmester Oda går Aldren i krig mod orkerne, betalt af Kronens venlige forvalter Corven. Vendingen: orkernes lejr er også halvtom. Corven har taget folk fra begge sider til at grave jern i en hemmelig mine og efterladt økser, så de to sider gav hinanden skylden. Aldren bliver arresteret, Nera får ham ud, og han indgår en skrøbelig våbenhvile med orkhøvdingen Gorak. Corven falder, og klokkerne ringer igen. Men sidste side i hans regnskab viser, hvem der købte jernet: Goraks egen overhøvding. Dér begynder orkernes kampagne.
+Aldren the Warden vogter grænselandet, hvor hver landsby har en jernklokke. En morgen tier klokken i Millbrook: folk er væk, og der ligger orkøkser på vejen. Med spejderen Nera, hvis bror Tam er bortført, og den gamle bygmester Oda går Aldren i krig mod orkerne, betalt af Kronens venlige forvalter Corven. Men orkernes lejr er også halvtom. Corven tager folk fra begge sider til sin hemmelige jernmine. Aldren arresteres, Nera får ham ud, og han slutter en skrøbelig våbenhvile med orkhøvdingen Gorak. Klokkerne ringer igen, men den, der købte jernet, var Goraks egen overhøvding.
+
+## Sådan kommer det til at føles
+
+- Missionen begynder og slutter med, at folk taler sammen dér, hvor de står.
+- Valgfrie opgaver dukker først op, når man finder dem: en vogn, en mølledreng, en gammel vagtsten.
+- Fjenderne står i små lejre, man tager én ad gangen.
+- Soldaterne har humor. Ingen replikker fortæller, hvad du skal bygge, eller advarer om angreb.
 
 ## Missionerne
 
-| # | Titel | Hvad man gør | Helt | Nyt | Kort |
-|---|---|---|---|---|---|
-| 1 | The Silent Bell | lille hold, ingen base | Aldren | flytte, angribe, War Cry | nyt |
-| 2 | Eyes in the Reeds | spejde i tåge | Nera | spejder, bueskytter | nyt |
-| 3 | Smoke at Ashford | første base | Aldren | Town Hall, arbejdere, gård, kaserne | Ashford Crossing |
-| 4 | The Long Night | hold ud i 10 minutter | Aldren | tårne, mure, skydebane | Twinmere Basin |
-| 5 | The Empty Camp | ødelæg en base (vendingen) | Aldren | smedje, stald, riddere, anden mine | Pinewatch Vale |
-| 6 | Under the Hill | red fanger, et valg | Nera, så begge | Neras sidste evner | nyt |
-| 7 | The Iron Ships | kapløb med tiden | Aldren | havn, skibe, belejringsmaskine | nyt |
-| 8 | Ring the Bells | det store slutslag | begge | Town Hall-niveauer, alt åbent | Ironbreak Pass |
+| # | Titel | Hvad man gør | Helt |
+|---|---|---|---|
+| 1 | The Silent Bell | lille hold, finder den tomme landsby | Aldren |
+| 2 | Eyes in the Reeds | spejder tre lejre i sumpen | Nera |
+| 3 | Smoke at Ashford | første base | Aldren |
+| 4 | The Long Night | holder ud til daggry | Aldren |
+| 5 | The Empty Camp | vendingen: regnskabet og arrestationen | Aldren |
+| 6 | Under the Hill | befrier fanger, et valg | Nera |
+| 7 | The Iron Ships | kapløb over sundet | Aldren |
+| 8 | Ring the Bells | det store slutslag | Aldren |
 
-## Sådan virker det
+Missionerne 1 til 3 er skrevet færdige med alle replikker og kan bygges nu.
 
-- Falder en helt, er missionen tabt.
-- Heltenes erfaring og evner følger med videre, med et loft for niveauet i hver mission (ellers er de fuldt udvoksede efter to-tre missioner).
-- Op til tre stjerner pr. mission: sejr, det valgfrie mål, og begge dele inden for tiden. I mission 6 kan man vælge at gå ned til orkernes bure; det gør flugten sværere.
-- Ingen nye enheder eller bygninger. Det nye, der skal laves: selve missionssystemet, 4 kort og lidt grafik.
+## Dine beslutninger
 
-## Spørgsmål til dig
+Erfaring og evner følger med, med et loft i hver mission. Kampagnen vælger helten. Falder helten i en mission uden base, er den tabt. Med base kan han købes tilbage (460 guld, 80 træ).
 
-1. Skal en faldet helt betyde tabt mission, eller må man købe ham tilbage i missioner med base?
-2. Er det i orden, at kampagnen selv bestemmer helten?
-3. Er et loft for niveauet i hver mission i orden?
-4. Er slutningen med våbenhvilen med Gorak rigtig?
-5. Er navnene gode: The Bells of the March, Oda Fenwick, Tam, Corven Hale?
+## Forslag, der kræver ekstra arbejde (bedste først)
+
+1. **Samtalescene** (mellem): spillet holder pause, kameraet glider hen til personerne, portrætter og én SKIP-knap.
+2. **Navngivne personer** (lille): navn over hovedet, eget portræt.
+3. **Fund man kan se** (lille): kister, helligsten og bure, der åbnes.
+4. **Mindegaver** (mellem): 4 små, varige bonusser til helten fra valgfrie opgaver.
+5. **Tid på døgnet** (lille): morgen, tåge, nat og aften.
+
+To helte på samme side er **ikke** foreslået: det er stort, og en navngiven ledsager giver næsten det samme.
+
+## Det mangler stadig
+
+Ingen vilde dyr eller neutrale lejre som i forbilledet: vi har hverken tegningerne eller en tredje side. Alle fjender er den anden sides soldater.
