@@ -2186,7 +2186,7 @@ namespace AshAndIron.Game
                 statusStyle.wordWrap=false;
                 return;
             }
-            if (DrawRepairInfo(h, unit)) return;
+            if (DrawRepairInfo(h, unit)) { DrawKeepLine(h, unit); return; } // AI-502: a damaged building keeps its line
             if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
