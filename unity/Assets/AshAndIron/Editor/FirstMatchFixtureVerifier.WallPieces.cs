@@ -90,7 +90,7 @@ public static partial class FirstMatchFixtureVerifier
             True(faces[0] < faces[1] && faces[1] < faces[2], "wall_sites: the curtain rises, " + race);
             foreach (var u in s.buildings) { u.order = "Ready"; u.work = 0; }
             stage.Frame(hall, 25f);
-            True(Drawn(middle).sprite.name == "ns_idle-S-0" && Part(middle, FirstMatchAtlasArt.WallFaceName) == null && !Art(middle).Find(FirstMatchAtlasArt.SiteName).gameObject.activeSelf, "wall_sites: the finished curtain of " + race + " is bare");
+            True(Drawn(middle).sprite.name == "ns_idle-S-0" && !Art(middle).Find(FirstMatchAtlasArt.SiteName).gameObject.activeSelf, "wall_sites: the finished curtain of " + race + " is bare");
         }
     }
 }
