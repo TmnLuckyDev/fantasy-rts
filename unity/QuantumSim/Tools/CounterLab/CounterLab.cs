@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
-
 using R = AshAndIron.Game.Rules.FirstMatchRaces;
 using S = AshAndIron.Game.Rules.FirstMatchSimulation;
 
