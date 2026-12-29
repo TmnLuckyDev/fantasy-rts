@@ -97,11 +97,15 @@ public static partial class FirstMatchFixtureVerifier
         public int Ticks, FirstBlood, HeroEnd, HeroLowest, MenLost, Stars;
     }
 
-    public static Mission01Run PlayMission01(string difficulty, int seed, bool careless, Cell[] route, Action<MatchState> look = null, bool plain = false)
+    public static Mission01Run PlayMission01(string difficulty, int seed, bool careless, Cell[] route, Action<MatchState> look = null, bool plain = false, int reload = 0)
     {
         var s = FirstMatchSimulation.NewMission(Mission01.Def.id, null, null, null, difficulty);
         var p = new Mission01Player(seed) { Careless = careless, Plain = plain, Route = route };
-        for (int i = 0; i < 900 * Second && s.outcome.Length == 0; i++) { p.Act(s); FirstMatchSimulation.Step(s); look?.Invoke(s); }
+        for (int i = 0; i < 900 * Second && s.outcome.Length == 0; i++)
+        {
+            if (reload > 0 && s.tick % reload == 0) { s = MatchSaveStore.Parse(MatchSaveStore.Text(s)); True(MatchSaveStore.IsValid(s), "a saved mission loads at " + s.tick); }
+            p.Act(s); FirstMatchSimulation.Step(s); look?.Invoke(s);
+        }
         var hero = s.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
         int men = 0;
         foreach (var u in s.units) if (u.team == 0 && u.kind == "Footman" && u.hp > 0 && FirstMatchMissions.Person(s, u.id)?.name != "Jory" && FirstMatchMissions.Person(s, u.id)?.name != "Wat") men++;
@@ -165,10 +169,24 @@ public static partial class FirstMatchFixtureVerifier
             var start = FirstMatchSimulation.NewMission(Mission01.Def.id, null, null, null, difficulty);
             True(MatchSaveStore.IsValid(start), "a valid match");
             sizes.Add(start.units.FindAll(u => u.team == 1).Count);
-            var run = PlayMission01(difficulty, 1, false, Mission01Player.Road);
+            bool charge = false;
+            var run = PlayMission01(difficulty, 1, false, Mission01Player.Road, x => charge |= FirstMatchKits.Learned(x, 0, FirstMatchKits.ShoulderCharge));
+            True(charge, "the hero reaches level 2 and learns the charge on " + difficulty);
             Equal("Victory", run.Outcome, "the road wins on " + difficulty);
         }
         True(sizes[0] < sizes[1] && sizes[1] < sizes[2], "more enemies on each difficulty");
+        var whole = PlayMission01(MatchSetup.Hard, 1, false, Mission01Player.Road);
+        var loaded = PlayMission01(MatchSetup.Hard, 1, false, Mission01Player.Road, reload: 60);
+        True(whole.Outcome == loaded.Outcome && whole.Ticks == loaded.Ticks && whole.HeroEnd == loaded.HeroEnd && whole.MenLost == loaded.MenLost, "save and load during play give the same end");
+
+        // past everything to the camp on a plain march, then back for the bell and the pen: the camp is the win
+        var march = FirstMatchSimulation.NewMission(Mission01.Def.id);
+        var party = march.units.FindAll(u => u.team == 0 && u.kind != "Peasant").ConvertAll(u => u.id).ToArray();
+        Equal("", FirstMatchSimulation.IssueGroup(march, 0, party, "Move", 49, 22, out _), "march to the camp");
+        var after = new Mission01Player(1) { Route = new[] { new Cell(49, 22), new Cell(36, 17), new Cell(25, 17) } };
+        for (int i = 0; i < 300 * Second && march.outcome.Length == 0; i++) { if (march.tick > 25 * Second) after.Act(march); FirstMatchSimulation.Step(march); }
+        True(march.outcome.Length > 0, "a march past everything ends in a win or a loss");
+
         var finds = PlayMission01(MatchSetup.Normal, 1, false, Mission01Player.Finds);
         True(finds.Outcome == "Victory" && finds.Stars == 3, "all three finds, " + finds.Outcome + " stars=" + finds.Stars);
 

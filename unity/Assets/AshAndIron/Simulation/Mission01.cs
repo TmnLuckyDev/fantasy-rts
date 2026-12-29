@@ -17,14 +17,14 @@ namespace AshAndIron.Game.Rules
         public static readonly MissionDef Def = new MissionDef
         {
             id = "c1-01", map = "c1-millbrook",
-            heroLevel = new[] { 1, 1 }, heroLimit = new[] { 2, 0 }, targetTicks = 300 * Second, easyHealth = 0,
+            heroLevel = new[] { 1, 1 }, heroLimit = new[] { 2, 0 }, targetTicks = 300 * Second, easyHealth = 30,
             buildings = new string[0], units = new string[0], research = new string[0], skills = new[] { "shoulder-charge" },
             place = new[]
             {
                 Put(0, "Aldren the Warden", 7, 14),
                 Put(0, Footman, 8, 15, "hob").Named(Hob), Put(0, Footman, 8, 13), Put(0, Footman, 6, 15), Put(0, Footman, 6, 13),
                 Put(0, Peasant, 5, 11).Named(Oda),
-                Foe(Grunt, 26, 18, "shrine"), Foe(Grunt, 26, 17, "shrine", MatchSetup.Normal), Foe(Grunt, 26, 19, "shrine", MatchSetup.Hard),
+                Foe(Grunt, 26, 18, "shrine"), Foe(Grunt, 26, 17, "shrine", MatchSetup.Normal),
                 Foe(Grunt, 37, 16, "village"), Foe(Grunt, 37, 15, "village"), Foe(Grunt, 38, 16, "village", MatchSetup.Normal),
                 Foe(Spearman, 39, 16, "village", MatchSetup.Hard),
                 Foe(Grunt, 49, 22, "camp"), Foe(Grunt, 49, 21, "camp"), Foe(Grunt, 49, 23, "camp"), Foe(Grunt, 50, 22, "camp", MatchSetup.Normal),
