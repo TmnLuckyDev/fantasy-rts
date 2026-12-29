@@ -500,12 +500,5 @@ namespace AshAndIron.Game.Rules
             else cells.Add(b.y * width + b.x);
         }
 
-        // AI-517: a structure on the cell that the team knows.
-        internal static bool KnownAt(MatchState s, int team, int x, int y)
-        {
-            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && Known(s, team, b)) return true;
-            foreach (var u in s.units) if (u.hp > 0 && u.x == x && u.y == y && FirstMatchSimulation.IsHeadquarters(u) && Known(s, team, u)) return true;
-            return false;
-        }
     }
 }

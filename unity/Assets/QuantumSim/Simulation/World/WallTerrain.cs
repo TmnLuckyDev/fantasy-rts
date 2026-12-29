@@ -42,16 +42,6 @@ namespace Quantum
         static bool Known(Frame f, int team, WorldUnit* site) =>
             site->Team == team || !WorldFog.Human(f, team) || (site->Seen & (1 << team)) != 0 || WorldFog.At(f, team, site->X, site->Y) == 2;
 
-        static bool StructureKnownAt(Frame f, Actors* a, int team, int x, int y)
-        {
-            for (int i = 0; i < a->N; i++)
-            {
-                var v = a->A[i];
-                if (v->Hp > 0 && v->X == x && v->Y == y && WorldRules.IsStructure(v->Role) && Known(f, team, v)) return true;
-            }
-            return false;
-        }
-
         internal static int WorkerDistance(Frame f, Actors* a, WorldUnit* worker, int x, int y, bool refresh = true)
         {
             if (refresh) ResetWallTerrain();
