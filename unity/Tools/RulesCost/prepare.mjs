@@ -16,6 +16,7 @@ const probes = {
         AutoTarget: 'Targets', AdvanceTarget: 'Targets', RaidTarget: 'Targets',
         PickAcquire: 'Targets', DefenseShot: 'Targets', AttackTarget: 'Targets',
         Find: 'Targets', ThinkComputer: 'Computer',
+        Issue: 'Commands', IssueGroup: 'Commands',
     },
     FirstMatchTerrain: {
         RecomputeFog: 'Sight', Distance: 'Path', WorkerDistance: 'Path',
