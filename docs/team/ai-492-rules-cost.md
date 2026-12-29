@@ -1,8 +1,8 @@
 # AI-492 · Rules cost
 
-**Plain dotnet verified · breakdown repeat in progress.** Codex · baseline `bcffc05c` (`int/heroes2`), rules change `976c8aa7`. At 60v60, p95 fell by 44%, 30% and 22% on Classic, Expanded and Ironbreak respectively. Allocation fell by 34%, 24% and 17%. Baseline probes identified pathfinding and target selection as the largest fight costs. The change removes repeated target and route queries, avoids lookup allocations, and evicts one old terrain distance field when the 256-entry cache fills.
+**Dotnet verified.** Codex · baseline `bcffc05c` (`int/heroes2`), rules change `976c8aa7`. At 60v60, p95 fell by 44%, 30% and 22% on Classic, Expanded and Ironbreak respectively. Allocation fell by 34%, 24% and 17%. Baseline probes identified pathfinding and target selection as the largest fight costs. The change removes repeated target and route queries, avoids lookup allocations, and evicts one old terrain distance field when the 256-entry cache fills.
 
-**Before → after.** The split is mean µs/tick for path/sight/targets/computer/in-step commands/external commands. A separate instrumented pass measures exclusive time at the probes. Player command application is outside the Step totals. Worst ticks include scheduling and GC. The candidate split is provisional because the first instrumented Ironbreak fight reached 86 ms p95 with a 557 ms worst tick.
+**Before → after.** The split is mean µs/tick for path/sight/targets/computer/in-step commands/external commands, measured at exclusive probes in separate passes. External commands sit outside Step. Worst ticks include scheduling and GC. Use the Ironbreak 60v60 split to identify hotspots only. The table uses the first focused pair, whose instrumented mean was 5.50 → 5.88 ms. Reversing the run order gave 2.70 → 7.66 ms. The plain pair measured 0.87 → 0.69 ms.
 
 | Map and phase | Ticks | Mean µs | p95 µs | Worst µs | B/tick | Split µs/tick |
 |---|---:|---:|---:|---:|---:|---|
@@ -17,14 +17,14 @@
 | Ironbreak Pass early | 16000 | 81.9 → 68.5 | 280.6 → 266.4 | 19257.1 → 18746.3 | 7124.2 → 6445.3 | 16.37/18.00/29.31/2.16/0.00/0.19 → 20.82/28.74/25.60/3.55/0.00/0.23 |
 | Ironbreak Pass middle | 21000 | 200.3 → 168.1 | 788.3 → 639.4 | 28764.1 → 21213.3 | 11220.5 → 10107.9 | 71.71/33.67/65.51/5.03/0.00/0.65 → 116.61/51.22/64.31/7.51/0.01/0.72 |
 | Ironbreak Pass late | 9489 | 270.1 → 202.1 | 1053.3 → 721.9 | 22641.8 → 16521.7 | 10322.0 → 8699.1 | 40.77/34.69/132.48/5.15/0.01/0.10 → 47.42/46.63/116.69/7.46/0.01/0.15 |
-| Ironbreak Pass 60v60 | 1600 | 865.5 → 690.0 | 2951.4 → 2301.8 | 8865.3 → 4365.6 | 16272.7 → 13583.8 | 127.40/117.91/745.97/0.00/0.00/0.12 → 2086.03/2712.36/11262.85/0.00/0.00/0.59 |
+| Ironbreak Pass 60v60 | 1600 | 865.5 → 690.0 | 2951.4 → 2301.8 | 8865.3 → 4365.6 | 16272.7 → 13583.8 | 698.35/611.07/3954.38/0.00/0.00/0.20 → 991.78/709.84/3888.06/0.00/0.00/0.77 |
 
-**Evidence.** All four traces agree byte for byte at 3,950 100-tick MatchHash checkpoints and 72 end records. Of 60 scripted matches, 45 reached an outcome and 15 reached the 10,000-tick cap. The 12 staged fights start with 60 melee/ranged troops per side and sample 400 ticks. Regular windows are [200, 1,000), [3,000, 4,200) and [7,200, 8,400). The rule change leaves saved fields and tick phase order intact.
+**Evidence.** All four full traces agree byte for byte at 3,950 100-tick MatchHash checkpoints and 72 end records. The focused run matches the Ironbreak staged subset. Of 60 scripted matches, 45 reached an outcome and 15 reached the 10,000-tick cap. The 12 staged fights start with 60 melee/ranged troops per side and sample 400 ticks. Regular windows are [200, 1,000), [3,000, 4,200) and [7,200, 8,400). The rule change leaves saved fields and tick phase order intact.
 
-**Reproduce.** Windows x64, .NET 5.0.10, Release, one simulation thread pinned to one logical CPU. Set `DOTNET_TieredCompilation=0` and `DOTNET_PROCESSOR_COUNT=1`. Run `node unity/Tools/RulesCost/prepare.mjs --revision=bcffc05c` for the baseline, or omit the revision for the candidate. Run `dotnet build unity/Tools/RulesCost -c Release -m:1` and `dotnet unity/Tools/RulesCost/bin/Release/net5.0/RulesCost.dll <trace>`. For the split, add `profile` to the prepare and DLL invocations.
+**Reproduce.** Windows x64, .NET 5.0.10, Release, one simulation thread pinned to one logical CPU. Set `DOTNET_TieredCompilation=0` and `DOTNET_PROCESSOR_COUNT=1`. Run `node unity/Tools/RulesCost/prepare.mjs --revision=bcffc05c` for the baseline, or omit the revision for the candidate. Run `dotnet build unity/Tools/RulesCost -c Release -m:1` and `dotnet unity/Tools/RulesCost/bin/Release/net5.0/RulesCost.dll <trace>`. For the split, add `profile` to the prepare and DLL commands. For the focused run, add `fight-only ironbreak-pass` at DLL launch.
 
 **Quantum.** Separate implementations cover pathfinding (WorldNav, SkirmishNav, Nav/Core), sight (FogRules, FogExplore), targets (CombatRules, CombatTargets, CombatGrid) and commands (CommandSystem, WorldMove). PvP has no computer seat. The dotnet OracleRunner links the offline rules as its reference. The optimized code is outside the Quantum runtime.
 
 **Drawing.** AI-469 measured 3.84–4.03 ms of CPU presentation time per frame in a separate 100-unit desktop Unity fixture. A matched phone capture is needed to compare rules with drawing. [AI-469 measurements](ai-469-big-fights.md)
 
-**Next action.** Compare `unity/Tools/RulesCost/obj/after-parts-repeat.trace` with `before-paired.trace` after the repeat completes and update the split table from the repeat.
+**Next action.** The coordinator runs `FirstMatchFixtureVerifier.RunOpeningEconomy` in Unity 6000.6.5f1 on this branch. Unity build and save/load checks, phone timing and the comparison with drawing are pending.

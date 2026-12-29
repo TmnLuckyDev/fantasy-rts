@@ -55,6 +55,8 @@ static class Program
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
         using var trace = new StreamWriter(args[0]);
         bool profile = args.Contains("profile");
+        bool fightOnly = args.Contains("fight-only");
+        var selectedMaps = args.Skip(1).Where(Maps.Contains).ToArray();
         var process = Process.GetCurrentProcess();
         if (OperatingSystem.IsWindows())
         {
@@ -63,16 +65,17 @@ static class Program
         }
 
         Console.WriteLine("map,phase,ticks,mean_us,p95_us,worst_us,bytes_per_tick,path_us,sight_us,targets_us,cpu_us,commands_us,external_commands_us");
-        foreach (string map in Maps)
+        foreach (string map in selectedMaps.Length == 0 ? Maps : selectedMaps)
         {
             var samples = new[] { new Samples(), new Samples(), new Samples(), new Samples() };
-            Play(map, 0, 1000, false, null, null, false);
+            if (!fightOnly) Play(map, 0, 1000, false, null, null, false);
             Play(map, 0, 200, true, null, null, false);
-            for (int i = 0; i < 20; i++)
-                Play(map, i, 10000, false, samples, trace, profile);
+            if (!fightOnly)
+                for (int i = 0; i < 20; i++)
+                    Play(map, i, 10000, false, samples, trace, profile);
             for (int i = 0; i < 4; i++)
                 Play(map, i, 400, true, samples, trace, profile);
-            for (int i = 0; i < samples.Length; i++)
+            for (int i = fightOnly ? 3 : 0; i < samples.Length; i++)
                 samples[i].Print(map, new[] { "early", "middle", "late", "60v60" }[i]);
         }
     }
