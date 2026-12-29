@@ -110,8 +110,9 @@ public static partial class FirstMatchFixtureVerifier
                 True(3 * font * 1.18f <= row.height + .01f, at + ": three lines fit the row");
                 var plus = h.ToPixels(FirstMatchRecruit.Plus(h, row, false));
                 True(plus.height >= FirstMatchGesture.MinTargetDp - .01f && plus.width >= FirstMatchGesture.MinTargetDp - .01f, at + ": 48 dp buttons");
-                // the narrow column beside +1 and +5 holds the longest line at about .43 em a letter
-                True(FirstMatchRecruit.Plus(h, row, false).x - 4 - (row.x + h.ControlH + 6) >= FirstMatchUnitLines.MaxLength * .4f * font, at + ": room for the words");
+                // the narrow column beside +1 and +5, after the AI-502 switch, holds the longest line at about .43 em a letter at the normal
+                // text size; large text at 320 px draws the longest lines a little smaller (FitLabel), never below that size
+                True(FirstMatchRecruit.Plus(h, row, false).x - 4 - (row.x + h.ControlH + 6) >= FirstMatchUnitLines.MaxLength * .4f * FirstMatchHud.NormalFont(h.Scale), at + ": room for the words");
             }
         }
     }
