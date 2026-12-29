@@ -88,7 +88,7 @@ public static partial class FirstMatchFixtureVerifier
                         {
                             int lit = LitInView(went, halfW, low, high, fog, w, h), most = LitInView(new Vector2(hall.x, hall.y), halfW, low, high, fog, w, h);
                             True(lit >= Mathf.Min(FirstMatchRuntime.LitShare * 2 * halfW * (high - low), .8f * most) - 1, "map_messages: the camera never ends in the dark: " + lit + " of " + most + " from " + x + "," + y + " at " + went + how);
-                            var pos = cam.transform.position; Vector3 Edge(Vector3 q) => FirstMatchRuntime.ClampToMap(q, 68, cam.orthographicSize, cam.pixelWidth, cam.pixelHeight, tall.BottomPixels, l.TopPixels, w, h);
+                            var pos = cam.transform.position; Vector3 Edge(Vector3 q) => FirstMatchRuntime.ClampToMap(q, 68, cam.orthographicSize, cam.pixelWidth, cam.pixelHeight, tall.BottomPixels, l.TopPixels + FirstMatchRuntime.EdgeSlack(tall), w, h);
                             True(Vector3.Distance(pos, Edge(FirstMatchRuntime.KeepExplored(pos, 68, cam.orthographicSize, cam.pixelWidth, cam.pixelHeight, tall.BottomPixels, l.TopPixels, fog, w, h))) < .05f, "map_messages: and the camera rests there" + how);
                         }
                     }

@@ -396,6 +396,7 @@ namespace AshAndIron.Game
             Outline(p, Hex("#C69B68"), 1); Outline(new Rect(p.x + 4, p.y + 4, p.width - 8, p.height - 8), Hex("#19272B"), 1); Outline(new Rect(p.x + 5, p.y + 5, p.width - 10, p.height - 10), Hex("#64543C"), 1);
             GUI.Label(l.Title, FirstMatchSetupScreen.HowTitle, lobbyHeader);
             for (int i = 0; i < l.Lines.Length; i++) GUI.Label(l.Lines[i], FirstMatchSetupScreen.HowLines[i], cardBlurb);
+            for (int i = 0; i < l.Pictures.Length; i++) { var picture = FirstMatchAtlasArt.Enabled ? FirstMatchHudIcons.Get(FirstMatchSetupScreen.StepPictures[i]) : null; if (picture != null) GUI.DrawTexture(l.Pictures[i], picture, ScaleMode.ScaleToFit); } // AI-498
             if (SetupVisible && Btn(l.Practice, FirstMatchSetupScreen.PracticeLabel, lobbySecondary) && EnterPractice(now)) return;
             if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) CloseHow(now);
         }
@@ -443,6 +444,7 @@ namespace AshAndIron.Game
                 DrawMedalMark(icon, race, l.Narrow && !l.Compact); // AI-472: the highest difficulty won with this race
                 float fu = FirstMatchHud.FontUnits(h.Scale), nameH = 2 * (fu + 3) * 1.15f, lh = fu * 1.2f;
                 Rect nameR = l.Compact ? new Rect(icon.xMax + 4, r.y + 2, r.xMax - icon.xMax - 6, r.height - 4) : l.Narrow ? new Rect(r.x + 8, icon.yMax + 2, r.width - 16, nameH) : new Rect(icon.xMax + 8, r.y + 8, r.width - ic - 40, Mathf.Max(ic, nameH));
+                if (l.Narrow && !l.Compact) nameR.height = Mathf.Min(nameH, lobbyName.CalcHeight(new GUIContent(FirstMatchRaces.FactionName(race)), nameR.width)); // AI-498: the blurb follows the name, so a shorter card loses the empty line
                 float ty = l.Narrow ? nameR.yMax + 2 : Mathf.Max(icon.yMax, nameR.yMax) + 4;
                 { int was = ShrinkToHeight(nameR, FirstMatchRaces.FactionName(race), lobbyName); GUI.Label(nameR, FirstMatchRaces.FactionName(race), lobbyName); lobbyName.fontSize = was; }
                 if (!l.Compact) GUI.Label(new Rect(r.x + 8, ty, r.width - 16, r.yMax - ty - 4), FirstMatchSetupScreen.Blurb(race, l.Narrow && l.Panel.width * h.Scale <= 330), cardBlurb);

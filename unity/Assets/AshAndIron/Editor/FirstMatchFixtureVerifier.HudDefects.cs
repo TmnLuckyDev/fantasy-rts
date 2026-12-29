@@ -22,6 +22,11 @@ public static partial class FirstMatchFixtureVerifier
                 var l = FirstMatchSetupScreen.Compute(h, save, false, 5, true);
                 True(l.ShowTitle || l.OneLine && l.TitleA.yMin >= 0 && l.TitleA.yMax <= l.Panel.y && l.TitleFont * h.Scale >= 16f, "hud_453: the title is on the menu at " + px + " save " + save + ": " + l.TitleA + " " + l.Panel);
             }
+        { // AI-498: with the PRACTICE row the tall phone still shows the title
+            var h = FirstMatchHud.Compute(824, 1830, new Rect(0, 0, 824, 1830), 2f);
+            var l = FirstMatchSetupScreen.Compute(h, false, false, 5, true, true);
+            True((l.ShowTitle || l.OneLine) && l.TitleA.yMin >= 0 && l.TitleA.yMax <= l.Panel.y && l.TitleFont * h.Scale >= 30f, "hud_453: the title is on the first menu at 412x915: " + l.TitleFont + " " + l.TitleA + " " + l.Panel);
+        }
         double Light(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); double Part(float v) => v <= .03928 ? v / 12.92 : System.Math.Pow((v + .055) / 1.055, 2.4); return .2126 * Part(c.r) + .7152 * Part(c.g) + .0722 * Part(c.b); }
         True((Light(FirstMatchFlow.DisabledInk) + .05) / (Light(FirstMatchFlow.DarkFill) + .05) >= 3.0, "hud_453: a disabled lobby label has at least 3:1 on the lighter end of its fill");
         keys.Append(" hud_defects=1");
