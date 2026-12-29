@@ -58,7 +58,7 @@ namespace Quantum
 
         static void InitKit(Frame f, int team, int[] input)
         {
-            input ??= StandardLoadout(f, team);
+            if (input == null || input.Length == 0) input = StandardLoadout(f, team); // the config travels as JSON online, where null arrives as an empty list
             if (input == null || input.Length != LoadoutLength || input[9] != 0 || input[10] != 0) return;
             var hero = KitHeroById(input[0]);
             if (hero == null || hero.Race != WorldRules.RaceIds[Race(f, team)]) return;

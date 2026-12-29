@@ -183,6 +183,7 @@ namespace AshAndIron.QuantumSim.Driver
                 nextRound = new QuantumMatchDriver
                 {
                     room = true, slot = -1, isHost = slot == 1, setup = setup.SwapSeats(), heroFor = heroFor,
+                    kitRules = kitRules, decodeKit = decodeKit, previousKits = kitStart,
                     RoundNumber = RoundNumber + 1, MatchId = commit.MatchId, Seed = commit.Seed,
                     launchDeadline = Time.realtimeSinceStartup + PeerWaitSeconds,
                     rematchLifetime = new CancellationTokenSource()

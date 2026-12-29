@@ -14,13 +14,17 @@ namespace AshAndIron.Game
         public const string ArmPrefix = "skill:";
         public const float SnapCells = 2.5f, PotSnapCells = 1.5f; // how far from the finger a target still takes the cast
         public const int FlareCells = 8, PotCells = 2;            // the lit circle and the blast the rules use
-        public const string NoTargetNotice = "No enemy there. Nothing was used.", RangeNotice = "Too far. Tap inside the ring.", EmptyBlastNotice = "Nobody in the blast. Nothing was used.", BlockedNotice = "The way is blocked. Nothing was used.";
+        public const string NoTargetNotice = "No enemy there. Nothing was used.", NoMarkNotice = "No enemy worker or building there. Nothing was used.", RangeNotice = "Too far. Tap inside the ring.", EmptyBlastNotice = "Nobody in the blast. Nothing was used.", BlockedNotice = "The way is blocked. Nothing was used.";
 
         public static string Short(int id)
         {
             switch (id)
             {
                 case FirstMatchKits.RallyingHorn: return "Horn";
+                case FirstMatchKits.ShoulderCharge: return "Charge";
+                case FirstMatchKits.MarkedQuarry: return "Quarry";
+                case FirstMatchKits.RaidersMark: return "Mark";
+                case FirstMatchKits.HamstringDart: return "Dart";
                 case FirstMatchKits.BannerPlant: return "Banner";
                 case FirstMatchKits.SpottersFlare: return "Flare";
                 case FirstMatchKits.CaltropLine: return "Caltrops";
@@ -53,6 +57,10 @@ namespace AshAndIron.Game
                 case FirstMatchKits.FirePot: return "Burns enemies where it lands: " + d.Power + ", then more.";
                 case FirstMatchKits.Scavenger: return "Always: each kill by the hero heals " + d.Power + " HP.";
                 case FirstMatchKits.PaceBreaker: return "Breaks off and runs " + d.Power + "% faster for " + s + " s.";
+                case FirstMatchKits.ShoulderCharge: return "Rushes an enemy: " + d.Power + " damage, briefly slowed.";
+                case FirstMatchKits.MarkedQuarry: return "Your troops hit it for +" + d.Power + " for " + s + " s.";
+                case FirstMatchKits.RaidersMark: return "Worker or building takes +" + d.Power + "% for " + s + " s.";
+                case FirstMatchKits.HamstringDart: return "Hits for " + d.Power + " and slows by half for " + s + " s.";
                 default: return d.Name + ".";
             }
         }
@@ -144,20 +152,27 @@ namespace AshAndIron.Game
             if (aim == Aim.None) { ax = hero.x; ay = hero.y; return ""; }
             float reach = aim == Aim.Enemy ? SnapCells : skill == FirstMatchKits.FirePot ? PotSnapCells : -1f;
             MatchUnit best = null; float bd = reach * reach;
-            if (reach >= 0f)
-                foreach (var e in s.units)
-                {
-                    if (e.team == hero.team || e.hp <= 0) continue;
-                    float dx = e.x - x, dy = e.y - y, d = dx * dx + dy * dy;
-                    if (d > bd || best != null && d == bd && e.id > best.id || !InRange(hero, skill, e.x, e.y) || !FirstMatchSimulation.CanSee(s, hero, e)) continue;
-                    best = e; bd = d;
-                }
+            if (reach >= 0f) Nearest(s, hero, skill, x, y, s.units, ref best, ref bd);
+            // AI-301g: the two skills the rules also let fall on a building
+            if (skill == FirstMatchKits.ShoulderCharge || skill == FirstMatchKits.RaidersMark) Nearest(s, hero, skill, x, y, s.buildings, ref best, ref bd);
             if (best != null) { ax = best.x; ay = best.y; target = best.id; }
-            else if (aim == Aim.Enemy) return NoTargetNotice;
+            else if (aim == Aim.Enemy) return skill == FirstMatchKits.RaidersMark ? NoMarkNotice : NoTargetNotice;
             else if (!InRange(hero, skill, x, y)) return RangeNotice;
             // AI-301j: what the rules would refuse is refused here, so that nothing looks cast that was not
             if ((skill == FirstMatchKits.FirePot || skill == FirstMatchKits.CaltropLine) && !FirstMatchTerrain.IsPassable(s, ax, ay)) return BlockedNotice;
             return skill == FirstMatchKits.FirePot && !FirstMatchKits.BlastHasEnemy(s, hero, ax, ay) ? EmptyBlastNotice : "";
+        }
+
+        static void Nearest(MatchState s, MatchUnit hero, int skill, int x, int y, System.Collections.Generic.List<MatchUnit> from, ref MatchUnit best, ref float bd)
+        {
+            foreach (var e in from)
+            {
+                if (e.team == hero.team || e.hp <= 0) continue;
+                if (skill == FirstMatchKits.RaidersMark && FirstMatchRaces.RoleOf(e.kind) != Role.Worker && !FirstMatchRaces.Of(e.kind).IsStructure) continue;
+                float dx = e.x - x, dy = e.y - y, d = dx * dx + dy * dy;
+                if (d > bd || best != null && d == bd && e.id > best.id || !InRange(hero, skill, e.x, e.y) || !FirstMatchSimulation.CanSee(s, hero, e)) continue;
+                best = e; bd = d;
+            }
         }
 
         // The four cells of a caltrop line aimed at (x, y): the rules lay it across the aim, snapped to eight headings. `seat` is the seat the rules

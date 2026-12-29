@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using AshAndIron.Game;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+// AI-489 match_start: what is prepared behind the menu is what a start would have made itself (the same world, the same atlases), and only the tap
+// lock, never a screen, lets the match be drawn while it holds input.
+public static partial class FirstMatchFixtureVerifier
+{
+    public static void RunMatchStart() { var k = new StringBuilder(); VerifyMatchStart(k); Debug.Log("AI489_MATCH_START_SUCCEEDED" + k); }
+
+    static void VerifyMatchStart(StringBuilder keys)
+    {
+        var was = FirstMatchAtlasArt.Forced;
+        bool logged = Debug.unityLogger.logEnabled; Debug.unityLogger.logEnabled = false; // load timings must not reach the pins
+        var camera = new GameObject("AI-489 camera").AddComponent<Camera>();
+        try
+        {
+            camera.transform.rotation = Quaternion.Euler(68, 0, 0);
+            FirstMatchAtlasArt.Force(true);
+            MatchStartWorld(camera);
+            MatchStartArt();
+            MatchStartLock();
+        }
+        finally
+        {
+            var world = GameObject.Find("world"); if (world != null) UnityEngine.Object.DestroyImmediate(world);
+            UnityEngine.Object.DestroyImmediate(camera.gameObject); FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged;
+        }
+        keys.Append(" match_start=1");
+    }
+
+    static List<string> MatchStartScene() => GameObject.Find("world").GetComponentsInChildren<Transform>(true)
+        .Select(t => { var s = t.GetComponent<SpriteRenderer>(); return t.name + " " + t.position.ToString("F3") + " " + t.localScale.ToString("F3") + (s != null && s.sprite != null ? " " + s.sprite.name + " " + s.enabled : ""); }).ToList();
+
+    static void MatchStartWorld(Camera camera)
+    {
+        var id = FirstMatchSettings.AshfordOriginal;
+        var direct = new AshAndIronPresentation(camera, new Dictionary<string, Material>()); direct.BuildWorld(id);
+        var expected = MatchStartScene(); True(!direct.TakeUnused(), "match_start: a world built for a match is framed once, by its build");
+        UnityEngine.Object.DestroyImmediate(GameObject.Find("world"));
+
+        var menu = new AshAndIronPresentation(camera, new Dictionary<string, Material>());
+        for (var i = 0; i < 2000; i++) True(!menu.PrepareMap(id) && menu.WorldMap == "", "match_start: without build the menu only paints");
+        var frames = 0; while (!menu.PrepareMap(id, true) && frames < 2000) frames++;
+        Equal(id, menu.WorldMap, "match_start: the menu builds the chosen map's world");
+        var made = MatchStartScene();
+        True(made.SequenceEqual(expected), "match_start: and it is the world a start builds itself (" + made.Count + "/" + expected.Count + ")");
+        True(menu.TakeUnused() && !menu.TakeUnused(), "match_start: its first match is framed as a newly built world, once");
+    }
+
+    static void MatchStartArt()
+    {
+        var loaded = ArtLoaded;
+        List<string> Held() => loaded.Keys.Cast<string>().OrderBy(n => n).ToList();
+        FirstMatchAtlasArt.Preload("dwarf", "elf"); FirstMatchAtlasArt.Preload("human", "orc"); var expected = Held();
+        FirstMatchAtlasArt.Preload("dwarf", "elf");
+        var calls = 0; var most = 0; var before = Held().Count;
+        for (; calls < 100; calls++)
+        {
+            FirstMatchAtlasArt.PreloadStep("human", "orc");
+            var now = Held(); if (now.SequenceEqual(expected)) break;
+            now = now.Where(n => !n.StartsWith("dw") && !n.StartsWith("el")).ToList();
+            most = Mathf.Max(most, now.Count - (calls == 0 ? 0 : before)); before = now.Count;
+        }
+        for (var i = 0; i < 40; i++) FirstMatchAtlasArt.PreloadStep("human", "orc");
+        True(calls > 5 && most <= 1, "match_start: the art is read one atlas a frame (" + calls + " frames, at most " + most + ")");
+        True(Held().SequenceEqual(expected), "match_start: and a match then holds exactly what it would have read itself");
+    }
+
+    static void MatchStartLock()
+    {
+        var f = new FirstMatchFlow(new MemorySetupStore(), new FakeProbe(), () => { }, () => { }, () => null);
+        True(!f.OnlyTapLock, "match_start: a menu is more than the tap lock");
+        var rt = RuntimeSource();
+        True(rt.Contains("if(flow.OnlyTapLock&&state!=null){SyncWorld();ClampCamera();RenderUnits();}"), "match_start: the match is drawn while the lock holds input, without a tick");
+        True(rt.Contains("if(density||!FirstMatchFlow.Enabled)presentation.BuildWorld();"), "match_start: with a menu no world is built before it is needed");
+    }
+}

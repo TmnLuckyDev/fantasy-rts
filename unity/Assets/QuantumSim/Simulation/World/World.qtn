@@ -110,6 +110,12 @@ component WorldBuildState
     array<Int32>[7] Sites;
 }
 
+// AI-502: keep training, per seat 12 entries of role + 1 in turn order (WorldKeep.cs).
+global
+{
+    array<Int32>[24] WKeep;
+}
+
 // AI-242: seat bits recording the applied defensive effects of Fortress Engineering.
 global
 {

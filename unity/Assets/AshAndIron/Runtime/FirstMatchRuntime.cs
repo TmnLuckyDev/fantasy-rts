@@ -82,7 +82,7 @@ namespace AshAndIron.Game
 
         void Start()
         {
-            Application.targetFrameRate=30;
+            Application.targetFrameRate=30;FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
             Screen.orientation=ScreenOrientation.Portrait;
             touch=new FirstMatchTouch(FirstMatchGesture.TouchSlopFromDpi(Screen.dpi));
             StartWebCardTouch();
@@ -91,7 +91,7 @@ namespace AshAndIron.Game
             telemetry?.Marker("LAUNCH");
             telemetry?.Header(density?1:0);
             telemetry?.Marker("LOAD_START");
-            BuildWorld();StartSound(); // AI-054
+            BuildWorld();FirstMatchStartCost.Mark("boot_world");StartSound(); // AI-054
             FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state,StartPractice); // AI-092 hook 2
@@ -103,7 +103,11 @@ namespace AshAndIron.Game
             else NewMatch();
             telemetry?.Marker("LOAD_END");
             telemetry?.Marker("MATCH_READY");
+            FirstMatchStartCost.Mark("boot_done");StartCoroutine(WatchStart());
         }
+
+        // AI-489: the first frames of a start, as they are drawn.
+        System.Collections.IEnumerator WatchStart(){var end=new WaitForEndOfFrame();do{yield return end;}while(FirstMatchStartCost.Drawn());}
 
         // AI-025: developer-only D20 dense passage entry. Never saves, never reads the player save.
         void StartDensityFixture()
@@ -130,7 +134,18 @@ namespace AshAndIron.Game
             var light=FindAnyObjectByType<Light>(); if(light==null){var l=new GameObject("Painted key light").AddComponent<Light>();l.type=LightType.Directional;l.intensity=1.35f;l.transform.rotation=Quaternion.Euler(48,-32,0);}
             PrepareTargetPreview();
             presentation=new AshAndIronPresentation(gameCamera,materials);
-            presentation.BuildWorld();
+            if(density||!FirstMatchFlow.Enabled)presentation.BuildWorld();else presentation.WarmUp(); // AI-489: with a menu, the world of the chosen map is made behind it
+        }
+
+        // AI-489: while the menu is up, what a start needs: the map's ground, then its world, then the two races' art. A match that can be returned to
+        // keeps its world and its art. Pictures only: nothing here reads or changes a match.
+        void PrepareStart()
+        {
+            if(presentation==null)return;
+            if(flow.CanReturn){presentation.PrepareMap(flow.MapId);return;}
+            if(!presentation.PrepareMap(flow.MapId,true))return;
+            var setup=flow.HasSave&&flow.Info.Setup!=null?flow.Info.Setup:flow.Choice;
+            FirstMatchAtlasArt.PreloadStep(setup.playerRace,FirstMatchSetup.Opponent(setup));
         }
 
         // AI-144: the ground, props and fog follow the match's map. A map match opens on the player's Hall; First Land keeps its camera.
@@ -138,7 +153,7 @@ namespace AshAndIron.Game
         {
             if(presentation==null||gameCamera==null)return;
             var terrain=FirstMatchTerrain.Of(state);var id=terrain==null?FirstMatchSettings.FirstLand:state.settings.map;
-            if(presentation.WorldMap==id)return;
+            if(presentation.WorldMap==id){if(presentation.TakeUnused())CentreOnHome();return;}
             presentation.BuildWorld(id);
             var p=gameCamera.transform.position;
             CentreOnHome(); // AI-392
@@ -148,8 +163,9 @@ namespace AshAndIron.Game
         {
             if(density||gameCamera==null||state==null)return;
             var h=Hud();
-            gameCamera.transform.position=ClampToMap(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,W,H); /* AI-460: the tall panel, so selecting never moves the camera */
-            gameCamera.transform.position=ClampToMap(KeepExplored(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,state.humanVisibility,W,H),gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,W,H); // AI-462: never only black
+            float edge=h.TopPixels+TopSlack(hud,gameCamera.pixelHeight); /* AI-498: a town in a corner of the map can stand in the middle */
+            gameCamera.transform.position=ClampToMap(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,edge,W,H); /* AI-460: the tall panel, so selecting never moves the camera */
+            gameCamera.transform.position=ClampToMap(KeepExplored(gameCamera.transform.position,gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,h.TopPixels,state.humanVisibility,W,H),gameCamera.transform.eulerAngles.x,gameCamera.orthographicSize,gameCamera.pixelWidth,gameCamera.pixelHeight,hud.BottomPixels,edge,W,H); // AI-462: never only black
         }
 
         void NewMatch()
@@ -167,6 +183,7 @@ namespace AshAndIron.Game
             if(flow!=null&&!flow.Launching){flow.Show();return;}ResetMatchFeedback();
             var handoff=flow?.PracticeLaunchState;
             var choice=flow?.LaunchChoice??new MatchSetup();
+            if(handoff==null)flow?.ApplySavedKit(choice,flow.LaunchSettings); // AI-301g
             state=handoff??FirstMatchSetup.Start(choice,flow?.LaunchSettings,out _);
             if(handoff!=null)saveRecoveryRequired=false;
             if(state!=null&&handoff==null)StartSessionIfRequested(choice,state.settings); // AI-250b: ?backend=quantum hands the match to the session
@@ -202,14 +219,20 @@ namespace AshAndIron.Game
             telemetry?.Frame(state?.tick??0);
             SoundFrame(); // AI-054
             DrainCardTouches();
+            ForgetReleasedPresses(Input.touchCount>0||Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)); // AI-496
             FirstMatchAtlasArt.PumpMenuHalls(); // AI-452: does nothing unless a race card asked
             flow?.OnlineUpdate(Time.unscaledDeltaTime); LeaveEndedSession(); UpdateRematch(); // AI-253a: the room lobby runs while the menu blocks the match; a finished session is left on the way back to the menu
             if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();
             MenuPauseUpkeep(); // AI-457
             if(armed.Length>0&&FirstMatchTouchFlow.Disarms(menuOpen||(flow!=null&&(flow.ComfortVisible||flow.MatchHowVisible)),overviewOpen||EconomyShown,MapOrderArmed))Disarm(); // AI-301j
             ConfirmSkillCast(); // AI-301j
-            if(flow!=null&&flow.SetupVisible)presentation?.PrepareMap(flow.MapId); // AI-468
-            if(flow!=null&&flow.Blocking){accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();return;} // AI-092 hook 3
+            if(flow!=null&&flow.SetupVisible)PrepareStart(); // AI-468, AI-489
+            if(flow!=null&&flow.Blocking)
+            {
+                accumulator=0;CloseEndedHud();CancelMouseGestures();wallDrag.Reset();
+                if(flow.OnlyTapLock&&state!=null){SyncWorld();ClampCamera();RenderUnits();} // AI-489: the match is drawn while the tap lock runs; no input, no tick
+                return;
+            } // AI-092 hook 3
             bool locked=Rejoining;if(locked)LockOrders(); // AI-482
             if(Input.touchCount>0)
             {
@@ -227,7 +250,7 @@ namespace AshAndIron.Game
             }
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
             if(state==null)return;
-            SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
+            FirstMatchStartCost.Mark("update");SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
             if(!locked&&Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
@@ -251,7 +274,7 @@ namespace AshAndIron.Game
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
             if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
-            ZoomDevHooks();ClampCamera();RenderUnits();presentation?.UpdateTransient();
+            ZoomDevHooks();ClampCamera();RenderUnits();FirstMatchStartCost.Mark("accepts_orders");presentation?.UpdateTransient();
             GoalFrame(); // AI-419
             if(Input.touchCount == 1) UpdateTargetPreview();
         }
@@ -1198,7 +1221,7 @@ namespace AshAndIron.Game
             presentation?.UpdateFog(state.humanVisibility,FirstMatchKnownDeposits.StartSites(state)); // AI-446: the own start mine and quarry show on the land; AI-251: the local seat's grid; in a session FillShadow copies it from the view
             var alive = new HashSet<int>();
             float renderTick = state.tick + Mathf.Clamp01(accumulator / Step);
-            presentation?.BeginViews(state); // AI-402
+            FirstMatchStartCost.Mark("fog_ground_props");presentation?.BeginViews(state);FirstMatchStartCost.Mark("art"); // AI-402
             presentation?.SpreadCrowd(state.units);
             foreach (var u in state.units)
             {
@@ -1632,12 +1655,13 @@ namespace AshAndIron.Game
         {
             if(!SelectGate())return;
             var p=CardProducer();int id=p!=null?p.id:-1;
+            string newest="";if(p!=null){var line=QueueOf(p,out _);if(line.Length>0&&FirstMatchKeepTraining.IsOn(state,FirstMatchRaces.PlayerTeam,line[line.Length-1]))newest=line[line.Length-1];} // AI-502: cancelling it switches it off
             Sink.SubmitBatch(new[]{FirstMatchOrders.Of(MatchCommandKind.CancelNewest,new[]{id})},rs=>
             {
                 var text=rs[0].Text;var reason=rs[0].Reason;int refund=reason=="sent"?0:state.bank[0]-rs[0].Gold; // AI-303: a session has no result yet
                 Debug.Log("AI087_CANCEL producer="+id+" reason="+(reason.Length>0?reason:"ok")+" refund="+refund+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);return;}
-                notice=reason=="sent"?"Cancel ordered.":"Newest unit canceled. Refunded "+refund+" gold and 1 population.";Save();
+                notice=reason=="sent"?"Cancel ordered.":"Newest unit canceled. Refunded "+refund+" gold and 1 population.";if(newest.Length>0)toast.Show("Keep training "+newest+": off",Time.unscaledTime);Save();
             });
         }
 
@@ -2185,7 +2209,7 @@ namespace AshAndIron.Game
                 statusStyle.wordWrap=false;
                 return;
             }
-            if (DrawRepairInfo(h, unit)) return;
+            if (DrawRepairInfo(h, unit)) { DrawKeepLine(h, unit); return; } // AI-502: a damaged building keeps its line
             if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
             var line1=FirstMatchCommandCard.PanelLine1(unit);
@@ -2207,6 +2231,7 @@ namespace AshAndIron.Game
                 FitFixed(h.SelLine3,statusStyle,full,primary,compact,secondary.Length>0?secondary:compact);
             }
             if(unit.team==FirstMatchRaces.PlayerTeam&&full==stats)DrawUnitLine(h,unit); // AI-483: the right column's second row is free
+            DrawKeepLine(h,unit); // AI-502: buildings only
             var health=h.SelBar;GUI.DrawTexture(health,blackTexture);health.width*=Mathf.Clamp01(unit.hp/(float)Mathf.Max(1,max));GUI.DrawTexture(health,HpTex(unit.hp/(float)Mathf.Max(1,max)));
         }
         Texture2D hpAmber,hpRed;

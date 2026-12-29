@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using AshAndIron.Game;
@@ -146,17 +147,23 @@ public static partial class FirstMatchFixtureVerifier
         {
             var r = FirstMatchEasyBot.Play(difficulty, skill, 0); rows.Add(difficulty + "/" + skill + "=" + r.Outcome + "@" + r.EndTick); return r;
         }
+        // AI-497: the limits hold for the average of the five start times; a single one moves by a minute with any small change.
+        void Beats(string difficulty, FirstMatchEasyBot.Skill skill, int by, FirstMatchEasyBot.Result first)
+        {
+            var five = FiveStarts(first, difficulty, skill); string all = string.Join(" ", five.Select(x => x.Outcome + "@" + x.EndTick));
+            True(five.All(x => x.Outcome == "Defeat") && five.Average(x => x.EndTick) <= by, "AI-445 guard: " + difficulty + " defeats the " + skill + " player from every start time, by tick " + by + " on average (" + all + ")");
+        }
         var n = Play(MatchSetup.Normal, FirstMatchEasyBot.Skill.New);
         True(n.Outcome == "Defeat" && n.EndTick >= 3128 && n.EndTick <= 5000, "AI-445 guard: Normal beats a beginner, and no earlier than before (" + n.EndTick + ")");
         foreach (var skill in new[] { FirstMatchEasyBot.Skill.Average, FirstMatchEasyBot.Skill.Passive })
         {
             var r = Play(MatchSetup.Normal, skill);
-            True(r.Outcome == "Defeat" && r.EndTick <= 8400, "AI-445 guard: Normal defeats the " + skill + " player by 7 minutes (" + r.Outcome + " " + r.EndTick + ")");
+            Beats(MatchSetup.Normal, skill, 8400, r);
         }
         var hn = Play(MatchSetup.Hard, FirstMatchEasyBot.Skill.New);
         True(hn.Outcome == "Defeat" && hn.EndTick <= 2600, "AI-445 guard: Hard beats a beginner as fast as before (" + hn.EndTick + ")");
         var ha = Play(MatchSetup.Hard, FirstMatchEasyBot.Skill.Average);
-        True(ha.Outcome == "Defeat" && ha.EndTick <= 7500, "AI-445 guard: Hard defeats the Average player (" + ha.EndTick + ")");
+        Beats(MatchSetup.Hard, FirstMatchEasyBot.Skill.Average, 7500, ha);
         foreach (var difficulty in new[] { MatchSetup.Normal, MatchSetup.Hard })
         {
             var r = Play(difficulty, FirstMatchEasyBot.Skill.Good);

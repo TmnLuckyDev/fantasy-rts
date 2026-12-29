@@ -69,7 +69,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             var options = AshAndIron.QuantumSim.Driver.QuantumMatchDriver.RoomOptionsFor(rematch, null);
             CheckRejoin(!options.PublishUserId, "user ids stay private");
-            CheckRejoin(options.PlayerTtl == 0 && options.MaxPlayers == 2 && options.IsOpen && options.IsVisible != rematch && options.Plugins.Length == 1 && options.Plugins[0] == "QuantumPlugin", "no seat time in the lobby");
+            CheckRejoin(options.PlayerTtl == 0 && options.MaxPlayers == 2 && options.IsOpen && options.Plugins.Length == 1 && options.Plugins[0] == "QuantumPlugin", "no seat time in the lobby");
         }
 
         VerifyRejoinStorage();

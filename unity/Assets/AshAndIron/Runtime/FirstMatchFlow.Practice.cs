@@ -90,6 +90,7 @@ namespace AshAndIron.Game
                 if (error.Length > 0) { Toast(error); return false; }
                 try
                 {
+                    ApplySavedKit(LaunchChoice, settings); // AI-301g
                     PracticeLaunchState = FirstMatchSetup.Start(LaunchChoice, settings, out error);
                 }
                 catch (Exception e)
@@ -132,6 +133,8 @@ namespace AshAndIron.Game
             return false;
         }
 
+        public const string PracticeLearned = "You can now gather gold, build a Barracks, train Footmen, use War Cry and destroy a base.\nNext: your first match, on Easy.";
+
         void DrawPracticeComplete(HudLayout h, float now)
         {
             var saved = GUI.matrix;
@@ -141,9 +144,13 @@ namespace AshAndIron.Game
 
             float width = Mathf.Min(320, h.Width - h.InsetL - h.InsetR - 24);
             float x = h.InsetL + (h.Width - h.InsetL - h.InsetR - width) * .5f;
-            float y = h.InsetT + (h.Height - h.InsetT - h.InsetB - 210) * .5f;
-            Frame(new Rect(x, y, width, 210), brassTex, panelFill);
+            // AI-498: the card says what the player can now do, and where to go with it
+            float learned = dialogBody.CalcHeight(new GUIContent(PracticeLearned), width - 24), height = 210 + learned + 10;
+            float y = h.InsetT + (h.Height - h.InsetT - h.InsetB - height) * .5f;
+            Frame(new Rect(x, y, width, height), brassTex, panelFill);
             GUI.Label(new Rect(x + 10, y + 10, width - 20, 44), "Practice complete", dialogTitle);
+            GUI.Label(new Rect(x + 12, y + 56, width - 24, learned), PracticeLearned, dialogBody);
+            y += learned + 10;
             var easy = new Rect(x + 12, y + 59, width - 24, 44);
             var menu = new Rect(x + 12, y + 109, width - 24, 44);
             if (ConfirmVisible)
