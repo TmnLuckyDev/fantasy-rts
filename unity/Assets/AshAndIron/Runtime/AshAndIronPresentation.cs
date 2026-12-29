@@ -70,23 +70,34 @@ namespace AshAndIron.Game
 
         // AI-468: the menu's map is painted a little per frame while the menu is up, so PLAY NOW has less to wait for. Only pictures that depend on the
         // map alone are made here; BuildWorld takes them, or finishes them itself, and nothing of an unfinished one is ever shown.
+        // AI-489: with `build` the whole world of the map is then made behind the menu, so a start on that map builds nothing.
         public const int AheadWait = 15; // frames the menu must hold one map before it is painted, so stepping through the maps paints none of them
-        public const double AheadMs = 10; // the most one menu frame spends on it
+        public const double AheadMs = 30; // the most one menu frame spends on it
+        bool unused; // AI-489: built behind the menu; no match has looked at it yet
         FirstMatchTerrainArt.Job ahead; FirstMatchSoftFog aheadFog; string aheadMap; int aheadHeld;
 
-        public void PrepareMap(string mapId)
+        // True when the world shown is this map's.
+        public bool PrepareMap(string mapId, bool build = false)
         {
-            if (!FirstMatchEnvArt.Available) return; // the painted art only
-            if (mapId == worldMap) { DropPrepared(); return; }
-            if (mapId != aheadMap) { DropPrepared(); aheadMap = mapId; return; }
-            if (aheadHeld < AheadWait) { aheadHeld++; return; }
+            if (!FirstMatchEnvArt.Available) return false; // the painted art only
+            if (mapId == worldMap) { DropPrepared(); return true; }
+            if (mapId != aheadMap) { DropPrepared(); aheadMap = mapId; return false; }
+            if (aheadHeld < AheadWait && worldMap.Length > 0) { aheadHeld++; return false; } // AI-489: the first map of a page load is painted at once
             var terrain = mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
-            if (terrain == null && mapId != FirstMatchSettings.FirstLand) return;
+            if (terrain == null && mapId != FirstMatchSettings.FirstLand) return false;
             int w = terrain == null ? FirstMatchVisibility.Width : terrain.Map.Width, h = terrain == null ? FirstMatchVisibility.Height : terrain.Map.Height;
             if (ahead == null) { ahead = new FirstMatchTerrainArt.Job(w, h, terrain?.Map, true); ahead.HideAll(); }
             else if (!ahead.Done) ahead.Step(System.Diagnostics.Stopwatch.GetTimestamp() + (long)(AheadMs * System.Diagnostics.Stopwatch.Frequency / 1000));
             else if (aheadFog == null) aheadFog = new FirstMatchSoftFog(w, h);
+            else if (build) { BuildWorld(mapId); unused = true; return true; }
+            return false;
         }
+
+        // AI-489: true once for a world the menu built, so its first match is framed as a newly built one is.
+        public bool TakeUnused() { var was = unused; unused = false; return was; }
+
+        // AI-489: what every painted world needs once, read at page load, so a quick tap does not pay for it.
+        public void WarmUp() { if (FirstMatchEnvArt.Available) _ = FirstMatchGroundDetail.Material; }
 
         public void DropPrepared() { ahead = null; aheadFog = null; aheadMap = null; aheadHeld = 0; }
 
@@ -106,7 +117,7 @@ namespace AshAndIron.Game
             env = FirstMatchEnvArt.Available ? new FirstMatchEnvArt(camera, worldRoot.transform) : null; envFogSeen = false;
             if (env != null && camera.transparencySortMode != TransparencySortMode.CustomAxis) { camera.transparencySortMode = TransparencySortMode.CustomAxis; camera.transparencySortAxis = new Vector3(0, 0, 1); }
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
-            fogLast = null; knownSites.Clear();
+            fogLast = null; knownSites.Clear(); unused = false;
             if (terrain != null) { BuildMapWorld(terrain); DropPrepared(); return; }
             fogW = FirstMatchVisibility.Width; fogH = FirstMatchVisibility.Height;
             BuildPaintedGround("First Land", null);
@@ -188,12 +199,12 @@ namespace AshAndIron.Game
             var had = ready == null ? "no" : ready.Done ? "all" : "part";
             ready?.Step(long.MaxValue);
             var job = ready ?? new FirstMatchTerrainArt.Job(fogW, fogH, map, env != null);
-            job.HideAll(); // AI-478: only explored cells are painted
+            FirstMatchStartCost.Mark("clear_old");job.HideAll(); // AI-478: only explored cells are painted
             job.Step(long.MaxValue);
             groundCopies = (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
             terrainTexture = job.Texture(!groundCopies);
             job.Pixels = null; this.ground = job; groundWhole = false;
-            CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
+            FirstMatchStartCost.Mark("ground had="+had);CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
             var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
             terrainMaterial = new Material(shader)
             {
@@ -247,7 +258,7 @@ namespace AshAndIron.Game
             env.Ground = new FirstMatchGroundDetail.Layer(worldRoot.transform, decals, fogW, fogH, TerrainPlaneHeight + FirstMatchGroundDetail.RockLift, FirstMatchGroundDetail.Material); // AI-468: drawn as explored
             var stones = FirstMatchGroundDetail.Ridge(tile, fogW, fogH, seed);
             foreach (var stone in stones) if (!FirstMatchLandmarks.Clears(worldMap, stone.cx, stone.cy)) env.AddStone(stone, seed); // AI-465: a landmark's foot stays in view
-            CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
+            FirstMatchStartCost.Mark("detail");CostLog("detail decals=" + decals.Count + " stones=" + stones.Count + " mesh_bytes=" + FirstMatchGroundDetail.Bytes(decals) + " ms=" + Ms(since).ToString("F1"));
         }
 
         void BuildMapWorld(MapTerrain terrain)
@@ -271,6 +282,7 @@ namespace AshAndIron.Game
                 }
             }
             if (env != null) { ScatterDecor(w, h, map); env.AddLandmark(FirstMatchLandmarks.Of(map.Id)); } // AI-465
+            FirstMatchStartCost.Mark("props");
             BuildFog();
         }
 
@@ -1236,7 +1248,7 @@ namespace AshAndIron.Game
             fogMaterial.renderQueue = 2995;
             fogRenderer = fogPlane.GetComponent<Renderer>();
             fogRenderer.sharedMaterial = fogMaterial;
-            CostLog("fog_start texture=" + width + "x" + height + " ms=" + Ms(since).ToString("F1"));
+            FirstMatchStartCost.Mark("fog_start");CostLog("fog_start texture=" + width + "x" + height + " ms=" + Ms(since).ToString("F1"));
         }
 
         Material Mat(string key, Color color)

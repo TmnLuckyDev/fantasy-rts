@@ -171,10 +171,7 @@ namespace AshAndIron.Game
             foreach (var race in new[] { race0, race1 })
                 foreach (AshAndIron.Game.Rules.Role role in Enum.GetValues(typeof(AshAndIron.Game.Rules.Role)))
                 {
-                    var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
-                    if (Deferred(UnitPrefix(kind, race) ?? BuildingPrefix(kind, race))) continue;
-                    var unit = Has(kind, race) ? Get(kind, race) : null;
-                    if (unit == null && HasBuilding(kind, race)) ShadowOf(GetBuilding(kind, race));
+                    Hold(race, role);
                 }
             // The build list draws the player's harbour before there is one: make that picture now (the load frame) and let the atlas go again.
             var port = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race0, AshAndIron.Game.Rules.Role.Port);
@@ -182,6 +179,33 @@ namespace AshAndIron.Game
             if (sheet == null || loaded.ContainsKey(sheet)) return;
             BuildingPortrait(port, race0, AshAndIron.Game.Rules.FirstMatchRaces.PlayerTeam);
             Drop(new List<string> { sheet }, true);
+        }
+
+        static void Hold(string race, AshAndIron.Game.Rules.Role role)
+        {
+            var kind = AshAndIron.Game.Rules.FirstMatchRaces.Kind(race, role);
+            if (Deferred(UnitPrefix(kind, race) ?? BuildingPrefix(kind, race))) return;
+            var unit = Has(kind, race) ? Get(kind, race) : null;
+            if (unit == null && HasBuilding(kind, race)) ShadowOf(GetBuilding(kind, race));
+        }
+
+        // AI-489: Preload one atlas a call, for the frames behind the menu. The same atlases as Preload, so a match holds no more than before.
+        static string stepping0, stepping1;
+        static int step;
+        public static void PreloadStep(string race0, string race1)
+        {
+            if (!Enabled || (race0 == preloaded0 && race1 == preloaded1)) return;
+            if (race0 != stepping0 || race1 != stepping1) { stepping0 = race0; stepping1 = race1; step = 0; preloaded0 = preloaded1 = null; ReleaseAllBut(race0, race1); }
+            var roles = (AshAndIron.Game.Rules.Role[])Enum.GetValues(typeof(AshAndIron.Game.Rules.Role));
+            while (step < 2 * roles.Length)
+            {
+                var held = loaded.Count;
+                Hold(step < roles.Length ? race0 : race1, roles[step % roles.Length]);
+                step++;
+                if (loaded.Count > held) return;
+            }
+            stepping0 = stepping1 = null;
+            Preload(race0, race1);
         }
 
         static bool IsPortAtlas(string name) => name != null && name.EndsWith("harbor");
