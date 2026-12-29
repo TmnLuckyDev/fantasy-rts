@@ -40,8 +40,8 @@ Art PNGs of the seven: 281,335 to 240,867 bytes. Raw texture memory: -0.26 MB ov
 
 ## Not verified
 
-The whole fixture and pins; release build; Android; phone; placement silhouettes of these seven; construction and damage states in the running game (composed sheet only); the lobby hall card with the new halls.
+The whole fixture and pins; release build; Android; phone; placement silhouettes of these seven; construction and damage states in the running game (composed sheet only). The lobby race cards on this build show a unit, not the hall (checked at 360x640); any other menu hall picture was not looked at.
 
 ## Next action
 
-The coordinator merges `c/ai-512-outlines-3` into the joined version, runs the whole fixture there and looks at the lobby hall card.
+The coordinator merges `c/ai-512-outlines-3` into the joined version, runs the whole fixture there.
