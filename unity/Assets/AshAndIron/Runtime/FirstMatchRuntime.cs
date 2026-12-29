@@ -82,7 +82,7 @@ namespace AshAndIron.Game
 
         void Start()
         {
-            Application.targetFrameRate=30;FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
+            Application.targetFrameRate=30;FirstMatchStartCost.Reset();FirstMatchStartCost.ReadOption();FirstMatchStartCost.Watch=()=>StartCoroutine(WatchStart());FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
             Screen.orientation=ScreenOrientation.Portrait;
             touch=new FirstMatchTouch(FirstMatchGesture.TouchSlopFromDpi(Screen.dpi));
             StartWebCardTouch();
@@ -103,7 +103,7 @@ namespace AshAndIron.Game
             else NewMatch();
             telemetry?.Marker("LOAD_END");
             telemetry?.Marker("MATCH_READY");
-            FirstMatchStartCost.Mark("boot_done");StartCoroutine(WatchStart());
+            FirstMatchStartCost.Mark("boot_done");
         }
 
         // AI-489: the first frames of a start, as they are drawn.
@@ -198,7 +198,7 @@ namespace AshAndIron.Game
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
             ResetNewMatchInput();
             if(state!=null)ObserveIncome();
-            var lead=HeroNotice(state);if(lead.Length>0)ShowNotice(lead,Time.unscaledTime+HeroNoticeSeconds); // AI-459
+            var lead=ColourNews()+HeroNotice(state);if(lead.Length>0)ShowNotice(lead,Time.unscaledTime+HeroNoticeSeconds); // AI-459
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
             if(state!=null&&session==null&&FirstMatchFxShowcase.On&&gameCamera!=null){var v=FirstMatchFxShowcase.View(state);gameCamera.transform.position=new Vector3(v.x,gameCamera.transform.position.y,v.y-CameraGroundForward);} // AI-400f: captures look at the stage
         }
@@ -273,6 +273,7 @@ namespace AshAndIron.Game
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
+            LossFrame(); // AI-514
             if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             ZoomDevHooks();ClampCamera();RenderUnits();FirstMatchStartCost.Mark("accepts_orders");presentation?.UpdateTransient();
             GoalFrame(); // AI-419
@@ -533,7 +534,7 @@ namespace AshAndIron.Game
         // A clean tap (touch) or left click (mouse). The touch tap selects or orders (AI-110); the PC left click only selects (AI-127).
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
-            if(IsHud(point))return;
+            if(IsHud(point)||VanishedSkillHit(point,Time.unscaledTime))return; // AI-514
             if(Rejoining){menuOpen=false;return;} // AI-482
             bool ownTap=OwnUnitAtPoint(point);tapOnOwnUnit=ownTap; // AI-370: a tap on an own unit selects it even with a building menu or sheet open
             if(SheetTap())return;
@@ -688,7 +689,7 @@ namespace AshAndIron.Game
         // AI-127 right click (release without a drag). The menu sheet and the placement ghost take it first, as a tap does.
         void TryMouseOrder(Vector2 point)
         {if(Rejoining)return;
-            if(IsHud(point))return;
+            if(IsHud(point)||VanishedSkillHit(point,Time.unscaledTime))return; // AI-514
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(placing.Active){CancelPlacement();return;} // Phaser orderAt: a right click drops the ghost
@@ -990,7 +991,7 @@ namespace AshAndIron.Game
             {
                 Debug.Log("AI171_DISMISS units="+ids.Count+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
-                confirm="";Deselect();notice="Dismissed "+ids.Count+(ids.Count==1?" unit.":" units.");orderSeq++;telemetry?.Intent("hud",true,"order=Dismiss units="+ids.Count);Save();
+                heroLoss.Silence(ids);confirm="";Deselect();notice="Dismissed "+ids.Count+(ids.Count==1?" unit.":" units.");orderSeq++;telemetry?.Intent("hud",true,"order=Dismiss units="+ids.Count);Save();
             });
         }
 

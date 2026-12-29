@@ -33,23 +33,27 @@ namespace Quantum
 
         static bool Leaving(WorldUnit* v) => (v->Order == Move || v->Order == Advance) && (v->X != v->TargetX || v->Y != v->TargetY);
 
+        // AI-510: the port of FirstMatchSpread.Ours and Known: a player's unit is sent by what its seat sees; the computer's army by everything, as before.
+        static bool Ours(Frame f, WorldUnit* self, WorldUnit* v) => v->Team == self->Team || !WorldFog.Human(f, self->Team);
+        static bool Known(Frame f, WorldUnit* self, WorldUnit* v) => Ours(f, self, v) || WorldFog.Sees(f, self->Team, v);
+
         // A cell holds another live unit that is not walking away, or any structure.
-        static bool HeldByOther(Actors* a, WorldUnit* self, int x, int y)
+        static bool HeldByOther(Frame f, Actors* a, WorldUnit* self, int x, int y)
         {
             for (int i = 0; i < a->N; i++)
             {
                 var v = a->A[i];
-                if (v != self && v->Hp > 0 && v->X == x && v->Y == y && (WorldRules.IsBuilding(v->Role) || !Leaving(v))) return true;
+                if (v != self && v->Hp > 0 && v->X == x && v->Y == y && (WorldRules.IsBuilding(v->Role) || !Leaving(v)) && Known(f, self, v)) return true;
             }
             return false;
         }
 
-        static bool CandidateFree(Actors* a, WorldUnit* self, int x, int y)
+        static bool CandidateFree(Frame f, Actors* a, WorldUnit* self, int x, int y)
         {
             for (int i = 0; i < a->N; i++)
             {
                 var v = a->A[i];
-                if (v != self && v->Hp > 0 && ((v->X == x && v->Y == y) || ((v->Order == Move || v->Order == Advance) && v->TargetX == x && v->TargetY == y))) return false;
+                if (v != self && v->Hp > 0 && ((v->X == x && v->Y == y && Known(f, self, v)) || ((v->Order == Move || v->Order == Advance) && v->TargetX == x && v->TargetY == y && Ours(f, self, v)))) return false;
             }
             return true;
         }
@@ -62,7 +66,7 @@ namespace Quantum
                 for (int x = cx - rings; x <= cx + rings; x++)
                 {
                     int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-                    if (d == 0 || d > best || !nav.Passable(x, y) || (firstLand && !worker && (x == 17 || x == 18) && y >= 11 && y <= 14) || !CandidateFree(a, self, x, y) ||
+                    if (d == 0 || d > best || !nav.Passable(x, y) || (firstLand && !worker && (x == 17 || x == 18) && y >= 11 && y <= 14) || !CandidateFree(f, a, self, x, y) ||
                         (worker && WorkerDistance(f, a, self, x, y, refresh: false) < 0)) continue;
                     int o = SeatOrder(nav, self->Team, x, y); if (d == best && o > order) continue;
                     best = d; order = o; nx = x; ny = y;
@@ -74,10 +78,10 @@ namespace Quantum
         static void SettleMove(Frame f, Actors* a, WorldUnit* u)
         {
             if (u->Order != Move || IsShip(u->Role)) return;
-            bool covered = u->Role == WorldRules.Worker && StructureAt(u->TargetX, u->TargetY);
+            bool covered = u->Role == WorldRules.Worker && StructureAt(u->TargetX, u->TargetY) && KnownStructure(f, a, u, u->TargetX, u->TargetY);
             if (!covered && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1) return; // a Skirmish group walker owns a slot already
             if (!covered && ((u->X == u->TargetX && u->Y == u->TargetY) ||
-                Math.Max(Math.Abs(u->X - u->TargetX), Math.Abs(u->Y - u->TargetY)) > SettleReach || !HeldByOther(a, u, u->TargetX, u->TargetY))) return;
+                Math.Max(Math.Abs(u->X - u->TargetX), Math.Abs(u->Y - u->TargetY)) > SettleReach || !HeldByOther(f, a, u, u->TargetX, u->TargetY))) return;
             var nav = Nav(f);
             int limit = covered ? Math.Max(nav.W, nav.H) : SettleRings;
             for (int rings = SettleRings; rings <= limit; rings = rings == limit ? limit + 1 : Math.Min(limit, rings * 2))
@@ -87,6 +91,16 @@ namespace Quantum
                     if (covered && a->Agent != null) a->Agent->Group = 0;
                     return;
                 }
+        }
+
+        static bool KnownStructure(Frame f, Actors* a, WorldUnit* self, int x, int y)
+        {
+            for (int i = 0; i < a->N; i++)
+            {
+                var v = a->A[i];
+                if (v->Hp > 0 && v->X == x && v->Y == y && WorldRules.IsStructure(v->Role) && Known(f, self, v)) return true;
+            }
+            return false;
         }
 
         // An Idle combat unit sharing its cell with a lower-id friendly unit steps to the nearest free cell (a plain Move).
@@ -112,9 +126,9 @@ namespace Quantum
             return Math.Abs(x - b->X) <= (hall ? 2 : 1) && y > b->Y && y - b->Y <= (hall ? 3 : 2);
         }
 
-        static bool Hidden(Frame f, Actors* a, int x, int y)
+        static bool Hidden(Frame f, Actors* a, WorldUnit* self, int x, int y)
         {
-            for (int i = 0; i < a->N; i++) if (Covers(a->A[i], x, y)) return true;
+            for (int i = 0; i < a->N; i++) if (Covers(a->A[i], x, y) && Known(f, self, a->A[i])) return true;
             var nav = Nav(f); if (!nav.Route || y <= 0) return false;
             var tile = nav.Map.TileAt(x, y - 1);
             return tile == TerrainTile.Forest || tile == TerrainTile.Rock || tile == TerrainTile.Mine || tile == TerrainTile.Quarry;
@@ -137,40 +151,49 @@ namespace Quantum
             return false;
         }
 
-        static bool SoldierBeside(Actors* a, WorldUnit* self, int x, int y)
+        static bool SoldierBeside(Frame f, Actors* a, WorldUnit* self, int x, int y)
         {
             for (int i = 0; i < a->N; i++)
             {
                 var v = a->A[i];
-                if (v == self || v->Hp <= 0 || !WorldRules.IsCombat(v->Role) || IsShip(v->Role)) continue;
-                bool leaving = Leaving(v); int vx = leaving ? v->TargetX : v->X, vy = leaving ? v->TargetY : v->Y;
+                if (v == self || v->Hp <= 0 || !WorldRules.IsCombat(v->Role) || IsShip(v->Role) || !Known(f, self, v)) continue;
+                bool leaving = Ours(f, self, v) && Leaving(v); int vx = leaving ? v->TargetX : v->X, vy = leaving ? v->TargetY : v->Y;
                 if (Math.Abs(vx - x) + Math.Abs(vy - y) == 1) return true;
             }
             return false;
         }
 
-        internal static void Muster(Frame f, Actors* a, WorldUnit* self, bool set, ref int x, ref int y)
+        // AI-510: false = no free cell at all, the soldier stays by the door. With nothing free within MusterReach the search widens, and then the distance alone decides.
+        internal static bool Muster(Frame f, Actors* a, WorldUnit* self, bool set, ref int x, ref int y)
         {
-            if (set && CandidateFree(a, self, x, y)) return;
+            if (set && CandidateFree(f, a, self, x, y)) return true;
+            for (int reach = MusterReach; reach <= MusterReach * 4; reach *= 2)
+                if (Search(f, a, self, reach, ref x, ref y)) return true;
+            return false;
+        }
+
+        static bool Search(Frame f, Actors* a, WorldUnit* self, int reach, ref int x, ref int y)
+        {
             var nav = Nav(f); bool firstLand = !nav.Route;
-            const int Side = 2 * MusterReach + 1;
+            int Side = 2 * reach + 1;
             var seen = new bool[Side * Side]; var queue = new int[Side * Side]; int head = 0, tail = 0, cx = x, cy = y;
-            seen[MusterReach * Side + MusterReach] = true; queue[tail++] = MusterReach * Side + MusterReach;
+            seen[reach * Side + reach] = true; queue[tail++] = reach * Side + reach;
             int tier = 4, best = int.MaxValue, order = int.MaxValue;
             while (head < tail)
             {
-                int i = queue[head++], lx = i % Side, ly = i / Side, nx = cx - MusterReach + lx, ny = cy - MusterReach + ly;
+                int i = queue[head++], lx = i % Side, ly = i / Side, nx = cx - reach + lx, ny = cy - reach + ly;
                 if (lx > 0) Reach(i - 1, nx - 1, ny);
                 if (lx < Side - 1) Reach(i + 1, nx + 1, ny);
                 if (ly > 0) Reach(i - Side, nx, ny - 1);
                 if (ly < Side - 1) Reach(i + Side, nx, ny + 1);
-                if ((firstLand && (nx == 17 || nx == 18) && ny >= 11 && ny <= 14) || !CandidateFree(a, self, nx, ny)) continue;
+                if ((firstLand && (nx == 17 || nx == 18) && ny >= 11 && ny <= 14) || !CandidateFree(f, a, self, nx, ny)) continue;
                 int d = (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy);
-                int t = Hidden(f, a, nx, ny) ? 3 : OnRoad(f, a, self->Team, nx, ny) ? 2 : SoldierBeside(a, self, nx, ny) ? 1 : 0;
+                int t = reach > MusterReach ? 0 : Hidden(f, a, self, nx, ny) ? 3 : OnRoad(f, a, self->Team, nx, ny) ? 2 : SoldierBeside(f, a, self, nx, ny) ? 1 : 0;
                 if (t > tier || (t == tier && d > best)) continue;
                 int o = SeatOrder(nav, self->Team, nx, ny); if (t == tier && d == best && o > order) continue;
                 tier = t; best = d; order = o; x = nx; y = ny;
             }
+            return tier < 4;
 
             void Reach(int i, int nx, int ny) { if (!seen[i] && nav.Passable(nx, ny)) { seen[i] = true; queue[tail++] = i; } }
         }

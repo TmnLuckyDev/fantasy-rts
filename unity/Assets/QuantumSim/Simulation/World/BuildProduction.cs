@@ -218,10 +218,13 @@ namespace Quantum
             else if (p->Role != Port && soldier) move = WorldSim.DefaultRally(f, p, out rx, out ry); // AI-378: no rally: walk to the default rally in front of the door
             if (move)
             {
-                if (soldier && WorldFog.Human(f, trained->Team)) WorldSim.Muster(f, a, trained, state->HasRally != 0, ref rx, ref ry);
-                trained->Order = WorldSim.Move;
-                trained->TargetX = rx;
-                trained->TargetY = ry;
+                // AI-510: nowhere free: it stays by the door
+                if (!soldier || !WorldFog.Human(f, trained->Team) || WorldSim.Muster(f, a, trained, state->HasRally != 0, ref rx, ref ry))
+                {
+                    trained->Order = WorldSim.Move;
+                    trained->TargetX = rx;
+                    trained->TargetY = ry;
+                }
             }
             p->Cooldown = 0;
             p->Queued--;

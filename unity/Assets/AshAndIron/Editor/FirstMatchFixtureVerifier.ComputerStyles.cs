@@ -104,6 +104,10 @@ public static partial class FirstMatchFixtureVerifier
         True(FirstMatchComputer.NextAssault(counter) > counter.tick + 1000, "AI-136: Counter's first wave is far off");
         soldier.x = hall.x - 3; soldier.y = hall.y; FirstMatchSimulation.ThinkComputer(counter);
         Equal(counter.tick + 200, FirstMatchComputer.NextAssault(counter), "AI-136: an attack on a Counter base brings its wave forward");
+        counter.tick += 400; FirstMatchSimulation.ThinkComputer(counter);
+        Equal(counter.tick + 200, FirstMatchComputer.NextAssault(counter), "AI-510: while the attacker stays, the delay has not begun");
+        soldier.x = 2; soldier.y = 2; int due = FirstMatchComputer.NextAssault(counter); counter.tick += 100; FirstMatchSimulation.ThinkComputer(counter);
+        Equal(due, FirstMatchComputer.NextAssault(counter), "AI-510: once it has left, the delay runs out");
         Debug.Log("AI136_STYLES first/waves/army/workers/towers " + string.Join(" ", rows));
         keys.Append(" computer_styles=1");
     }

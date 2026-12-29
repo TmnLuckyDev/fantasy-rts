@@ -120,7 +120,8 @@ namespace Quantum
             for (int i = 0; i < count; i++)
             {
                 var m = list[i]; if (m.Target != b->Id) continue;
-                sum += HitDamage(f, a, m.Team, m.Role, m.Attacker, b, MissilePower(m, Find(a, m.Attacker)), false);
+                sum += AshAndIron.QuantumData.SoldierCounters.Adjust(f.Global->WRace[m.Team], m.Role, b->Role,
+                    HitDamage(f, a, m.Team, m.Role, m.Attacker, b, MissilePower(m, Find(a, m.Attacker)), false));
             }
             return sum;
         }

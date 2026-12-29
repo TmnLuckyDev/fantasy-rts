@@ -9,7 +9,7 @@ namespace AshAndIron.Game
 
     public struct ResultLayout
     {
-        public Rect Title, Detail, Time, Header, Note, PlayAgain, Menu, Easier, Rematch, RematchNote, CancelRematch;
+        public Rect Title, Detail, Time, Header, Note, PlayAgain, Menu, Easier, Rematch, RematchNote, CancelRematch, RematchDead;
         public Rect[] Rows;
         public Rect Medal0, Medal1, Medal2, GoalLine, Art, Verdict; // AI-472
         public Rect Panel; // AI-488: the offline end screen's frame
@@ -130,24 +130,24 @@ namespace AshAndIron.Game
             l.Header = new Rect(x, y, w, rowH); y = l.Header.yMax;
             l.Rows = new Rect[8];
             for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, rowH); y = l.Rows[i].yMax; }
-            float bw = (w - 8) / 2f;
             float control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss);
             bool waiting = rematch == RematchStatus.Waiting;
-            bool offer = OffersRematch(rematch);
-            bool showNote = RematchText(rematch).Length > 0;
+            bool dead = waiting || rematch == RematchStatus.Starting;
             y = l.Rows[7].yMax + 12;
-            float controlsHeight = control + (showNote ? 4 + control : 0) + (waiting ? control : 0);
+            // AI-514: three slots that are the same in every state, so nothing moves under a second tap: REMATCH (dead while waiting),
+            // then CANCEL or the note, then BACK TO MENU.
+            float controlsHeight = 3 * control + 8;
             if (y + controlsHeight + 12 > h.Height - h.InsetB)
             {
                 l.Header = Rect.zero;
                 l.Rows = System.Array.Empty<Rect>();
                 y = l.Time.yMax + 8;
             }
-            if (offer) l.Rematch = new Rect(x, y, bw, control);
-            l.Menu = offer ? new Rect(x + bw + 8, y, bw, control) : new Rect(x, y, w, control);
-            if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control - 4);
-            if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax + 4, w, control);
-            l.Bottom = Mathf.Max(l.Menu.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
+            var action = new Rect(x, y, w, control); var middle = new Rect(x, action.yMax + 4, w, control);
+            if (OffersRematch(rematch)) l.Rematch = action; else if (dead) l.RematchDead = action;
+            if (waiting) l.CancelRematch = middle; else if (!dead && RematchText(rematch).Length > 0) l.RematchNote = middle;
+            l.Menu = new Rect(x, middle.yMax + 4, w, control);
+            l.Bottom = l.Menu.yMax + 12;
             return l;
         }
 

@@ -116,7 +116,7 @@ static class Program
         {
             if (viewWriter != null) { view.Refresh(); viewWriter.WriteLine(MatchViewText.Line(view, viewText)); }
             writer.WriteLine(JsonSerializer.Serialize(new { format = "ash-and-iron-summary", version = 2,
-                map = state.settings.map, computer, computerSeat1 = config.computerSeat1, ticks, every }));
+                map = state.settings.map, computer, soldierCounters = AshAndIron.QuantumData.SoldierCounters.Fingerprint, computerSeat1 = config.computerSeat1, ticks, every }));
             writer.WriteLine(Snapshot(state, 0, accepted, rejected, stats));
             for (int tick = 0; tick < ticks; tick++)
             {
