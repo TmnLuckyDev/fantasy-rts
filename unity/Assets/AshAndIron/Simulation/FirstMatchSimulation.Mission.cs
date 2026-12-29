@@ -10,14 +10,14 @@ namespace AshAndIron.Game.Rules
 
         // Null for an unknown mission or a map that does not load. `heroXp` is the XP carried over ([0] Vanguard, [1] Pathfinder),
         // held between the mission's hero level and limit. Triggers already true at tick 0 (opening lines) have fired.
-        public static MatchState NewMission(string id, int[] heroXp = null)
+        public static MatchState NewMission(string id, int[] heroXp = null, string difficulty = null)
         {
             var d = FirstMatchMissions.Get(id);
             var terrain = d == null ? null : FirstMatchMaps.Get(d.map);
             if (terrain == null) return null;
 
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
-            s.seats = FirstMatchRaces.SeatsFor(new MatchSetup { playerRace = d.race0, opponentRace = d.race1, difficulty = d.difficulty, computerSeat1 = d.computer });
+            s.seats = FirstMatchRaces.SeatsFor(new MatchSetup { playerRace = d.race0, opponentRace = d.race1, difficulty = difficulty ?? d.difficulty, computerSeat1 = d.computer });
             bool tiers = d.hall0 > 0 || d.hall1 > 0;
             s.settings = FirstMatchSettings.Defaults(); s.settings.map = d.map; s.settings.progression = tiers;
             s.settings.starting = (int[])d.bank0.Clone();
@@ -33,10 +33,11 @@ namespace AshAndIron.Game.Rules
             }
 
             var m = s.mission = new MatchMission { version = FirstMatchMissions.Version, id = d.id, revision = d.revision };
-            m.fired = new int[d.triggers.Length]; m.goals = new int[d.goals.Length];
+            m.fired = new int[d.triggers.Length]; m.goals = new int[d.goals.Length]; m.props = new int[d.areas.Length];
             for (int i = 0; i < m.fired.Length; i++) m.fired[i] = -1;
             s.nextId = 1;
-            foreach (var p in d.place) MissionPut(s, d, p.team, p.kind, p.x, p.y, p.tag, p.order, p.area);
+            foreach (var p in d.place)
+                if (FirstMatchMissions.There(s, p.from)) MissionPut(s, d, p.team, p.kind, p.x, p.y, p.tag, p.order, p.area, p.name, p.portrait, p.health);
             if (s.nextId < 12) s.nextId = 12; // MatchSaveStore.IsValid
 
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s);
@@ -50,7 +51,8 @@ namespace AshAndIron.Game.Rules
         }
 
         // The wanted cell, else the nearest free open one (ties by y then x); no free cell near: the unit is not placed.
-        static void MissionPut(MatchState s, MissionDef d, int team, string kind, int wx, int wy, string tag, MissionOrder order, string area)
+        static void MissionPut(MatchState s, MissionDef d, int team, string kind, int wx, int wy, string tag, MissionOrder order, string area,
+            string name, string portrait, int health)
         {
             int x = 0, y = 0, best = int.MaxValue;
             for (int cy = wy - MissionCellSearch; cy <= wy + MissionCellSearch; cy++)
@@ -67,12 +69,12 @@ namespace AshAndIron.Game.Rules
             if (FirstMatchRaces.Of(kind).IsBuilding) { unit.order = "Ready"; s.buildings.Add(unit); }
             else
             {
-                unit.order = "Idle"; unit.hp += FirstMatchHeroes.HpBonus(s, team, kind); s.units.Add(unit);
+                unit.order = "Idle"; unit.hp += FirstMatchHeroes.HpBonus(s, team, kind) + FirstMatchRaces.SpawnHp(kind) * health / 100; s.units.Add(unit);
                 if (FirstMatchRaces.UsesPopulation(kind)) s.used[team] += FirstMatchTroops.Pop(kind);
             }
-            if (tag == null && order == MissionOrder.Hold && !hero) return;
+            if (tag == null && order == MissionOrder.Hold && !hero && name == null && portrait == null && health == 0) return;
             var target = order == MissionOrder.Hold ? null : d.Area(area);
-            s.mission.tagged.Add(new MissionUnit { id = id, tag = tag, hero = hero, order = (int)order, ax = x, ay = y, bx = target?.CentreX ?? x, by = target?.CentreY ?? y });
+            s.mission.tagged.Add(new MissionUnit { id = id, tag = tag, name = name, portrait = portrait, health = health, hero = hero, order = (int)order, ax = x, ay = y, bx = target?.CentreX ?? x, by = target?.CentreY ?? y });
         }
 
         // Fixed order: a fallen hero, the triggers in list order (later ones see what earlier ones did this tick), then the standing orders.
@@ -146,9 +148,13 @@ namespace AshAndIron.Game.Rules
             switch (a.act)
             {
                 case MissionDo.Spawn:
-                    foreach (var kind in a.kinds) MissionPut(s, d, a.team, kind, a.x, a.y, a.tag, a.order, a.area);
+                    if (!FirstMatchMissions.There(s, a.from)) break;
+                    foreach (var kind in a.kinds) MissionPut(s, d, a.team, kind, a.x, a.y, a.tag, a.order, a.area, a.name, a.portrait, a.health);
                     return true;
-                case MissionDo.Say: m.said.Add(at); break;
+                case MissionDo.Say: case MissionDo.Talk: m.said.Add(at); break;
+                case MissionDo.Prop:
+                    for (int i = 0; i < d.areas.Length; i++) if (i < m.props.Length && d.areas[i].name == a.area) m.props[i] = (int)a.state;
+                    break;
                 case MissionDo.Reveal:
                     var area = d.Area(a.area); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
                     for (int y = area.y; y < area.y + area.height; y++)

@@ -126,10 +126,10 @@ namespace AshAndIron.Game
         }
 
         // Learned skills are recorded but not yet put into the match (AI-528).
-        public static MatchState Start(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null)
+        public static MatchState Start(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null, string difficulty = null)
         {
             var heroes = StartHeroes(r, id, missions);
-            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp });
+            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, difficulty);
         }
 
         static int At(IReadOnlyList<MissionDef> list, string id)
