@@ -40,11 +40,15 @@ namespace AshAndIron.Game
             return false;
         }
 
-        static string SkillIcon(int id)
+        public static string SkillIcon(int id)
         {
             switch (id)
             {
                 case FirstMatchKits.RallyingHorn: return FirstMatchHudIcons.Cry;
+                case FirstMatchKits.ShoulderCharge: return FirstMatchHudIcons.Charge;
+                case FirstMatchKits.MarkedQuarry: return FirstMatchHudIcons.Quarry;
+                case FirstMatchKits.RaidersMark: return FirstMatchHudIcons.Mark;
+                case FirstMatchKits.HamstringDart: return FirstMatchHudIcons.Dart;
                 case FirstMatchKits.Brace: case FirstMatchKits.ThickHide: return FirstMatchHudIcons.Shield;
                 case FirstMatchKits.BannerPlant: return FirstMatchHudIcons.Rally;
                 case FirstMatchKits.Quickdraw: return FirstMatchHudIcons.Aim;
@@ -266,8 +270,8 @@ namespace AshAndIron.Game
                 case FirstMatchKits.RallyingHorn: return SoundCue.Trained;
                 case FirstMatchKits.Brace: return SoundCue.Built;
                 case FirstMatchKits.BannerPlant: case FirstMatchKits.CaltropLine: return SoundCue.Place;
-                case FirstMatchKits.Quickdraw: case FirstMatchKits.SpottersFlare: return SoundCue.ArrowShot;
-                case FirstMatchKits.HurledAxe: case FirstMatchKits.BloodRush: return SoundCue.Sword;
+                case FirstMatchKits.Quickdraw: case FirstMatchKits.SpottersFlare: case FirstMatchKits.MarkedQuarry: case FirstMatchKits.RaidersMark: case FirstMatchKits.HamstringDart: return SoundCue.ArrowShot;
+                case FirstMatchKits.HurledAxe: case FirstMatchKits.BloodRush: case FirstMatchKits.ShoulderCharge: return SoundCue.Sword;
                 case FirstMatchKits.FirePot: return SoundCue.Siege;
                 default: return SoundCue.SelectOrc;
             }

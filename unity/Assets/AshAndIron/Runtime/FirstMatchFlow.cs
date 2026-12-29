@@ -52,7 +52,7 @@ namespace AshAndIron.Game
 
         public bool OpenMatchHow(float now) { if (SetupVisible || MatchHowVisible || !Accept(now)) return false; MatchHowVisible = true; return true; }
         public bool CloseMatchHow(float now) { if (!MatchHowVisible || !Accept(now)) return false; MatchHowVisible = false; return true; } // the lock keeps the closing tap off the land
-        public void Show() { leaveCompletedPractice = null; SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; Pick = PickKind.None; HeroVisible = false; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
+        public void Show() { leaveCompletedPractice = null; SetupVisible = true; ConfirmVisible = false; SettingsVisible = false; HowVisible = false; MatchHowVisible = false; ComfortVisible = false; Pick = PickKind.None; HeroVisible = false; KitHero = NoKit; MedalsVisible = false; Form.Cancel(); ToastText = ""; dirty = true; }
         // While OrcPlayable is off the Orc card only toasts. The computer race stays "Default opponent" (D-093-04).
         public bool SelectPlayer(string race)
         {
@@ -234,6 +234,7 @@ namespace AshAndIron.Game
             if (ConfirmVisible) { CancelConfirm(); return true; }
             if (PracticeCompleteVisible) return LeaveCompletedPractice(now);
             if (HowVisible) { HowVisible = false; return true; } // AI-182d
+            if (KitVisible) { KitHero = NoKit; return true; } // AI-301g
             if (HeroVisible) { HeroVisible = false; return true; } // AI-459
             if (MedalsVisible) { MedalsVisible = false; return true; } // AI-472
             if (SettingsVisible) { CloseSettings(now); return true; } // AI-106: Back discards the edits, like CLOSE

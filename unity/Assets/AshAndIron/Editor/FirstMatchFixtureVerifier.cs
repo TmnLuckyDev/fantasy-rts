@@ -509,6 +509,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyRemainingHeroSkills(autoKeys); // AI-301d2
         VerifyAi301iHeroButtons(autoKeys); // AI-301i
         VerifyAi301eRoomKits(autoKeys);
+        VerifyHeroKitPicker(autoKeys); // AI-301g
         VerifyAi485bSecondAbility(autoKeys); // AI-485b
         VerifyAi301jReview(autoKeys); // AI-301j
         VerifyComputerKit(autoKeys); // AI-486

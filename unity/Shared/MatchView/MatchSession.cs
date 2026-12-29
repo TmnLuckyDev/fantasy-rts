@@ -16,6 +16,7 @@ namespace AshAndIron.Game.View
         public int Seed, LocalSeat;
         public string Opponent, Difficulty; // AI-250b: the opponent's race text ("" = the opposite race) and "easy" | "normal" | "hard"
         public bool Progression;
+        public int[] Loadout0;             // AI-301g: the local player's saved hero kit as RuntimeConfig.WorldLoadout0; null = Standard
         public int PopulationCap;           // 0 = the rule default
         public int[] Starting;              // gold, wood, stone of both seats; null = the rule default
         public int[] Heroes;                // AI-459, Local: the starting heroes by seat (0 or 1); null = none
