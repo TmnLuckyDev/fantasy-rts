@@ -91,7 +91,7 @@ namespace AshAndIron.Game
             if (l.OneLine) { l.TitleFont = Mathf.Min(desired, free / 1.25f); l.TitleA = new Rect(x, top, pw, free); }
             float x0 = x + pad, y = py + pad;
             l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH);
-            float medalW = Mathf.Ceil(48f / h.Scale); l.Medals = new Rect(l.Help.x - 8 - medalW, y, medalW, hdrH); y += hdrH + vg; // AI-472
+            float medalW = Mathf.Ceil(48f * h.UnitsPerCss); l.Medals = new Rect(l.Help.x - 8 - medalW, y, medalW, hdrH); y += hdrH + vg; // AI-472
             if (practiceOffer)
             {
                 float skipW = Mathf.Max(ctl, fu * 3.2f);
@@ -138,7 +138,7 @@ namespace AshAndIron.Game
             l.Panel = new Rect(x, py, pw, panelH); l.ShowTitle = false;
             float free = py - 4 - top; l.OneLine = free >= 30 * u; if (l.OneLine) { l.TitleFont = Mathf.Min(free / 1.25f, 40 * u); l.TitleA = new Rect(x, top, pw, free); }
             l.Header = new Rect(x0, y, col, ctl); float hw = Mathf.Min(160 * u, col * .5f); l.Help = new Rect(x0 + col - hw, y, hw, ctl);
-            float medalW = Mathf.Ceil(48f / h.Scale); l.Medals = new Rect(l.Help.x - vg - medalW, y, medalW, ctl);
+            float medalW = Mathf.Ceil(48f * h.UnitsPerCss); l.Medals = new Rect(l.Help.x - vg - medalW, y, medalW, ctl);
             float cardH = (body - ctl - rows * vg) / rows, cw = (col - vg) * .5f;
             l.Icon = Mathf.Min(cardH - 8 * u, 36 * u);
             l.Cards = new Rect[Mathf.Max(2, cards)];
