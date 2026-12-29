@@ -29,7 +29,7 @@ namespace AshAndIron.Game
         {
             link &= step == OnlineStep.Join;
             var l = new OnlineLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16, prim = Mathf.Max(56, ctl + 8);
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16, prim = Mathf.Max(56, ctl + 8);
             float pw = Mathf.Min(inner - 32, h.Wide(step == OnlineStep.Join && !link ? 760 : 420)), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, x0 = x + pad, titleH = fu * 2.2f;
             float y = pad; // relative to the panel top
             l.Title = new Rect(x0, y, w0, titleH); y += titleH + 6;

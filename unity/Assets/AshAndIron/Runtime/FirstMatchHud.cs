@@ -18,6 +18,9 @@ namespace AshAndIron.Game
         // AI-488: a short wide window is bound by its height, so a layout unit is under half a CSS px there and a 420 unit sheet is a narrow strip. Such
         // a sheet gets the same width in CSS px as on a phone held upright. Unchanged everywhere else.
         public float UnitsPerCss => Mathf.Max(1f, PxPerCss) / Scale;
+        // AI-511: CSS px per layout unit. Every size decision (text, floors, thresholds) uses this, never Scale: Scale counts device pixels and is
+        // two or three times as large on a real phone. Scale is for GUI.matrix and pixel positions only.
+        public float CssScale => Scale / Mathf.Max(1f, PxPerCss);
         public bool ShortWide => Width > Height && UnitsPerCss > 1.25f;
         public float Wide(float normal) => ShortWide ? normal * UnitsPerCss : normal;
         public float TopPixels => Top.height * Scale;
@@ -62,7 +65,8 @@ namespace AshAndIron.Game
         public const float NarrowScale = .93f; // AI-273: font units grow below scale 1 (15 at .98, 17 at .857); "SELECT" no longer fits a 64 unit button from about font 16
         public static string SelectLabel(bool on, float scale) => scale < NarrowScale ? (on ? "SEL\nON" : "SEL") : (on ? "SELECT\nON" : "SELECT"); // AI-273
         public static int FontUnits(float scale) => FirstMatchComfort.LargeText ? FirstMatchComfort.LargeFont(scale) : NormalFont(scale); // AI-473
-        public static int NormalFont(float scale) => scale >= 1f ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
+        public const float FullFontFrom = .98f; // AI-511: a 412 CSS px phone (0.981) keeps 14 units (13.7 px); 15 would cost its menu the title and the race blurbs
+        public static int NormalFont(float scale) => scale >= FullFontFrom ? 14 : Mathf.CeilToInt(14f / Mathf.Max(.1f, scale));
         public const string MissNotice = "Outside the map. Tap the land.";
         public const float ToastSeconds = 1.2f;
 
@@ -89,10 +93,11 @@ namespace AshAndIron.Game
             l.Scale = scale; l.PxPerCss = pxPerCss; l.Width = screenW / scale; l.Height = screenH / scale;
             l.InsetL = Mathf.Max(0, safePx.xMin) / scale; l.InsetR = Mathf.Max(0, screenW - safePx.xMax) / scale;
             l.InsetT = Mathf.Max(0, screenH - safePx.yMax) / scale; l.InsetB = Mathf.Max(0, safePx.yMin) / scale;
-            float floor = FirstMatchGesture.ControlHeight(scale);
+            float css = l.CssScale; // AI-511
+            float floor = FirstMatchGesture.ControlHeight(css);
             l.ControlH = Mathf.Max(floor, Mathf.Min(MaxControlUnits, TargetCss * Mathf.Max(1f, pxPerCss) / scale));
-            float font = FontUnits(scale), t3 = font * 1.2f + .5f, lineH = Mathf.Max(19.5f, Mathf.Max(t3, font * 1.15f + 2.1f)); // AI-194: a text box holds the whole glyph (descenders) and the pitch is 19.5+
-            float namePad = 4f / scale;
+            float font = FontUnits(css), t3 = font * 1.2f + .5f, lineH = Mathf.Max(19.5f, Mathf.Max(t3, font * 1.15f + 2.1f)); // AI-194: a text box holds the whole glyph (descenders) and the pitch is 19.5+
+            float namePad = 4f / css;
             l.StripH = Mathf.Max(StripMin, namePad + 2 * lineH + 6f);
             float left = l.InsetL, right = l.Width - l.InsetR, inner = right - left;
             float ty = l.InsetT;
@@ -101,11 +106,12 @@ namespace AshAndIron.Game
             l.Menu = new Rect(left + Margin, ty + 2, Mathf.Max(60f, side), menuH);
             l.Base = new Rect(l.Menu.xMax + 6, ty + 2, Mathf.Max(52f, side), menuH); // AI-212
             l.Resources = new Rect[4];
-            float rw = Mathf.Min(78 / Mathf.Min(1, scale), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
+            float rw = Mathf.Min(78 / Mathf.Min(1, css), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
             float rx = right - Margin - 4 * rw + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 4, rw - 2, 34);
             bool large = FirstMatchComfort.LargeText; // AI-473: two taller text lines and the HQ bar under them
-            l.Top = new Rect(0, 0, l.Width, ty + (large ? Mathf.Max(menuH + 4, 66f) : menuH + 4)); // AI-460: no message lines in the top bar
+            float hqY = large ? Mathf.Max(48f, 4f + 2 * Mathf.Max(17f, font * 1.15f)) : 38f; // AI-511: under both text lines; large text on a 320 wide page needs more than 48
+            l.Top = new Rect(0, 0, l.Width, ty + (large ? Mathf.Max(menuH + 4, hqY + 18f) : menuH + 4)); // AI-460: no message lines in the top bar
 
             float cx = left + Margin, cw = inner - 2 * Margin;
             float rowY = l.Height - l.InsetB - BottomMargin - l.ControlH, ly = rowY - VGap - l.ControlH, uy = ly - VGap - l.ControlH, sy = uy - VGap - l.StripH;
@@ -124,7 +130,7 @@ namespace AshAndIron.Game
             // A group drops the portrait and uses the full text width.
             l.SelWide1 = new Rect(textL, l.SelLine1.y, textR - textL, lineH); l.SelWide2 = new Rect(textL, l.SelLine2.y, textR - textL, lineH);
 
-            l.GapX = NormalFont(scale) > 17 ? Gap : Spread; // a 320 px page at one device pixel per CSS px has no room for wide gaps
+            l.GapX = NormalFont(css) > 17 ? Gap : Spread; // a 320 px page at one device pixel per CSS px has no room for wide gaps
             float w4 = (cw - (CardCols - 1) * l.GapX) / CardCols, w3 = (cw - 2 * l.GapX) / 3;
             l.Card4 = new Rect[CardRows * CardCols];
             for (int i = 0; i < CardCols; i++) { l.Card4[i] = new Rect(cx + i * (w4 + l.GapX), uy, w4, l.ControlH); l.Card4[CardCols + i] = new Rect(cx + i * (w4 + l.GapX), ly, w4, l.ControlH); }
@@ -138,7 +144,7 @@ namespace AshAndIron.Game
             l.SheetRect = new Rect(left + Margin, shy, l.Wide(SheetW), 12 + SheetItems * l.ControlH + (SheetItems - 1) * Gap);
 
             // AI-433: DESELECT sits above the unit panel under the right thumb. AI-432: STOP BUILDING takes the same place; StopRow is the other tried position (the control row).
-            float exitY = l.Bottom.y - VGap - l.ControlH, dw = Mathf.Min(150f, inner - 2 * Margin), stopW = Mathf.Min(Mathf.Max(220f, 16f * FontUnits(l.Scale)), inner - 2 * Margin), rowW = Mathf.Min(280f, inner - 2 * Margin);
+            float exitY = l.Bottom.y - VGap - l.ControlH, dw = Mathf.Min(150f, inner - 2 * Margin), stopW = Mathf.Min(Mathf.Max(220f, 16f * FontUnits(l.CssScale)), inner - 2 * Margin), rowW = Mathf.Min(280f, inner - 2 * Margin);
             l.Deselect = new Rect(right - Margin - dw, exitY, dw, l.ControlH);
             l.Stop = new Rect(right - Margin - stopW, exitY, stopW, l.ControlH);
             l.StopRow = new Rect(left + (inner - rowW) * .5f, rowY, rowW, l.ControlH);
@@ -154,10 +160,10 @@ namespace AshAndIron.Game
             // AI-371: the HQ HP bar under the resource tiles; wide layouts put it between BASE and the tiles.
             float hqW = 4 * rw - 2;
             bool wide = right - l.Base.xMax >= 438;
-            l.HqBar = !wide ? new Rect(l.Resources[0].x, ty + (large ? 48 : 38), hqW, 16)
-                : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 4 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + (large ? 48 : 38), hqW, 4));
+            l.HqBar = !wide ? new Rect(l.Resources[0].x, ty + hqY, hqW, 16)
+                : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 4 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + hqY, hqW, 4));
             // AI-376: a big minimap floats at the top right of the land, under the top bar: at least MiniBigPx screen pixels of map. Zero when it does not fit above the alert slot.
-            float mb = Mathf.Ceil((MiniBigPx + 2 * MiniBigBorder) / Mathf.Min(1f, scale));
+            float mb = Mathf.Ceil((MiniBigPx + 2 * MiniBigBorder) / Mathf.Min(1f, css));
             var big = new Rect(right - Margin - mb, l.Top.yMax + Gap, mb, mb);
             // AI-460: on a short screen the free alert slot gets lower instead of costing the minimap.
             float under = big.yMax + Gap;
@@ -165,7 +171,7 @@ namespace AshAndIron.Game
             l.MiniBig = under <= l.AlertBtn.y && big.x > l.SheetRect.xMax + Gap ? big : Rect.zero;
             return l;
         }
-        static float SelectWidth(HudLayout h) => h.Scale < NarrowScale ? h.ControlH : Mathf.Max(h.ControlH, 64f); // AI-273: 64 units fit the label SELECT
+        static float SelectWidth(HudLayout h) => h.CssScale < NarrowScale ? h.ControlH : Mathf.Max(h.ControlH, 64f); // AI-273: 64 units fit the label SELECT
 
         // AI-460: nothing selected. One order row (IDLE, SELECT, ARMY, WORKERS, RECRUIT) over the control row, no unit panel; the message and the
         // free alert slot come down with it. While placing only the control row stays. Nothing that stays moves.

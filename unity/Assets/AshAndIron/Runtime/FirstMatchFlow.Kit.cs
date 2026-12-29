@@ -90,7 +90,7 @@ namespace AshAndIron.Game
         public static KitLayout Compute(HudLayout h, int choices)
         {
             var l = new KitLayout(); l.Rows = new Rect[choices];
-            float fu = FirstMatchHud.FontUnits(h.Scale), min = 48f * Mathf.Max(1f, h.PxPerCss) / h.Scale, ctl = Mathf.Max(h.ControlH, min), pad = 12, g = 8;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), min = 48f * Mathf.Max(1f, h.PxPerCss) / h.Scale, ctl = Mathf.Max(h.ControlH, min), pad = 12, g = 8;
             float inner = h.Width - h.InsetL - h.InsetR, room = h.Height - h.InsetT - h.InsetB - 16;
             float line = fu * 1.4f, pref = Mathf.Max(min, fu * 1.2f * 3.4f + 10), note = fu * 2.6f;
             bool wide = h.Width > h.Height;
@@ -193,7 +193,7 @@ namespace AshAndIron.Game
             float x = r.x + 8;
             var picture = icon == null ? null : FirstMatchHudIcons.Get(icon);
             if (picture != null) { float side = Mathf.Min(40f * Mathf.Max(1f, h.PxPerCss) / h.Scale, r.height - 16); GUI.DrawTexture(new Rect(x, r.center.y - side * .5f, side, side), picture, ScaleMode.ScaleToFit); x += side + 8; }
-            float fu = FirstMatchHud.FontUnits(h.Scale), lh = Mathf.Min(fu * 1.25f, (r.height - 6) / 3f), top = r.y + Mathf.Max(2, (r.height - 3 * lh) * .5f - 1), w = r.xMax - x - 8;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), lh = Mathf.Min(fu * 1.25f, (r.height - 6) / 3f), top = r.y + Mathf.Max(2, (r.height - 3 * lh) * .5f - 1), w = r.xMax - x - 8;
             float tagW = 0;
             if (tag.Length > 0) { tagW = Mathf.Min(headRight.CalcSize(new GUIContent(tag)).x + 4, w * .55f); GUI.color = old; Fit(new Rect(r.xMax - 8 - tagW, top, tagW, lh * 1.2f), tag, headRight); if (grey) GUI.color = new Color(1, 1, 1, .5f); }
             Fit(new Rect(x, top, w - tagW - 4, lh * 1.2f), name, label);

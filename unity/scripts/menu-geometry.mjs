@@ -5,7 +5,7 @@
 // AI-208: five race cards (3 rows), the OPPONENT row and the compact-card mode on short screens.
 // AI-253a: `online` adds the PLAY ONLINE row (a build that has the quantum backend, which every Web build does).
 function lobby(w, h, hasSave, cards = 5, online = true) {
-  const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
+  const scale = Math.min(w / 420, h / 740), fu = scale >= .98 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
   const g = 10, pw = Math.min(W - 32, 420), x = (W - pw) / 2, landscape = W > H, phone = w <= 360.5;
   let pad = 16, w0 = pw - 2 * pad, cw = (w0 - g) / 2; const narrow = cw < 180;
   const hdrH = ctl, prim = Math.max(56, ctl + 8), msgH = hasSave ? fu * 2.6 : fu * 1.4, lh = fu * 1.2;
@@ -44,7 +44,7 @@ export function geo(w, h) {
 
 // AI-106: mirrors FirstMatchSettingsScreen.Compute. rows[i] = { minus, plus } for cap, gold, wood, stone; tiers = the HALL TIERS toggle.
 export function settingsGeo(w, h) {
-  const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), c = Math.max(48, 48 / scale), W = w / scale;
+  const scale = Math.min(w / 420, h / 740), fu = scale >= .98 ? 14 : Math.ceil(14 / scale), c = Math.max(48, 48 / scale), W = w / scale;
   const sw = Math.min(W - 40, 440), x = (W - sw) / 2, px = v => v * scale, ctr = (rx, ry, rw, rh) => [px(rx + rw / 2), px(ry + rh / 2)];
   let y = 14 + fu * 2.2 + 4; const vw = Math.max(80, fu * 5.2), lw = sw - 2 * c - vw - 18, rows = [];
   for (let i = 0; i < 4; i++) { const mx = x + lw + 6; rows.push({ minus: ctr(mx, y, c, c), plus: ctr(mx + c + 6 + vw + 6, y, c, c) }); y += c + 4; }
@@ -56,7 +56,7 @@ export function settingsGeo(w, h) {
 // AI-253a: mirrors FirstMatchOnlineScreen.Compute. menu { create, join, map, back }, join { keys: { A: [x, y], ... }, cancel, del, go }, room { copy, ready, cancel }; centres in CSS px.
 export const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function onlineGeo(w, h) {
-  const scale = Math.min(w / 420, h / 740), fu = scale >= 1 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
+  const scale = Math.min(w / 420, h / 740), fu = scale >= .98 ? 14 : Math.ceil(14 / scale), ctl = Math.max(48, 48 / scale), W = w / scale, H = h / scale;
   const g = 10, pad = 16, prim = Math.max(56, ctl + 8), titleH = fu * 2.2, top = 8, bottom = H - 8;
   const px = (rx, ry, rw, rh) => [(rx + rw / 2) * scale, (ry + rh / 2) * scale];
   const frame = (step, build) => {

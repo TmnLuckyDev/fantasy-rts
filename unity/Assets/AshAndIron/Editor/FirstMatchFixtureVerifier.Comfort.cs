@@ -41,7 +41,7 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var (css, smallest) in new[] { (new Vector2(320, 568), 13.6f), (new Vector2(360, 640), 15.3f), (new Vector2(412, 915), 17f) })
         {
             var h = FirstMatchHud.Compute(css.x * 2, css.y * 2, new Rect(0, 0, css.x * 2, css.y * 2), 2f);
-            float font = FirstMatchHud.FontUnits(h.Scale); string at = " at " + css;
+            float font = FirstMatchHud.FontUnits(h.CssScale); string at = " at " + css;
             True(font * h.Scale / 2f >= smallest, "comfort: large text is " + font * h.Scale / 2f + " CSS px" + at);
             bool Inside(Rect r) => r.xMin >= -.01f && r.xMax <= h.Width + .01f && r.yMin >= -.01f && r.yMax <= h.Height + .01f;
             float line = Mathf.Max(17f, font * 1.15f);
@@ -78,7 +78,7 @@ public static partial class FirstMatchFixtureVerifier
             foreach (float density in new[] { 1f, 2f })
             {
                 var h = FirstMatchHud.Compute(px.x * density, px.y * density, new Rect(0, 0, px.x * density, px.y * density), density);
-                float font = FirstMatchHud.FontUnits(h.Scale);
+                float font = FirstMatchHud.FontUnits(h.CssScale);
                 string at = $" at {px}, large={large}, density={density}";
                 bool Contains(Rect p, Rect r) => r.width > 0 && r.height > 0 && r.xMin >= p.xMin - .01f && r.xMax <= p.xMax + .01f &&
                     r.yMin >= p.yMin - .01f && r.yMax <= p.yMax + .01f;
