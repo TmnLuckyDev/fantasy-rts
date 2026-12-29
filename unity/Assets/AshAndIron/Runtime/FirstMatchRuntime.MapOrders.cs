@@ -65,11 +65,20 @@ namespace AshAndIron.Game
 
         void CancelMapPress() { mapTouchPress = false; mapPress?.Cancel(); }
 
+        // AI-496: a press on a map lasts only while something is down. A release that was never delivered (a touch and its mouse copy
+        // cross, or the map closed first) held both maps still for the rest of the match.
+        void ForgetReleasedPresses(bool down)
+        {
+            if (down) return;
+            miniBigDrag = miniMouseDrag = mapMousePress = false; miniFinger = -1; CancelMapPress();
+        }
+
         // The mouse events of one map in OnGUI. True = the camera code of that map must not see this event.
         bool MapMouse(Rect rect, Rect map)
         {
             var e = Event.current;
             if (e.type != EventType.MouseDown && e.type != EventType.MouseDrag && e.type != EventType.MouseUp) return false;
+            if (e.type == EventType.MouseUp && (Time.unscaledTime < mapOrderQuiet || Time.unscaledTime - lastTouch <= TouchMouseQuiet)) mapMousePress = false; // AI-496
             if (Time.unscaledTime < mapOrderQuiet) { miniMouseDrag = miniBigDrag = false; return true; }
             if (Time.unscaledTime - lastTouch <= TouchMouseQuiet) return MapOrderArmed || mapTouchPress; // AwarenessTouch owns a finger
             if (e.type == EventType.MouseDown)
