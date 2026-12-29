@@ -17,17 +17,29 @@ namespace AshAndIron.Game
                 if (!MapProps.TryGet(piece.Art, out var size)) continue;
                 float x = piece.X + (size.Width - 1) * .5f, z = piece.Y + (size.Height - 1) * .3f;
                 var p = new Prop { kind = Kind.Landmark, cx = piece.X + (size.Width - 1) / 2, cy = piece.Y, mirror = piece.Mirror };
-                if (piece.Art.StartsWith("house")) { AddHouse(p, piece.Art, x, z); continue; }
-                p.sheet = Load("landmarks");
-                var variant = p.sheet == null ? -1 : p.sheet.Index(piece.Art);
-                if (variant < 0) { p.sheet = Load("decor"); variant = p.sheet.Index(piece.Art); }
-                if (variant < 0) continue;
-                p.variant = variant;
+                if (FarmHouse(piece.Art)) { AddHouse(p, piece.Art, x, z); continue; }
+                if (!TryPicture(piece.Art, out p.sheet, out p.variant)) continue;
                 var low = Low(piece.Art);
                 Build(p, x, z, low ? DecorOrder : YOrder, !low);
                 if (size.Blocks && size.Height > 1 && FirstMatchAtlasArt.OccluderMaterial != null) p.body.sharedMaterial = FirstMatchAtlasArt.OccluderMaterial;
             }
         }
+
+        // AI-541: the three abandoned houses made of the Farm's pictures; every other name is a picture in one of the sheets.
+        static bool FarmHouse(string art) => art == "house" || art == "house_burnt" || art == "house_ruin";
+
+        static bool TryPicture(string art, out Sheet sheet, out int variant)
+        {
+            foreach (var name in PropSheets)
+            {
+                sheet = Load(name); variant = sheet == null ? -1 : sheet.Index(art);
+                if (variant >= 0) return true;
+            }
+            sheet = null; variant = -1; return false;
+        }
+        static readonly string[] PropSheets = { "landmarks", "decor", "campaign" };
+
+        public static bool HasMapProp(string art) => FarmHouse(art) ? FirstMatchAtlasArt.SceneryHouse(art, out _, out _, out _, out _) : TryPicture(art, out _, out _);
 
         void AddHouse(Prop p, string art, float x, float z)
         {

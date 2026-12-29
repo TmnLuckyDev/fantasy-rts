@@ -46,7 +46,8 @@ namespace AshAndIron.Game.Rules
     }
 
     // AI-521: the scenery a map may name, with the cells it covers. A blocking kind stands where nobody can walk; the map tool writes
-    // those cells as block lines, and the drawing code places the picture by the same size. Pictures come from art the game already has.
+    // those cells as block lines, and the drawing code places the picture by the same size. Pictures come from art the game already has, and the
+    // AI-541 campaign scenery (the "campaign" sheet).
     public static class MapProps
     {
         public readonly struct Kind
@@ -63,7 +64,12 @@ namespace AshAndIron.Game.Rules
             new Kind("slab_a", 1, 1, false), new Kind("slab_b", 1, 1, false), new Kind("slab_c", 1, 1, false), new Kind("chain_floor", 1, 1, false), new Kind("arch_rubble", 1, 1, false),
             new Kind("fence_a", 1, 1, true), new Kind("fence_b", 1, 1, false), new Kind("crate", 1, 1, false), new Kind("barrel", 1, 1, false),
             new Kind("stump_a", 1, 1, false), new Kind("stump_b", 1, 1, false), new Kind("stones", 1, 1, false), new Kind("bush_a", 1, 1, false), new Kind("bush_b", 1, 1, false),
-            new Kind("tuft_a", 1, 1, false), new Kind("tuft_b", 1, 1, false), new Kind("flower_cream", 1, 1, false), new Kind("flower_yellow", 1, 1, false), new Kind("flower_violet", 1, 1, false)
+            new Kind("tuft_a", 1, 1, false), new Kind("tuft_b", 1, 1, false), new Kind("flower_cream", 1, 1, false), new Kind("flower_yellow", 1, 1, false), new Kind("flower_violet", 1, 1, false),
+            // AI-541: a second state has the same size as the first, so a mission may swap them without changing what is closed
+            new Kind("belfry_silent", 3, 2, true), new Kind("belfry_restored", 3, 2, true), new Kind("house_b", 3, 2, true), new Kind("house_c", 3, 2, true), new Kind("well", 1, 1, true),
+            new Kind("pen_front", 1, 1, true), new Kind("pen_side", 1, 1, true), new Kind("pen_gate_closed", 2, 1, false), new Kind("pen_gate_open", 2, 1, false),
+            new Kind("campfire", 1, 1, false), new Kind("tent_large", 3, 2, true), new Kind("tent_small", 2, 1, true), new Kind("loot", 2, 1, false),
+            new Kind("cart_closed", 2, 1, true), new Kind("cart_open", 2, 1, true), new Kind("shrine_stone", 2, 2, true), new Kind("shrine_stone_lit", 2, 2, true)
         };
         public static bool TryGet(string art, out Kind kind)
         {
