@@ -306,6 +306,7 @@ namespace AshAndIron.Game
                         tracks.TryGetValue(m.attacker, out var hall))
                         strikers.Add(hall);
             for (var i = 0; i < strikers.Count; i++) Resolve(strikers[i], now);
+            SpawnArcs();
             for (var i = 0; i < strikers.Count; i++) strikers[i].combatTick = lastTick; // AI-444
             for (var i = 0; i < victims.Count; i++) victims[i].combatTick = lastTick;
             var busy = 0; foreach (var kv in tracks) if (!kv.Value.building && lastTick - kv.Value.combatTick <= CombatHoldTicks && Visible(kv.Value)) busy++;
@@ -460,7 +461,7 @@ namespace AshAndIron.Game
                 swing.flag = st.id;
                 swing.p1 = new Vector3(dx, 0, dz);
             }
-            else if (!ranged && !ReducedMotion && Visible(st)) SpawnArc(st, best, now + delay); // AI-499: the painted blow gets an arc
+            else if (!ranged && !ReducedMotion && Visible(st)) blows.Add(new Blow { from = st, to = best, t0 = now + delay }); // AI-499: the painted blow gets an arc (AI-513: chosen after all blows of the tick)
             if (!FirstMatchFxArt.On || Visible(best)) SpawnHit(best, now + delay, FxId.hit_spark); // AI-400f: no painted burst on a hidden victim
             if (best.gone && !best.claimed) { best.claimed = true; SpawnDeath(best, now, delay, dx, 1); }
         }

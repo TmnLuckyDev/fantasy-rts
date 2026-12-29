@@ -25,6 +25,7 @@ namespace AshAndIron.Game
         Texture2D fogTexture;
         Material fogMaterial;
         Renderer fogRenderer;
+        Mesh groundMesh, fogMesh; // AI-513
         static readonly Sprite[] commandGlyphs = new Sprite[(int)MarkerKind.Cast + 1];
         SpriteRenderer orderMarker;
         float orderMarkerUntil, markerStart, markerBase;
@@ -205,7 +206,7 @@ namespace AshAndIron.Game
             terrainTexture = job.Texture(!groundCopies);
             job.Pixels = null; this.ground = job; groundWhole = false;
             FirstMatchStartCost.Mark("ground had="+had);CostLog("ground " + fogW + "x" + fogH + " painted=" + (env != null) + " ahead=" + had + " ms=" + Ms(since).ToString("F1"));
-            var shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
+            var shader = Shader.Find("Sprites/Default"); // AI-513: the ground mesh carries the shade of the land past the edge in its colours
             terrainMaterial = new Material(shader)
             {
                 name = "Ash & Iron painted ground",
@@ -221,6 +222,8 @@ namespace AshAndIron.Game
             canvas.transform.localScale = new Vector3(fogW, fogH, 1);
             Kill(canvas.GetComponent<Collider>());
             canvas.GetComponent<Renderer>().sharedMaterial = terrainMaterial;
+            if (groundMesh != null) Kill(groundMesh);
+            canvas.GetComponent<MeshFilter>().sharedMesh = groundMesh = FirstMatchApron.Mesh(fogW, fogH, FirstMatchApron.Shade);
         }
 
         // AI-478: the ground learns what the seat has explored. Only the blocks round a newly learnt cell are painted and sent to the texture.
@@ -1250,6 +1253,8 @@ namespace AshAndIron.Game
             fogMaterial.renderQueue = 2995;
             fogRenderer = fogPlane.GetComponent<Renderer>();
             fogRenderer.sharedMaterial = fogMaterial;
+            if (fogMesh != null) Kill(fogMesh);
+            fogPlane.GetComponent<MeshFilter>().sharedMesh = fogMesh = FirstMatchApron.Mesh(fogW, fogH, 1f); // AI-513: mirrored like the ground under it
             FirstMatchStartCost.Mark("fog_start");CostLog("fog_start texture=" + width + "x" + height + " ms=" + Ms(since).ToString("F1"));
         }
 

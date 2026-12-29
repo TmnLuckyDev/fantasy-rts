@@ -477,6 +477,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyInviteLink(autoKeys); // AI-509
         VerifyHits(autoKeys); // AI-476
         VerifySwingFall(autoKeys); // AI-499
+        VerifyClearFights(autoKeys); // AI-513
         VerifyTroopShapes(autoKeys); // AI-477
         VerifyHeroStart(autoKeys); // AI-459
         VerifyPracticeScenario(autoKeys); // AI-107a

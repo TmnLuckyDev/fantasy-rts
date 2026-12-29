@@ -238,7 +238,7 @@ namespace AshAndIron.Game
                 trodden = new Paint3(160, 136, 96), outline = new Paint3(20, 19, 22), cragLight = new Paint3(108, 102, 96), cragDark = new Paint3(48, 46, 50),
                 wetBank = new Paint3(70, 60, 40), surf = new Paint3(160, 196, 190);
             int cellRow = (int)wy * cols;
-            float dabStrength = look.Dab, toEdgeY = Mathf.Min(wy, rows - wy);
+            float dabStrength = look.Dab;
             for (int px = first; px < end; px++)
             {
                 float wx = (px + .5f) / samples;
@@ -328,9 +328,8 @@ namespace AshAndIron.Game
 
                 float tone = Stipple(px, py) * .3f + dab * (1 - wm) + (br > .5f ? (Mathf.Repeat(wx * 3f, 1f) < .14f ? -22 : Mathf.Repeat(wx * 3f, 1f) < .3f ? 8 : 0) : 0);
                 if (wm > .5f) tone += Mathf.Max(0, Mathf.Sin(wy * 9 + wx * 1.4f + n3 * 3) - .55f) * 16 * n2;
-                float edge = Mathf.Min(Mathf.Min(wx, cols - wx), toEdgeY);
                 Color32 land = new Color32(Channel((byte)Mathf.Clamp(c.r * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.g * 255, 0, 255), tone), Channel((byte)Mathf.Clamp(c.b * 255, 0, 255), tone), 255);
-                pixels[at + px - first] = edge * 1.35f >= 1 ? land : Color32.Lerp(Horizon, land, Ease(Mathf.Clamp01(edge * 1.35f)));
+                pixels[at + px - first] = land; // AI-513: no dark rim; FirstMatchApron draws the land on past the map edge
             }
         }
 
@@ -423,8 +422,7 @@ namespace AshAndIron.Game
             }
 
             pigment = new Color32(Channel(pigment.r, tone), Channel(pigment.g, tone), Channel(pigment.b, tone), 255);
-            float edge = Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy));
-            return Color32.Lerp(Horizon, pigment, Ease(Mathf.Clamp01(edge * 1.35f)));
+            return pigment;
         }
 
         static Color32 Pigment(MapTile tile)
@@ -555,12 +553,11 @@ namespace AshAndIron.Game
             }
         }
 
-        // The mist over a texel covered u: it depends on the position alone and thins into the backdrop at the map edge.
+        // The mist over a texel covered u: it depends on the position alone.
         Color32 Hidden(int tx, int ty, int i, float u)
         {
             float wx = (tx + .5f) / SamplesPerCell, wy = (ty + .5f) / SamplesPerCell;
-            float edge = .4f + .6f * Mathf.Clamp01(Mathf.Min(Mathf.Min(wx, cols - wx), Mathf.Min(wy, rows - wy)) / 1.5f); // AI-478: not flat black along the map edge
-            var colour = Color32.Lerp(FirstMatchTerrainArt.Horizon, mist[grain[i] >> 3], edge * (.45f + .55f * u)); // AI-478: a darker rim against the land
+            var colour = Color32.Lerp(FirstMatchTerrainArt.Horizon, mist[grain[i] >> 3], .45f + .55f * u); // AI-513: no darker rim at the map edge; the mist goes on past it
             colour.a = 255;
             return colour;
         }
