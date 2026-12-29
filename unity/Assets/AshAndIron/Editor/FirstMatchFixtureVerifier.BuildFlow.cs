@@ -48,7 +48,7 @@ public static partial class FirstMatchFixtureVerifier
         s.bank[1] = 0; True(FirstMatchSheet.PickInfo(s, FirstMatchRaces.Farm).Contains("<color=" + FirstMatchSheet.Short + ">Need "), "build_info: so does an unaffordable one, tinted");
         foreach (var v in new[] { new Vector2Int(412, 915), new Vector2Int(360, 640), new Vector2Int(320, 568) })
         {
-            var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var l = FirstMatchSheet.Compute(h, SheetKind.Build); float font = FirstMatchHud.FontUnits(h.Scale); string at = " at " + v.x;
+            var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var l = FirstMatchSheet.Compute(h, SheetKind.Build); float font = FirstMatchHud.FontUnits(h.CssScale); string at = " at " + v.x;
             True(l.Build.width * h.Scale >= 47.99f && l.Build.height * h.Scale >= 47.99f, "build_info: BUILD is 48 dp" + at + ": " + l.Build.height * h.Scale);
             True(l.Build.xMax <= l.Info.xMax && l.Build.y >= l.Info.y && l.Build.yMax <= l.Info.yMax && l.InfoText.xMax <= l.Build.x, "build_info: BUILD stands beside the text inside the strip" + at);
             True(l.Info.y >= h.Top.yMax && l.Info.yMax <= l.Panel.y, "build_info: the strip is between the header and the tiles" + at);
@@ -68,7 +68,7 @@ public static partial class FirstMatchFixtureVerifier
         // The wall and the place texts are whole in the header at 412x915 and 360x640, also while LAST ATTACK takes its right end.
         foreach (var v in new[] { new Vector2Int(412, 915), new Vector2Int(360, 640) })
         {
-            var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); float font = FirstMatchHud.FontUnits(h.Scale);
+            var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); float font = FirstMatchHud.FontUnits(h.CssScale);
             foreach (var race in new[] { FirstMatchRaces.Human, FirstMatchRaces.Orc, FirstMatchRaces.Elf, FirstMatchRaces.Dwarf, FirstMatchRaces.Undead })
                 foreach (var kind in FirstMatchSheet.BuildKinds(race))
                 {
@@ -210,7 +210,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         foreach (var v in new[] { new Vector2Int(412, 915), new Vector2Int(360, 640), new Vector2Int(320, 568) })
         {
-            var plain = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); string at = " at " + v.x; float font = FirstMatchHud.FontUnits(plain.Scale);
+            var plain = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); string at = " at " + v.x; float font = FirstMatchHud.FontUnits(plain.CssScale);
             var row = FirstMatchHud.AwarenessRow(plain);
             var places = new List<Rect>();
             for (int i = 0; i < FirstMatchHud.GroupSlots; i++)

@@ -18,7 +18,7 @@ namespace AshAndIron.Game
         // The total gives its column up before a kind is hidden; with still more kinds the last cell is "+N" and turns the page.
         public static Tiles PlanTiles(HudLayout h, int kinds)
         {
-            float totalW = TotalWidth(FirstMatchHud.FontUnits(h.Scale));
+            float totalW = TotalWidth(FirstMatchHud.FontUnits(h.CssScale));
             var t = new Tiles();
             t.Area = new Rect(h.Selection.x + 4, h.Selection.y + 2, h.Selection.width - 8, h.Selection.height - 4);
             t.Height = t.Area.height;

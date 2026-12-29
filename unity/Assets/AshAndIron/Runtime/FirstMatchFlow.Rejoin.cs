@@ -47,7 +47,7 @@ namespace AshAndIron.Game
         void DrawRejoin(HudLayout h, float now)
         {
             Backdrop(h);
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 32, 380), x = h.InsetL + (inner - w) * .5f, button = Mathf.Max(52, h.ControlH);
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 32, 380), x = h.InsetL + (inner - w) * .5f, button = Mathf.Max(52, h.ControlH);
             float height = fu * 8 + button * 2 + 44, y = Mathf.Max(h.InsetT + 8, (h.Height - height) * .5f);
             var panel = new Rect(x, y, w, height);
             GUI.DrawTexture(panel, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill); Outline(panel, Hex("#C69B68"), 1);

@@ -87,7 +87,7 @@ namespace AshAndIron.Game
         public static SheetLayout Layout(HudLayout h)
         {
             var l = new SheetLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 12, h.Wide(420));
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 12, h.Wide(420));
             float high = Mathf.Min(h.Height * (h.ShortWide ? 1f : .5f), h.Bottom.y - h.Top.yMax - 4), title = fu * 1.6f;
             l.Panel = new Rect(h.InsetL + (inner - w) * .5f, h.Bottom.y - high, w, high);
             l.Title = new Rect(l.Panel.x + 8, l.Panel.y + 3, w - 16, title);
@@ -96,7 +96,7 @@ namespace AshAndIron.Game
         }
         public static int Lines(bool does, bool locked) => does || locked ? 3 : 2; // AI-483: name, what it does, price (and why not)
         public const float RowGap = 4f, PlusInset = 2f; // AI-488: +5 flush with the row lost its right edge in large text
-        public static float RowHeight(HudLayout h) => Mathf.Max(h.ControlH, FirstMatchHud.FontUnits(h.Scale) * 3.6f);
+        public static float RowHeight(HudLayout h) => Mathf.Max(h.ControlH, FirstMatchHud.FontUnits(h.CssScale) * 3.6f);
         public static float MaxScroll(HudLayout h, int rows) => Mathf.Max(0f, rows * (RowHeight(h) + RowGap) - RowGap - Layout(h).Body.height);
         public static Rect Row(HudLayout h, int n, float scroll) { var b = Layout(h).Body; return new Rect(b.x, b.y + n * (RowHeight(h) + RowGap) - scroll, b.width - 6, RowHeight(h)); }
         // AI-502: the keep training switch is the picture at the left of the row, a full button. A third button beside +1 and +5 would leave
@@ -211,7 +211,7 @@ namespace AshAndIron.Game
             int queued = 0; foreach (var r in rows) queued += r.waiting;
             GUI.Label(l.Title, "RECRUIT" + (queued > 0 ? "  -  " + queued + " queued" : ""), titleStyle);
             GUI.BeginGroup(l.Body);
-            float line = FirstMatchHud.FontUnits(h.Scale) * 1.18f;
+            float line = FirstMatchHud.FontUnits(h.CssScale) * 1.18f;
             for (int i = 0; i < rows.Count; i++)
             {
                 var item = rows[i];
@@ -231,7 +231,7 @@ namespace AshAndIron.Game
                 string does = hero ? "" : FirstMatchUnitLines.Of(state, FirstMatchRaces.PlayerTeam, item.kind); // AI-483
                 int lines = FirstMatchRecruit.Lines(does.Length > 0, locked); float y = row.y + (row.height - lines * line) * .5f;
                 var nameStyle = TileNameStyle(); var costStyle = TileCostStyle(); int size = nameStyle.fontSize, small = costStyle.fontSize;
-                nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.Scale); nameStyle.normal.textColor = new Color(1f, .941f, .8f);
+                nameStyle.fontSize = costStyle.fontSize = FirstMatchHud.FontUnits(h.CssScale); nameStyle.normal.textColor = new Color(1f, .941f, .8f);
                 if (keeps) FitLabel(new Rect(x, y, width, line), item.kind + "  <color=#9BE37A>\u00b7  AUTO</color>", nameStyle);
                 else GUI.Label(new Rect(x, y, width, line), item.kind, nameStyle);
                 if (does.Length > 0) { y += line; costStyle.normal.textColor = new Color(.945f, .765f, .46f); FitLabel(new Rect(x, y, width, line), does, costStyle); }

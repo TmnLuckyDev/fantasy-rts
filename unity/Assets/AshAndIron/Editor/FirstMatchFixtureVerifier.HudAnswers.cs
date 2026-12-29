@@ -117,7 +117,7 @@ public static partial class FirstMatchFixtureVerifier
         p.Call("Issue", "Stop", 0, 0, 0);
         const string answer = "Holding. Won't fight back until ordered.";
         Equal(answer, (string)p.Ret("HeaderText", h), "hud_answers: STOP explains its effect");
-        True(LabelFits(answer, h.Notice, FirstMatchHud.FontUnits(h.Scale)), "hud_answers: STOP fits one line at 360 CSS px");
+        True(LabelFits(answer, h.Notice, FirstMatchHud.FontUnits(h.CssScale)), "hud_answers: STOP fits one line at 360 CSS px");
         for (int i = 0; i < 20; i++) FirstMatchSimulation.Step(s, NoThink);
         True(footman.hp < before, "hud_answers: the enemy really struck");
         Equal((10, 10, "Stop", enemyBefore), (footman.x, footman.y, footman.order, grunt.hp),

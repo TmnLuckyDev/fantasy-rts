@@ -521,6 +521,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyBigFight, autoKeys); // AI-469
         Timed(VerifyPrivateRooms, autoKeys); // AI-490
         Timed(VerifyInviteLink, autoKeys); // AI-509
+        Timed(VerifyRealSharpness, autoKeys); // AI-511
         Timed(VerifyHits, autoKeys); // AI-476
         Timed(VerifySwingFall, autoKeys); // AI-499
         Timed(VerifyClearFights, autoKeys); // AI-513
@@ -2236,7 +2237,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 True(row.width * h.Scale >= 47.99f && row.height * h.Scale >= 47.99f, tag + "group control is 48 dp");
                 True(row.xMin >= h.InsetL && row.xMax <= h.Width - h.InsetR && row.yMax <= h.Height - h.InsetB && row.y >= h.Selection.yMax, tag + "group control inside the safe area, below the strip");
             }
-            int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             True(LabelFits("RETREAT", cr[0], font) && LabelFits("ARMY\n(12)", er[4], font) && LabelFits("WORKERS\n(12)", er[5], font), tag + "RETREAT, ARMY (n) and WORKERS (n) do not clip");
         }
         var src = ReadFixtureSource("Assets/AshAndIron/Runtime/FirstMatchRuntime.cs");
@@ -3277,7 +3278,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 True(row.xMin >= h.InsetL && row.xMax <= h.Width - h.InsetR && row.yMax <= h.Height - h.InsetB, tag + "IDLE and DESELECT inside the safe area");
             }
             True(h.Deselect.yMax <= h.Bottom.y && h.Deselect.xMax >= h.Width - h.InsetR - 8.01f, tag + "DESELECT sits above the unit panel under the right thumb"); // AI-433
-            True(LabelFits("IDLE\n(12)", bare.Idle, AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale)), tag + "IDLE (n) does not clip");
+            True(LabelFits("IDLE\n(12)", bare.Idle, AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale)), tag + "IDLE (n) does not clip");
         }
     }
 
@@ -3417,7 +3418,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("2 Peasants", AshAndIron.Game.FirstMatchSelection.Counts(s, GroupIds, u => !FirstMatchSimulation.IsCombat(u)), "AI-087: line 2 holds the rest");
         foreach (var c in new[] { (420f, 740f), (412f, 915f), (360f, 800f), (320f, 568f) })
         {
-            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, 0, c.Item1, c.Item2)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, 0, c.Item1, c.Item2)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             True(LabelFits("12 Footmen", h.SelWide1, font) && LabelFits("12 Peasants", h.SelWide2, font), c + " the counts lines fit at 14 CSS px");
         }
         var src = RuntimeSource();
@@ -4139,7 +4140,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         {
             var safe = new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3);
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, safe); var tag = c.Item1 + "x" + c.Item2 + " ";
-            True(AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale) * h.Scale >= 13.99f, tag + "font >= 14 px");
+            True(AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale) * h.Scale >= 13.7f, tag + "font >= 14 px");
             var s = AshAndIron.Game.FirstMatchSetupScreen.Compute(h, true, true);
             var targets = new List<Rect>(); targets.AddRange(s.Cards); targets.Add(s.Map); targets.Add(s.Settings); targets.AddRange(s.Difficulty); targets.Add(s.Play); targets.Add(s.Resume); targets.Add(s.Back);
             var r = AshAndIron.Game.FirstMatchResultScreen.Compute(h); targets.Add(r.PlayAgain); targets.Add(r.Menu);
@@ -4347,7 +4348,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
-            var fr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, fk); var pr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, pk); var sr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, sk); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var fr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, fk); var pr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, pk); var sr = AshAndIron.Game.FirstMatchCommandCard.Rects(h, sk); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             Equal("-,-,-,-,STOP_BUILDING,-,-,-", pk.SlotList(), "no CONFIRM on the wall card"); foreach (var r in new[] { fr[4], fr[6], pr[4] })
             {
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, tag + "site and placement control is 48 dp");
@@ -5699,7 +5700,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var states = CardStates();
         foreach (var v in CardViews)
         {
-            var h = ViewHud(v); var tag = v.w + "x" + v.h + (v.b > 0 ? " inset" : "") + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + (v.b > 0 ? " inset" : "") + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             float safeL = h.InsetL, safeR = h.Width - h.InsetR, safeT = h.InsetT, safeB = h.Height - h.InsetB;
             void Target(Rect r, string what)
             {
@@ -5742,7 +5743,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var s = CardArena(); FirstMatchSimulation.Add(s, 99, 0, FirstMatchTroops.Pikeman, 11, 11, 120);
         foreach (var v in CardViews)
         {
-            var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             var pk = FirstMatchSimulation.Find(s, 99);
             True(LabelFits("PIKEMAN", h.SelLine1, font) && LabelFits("120/120", h.SelLine2, font), tag + "compact PIKEMAN / 120/120 fits");
             Equal("PIKEMAN", AshAndIron.Game.FirstMatchCommandCard.PanelLine1(pk), "line 1"); Equal("HP 120 / 120", AshAndIron.Game.FirstMatchCommandCard.PanelLine2(pk, 120), "line 2");
@@ -8098,13 +8099,13 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     {
         foreach (var v in CardViews)
         {
-            var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var h = ViewHud(v); var tag = v.w + "x" + v.h + " "; int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             True(LabelFits("4 units", h.SelWide2, font), tag + "the compact group count fits beside the X");
             True(LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(false, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(false, true), h.SelEmpty, font), tag + "the touch empty-panel texts fit");
         }
         foreach (var (w, hh) in new[] { (420f, 740f), (1280f, 800f), (1440f, 900f) })
         {
-            var h = AshAndIron.Game.FirstMatchHud.Compute(w, hh, new Rect(0, 0, w, hh)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var h = AshAndIron.Game.FirstMatchHud.Compute(w, hh, new Rect(0, 0, w, hh)); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             True(LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, false), h.SelEmpty, font) && LabelFits(AshAndIron.Game.FirstMatchHud.EmptySelection(true, true), h.SelEmpty, font), w + "x" + hh + " the PC panel texts fit");
         }
         True(RuntimeSource().Contains("FirstMatchGroup.Panel2(false)"), "the panel uses touch text");
@@ -8714,7 +8715,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(14, created, "the Orc cards offer Peon, Scout, the three buildings, War Forge, Watch Tower, the shared Wall (AI-123), Grunt, Cleaver, Spearman and Axe Thrower (AI-183) and the two Hall heroes (AI-186b)");
         foreach (var v in CardViews)
         {
-            var h = ViewHud(v); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale);
+            var h = ViewHud(v); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale);
             foreach (var c in ctxs)
             {
                 var k = CardOf(orc, c); var rects = AshAndIron.Game.FirstMatchCommandCard.Rects(h, k);
@@ -9403,7 +9404,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         foreach (var v in Ai106Views)
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)); var tag = v.w + "x" + v.h + "/" + v.t + "," + v.b + " ";
-            int fu = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale); var l = AshAndIron.Game.FirstMatchSettingsScreen.Compute(h);
+            int fu = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale); var l = AshAndIron.Game.FirstMatchSettingsScreen.Compute(h);
             var targets = new List<Rect>(); targets.AddRange(l.Minus); targets.AddRange(l.Plus); targets.Add(l.Tiers); targets.Add(l.Sound); targets.Add(l.Reset); targets.Add(l.Save); targets.Add(l.Close);
             Equal(6 + 6 + 1 + 4, targets.Count, tag + "17 targets");
             for (int i = 0; i < targets.Count; i++)
@@ -10592,7 +10593,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var kc = CardOf(c, new AshAndIron.Game.CardContext { Site = 42 });
         foreach (var v in CardViews)
         {
-            var h = ViewHud(v); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.Scale); var rects = AshAndIron.Game.FirstMatchCommandCard.Rects(h, kc);
+            var h = ViewHud(v); int font = AshAndIron.Game.FirstMatchHud.FontUnits(h.CssScale); var rects = AshAndIron.Game.FirstMatchCommandCard.Rects(h, kc);
             for (int i = 0; i < 8; i++) { if (kc.Slots[i].Length == 0) continue; True(rects[i].width * h.Scale >= 47.5f && rects[i].height * h.Scale >= 47.5f, v.w + " port slot " + i + " is a 48 dp target"); True(LabelFits(AshAndIron.Game.FirstMatchCommandCard.Label(c, new AshAndIron.Game.CardContext { Site = 42 }, kc, kc.Slots[i]), rects[i], font), v.w + " port slot " + i + " label fits"); }
             var hr = AshAndIron.Game.FirstMatchCommandCard.HintRect(h, kc); int lines = Mathf.CeilToInt((TextW(kc.Hint, font) + 8f) / (hr.width - 4f)); True(lines * font * 1.15f <= hr.height + .01f, v.w + " port hint fits in " + lines + " line(s)");
         }

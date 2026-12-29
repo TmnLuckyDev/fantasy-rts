@@ -160,7 +160,7 @@ public static partial class FirstMatchFixtureVerifier
                     var r = FirstMatchOnlineMenu.TroubleRect(h, leave);
                     True(r.xMin >= h.InsetL && r.xMax <= h.Width - h.InsetR && r.yMin >= h.Top.yMax && r.yMax <= h.Bottom.y, tag + "on the land (" + r + ")");
                     True(h.MiniBig.width == 0 || !r.Overlaps(h.MiniBig), tag + "clear of the minimap (" + r + " / " + h.MiniBig + ")");
-                    True((FirstMatchHud.FontUnits(h.Scale) + 1) * h.Scale >= 12f && r.width * h.Scale >= 280f, tag + "large enough to read");
+                    True((FirstMatchHud.FontUnits(h.CssScale) + 1) * h.Scale >= 12f && r.width * h.Scale >= 280f, tag + "large enough to read");
                 }
         }
     }

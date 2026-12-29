@@ -139,7 +139,7 @@ namespace AshAndIron.Game
         {
             var saved = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1));
-            EnsureStyles(h.Scale);
+            EnsureStyles(h.CssScale);
             Tint(new Rect(0, 0, h.Width, h.Height), new Color(0, 0, 0, .66f));
 
             float width = Mathf.Min(320, h.Width - h.InsetL - h.InsetR - 24);

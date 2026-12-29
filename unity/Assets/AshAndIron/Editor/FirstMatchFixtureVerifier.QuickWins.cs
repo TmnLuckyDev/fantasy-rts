@@ -116,7 +116,7 @@ public static partial class FirstMatchFixtureVerifier // AI-457 and AI-458: recr
         {
             var h = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y)); var l = FirstMatchResultScreen.Compute(h, false, default, true);
             True(l.Easier.height * h.Scale >= 47.99f && !l.Easier.Overlaps(l.PlayAgain) && !l.Easier.Overlaps(l.Menu) && l.Bottom <= h.Height, "result_best: the easier button fits at " + px);
-            True(LabelFits(FirstMatchResultScreen.EasierLabel(MatchSetup.Normal), l.Easier, FirstMatchHud.FontUnits(h.Scale)) && LabelFits("Time 99:59  ·  Best win 99:59", l.Time, FirstMatchHud.FontUnits(h.Scale)), "result_best: the labels fit at " + px);
+            True(LabelFits(FirstMatchResultScreen.EasierLabel(MatchSetup.Normal), l.Easier, FirstMatchHud.FontUnits(h.CssScale)) && LabelFits("Time 99:59  ·  Best win 99:59", l.Time, FirstMatchHud.FontUnits(h.CssScale)), "result_best: the labels fit at " + px);
         }
     }
 }
