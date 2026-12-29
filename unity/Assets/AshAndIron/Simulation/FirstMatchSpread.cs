@@ -37,18 +37,23 @@ namespace AshAndIron.Game.Rules
 
         static bool Leaving(MatchUnit v) => (v.order == "Move" || v.order == "Advance") && (v.x != v.targetX || v.y != v.targetY);
 
+        // AI-510: where a player's unit is sent must not depend on anything its seat cannot see. It judges a cell by its own units and buildings and by the
+        // enemies it sees now; where an enemy walks to stays hidden. The computer's army is judged by everything, as before.
+        static bool Ours(MatchState s, MatchUnit self, MatchUnit v) => v.team == self.team || !FirstMatchTwoSeats.HumanSeat(s, self.team);
+        static bool Known(MatchState s, MatchUnit self, MatchUnit v) => Ours(s, self, v) || FirstMatchSimulation.TeamSees(s, self.team, v);
+
         // A cell holds another live unit that is not walking away, or any structure.
         static bool HeldByOther(MatchState s, MatchUnit self, int x, int y)
         {
-            foreach (var v in s.units) if (v != self && v.hp > 0 && v.x == x && v.y == y && !Leaving(v)) return true;
-            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y) return true;
+            foreach (var v in s.units) if (v != self && v.hp > 0 && v.x == x && v.y == y && !Leaving(v) && Known(s, self, v)) return true;
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && Known(s, self, b)) return true;
             return false;
         }
 
         static bool CandidateFree(MatchState s, MatchUnit self, int x, int y)
         {
-            foreach (var v in s.units) if (v != self && v.hp > 0 && ((v.x == x && v.y == y) || ((v.order == "Move" || v.order == "Advance") && v.targetX == x && v.targetY == y))) return false;
-            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y) return false;
+            foreach (var v in s.units) if (v != self && v.hp > 0 && ((v.x == x && v.y == y && Known(s, self, v)) || ((v.order == "Move" || v.order == "Advance") && v.targetX == x && v.targetY == y && Ours(s, self, v)))) return false;
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && Known(s, self, b)) return false;
             return true;
         }
 
@@ -73,12 +78,19 @@ namespace AshAndIron.Game.Rules
         public static void SettleMove(MatchState s, MatchUnit u)
         {
             if (u.order != "Move" || FirstMatchRaces.IsShip(u.kind)) return;
-            bool covered = FirstMatchSimulation.IsWorker(u) && FirstMatchSimulation.StructureAt(s, u.targetX, u.targetY);
+            bool covered = FirstMatchSimulation.IsWorker(u) && FirstMatchSimulation.StructureAt(s, u.targetX, u.targetY) && KnownStructure(s, u, u.targetX, u.targetY);
             if (!covered && ((u.x == u.targetX && u.y == u.targetY) ||
                 Math.Max(Math.Abs(u.x - u.targetX), Math.Abs(u.y - u.targetY)) > SettleReach || !HeldByOther(s, u, u.targetX, u.targetY))) return;
             int limit = covered ? Math.Max(FirstMatchTerrain.Width(s), FirstMatchTerrain.Height(s)) : SettleRings;
             for (int rings = SettleRings; rings <= limit; rings = rings == limit ? limit + 1 : Math.Min(limit, rings * 2))
                 if (FindCell(s, u, u.targetX, u.targetY, rings, out int nx, out int ny)) { u.targetX = nx; u.targetY = ny; return; }
+        }
+
+        static bool KnownStructure(MatchState s, MatchUnit self, int x, int y)
+        {
+            foreach (var b in s.buildings) if (b.hp > 0 && b.x == x && b.y == y && Known(s, self, b)) return true;
+            foreach (var h in s.units) if (h.hp > 0 && h.x == x && h.y == y && FirstMatchSimulation.IsHeadquarters(h) && Known(s, self, h)) return true;
+            return false;
         }
 
         // An Idle combat unit sharing its cell with a lower-id friendly unit steps to the nearest free cell (a plain Move; the stack never persists).
@@ -106,10 +118,11 @@ namespace AshAndIron.Game.Rules
             return Math.Abs(x - b.x) <= (hall ? 2 : 1) && y > b.y && y - b.y <= (hall ? 3 : 2);
         }
 
-        public static bool Hidden(MatchState s, int x, int y)
+        // `self`: judge by what its seat knows (AI-510); without it by every building.
+        public static bool Hidden(MatchState s, int x, int y, MatchUnit self = null)
         {
-            foreach (var b in s.buildings) if (Covers(b, x, y)) return true;
-            foreach (var u in s.units) if (FirstMatchSimulation.IsHeadquarters(u) && Covers(u, x, y)) return true;
+            foreach (var b in s.buildings) if (Covers(b, x, y) && (self == null || Known(s, self, b))) return true;
+            foreach (var u in s.units) if (FirstMatchSimulation.IsHeadquarters(u) && Covers(u, x, y) && (self == null || Known(s, self, u))) return true;
             var map = FirstMatchTerrain.Of(s)?.Map; if (map == null || y <= 0) return false;
             var tile = map.TileAt(x, y - 1);
             return tile == MapTile.Forest || tile == MapTile.Rock || tile == MapTile.Mine || tile == MapTile.Quarry;
@@ -135,35 +148,44 @@ namespace AshAndIron.Game.Rules
         {
             foreach (var v in s.units)
             {
-                if (v == self || !Soldier(v)) continue;
-                bool leaving = Leaving(v); int vx = leaving ? v.targetX : v.x, vy = leaving ? v.targetY : v.y;
+                if (v == self || !Soldier(v) || !Known(s, self, v)) continue;
+                bool leaving = Ours(s, self, v) && Leaving(v); int vx = leaving ? v.targetX : v.x, vy = leaving ? v.targetY : v.y;
                 if (Math.Abs(vx - x) + Math.Abs(vy - y) == 1) return true;
             }
             return false;
         }
 
-        public static void Muster(MatchState s, MatchUnit self, bool set, ref int x, ref int y)
+        // AI-510: false = no free cell at all, the soldier stays by the door. With nothing free within MusterReach the search widens, and then the distance alone decides.
+        public static bool Muster(MatchState s, MatchUnit self, bool set, ref int x, ref int y)
         {
-            if (set && CandidateFree(s, self, x, y)) return;
+            if (set && CandidateFree(s, self, x, y)) return true;
+            for (int reach = MusterReach; reach <= MusterReach * 4; reach *= 2)
+                if (Search(s, self, reach, ref x, ref y)) return true;
+            return false;
+        }
+
+        static bool Search(MatchState s, MatchUnit self, int reach, ref int x, ref int y)
+        {
             bool firstLand = FirstMatchTerrain.Of(s) == null;
-            const int Side = 2 * MusterReach + 1;
+            int Side = 2 * reach + 1;
             var seen = new bool[Side * Side]; var queue = new int[Side * Side]; int head = 0, tail = 0, cx = x, cy = y;
-            seen[MusterReach * Side + MusterReach] = true; queue[tail++] = MusterReach * Side + MusterReach;
+            seen[reach * Side + reach] = true; queue[tail++] = reach * Side + reach;
             int tier = 4, best = int.MaxValue, order = int.MaxValue;
             while (head < tail)
             {
-                int i = queue[head++], lx = i % Side, ly = i / Side, nx = cx - MusterReach + lx, ny = cy - MusterReach + ly;
+                int i = queue[head++], lx = i % Side, ly = i / Side, nx = cx - reach + lx, ny = cy - reach + ly;
                 if (lx > 0) Reach(i - 1, nx - 1, ny);
                 if (lx < Side - 1) Reach(i + 1, nx + 1, ny);
                 if (ly > 0) Reach(i - Side, nx, ny - 1);
                 if (ly < Side - 1) Reach(i + Side, nx, ny + 1);
                 if ((firstLand && FirstMatchSimulation.InPassage(nx, ny)) || !CandidateFree(s, self, nx, ny)) continue;
                 int d = (nx - cx) * (nx - cx) + (ny - cy) * (ny - cy);
-                int t = Hidden(s, nx, ny) ? 3 : OnRoad(s, self.team, nx, ny) ? 2 : SoldierBeside(s, self, nx, ny) ? 1 : 0;
+                int t = reach > MusterReach ? 0 : Hidden(s, nx, ny, self) ? 3 : OnRoad(s, self.team, nx, ny) ? 2 : SoldierBeside(s, self, nx, ny) ? 1 : 0;
                 if (t > tier || (t == tier && d > best)) continue;
                 int o = FirstMatchSimulation.SeatOrder(s, self.team, nx, ny); if (t == tier && d == best && o > order) continue;
                 tier = t; best = d; order = o; x = nx; y = ny;
             }
+            return tier < 4;
 
             void Reach(int i, int nx, int ny) { if (!seen[i] && FirstMatchTerrain.IsPassable(s, nx, ny)) { seen[i] = true; queue[tail++] = i; } }
         }

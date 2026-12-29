@@ -29,3 +29,9 @@ for (const [name, s] of Object.entries(SCRIPTS)) {
   list.sort((a, b) => a.tick - b.tick || a.seat - b.seat);
   writeFileSync(`p1-muster-${name}.replay`, rows.concat(list.map(c => c.line)).join('\n') + '\n');
 }
+
+// AI-510: an enemy worker that seat 0 cannot see walks to the cell of seat 0's rally before the soldiers are trained. They go where they would go without it.
+const unseen = ['AIREPLAY 1', 'setup human orc normal nocomputer', 'settings first-land 500 3000,3000,3000 0,0,0 0,0,0 0', 'ticks 1300', 'every 5',
+  'cmd 1 0 Build 2 9 9 0 0 0 Barracks', 'cmd 1 1 Issue 8 22 6 0 0 0 Move', 'cmd 2 0 Build 3 9 16 0 0 0 Farm', 'cmd 600 0 RallySet 12 22 6 0 0 0 -',
+  ...[0, 1, 2].map(n => `cmd ${610 + n * 2} 0 Train 12 0 0 0 0 0 Footman`)];
+writeFileSync('p1-muster-unseen.replay', unseen.join('\n') + '\n');
