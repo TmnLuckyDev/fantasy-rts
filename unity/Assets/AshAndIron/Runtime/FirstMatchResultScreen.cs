@@ -158,7 +158,7 @@ namespace AshAndIron.Game
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.CssScale), control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - w) * .5f, room = h.Height - h.InsetT - h.InsetB - 20;
-            float titleH = fu * 2.55f, verdictH = fu * 2.6f, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
+            float titleH = fu * 2.55f, verdictH = fu * 2.6f + 1, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
             float buttonsH = 8 + control + (third ? 8 + control : 0), noteH = note ? fu * 2.6f : 0, rowFull = fu * 1.45f, rowLeast = fu * 1.15f, artLeast = 48, artMost = 150;
             float fixedH = titleH + verdictH + 2 * smallH + medalH + lineH + buttonsH + noteH + 10;
             float row = Mathf.Clamp((room - fixedH - artLeast) / 9f, rowLeast, rowFull), art = Mathf.Clamp(room - fixedH - 9 * row, artLeast, artMost);
@@ -197,7 +197,7 @@ namespace AshAndIron.Game
             float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.CssScale), control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss), inner = h.Width - h.InsetL - h.InsetR;
             float pw = Mathf.Min(inner - 36 * u, 700 * u), x = h.InsetL + (inner - pw) * .5f, g = 16 * u, col = (pw - g) * .5f, rx = x + col + g;
             float top = h.InsetT + 8 * u, bottom = h.Height - h.InsetB - 8 * u, room = bottom - top;
-            float titleH = fu * 2.3f, verdictH = fu * 2.6f, smallH = fu * 1.3f, buttonsH = control + (third ? vgap(u) + control : 0);
+            float titleH = fu * 2.3f, verdictH = fu * 2.6f + 1, smallH = fu * 1.3f, buttonsH = control + (third ? vgap(u) + control : 0);
             float art = Mathf.Clamp(room - titleH - verdictH - 2 * smallH - buttonsH - vgap(u), 0, 90 * u);
             float y = top + Mathf.Max(0, (room - (titleH + art + verdictH + 2 * smallH + vgap(u) + buttonsH)) * .5f);
             l.Title = new Rect(x, y, col, titleH); y += titleH;

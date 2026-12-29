@@ -139,7 +139,7 @@ public static partial class FirstMatchFixtureVerifier
                 foreach (var count in new[] { 2, 5 })
                 {
                     var h = FirstMatchHud.Compute(size.x * ratio, size.y * ratio, new Rect(0, 0, size.x * ratio, size.y * ratio), ratio);
-                    var l = FirstMatchPick.Compute(h, PickKind.Opponent, 5, false, count); float fu = FirstMatchHud.FontUnits(h.Scale), css = h.Scale / ratio;
+                    var l = FirstMatchPick.Compute(h, PickKind.Opponent, 5, false, count); float fu = FirstMatchHud.FontUnits(h.CssScale), css = h.Scale / ratio;
                     string at = "AI-136: " + size + " @" + ratio + " styles " + count + (big ? " large " : " ");
                     True(l.Panel.y >= -.01f && l.Panel.yMax <= h.Height + .01f, at + "the sheet is on the screen");
                     foreach (var r in l.Rows) True(r.height * css >= 47.9f && r.yMax <= l.Styles[0].y + .01f, at + "a race row is 48 dp and above the styles, " + r.size * css);

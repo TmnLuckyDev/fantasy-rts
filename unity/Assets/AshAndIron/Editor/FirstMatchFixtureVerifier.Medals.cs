@@ -139,7 +139,7 @@ public static partial class FirstMatchFixtureVerifier // AI-472: medals, the nex
     {
         foreach (var px in new[] { new Vector2(320, 568), new Vector2(360, 640), new Vector2(412, 915) })
         {
-            var h = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y)); float fu = FirstMatchHud.FontUnits(h.Scale); string at = " at " + px;
+            var h = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y)); float fu = FirstMatchHud.FontUnits(h.CssScale); string at = " at " + px;
             foreach (var (button, line, note) in new[] { (true, false, false), (true, true, false), (true, true, true), (false, true, false) })
             {
                 var l = FirstMatchResultScreen.Compute(h, false, default, button, 3, line, note);
@@ -172,7 +172,7 @@ public static partial class FirstMatchFixtureVerifier // AI-472: medals, the nex
             {
                 var hd = FirstMatchHud.Compute(px.x * d, px.y * d, new Rect(0, 0, px.x * d, px.y * d), d); var lobby = FirstMatchSetupScreen.Compute(hd, false, false, 5, true);
                 True(lobby.Medals.width * hd.Scale / d >= 47.99f && lobby.Medals.height >= Mathf.Min(48f * hd.UnitsPerCss, FirstMatchHud.MaxControlUnits) - .01f && !lobby.Medals.Overlaps(lobby.Help), "medals: the lobby button on a sharp screen" + at + " x" + d);
-                True(LabelFits("Game lobby", new Rect(0, 0, lobby.Medals.x - lobby.Header.x - 4, lobby.Header.height), Mathf.Max(10, FirstMatchHud.FontUnits(hd.Scale) + 1)), "medals: the lobby heading fits on a sharp screen" + at + " x" + d);
+                True(LabelFits("Game lobby", new Rect(0, 0, lobby.Medals.x - lobby.Header.x - 4, lobby.Header.height), Mathf.Max(10, FirstMatchHud.FontUnits(hd.CssScale) + 1)), "medals: the lobby heading fits on a sharp screen" + at + " x" + d);
             }
         }
         foreach (var id in FirstMatchMedals.Play) True(FirstMatchHudIcons.Get("medal-" + id) != null, "medals: " + id + " has a picture");

@@ -104,7 +104,7 @@ public static partial class FirstMatchFixtureVerifier
             var h = FirstMatchHud.Compute(v.x, v.y, new Rect(0, 0, v.x, v.y)); var strip = FirstMatchHud.TrainStrip(h); string at = " at " + v.x;
             True(strip.y >= h.Bottom.y && strip.yMax <= h.LowerRow.y && !strip.Overlaps(h.Selection), "training_ux: the queue is the upper order row, no band of its own" + at);
             var toggle = FirstMatchTraining.Toggle(h);
-            True(LabelFits("TRAIN\nx5", toggle, FirstMatchHud.FontUnits(h.Scale)), "training_ux: the toggle label fits" + at);
+            True(LabelFits("TRAIN\nx5", toggle, FirstMatchHud.FontUnits(h.CssScale)), "training_ux: the toggle label fits" + at);
             foreach (var r in new[] { toggle, FirstMatchTraining.Icon(h, 0), FirstMatchTraining.Icon(h, 1) })
             {
                 True(r.width * h.Scale >= 47.99f && r.height * h.Scale >= 47.99f, "training_ux: 48 dp" + at);

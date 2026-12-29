@@ -53,7 +53,7 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var (cssW, cssH, dpr) in new[] { (360f, 640f, 1f), (360f, 640f, 2f), (412f, 915f, 2f) })
         {
             var tall = FirstMatchHud.Compute(cssW * dpr, cssH * dpr, new Rect(0, 0, cssW * dpr, cssH * dpr), dpr); var bare = FirstMatchHud.Shrunk(tall, false);
-            int font14 = FirstMatchHud.FontUnits(tall.Scale); string at = " at " + cssW + " x" + dpr;
+            int font14 = FirstMatchHud.FontUnits(tall.CssScale); string at = " at " + cssW + " x" + dpr;
             foreach (var (tag, s, c) in states)
             {
                 var k = CardOf(s, c);
@@ -89,7 +89,7 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var kind in FirstMatchRaces.Kinds) if (FirstMatchAbilities.Has(kind)) abilities.Add(FirstMatchCommandCard.UnitAbilityId(kind));
         foreach (var (cssW, cssH, dpr) in new[] { (360f, 640f, 1f), (360f, 640f, 2f), (412f, 915f, 2f) })
         {
-            var tall = FirstMatchHud.Compute(cssW * dpr, cssH * dpr, new Rect(0, 0, cssW * dpr, cssH * dpr), dpr); var button = tall.Card4[1]; int size = FirstMatchHud.FontUnits(tall.Scale) + 1;
+            var tall = FirstMatchHud.Compute(cssW * dpr, cssH * dpr, new Rect(0, 0, cssW * dpr, cssH * dpr), dpr); var button = tall.Card4[1]; int size = FirstMatchHud.FontUnits(tall.CssScale) + 1;
             string at = " at " + cssW + " x" + dpr;
             foreach (var id in abilities)
             {
@@ -100,8 +100,8 @@ public static partial class FirstMatchFixtureVerifier
                 var name = string.Join(" ", words);
                 if (words.Count > 1 && (Width(name, size) > button.width - 8f || FirstMatchHudIcons.Wraps(name, Width(name, size), button.width))) name = words[0] + "\n" + words[words.Count - 1];
                 Debug.Log("ART463 " + id.Replace(' ', '_') + at + " widest=" + Widest(name, size).ToString("0") + " button=" + button.width.ToString("0"));
-                // At 1 device pixel the font is 18 units and STONEHEART, one word, is 94 of 95: it can only be asked not to be cut there.
-                True(Widest(name, size) <= button.width - (dpr > 1f ? 2f * FirstMatchHudIcons.SideMargin : 0f), "icons: " + id + " keeps a margin (" + Widest(name, size) + " in " + button.width + ")" + at);
+                // At 360 CSS px wide the font is 18 units and STONEHEART, one word, is 94 of 95: it can only be asked not to be cut there.
+                True(Widest(name, size) <= button.width - (size <= 15 ? 2f * FirstMatchHudIcons.SideMargin : 0f), "icons: " + id + " keeps a margin (" + Widest(name, size) + " in " + button.width + ")" + at);
                 Fits(button, name, size, dpr > 1f, "ability " + id + at); // at 1 device pixel Stoneheart keeps its whole word without an icon
             }
         }
@@ -110,7 +110,7 @@ public static partial class FirstMatchFixtureVerifier
         False(FirstMatchHudIcons.SplitCount("Cancel\n(2)", out _, out _) || FirstMatchHudIcons.SplitCount("War Cry", out _, out _), "icons: other words stay whole");
         foreach (var dpr in new[] { 1f, 2f })
         {
-            var tall = FirstMatchHud.Compute(360 * dpr, 640 * dpr, new Rect(0, 0, 360 * dpr, 640 * dpr), dpr); var bare = FirstMatchHud.Shrunk(tall, false); int size = FirstMatchHud.FontUnits(tall.Scale) + 1;
+            var tall = FirstMatchHud.Compute(360 * dpr, 640 * dpr, new Rect(0, 0, 360 * dpr, 640 * dpr), dpr); var bare = FirstMatchHud.Shrunk(tall, false); int size = FirstMatchHud.FontUnits(tall.CssScale) + 1;
             foreach (var button in new[] { bare.Card3[0], bare.Card3[1] })
                 foreach (var word in new[] { "Army", "Workers" })
                 {

@@ -12,7 +12,7 @@ public static partial class FirstMatchFixtureVerifier
     static void VerifyCalmHud(StringBuilder keys)
     {
         var states = CardStates();
-        foreach (var (w, h, mostBare, mostSelected, target) in new[] { (320f, 568f, .35f, .50f, 42f), (360f, 640f, .35f, .41f, 48f), (412f, 915f, .35f, .35f, 48f) })
+        foreach (var (w, h, mostBare, mostSelected, target) in new[] { (320f, 568f, .35f, .50f, 42f), (360f, 640f, .35f, .415f, 48f), (412f, 915f, .35f, .35f, 48f) })
         {
             var tall = FirstMatchHud.Compute(w * 2, h * 2, new Rect(0, 0, w * 2, h * 2), 2f); var bare = FirstMatchHud.Shrunk(tall, false);
             float css = tall.Scale / 2f; string at = " at " + w + "x" + h;

@@ -1287,7 +1287,7 @@ namespace AshAndIron.Game
             if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
             if(state==null)return;
             EnsureHudStyles();
-            var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
+            var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.CssScale);
             // A hint press can arrive at IMGUI before or after Update has dismissed it.
             if(Event.current.type==EventType.MouseDown&&HoldHintGuiHit(h,Event.current.mousePosition))Event.current.Use();
             GuardEconomyGui(h);
@@ -1314,7 +1314,7 @@ namespace AshAndIron.Game
             if(h.Idle.width>0){ // AI-460: the IDLE chip is in the order row while nothing is selected
             if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
             DrawIdleChip(h.Idle,idleCount);}
-            if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.Scale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
+            if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.CssScale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
             if(!h.Short)DrawSelection(h);
             Locked(false);
             DrawMinimap(h);
@@ -1767,7 +1767,7 @@ namespace AshAndIron.Game
                 if(buildInfoKind.Length==0)GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),FirstMatchSheet.InfoHint,st);
                 else
                 {
-                    var info=FirstMatchSheet.PickInfo(state,buildInfoKind);int size=st.fontSize;if(FirstMatchComfort.LargeText){var c=new GUIContent(info);while(st.fontSize>FirstMatchHud.NormalFont(h.Scale)&&st.CalcHeight(c,l.InfoText.width)>l.InfoText.height)st.fontSize--;}
+                    var info=FirstMatchSheet.PickInfo(state,buildInfoKind);int size=st.fontSize;if(FirstMatchComfort.LargeText){var c=new GUIContent(info);while(st.fontSize>FirstMatchHud.NormalFont(h.CssScale)&&st.CalcHeight(c,l.InfoText.width)>l.InfoText.height)st.fontSize--;}
                     GUI.Label(l.InfoText,info,st);st.fontSize=size;
                     bool can=!paused&&FirstMatchSheet.TileReason(state,buildInfoKind).Length==0;
                     if(Btn(l.Build,FirstMatchSheet.BuildLabel,can?modeOnStyle:systemButtonStyle)&&can)BuildButtonTap(); // AI-432
@@ -2061,7 +2061,7 @@ namespace AshAndIron.Game
             if(FirstMatchCommandCard.IsTrainId(id))
             {
                 var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
-                string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().Scale),out trainFit); // AI-125
+                string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().CssScale),out trainFit); // AI-125
                 if(FirstMatchRaces.IsHero(kind)&&HeroTaken())return name+"\n<color=#D4C7AF>One hero</color>\n<color=#D4C7AF>at a time</color>"; // AI-475: why, not a price
                 string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
                 return name+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
@@ -2137,7 +2137,7 @@ namespace AshAndIron.Game
             }
 
             GUI.Label(new Rect(rect.x, rect.y, rect.width, lineHeight), title, resourceStyle);
-            if (limit >= 0 && amountWidth > rect.width)
+            if (limit >= 0 && amountWidth > rect.width + .5f) // AI-511: the tile is often cut to the amount's exact width; rounding must not split it
             {
                 GUI.Label(new Rect(rect.x, rect.y + lineHeight, rect.width, lineHeight), value + "/", resourceStyle);
                 GUI.Label(new Rect(rect.x, rect.y + 2 * lineHeight, rect.width, lineHeight), limit.ToString(), resourceStyle);

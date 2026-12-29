@@ -110,7 +110,8 @@ namespace AshAndIron.Game
             float rx = right - Margin - 4 * rw + 2;
             for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 4, rw - 2, 34);
             bool large = FirstMatchComfort.LargeText; // AI-473: two taller text lines and the HQ bar under them
-            l.Top = new Rect(0, 0, l.Width, ty + (large ? Mathf.Max(menuH + 4, 66f) : menuH + 4)); // AI-460: no message lines in the top bar
+            float hqY = large ? Mathf.Max(48f, 4f + 2 * Mathf.Max(17f, font * 1.15f)) : 38f; // AI-511: under both text lines; large text on a 320 wide page needs more than 48
+            l.Top = new Rect(0, 0, l.Width, ty + (large ? Mathf.Max(menuH + 4, hqY + 18f) : menuH + 4)); // AI-460: no message lines in the top bar
 
             float cx = left + Margin, cw = inner - 2 * Margin;
             float rowY = l.Height - l.InsetB - BottomMargin - l.ControlH, ly = rowY - VGap - l.ControlH, uy = ly - VGap - l.ControlH, sy = uy - VGap - l.StripH;
@@ -159,8 +160,8 @@ namespace AshAndIron.Game
             // AI-371: the HQ HP bar under the resource tiles; wide layouts put it between BASE and the tiles.
             float hqW = 4 * rw - 2;
             bool wide = right - l.Base.xMax >= 438;
-            l.HqBar = !wide ? new Rect(l.Resources[0].x, ty + (large ? 48 : 38), hqW, 16)
-                : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 4 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + (large ? 48 : 38), hqW, 4));
+            l.HqBar = !wide ? new Rect(l.Resources[0].x, ty + hqY, hqW, 16)
+                : (l.Resources[0].x - l.Base.xMax - 2 * Gap >= 90 ? new Rect(l.Base.xMax + Gap, ty + 4 + 8, l.Resources[0].x - l.Base.xMax - 2 * Gap, 17) : new Rect(l.Resources[0].x, ty + hqY, hqW, 4));
             // AI-376: a big minimap floats at the top right of the land, under the top bar: at least MiniBigPx screen pixels of map. Zero when it does not fit above the alert slot.
             float mb = Mathf.Ceil((MiniBigPx + 2 * MiniBigBorder) / Mathf.Min(1f, css));
             var big = new Rect(right - Margin - mb, l.Top.yMax + Gap, mb, mb);
