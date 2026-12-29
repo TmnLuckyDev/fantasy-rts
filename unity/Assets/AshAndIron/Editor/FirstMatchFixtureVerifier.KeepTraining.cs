@@ -58,8 +58,17 @@ public static partial class FirstMatchFixtureVerifier
         Equal("", FirstMatchTroops.Train(s, 0, home.id, footman, out _), "keep_training: a normal order"); Step();
         Equal(1, home.queued, "keep_training: nothing added behind a queued order");
 
+        // the seat is the sender's: the other seat can neither switch this one off nor switch on for it
+        FirstMatchCommands.Apply(s, new MatchCommand(1, s.tick, MatchCommandKind.KeepTraining, target: 0, extra: footman));
+        FirstMatchCommands.Apply(s, new MatchCommand(1, s.tick, MatchCommandKind.KeepTraining, target: 1, extra: footman));
+        True(FirstMatchKeepTraining.IsOn(s, 0, footman) && !s.keep.Exists(e => e / 100 == 1), "keep_training: a seat switches only its own");
+
         // cancelling a chosen soldier switches that soldier off
+        int gold = s.bank[0], wood = s.bank[1];
         FirstMatchTroops.CancelNewest(s, 0, home.id, out _);
+        True(s.bank[0] == gold + FirstMatchTroops.GoldCost(footman) && s.bank[1] == wood + FirstMatchTroops.UnitWood(footman), "keep_training: cancel pays back what was paid");
+        Step(); Equal(gold + FirstMatchTroops.GoldCost(footman) - FirstMatchTroops.GoldCost(pikeman), s.bank[0], "keep_training: only the soldier still on starts again");
+        FirstMatchTroops.CancelNewest(s, 0, home.id, out _); Set(pikeman, true);
         True(!FirstMatchKeepTraining.IsOn(s, 0, footman) && FirstMatchKeepTraining.IsOn(s, 0, pikeman), "keep_training: cancel switches that one off");
         Equal("", Set(pikeman, false), "keep_training: off"); Equal(0, s.keep.Count, "keep_training: empty again");
 
