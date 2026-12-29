@@ -14,10 +14,15 @@ namespace AshAndIron.Game
         const string WebPreviousKey = "AshAndIron.FirstMatch.Save.Previous";
         const string WebSavedAtKey = "AshAndIron.FirstMatch.Save.At"; // AI-092: UTC ticks of the last write, for the menu
 
+        // AI-523: a path ending in ".mission" is the mission's slot, with its own web keys. Each slot holds only its own kind of match.
+        public const string MissionSuffix = ".mission";
+        static bool MissionSlot(string path) => path != null && path.EndsWith(MissionSuffix, StringComparison.Ordinal);
+        static string Web(string path, string key) => MissionSlot(path) ? key.Replace(".FirstMatch.", ".Mission.") : key;
+
         public static bool HasAny(string path)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            try { return PlayerPrefs.HasKey(WebCurrentKey) || PlayerPrefs.HasKey(WebPreviousKey); }
+            try { return PlayerPrefs.HasKey(Web(path, WebCurrentKey)) || PlayerPrefs.HasKey(Web(path, WebPreviousKey)); }
             catch { return true; }
 #else
             return File.Exists(path) || File.Exists(path + ".previous");
@@ -28,7 +33,7 @@ namespace AshAndIron.Game
         public static long SavedAtTicks(string path)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            try { return long.TryParse(PlayerPrefs.GetString(WebSavedAtKey, ""), out var t) ? t : 0; } catch { return 0; }
+            try { return long.TryParse(PlayerPrefs.GetString(Web(path, WebSavedAtKey), ""), out var t) ? t : 0; } catch { return 0; }
 #else
             try { return File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks : 0; } catch { return 0; }
 #endif
@@ -38,11 +43,12 @@ namespace AshAndIron.Game
         public static void Save(string path, MatchState state, Action beforeFlush = null)
         {
             if (!IsValid(state)) throw new InvalidDataException("Refusing to persist an invalid match state.");
+            if (FirstMatchMissions.Is(state) != MissionSlot(path)) throw new InvalidDataException("A mission and a skirmish have their own save slots.");
 #if UNITY_WEBGL && !UNITY_EDITOR
-            var current = PlayerPrefs.GetString(WebCurrentKey, "");
-            if (TryParse(current, out _)) PlayerPrefs.SetString(WebPreviousKey, current);
-            PlayerPrefs.SetString(WebCurrentKey, Text(state));
-            PlayerPrefs.SetString(WebSavedAtKey, DateTime.UtcNow.Ticks.ToString());
+            var current = PlayerPrefs.GetString(Web(path, WebCurrentKey), "");
+            if (TryParse(current, out _)) PlayerPrefs.SetString(Web(path, WebPreviousKey), current);
+            PlayerPrefs.SetString(Web(path, WebCurrentKey), Text(state));
+            PlayerPrefs.SetString(Web(path, WebSavedAtKey), DateTime.UtcNow.Ticks.ToString());
             beforeFlush?.Invoke();
             PlayerPrefs.Save();
 #else
@@ -65,19 +71,20 @@ namespace AshAndIron.Game
 #if UNITY_WEBGL && !UNITY_EDITOR
             try
             {
-                var current = PlayerPrefs.GetString(WebCurrentKey, "");
-                if (TryParse(current, out state))
+                var current = PlayerPrefs.GetString(Web(path, WebCurrentKey), "");
+                if (TryParse(current, out state) && FirstMatchMissions.Is(state) == MissionSlot(path))
                 {
                     result = MatchSaveLoadResult.Current;
                     return true;
                 }
 
-                var previous = PlayerPrefs.GetString(WebPreviousKey, "");
-                if (!TryParse(previous, out var savedPrevious)) return false;
+                state = null;
+                var previous = PlayerPrefs.GetString(Web(path, WebPreviousKey), "");
+                if (!TryParse(previous, out var savedPrevious) || FirstMatchMissions.Is(savedPrevious) != MissionSlot(path)) return false;
                 state = savedPrevious;
                 if (!restorePrevious) { result = MatchSaveLoadResult.PreviousReadOnly; return true; }
                 if (!string.IsNullOrEmpty(current)) ArchiveWebValue(current);
-                PlayerPrefs.SetString(WebCurrentKey, previous);
+                PlayerPrefs.SetString(Web(path, WebCurrentKey), previous);
                 PlayerPrefs.Save();
                 result = MatchSaveLoadResult.PreviousRestored;
                 return true;
@@ -88,14 +95,15 @@ namespace AshAndIron.Game
                 return state != null;
             }
 #else
-            if (TryRead(path, out state))
+            if (TryRead(path, out state) && FirstMatchMissions.Is(state) == MissionSlot(path))
             {
                 result = MatchSaveLoadResult.Current;
                 return true;
             }
 
+            state = null;
             string previous = path + ".previous";
-            if (!TryRead(previous, out var savedPrevious)) return false;
+            if (!TryRead(previous, out var savedPrevious) || FirstMatchMissions.Is(savedPrevious) != MissionSlot(path)) return false;
             state = savedPrevious;
             if (!restorePrevious) { result = MatchSaveLoadResult.PreviousReadOnly; return true; }
             try
@@ -117,10 +125,10 @@ namespace AshAndIron.Game
 #if UNITY_WEBGL && !UNITY_EDITOR
             try
             {
-                if (PlayerPrefs.HasKey(WebCurrentKey)) ArchiveWebValue(PlayerPrefs.GetString(WebCurrentKey));
-                if (PlayerPrefs.HasKey(WebPreviousKey)) ArchiveWebValue(PlayerPrefs.GetString(WebPreviousKey));
-                PlayerPrefs.DeleteKey(WebCurrentKey);
-                PlayerPrefs.DeleteKey(WebPreviousKey);
+                if (PlayerPrefs.HasKey(Web(path, WebCurrentKey))) ArchiveWebValue(PlayerPrefs.GetString(Web(path, WebCurrentKey)));
+                if (PlayerPrefs.HasKey(Web(path, WebPreviousKey))) ArchiveWebValue(PlayerPrefs.GetString(Web(path, WebPreviousKey)));
+                PlayerPrefs.DeleteKey(Web(path, WebCurrentKey));
+                PlayerPrefs.DeleteKey(Web(path, WebPreviousKey));
                 PlayerPrefs.Save();
                 return true;
             }
@@ -134,6 +142,40 @@ namespace AshAndIron.Game
             }
             catch { return false; }
 #endif
+        }
+
+        // AI-523: the stored text of one generation, "" when there is none.
+        internal static string Stored(string path, bool previous)
+        {
+            try
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                return PlayerPrefs.GetString(Web(path, previous ? WebPreviousKey : WebCurrentKey), "");
+#else
+                var file = previous ? path + ".previous" : path;
+                return File.Exists(file) ? File.ReadAllText(file) : "";
+#endif
+            }
+            catch { return ""; }
+        }
+
+        // AI-523: drops a mission slot. A skirmish save is never deleted.
+        internal static void DeleteMission(string path)
+        {
+            if (!MissionSlot(path)) return;
+            try
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                PlayerPrefs.DeleteKey(Web(path, WebCurrentKey));
+                PlayerPrefs.DeleteKey(Web(path, WebPreviousKey));
+                PlayerPrefs.DeleteKey(Web(path, WebSavedAtKey));
+                PlayerPrefs.Save();
+#else
+                File.Delete(path);
+                File.Delete(path + ".previous");
+#endif
+            }
+            catch { }
         }
 
         public static bool IsValid(MatchState state)

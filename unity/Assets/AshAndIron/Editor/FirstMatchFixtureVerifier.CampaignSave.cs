@@ -1,0 +1,130 @@
+using System;
+using System.IO;
+using System.Text;
+using AshAndIron.Game;
+using AshAndIron.Game.Rules;
+using static AshAndIron.Game.Rules.MissionScript;
+
+public static partial class FirstMatchFixtureVerifier
+{
+    // AI-523: the mission's own save slot, the progress record and the stars, on the AI-522 test missions.
+    static void VerifyCampaignSave(StringBuilder keys)
+    {
+        FirstMatchMapSource.Install();
+        var list = TestMissions();
+        var before = FirstMatchMissions.Extra;
+        var folder = Path.Combine(Path.GetTempPath(), "ashiron-campaign-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        FirstMatchMissions.Extra = id => list.Find(d => d.id == id);
+        try
+        {
+            CampaignSlotScript(list, Path.Combine(folder, "first-match.json"));
+            CampaignRecordScript(list);
+        }
+        finally { FirstMatchMissions.Extra = before; Directory.Delete(folder, true); }
+        keys.Append(" campaign_save=1");
+    }
+
+    static bool Refused(Action write)
+    {
+        try { write(); return false; }
+        catch (InvalidDataException) { return true; }
+    }
+
+    static void CampaignSlotScript(System.Collections.Generic.List<MissionDef> list, string path)
+    {
+        var slot = CampaignSave.PathFor(path);
+        var skirmish = FirstMatchSimulation.NewMatch();
+        var whole = FirstMatchSimulation.NewMission("test-hold");
+        var half = FirstMatchSimulation.NewMission("test-hold");
+        Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "nothing saved yet");
+        True(Refused(() => MatchSaveStore.Save(path, half)), "the skirmish slot refuses a mission");
+        True(Refused(() => CampaignSave.Write(path, skirmish)), "the mission slot refuses a skirmish");
+        MatchSaveStore.Save(path, skirmish);
+        var skirmishText = File.ReadAllText(path);
+        MissionSteps(whole, 8 * Second); MissionSteps(half, 8 * Second);
+        CampaignSave.Write(path, half); CampaignSave.Write(path, half);
+        Equal(skirmishText, File.ReadAllText(path), "a mission leaves the skirmish save alone");
+
+        True(CampaignSave.TryLoad(path, out var resumed, out var info) && info.CanResume && info.MissionId == "test-hold" && info.Reason == "", "resume");
+        MissionSteps(whole, 600 * Second); MissionSteps(resumed, 600 * Second);
+        True(whole.outcome.Length > 0, "the mission ends");
+        Equal(MatchHash.Compute(whole), MatchHash.Compute(resumed), "a break does not change the end");
+
+        var missionText = File.ReadAllText(slot);
+        MatchSaveStore.Save(path, skirmish);
+        Equal(missionText, File.ReadAllText(slot), "a skirmish leaves the mission save alone");
+
+        var def = list.Find(d => d.id == "test-hold");
+        def.revision++;
+        info = CampaignSave.Read(path);
+        True(info.State == CampaignSaveState.Changed && info.Reason == CampaignSave.ChangedReason && !CampaignSave.TryLoad(path, out _, out _), "a changed mission is refused with a reason");
+        def.revision--;
+        list.Remove(def);
+        Equal(CampaignSave.GoneReason, CampaignSave.Read(path).Reason, "an unknown mission");
+        list.Add(def);
+
+        File.WriteAllText(slot, "{broken");
+        True(CampaignSave.TryLoad(path, out _, out _), "a damaged save falls back to the generation before");
+        File.WriteAllText(slot, "{broken"); File.WriteAllText(slot + ".previous", "{broken");
+        info = CampaignSave.Read(path);
+        True(info.State == CampaignSaveState.Damaged && info.Reason == CampaignSave.DamagedReason, "damaged");
+        CampaignSave.Clear(path);
+        True(CampaignSave.Read(path).State == CampaignSaveState.None && !File.Exists(slot) && MatchSaveStore.TryLoad(path, out _, out _), "cleared, the skirmish stays");
+        File.WriteAllText(path, missionText); File.Delete(path + ".previous");
+        True(!MatchSaveStore.TryLoad(path, out var wrong, out _) && wrong == null, "the skirmish slot does not load a mission");
+    }
+
+    static void CampaignRecordScript(System.Collections.Generic.List<MissionDef> list)
+    {
+        var store = new MemorySetupStore();
+        var order = new[] { list.Find(d => d.id == "test-party"), list.Find(d => d.id == "test-all"), list.Find(d => d.id == "test-hold") };
+        var r = FirstMatchCampaign.Load(store);
+        True(r.missions.Count == 0 && FirstMatchCampaign.Next(r, order) == "test-party", "an empty record starts at the first mission");
+        True(FirstMatchCampaign.Unlocked(r, "test-party", order) && !FirstMatchCampaign.Unlocked(r, "test-all", order), "only the first is open");
+
+        MatchState Won(string id, int xp, int tick = 100, bool optional = false)
+        {
+            var s = FirstMatchCampaign.Start(r, id, order);
+            s.heroes.version = FirstMatchHeroes.Version; s.heroes.xp[0] = xp; s.outcome = "Victory"; s.tick = tick;
+            var d = FirstMatchMissions.Of(s);
+            for (int i = 0; i < d.goals.Length; i++) if (d.goals[i].optional) s.mission.goals[i] = (int)(optional ? MissionGoalState.Done : MissionGoalState.Failed);
+            return s;
+        }
+
+        var all = order[1]; all.targetTicks = 1000;
+        Equal(1, FirstMatchCampaign.StarsFor(Won("test-all", 0)), "a win");
+        Equal(2, FirstMatchCampaign.StarsFor(Won("test-all", 0, 1001, true)), "the optional goal, too late");
+        Equal(3, FirstMatchCampaign.StarsFor(Won("test-all", 0, 1000, true)), "both within the time");
+        Equal(0, FirstMatchCampaign.Record(r, FirstMatchCampaign.Start(r, "test-party", order), order), "a running mission is not recorded");
+
+        var first = Won("test-party", 60);
+        first.kits.version = FirstMatchKits.Version; first.kits.hero[0] = FirstMatchKits.Table.Hero(MatchSetup.Human, (int)Role.Vanguard).Id;
+        first.kits.skill[0] = FirstMatchKits.RallyingHorn; first.kits.learned[0] = 1;
+        Equal(1, FirstMatchCampaign.Record(r, first, order), "record");
+        True(FirstMatchCampaign.Next(r, order) == "test-all" && FirstMatchCampaign.Unlocked(r, "test-all", order), "the next opens");
+        var brought = FirstMatchCampaign.StartHeroes(r, "test-all", order);
+        True(brought[0].xp == 60 && brought[0].skills.Length == 1 && brought[0].skills[0] == FirstMatchKits.RallyingHorn && brought[1].xp == 0, "experience and skills carry");
+        Equal(0, FirstMatchCampaign.StartHeroes(r, "test-all", order, false)[0].xp, "the carry switch");
+        var second = FirstMatchCampaign.Start(r, "test-all", order);
+        Equal(60, second.heroes.xp[0], "the next mission starts with it");
+
+        Equal(3, FirstMatchCampaign.Record(r, Won("test-all", 140, 500, true), order), "three stars");
+        Equal(1, FirstMatchCampaign.Record(r, Won("test-all", 90), order), "a weaker replay");
+        True(r.Stars("test-all") == 3 && r.Of("test-all").heroes[0].xp == 140, "the best is kept");
+        FirstMatchCampaign.Record(r, Won("test-party", 60), order); FirstMatchCampaign.Record(r, Won("test-party", 60), order);
+        Equal(60, FirstMatchCampaign.StartHeroes(r, "test-all", order)[0].xp, "replays do not stack");
+
+        FirstMatchCampaign.Save(store, r);
+        var back = FirstMatchCampaign.Load(store);
+        True(back.Stars("test-all") == 3 && back.Of("test-party").heroes[0].skills.Length == 1 && FirstMatchCampaign.Next(back, order) == "test-hold", "saved and read");
+        store.Set(FirstMatchCampaign.Key, "{nonsense");
+        True(FirstMatchCampaign.Load(store).missions.Count == 0 && store.Get(FirstMatchCampaign.CorruptKey, "") == "{nonsense", "a damaged record");
+        const string newer = "{\"version\":2,\"missions\":[{\"id\":\"test-party\",\"stars\":2}],\"more\":1}";
+        store.Set(FirstMatchCampaign.Key, newer);
+        var ahead = FirstMatchCampaign.Load(store);
+        FirstMatchCampaign.Save(store, ahead);
+        True(ahead.Stars("test-party") == 2 && store.Get(FirstMatchCampaign.Key, "") == newer, "a newer record is read and left alone");
+        all.targetTicks = 0;
+    }
+}
