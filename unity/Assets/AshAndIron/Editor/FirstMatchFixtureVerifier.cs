@@ -5091,7 +5091,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         hp = 66; Equal(14, FirstMatchCombat.ApplyHit("Footman", "Spearman", ref hp), "Footman to Spearman 15 - 1");
         // A Cleaver fights: Idle beside a Footman it strikes on the first tick for 16.
         var duel = Arena(); var f = Unit(duel, 40, 0, "Footman", 13, 13, "Stop"); Troop(duel, 41, 1, "Cleaver", 14, 13);
-        FirstMatchSimulation.Step(duel, NoThink); Equal(96 - 16, f.hp, "an Idle Cleaver strikes an adjacent Footman for 16");
+        FirstMatchSimulation.Step(duel, NoThink); Equal(96 - 18, f.hp, "an Idle Cleaver strikes an adjacent Footman for 16 and its 15 percent against close troops (AI-503)");
         // Orc producers (computer seat, race orc) name their kinds by the seat's race.
         var s = Arena(); s.bank[3] = 1000; s.used[1] = 0;
         var wb = Producer(s, 41, 1, "War Barracks", 26, 9); var hgr = Producer(s, 42, 1, hg, 26, 17);

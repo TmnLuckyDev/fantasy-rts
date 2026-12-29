@@ -9,7 +9,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 if (args.Length != 2)
     throw new ArgumentException("Expected the Simulation directory and UnityEngine.CoreModule.dll path.");
 
-var trees = Directory.GetFiles(args[0], "*.cs").OrderBy(path => path, StringComparer.Ordinal)
+// AI-503: the soldier strengths are one table shared with the Quantum rules
+var shared = Path.GetFullPath(Path.Combine(args[0], "..", "..", "QuantumSim", "Data", "SoldierCounters.cs"));
+var trees = Directory.GetFiles(args[0], "*.cs").Append(shared).OrderBy(path => path, StringComparer.Ordinal)
     .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)).ToArray();
 if (trees.Length == 0)
     throw new InvalidOperationException("No C# files found in " + args[0]);
