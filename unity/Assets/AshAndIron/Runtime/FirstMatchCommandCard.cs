@@ -43,7 +43,7 @@ namespace AshAndIron.Game
     // a tab flip, DESELECT, Escape, any selection change (SelectionKey), pause and the outcome. Placement owns the tap
     // before an armed command; an armed command owns it before site selection, SELECT-mode toggles and the default
     // tap rules, so MOVE beside a friendly unit moves instead of selecting.
-    public static class FirstMatchCommandCard
+    public static partial class FirstMatchCommandCard
     {
         public const int Rows = 2, Cols = 4, SlotCount = 8;
         public const string WarCry = "WAR CRY", ArrowStorm = "ARROW STORM";
@@ -177,7 +177,9 @@ namespace AshAndIron.Game
             return ids.ToArray();
         }
 
-        public static CommandCard Compute(MatchState s, CardContext c)
+        public static CommandCard Compute(MatchState s, CardContext c) => MissionTrim(s, AllCommands(s, c)); // AI-527
+
+        static CommandCard AllCommands(MatchState s, CardContext c)
         {
             var k = new CommandCard();
             if (s.outcome.Length > 0) { k.State = "terminal"; k.LowerCols = 1; k.Slots[4] = New; k.Hint = s.outcome + ". Tap NEW for another match."; k.HintSlots = 4; return k; }

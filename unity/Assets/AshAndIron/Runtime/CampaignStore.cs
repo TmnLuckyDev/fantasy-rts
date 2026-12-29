@@ -94,7 +94,8 @@ namespace AshAndIron.Game
                     for (int i = 0; i < FirstMatchKits.Slots; i++) if ((s.kits.learned[0] & 1 << i) != 0 && s.kits.skill[i] != 0) learned.Add(s.kits.skill[i]);
                     end.skills = learned.ToArray();
                 }
-                if (end.xp >= entry.heroes[slot].xp) entry.heroes[slot] = end; // a weaker replay changes nothing
+                var best = entry.heroes[slot]; // a weaker replay changes nothing: less XP, or the same XP with fewer skills learned
+                if (end.xp > best.xp || (end.xp == best.xp && end.skills.Length >= best.skills.Length)) entry.heroes[slot] = end;
             }
             return stars;
         }
@@ -125,11 +126,12 @@ namespace AshAndIron.Game
             return Pair(null);
         }
 
-        // Learned skills are recorded but not yet put into the match (AI-528).
-        public static MatchState Start(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null)
+        // `picks`: the kit skill ids chosen on the start page (FirstMatchMissions.KitChoices), null = the mission's default.
+        public static MatchState Start(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null, int[] picks = null)
         {
             var heroes = StartHeroes(r, id, missions);
-            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp });
+            var learned = new List<int>(heroes[0].skills); learned.AddRange(heroes[1].skills); // AI-528: ids are per hero
+            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks);
         }
 
         static int At(IReadOnlyList<MissionDef> list, string id)

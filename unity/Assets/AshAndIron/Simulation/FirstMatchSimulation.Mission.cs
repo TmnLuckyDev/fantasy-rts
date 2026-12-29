@@ -9,8 +9,9 @@ namespace AshAndIron.Game.Rules
         const int MissionCellSearch = 12;
 
         // Null for an unknown mission or a map that does not load. `heroXp` is the XP carried over ([0] Vanguard, [1] Pathfinder),
-        // held between the mission's hero level and limit. Triggers already true at tick 0 (opening lines) have fired.
-        public static MatchState NewMission(string id, int[] heroXp = null)
+        // held between the mission's hero level and limit. `learned` and `picks` are kit skill ids (AI-528): learned before, and
+        // chosen on the start page (null = the mission's default). Triggers already true at tick 0 (opening lines) have fired.
+        public static MatchState NewMission(string id, int[] heroXp = null, int[] learned = null, int[] picks = null)
         {
             var d = FirstMatchMissions.Get(id);
             var terrain = d == null ? null : FirstMatchMaps.Get(d.map);
@@ -38,6 +39,7 @@ namespace AshAndIron.Game.Rules
             s.nextId = 1;
             foreach (var p in d.place) MissionPut(s, d, p.team, p.kind, p.x, p.y, p.tag, p.order, p.area);
             if (s.nextId < 12) s.nextId = 12; // MatchSaveStore.IsValid
+            FirstMatchMissions.GiveKit(s, d, learned, picks);
 
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s);
             if (d.computer) FirstMatchComputer.InitializeStrategy(s); else FirstMatchTwoSeats.Enable(s);
@@ -161,7 +163,7 @@ namespace AshAndIron.Game.Rules
                 case MissionDo.Give:
                     s.bank[a.team * 3] += a.gold; s.bank[a.team * 3 + 1] += a.wood; s.bank[a.team * 3 + 2] += a.stone;
                     break;
-                case MissionDo.Open: if (!m.opened.Contains(a.text)) m.opened.Add(a.text); break;
+                case MissionDo.Open: if (!m.opened.Contains(a.text)) { m.opened.Add(a.text); FirstMatchMissions.OpenSkill(s, d, a.text); } break;
                 case MissionDo.Win: MissionEnd(s, d, "Victory", MissionGoalState.Done); break;
                 case MissionDo.Lose: MissionEnd(s, d, "Defeat", MissionGoalState.Failed); break;
             }

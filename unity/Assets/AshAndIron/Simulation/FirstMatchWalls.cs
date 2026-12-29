@@ -162,6 +162,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return Ended;
             var b = Site(s, team, id);
             if (b == null) return NoSite;
+            if (!FirstMatchMissions.ResearchOpen(s, team, FirstMatchMissions.WallUpgrades)) return FirstMatchMissions.Locked;
             if (b.order != "Ready") return Unfinished;
             if (Read(s).jobs.Exists(j => j.building == id)) return Busy;
             int next = Level(s, b) + 1; if (next > MaxLevel) return AtMax;
@@ -214,6 +215,7 @@ namespace AshAndIron.Game.Rules
             total = new int[3];
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return Ended;
             if (role != Role.Wall && role != Role.Tower) return NotFortification;
+            if (!FirstMatchMissions.ResearchOpen(s, team, FirstMatchMissions.WallUpgrades)) return FirstMatchMissions.Locked;
             BulkSum(s, team, role, out int count, total);
             if (count == 0) return NoneEligible;
             for (int r = 0; r < 3; r++) if (s.bank[team * 3 + r] < total[r]) return r == 0 ? NeedGold : r == 1 ? NeedWood : NeedStone;
@@ -224,6 +226,7 @@ namespace AshAndIron.Game.Rules
         {
             switch (reason)
             {
+                case FirstMatchMissions.Locked: return FirstMatchMissions.LockedNotice;
                 case Ended: return "Match ended. Tap NEW to start another match.";
                 case NoSite: return "Select one of your Walls or Towers.";
                 case Unfinished: return "Finish building it first.";
@@ -328,6 +331,7 @@ namespace AshAndIron.Game.Rules
             string race = FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam);
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) { reason = FirstMatchSimulation.BuildEnded; return FirstMatchSimulation.PlacementNotice(reason); }
             if (!FirstMatchTwoSeats.HumanSeat(s, team)) { reason = FirstMatchSimulation.BuildTeam; return FirstMatchSimulation.PlacementNotice(reason, race); } // AI-222
+            if (!FirstMatchMissions.BuildOpen(s, team, WallKind(s, team))) { reason = FirstMatchMissions.Locked; return FirstMatchMissions.LockedNotice; } // AI-527
             race = FirstMatchRaces.RaceOf(s, team);
             var w = FirstMatchSimulation.Find(s, workerId);
             if (w == null || w.team != team || w.hp <= 0 || !FirstMatchSimulation.IsWorker(w)) { reason = FirstMatchSimulation.BuildWorker; return FirstMatchSimulation.PlacementNotice(reason, race); }

@@ -17,10 +17,12 @@ namespace AshAndIron.Game.Rules
         public int[] heroLevel = { 1, 1 };       // the player's hero start level (floor): [0] Vanguard, [1] Pathfinder
         public int[] heroLimit = { 0, 0 };       // highest level in this mission, 0 = none; equal to heroLevel = fixed level
         public int targetTicks;                  // the third star: main and optional goal within this time; 0 = no time limit
+        public int hallLimit;                    // AI-527: highest hall level the player may upgrade to, 0 = no limit; Open(HallId(n)) lifts it
+        public string[] defaultKit;              // AI-528: skill keys taken when more are open than the hero has slots (null: the Standard kit)
         public bool heroMayReturn;               // false: the mission is lost when a hero of the player falls; true: it may be bought back at the hall
         public MissionPlace[] place = new MissionPlace[0];
-        public string[] buildings, units, research; // kinds and research lines allowed at the start (locks arrive with AI-527)
-        public string[] skills;                  // SkillDef.Key of the hero kit skills allowed (lock: AI-527)
+        public string[] buildings, units, research; // kinds and research lines (and WallUpgrades) allowed; an empty list allows none
+        public string[] skills;                  // SkillDef.Key of the hero kit skills allowed
         public MissionArea[] areas = new MissionArea[0];
         public MissionGoal[] goals = new MissionGoal[0];
         public MissionTrigger[] triggers = new MissionTrigger[0];
@@ -89,6 +91,7 @@ namespace AshAndIron.Game.Rules
     {
         public const string Hero = "hero";
         public const int Second = 20;
+        public static string HallId(int level) => "hall-" + level;
 
         public static MissionPlace Put(int team, string kind, int x, int y, string tag = null, MissionOrder order = MissionOrder.Hold, string area = null) =>
             new MissionPlace { team = team, kind = kind, x = x, y = y, tag = tag, order = order, area = area };
@@ -156,7 +159,7 @@ namespace AshAndIron.Game.Rules
         public MissionLine(string speaker, string text, int tick) { Speaker = speaker; Text = text; Tick = tick; }
     }
 
-    public static class FirstMatchMissions
+    public static partial class FirstMatchMissions
     {
         public const int Version = 1, ActionStride = 64;
         // det-ok: Fixed campaign order, one line per mission. Read only.
@@ -253,6 +256,9 @@ namespace AshAndIron.Game.Rules
             }
             foreach (var g in d.goals)
                 if (g.clock >= 0 && (g.clock >= d.triggers.Length || d.triggers[g.clock].when.when != MissionWhen.Time)) return "goal clock is not a Time trigger: " + g.text;
+            foreach (var list in new[] { d.skills, d.defaultKit })
+                foreach (var key in list ?? new string[0])
+                    if (!Array.Exists(FirstMatchKits.Table.Skills, k => k.Key == key)) return "unknown skill " + key;
             for (int i = 0; i < d.triggers.Length; i++)
             {
                 var t = d.triggers[i]; string at = "trigger " + i + ": ";
