@@ -93,7 +93,7 @@ namespace AshAndIron.Game
         sealed class Item
         {
             public GameObject go; public Transform tr; public SpriteRenderer sr;
-            public bool active; public int kind, flag, v; // AI-400f: v = FxId of a painted item
+            public bool active, foe /* AI-499 */; public int kind, flag, v; // AI-400f: v = FxId of a painted item
             public float t0, dur, a, b, c, rot, kx, kz; // AI-476: kx, kz = the way a falling body is thrown
             public Vector3 p0, p1;
             public Color color; public Material mat0;
@@ -460,6 +460,7 @@ namespace AshAndIron.Game
                 swing.flag = st.id;
                 swing.p1 = new Vector3(dx, 0, dz);
             }
+            else if (!ranged && !ReducedMotion && Visible(st)) SpawnArc(st, best, now + delay); // AI-499: the painted blow gets an arc
             if (!FirstMatchFxArt.On || Visible(best)) SpawnHit(best, now + delay, FxId.hit_spark); // AI-400f: no painted burst on a hidden victim
             if (best.gone && !best.claimed) { best.claimed = true; SpawnDeath(best, now, delay, dx, 1); }
         }
@@ -535,6 +536,8 @@ namespace AshAndIron.Game
             UpdateMarks(now, rot); // AI-045
             for (var i = 0; i < items.Length; i++) UpdateItem(items[i], now, rot);
             for (var i = 0; i < corpses.Length; i++) UpdateItem(corpses[i], now, rot);
+            for (var i = 0; i < arcs.Length; i++) UpdateItem(arcs[i], now, rot); // AI-499
+            for (var i = 0; i < fallen.Length; i++) UpdateItem(fallen[i], now, rot);
             for (var i = 0; i < buildingTracks.Count; i++) UpdateFire(buildingTracks[i], now, rot);
             if (ReducedMotion) return;
             for (var i = 0; i < buildingTracks.Count; i++)
@@ -685,7 +688,8 @@ namespace AshAndIron.Game
                         var slid = 1f - (1f - thrown) * (1f - thrown);
                         tr.position = it.p0 + new Vector3(it.kx, 0f, it.kz) * (FirstMatchFightRead.FallSlide * slid) + camRot * Vector3.up * (FirstMatchFightRead.FallHop * it.b * Mathf.Sin(thrown * Mathf.PI));
                         sr.sortingOrder = it.b > 0f && !ReducedMotion && f < FirstMatchFightRead.FallThrow * 1.5f ? 9 : FirstMatchAtlasArt.BehindOrder;
-                        tr.rotation = camRot; tr.localScale = new Vector3(c, c, 1);
+                        tr.rotation = camRot * Quaternion.Euler(0f, 0f, ReducedMotion ? 0f : FallTilt(f, it.p1.z)); tr.localScale = new Vector3(c, c, 1); // AI-499: it falls over
+                        sr.enabled = !it.foe || Seen(tr.position);
                         sr.color = new Color(1, 1, 1, f <= 0 ? 1 : Mathf.Clamp01(1 - f / GhostSeconds));
                         if (it.v == 1) // AI-455: full strength, greyed once down, then gone
                         {
@@ -711,6 +715,12 @@ namespace AshAndIron.Game
                     }
                     tr.position = pos; tr.rotation = camRot * Quaternion.Euler(0, 0, rz); tr.localScale = new Vector3(c, c * sy, 1);
                     var g = 1 - .3f * fall; sr.color = new Color(g, g * .95f, g * .93f, alpha);
+                    break;
+                case SwingArc:
+                    UpdateArc(it, age, k, camRot);
+                    break;
+                case FallMark:
+                    UpdateFallMark(it, age);
                     break;
                 case Ash:
                     sr.color = new Color(.21f, .15f, .13f, .62f * (1 - k));
@@ -766,7 +776,7 @@ namespace AshAndIron.Game
         Item Begin(Item[] arr, ref int cur, int kind, float t0, float dur, Sprite sprite, int order)
         {
             var it = Take(arr, ref cur);
-            it.active = true; it.kind = kind; it.t0 = t0; it.dur = dur; it.flag = 0; it.v = 0; it.a = it.b = it.c = it.rot = 0;
+            it.active = true; it.kind = kind; it.t0 = t0; it.dur = dur; it.flag = 0; it.v = 0; it.a = it.b = it.c = it.rot = 0; it.foe = false;
             it.sr.sprite = sprite; it.sr.sortingOrder = order; it.sr.enabled = false; it.sr.color = Color.white; it.sr.flipY = false; it.sr.flipX = false; it.sr.sharedMaterial = it.mat0; // AI-302b: pooled items may have carried a seat material
             it.tr.localScale = Vector3.one; it.color = Color.white;
             return it;
@@ -935,6 +945,8 @@ namespace AshAndIron.Game
             {
                 g.dur = delay + FirstMatchFightRead.GhostHold + FirstMatchFightRead.GhostFade; g.v = 1; g.sr.sortingOrder = FirstMatchAtlasArt.BehindOrder; // AI-455: seen longer, under every living unit
                 var calm = Crowded ? FirstMatchFightRead.CrowdMotion : 1f; g.kx = v.kx * calm; g.kz = v.kz * calm; g.b = Crowded ? 0f : 1f; // AI-476: in a crowd a small slide under the living, no hop
+                var upright = FirstMatchRaces.RoleOf(v.kind) == Role.Siege || FirstMatchRaces.IsShip(v.kind); // AI-499: machines and hulls do not tip
+                g.p1.z = upright ? 0f : v.kx < -.2f ? -1f : v.kx > .2f ? 1f : (v.id & 1) == 0 ? -1f : 1f; g.foe = v.team != 0;
             }
             if (bld)
             {
@@ -950,6 +962,7 @@ namespace AshAndIron.Game
                 for (var i = 0; i < 3 && !ReducedMotion && !(g.flag == 3 && IsPort(v)); i++) SpawnPuff(new Vector3(v.x + (i - 1) * .5f, 1.1f, v.y), now + delay + i * .12f, .8f);
                 return;
             }
+            if (!FirstMatchRaces.IsShip(v.kind)) SpawnFallMark(v, now + delay); // AI-499; a sunk ship leaves no mark on the water
             if (!UndeadCorpses || FirstMatchRaces.IsShip(v.kind)) return; // AI-400d: a sunk ship leaves no mark on the water
             var pos = World(v, 0); pos.y = .1f;
             var tint = FirstMatchAtlasArt.SeatColour(FirstMatchSeatColour.Of(v.team)); // AI-319: the corpse bar wears the seat colour
@@ -972,6 +985,8 @@ namespace AshAndIron.Game
         {
             foreach (var i in items) if (i != null) { i.active = false; i.sr.enabled = false; }
             foreach (var i in corpses) if (i != null) { i.active = false; i.sr.enabled = false; }
+            foreach (var i in arcs) if (i != null) { i.active = false; i.sr.enabled = false; } // AI-499
+            foreach (var i in fallen) if (i != null) { i.active = false; i.sr.enabled = false; }
         }
 
         public void Clear()
