@@ -155,6 +155,7 @@ namespace AshAndIron.Game
                 maxId = Math.Max(maxId, entity.id);
             }
             foreach (var amount in state.bank) if (amount < 0) return false;
+            if (!FirstMatchMissions.Fits(state.mission)) return false; // AI-522: a changed or unknown mission is not resumed
             if (!MapSaveValid(state) || !FirstMatchComputerMemory.Valid(state)) return false;
             return state.nextId > maxId && state.used[0] >= 0 && state.used[1] >= 0 &&
                 state.reserved[0] >= 0 && state.reserved[1] >= 0;
@@ -167,11 +168,14 @@ namespace AshAndIron.Game
         [Serializable] sealed class ArmyRallyNote { public MatchArmyRally armyRally = new MatchArmyRally(); }
         // AI-301c: the hero kits are saved the same way; a save without the key has none.
         [Serializable] sealed class KitsNote { public MatchKits kits = new MatchKits(); }
+        // AI-522: the mission block, the same way.
+        [Serializable] sealed class MissionNote { public MatchMission mission = new MatchMission(); }
         public static string Text(MatchState state)
         {
             var json = JsonUtility.ToJson(state);
             if (state.armyRally.on) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new ArmyRallyNote { armyRally = state.armyRally }).Substring(1);
             if (state.kits != null && state.kits.version != 0) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new KitsNote { kits = state.kits }).Substring(1);
+            if (state.mission != null && state.mission.version != 0) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new MissionNote { mission = state.mission }).Substring(1);
             return WriteArmyGroups(json, state);
         }
 
@@ -181,6 +185,7 @@ namespace AshAndIron.Game
             if (state != null) state.armyRally = JsonUtility.FromJson<ArmyRallyNote>(json).armyRally ?? new MatchArmyRally();
             if (state != null) state.armyGroups = ReadArmyGroups(json, state);
             if (state != null) state.kits = FirstMatchKits.Clean(state, JsonUtility.FromJson<KitsNote>(json).kits);
+            if (state != null) state.mission = JsonUtility.FromJson<MissionNote>(json).mission ?? new MatchMission();
             // AI-491: AI-480 briefly saved halls with up to 2250 HP. Keep saved damage in the current HP range.
             if (state?.units != null)
                 foreach (var unit in state.units)

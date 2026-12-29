@@ -26,6 +26,8 @@ namespace AshAndIron.Game.Rules
 
         public static int Level(int xp) { for (int l = Thresholds.Length; l > 1; l--) if (xp >= Thresholds[l - 1]) return l; return 1; }
 
+        public static int XpFor(int level) => Thresholds[Math.Clamp(level, 1, Thresholds.Length) - 1];
+
         static int Slot(int team, string kind) => team * 2 + (FirstMatchRaces.RoleOf(kind) == Role.Pathfinder ? 1 : 0);
 
         static MatchHeroes Block(MatchState s)
@@ -47,8 +49,8 @@ namespace AshAndIron.Game.Rules
 
         static void Gain(MatchState s, MatchUnit hero, int amount)
         {
-            var h = Block(s); h.version = Version; int i = Slot(hero.team, hero.kind), before = Math.Clamp(h.xp[i], 0, MaxXp), after = Math.Min(MaxXp, before + amount);
-            if (after == before) return;
+            var h = Block(s); h.version = Version; int i = Slot(hero.team, hero.kind), before = Math.Clamp(h.xp[i], 0, MaxXp), after = Math.Min(FirstMatchMissions.XpCap(s, hero.team, i & 1), before + amount);
+            if (after <= before) return; // AI-522: a mission may stop a hero at a level
             h.xp[i] = after; int hp = (Level(after) - Level(before)) * HpPerLevel; hero.hp += hp; // match.ts:2008: the level's HP is added to max and to current
         }
 

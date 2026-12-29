@@ -730,6 +730,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchWalls.EndRouting();
             s.humanVisibility = FirstMatchTerrain.EnsureFog(s); // AI-117b: sized from the map; first-land unchanged
             FirstMatchTerrain.RecomputeFog(s);
+            if (s.mission.version != 0) { MissionStep(s); return; } // AI-522: the mission's triggers decide the result, not the headquarters
             if (s.settings.map == FirstMatchMaps.Practice) return; // the lesson owns completion, including an early camp kill
             bool hq0 = HeadquartersAlive(s, FirstMatchRaces.PlayerTeam), hq1 = HeadquartersAlive(s, FirstMatchRaces.ComputerTeam); // AI-222: the HQs come from the state, not ids 1 and 7
             bool gave0 = (s.surrendered & 1) != 0, gave1 = (s.surrendered & 2) != 0; // AI-270: a seat is out without a headquarters or after it surrendered
