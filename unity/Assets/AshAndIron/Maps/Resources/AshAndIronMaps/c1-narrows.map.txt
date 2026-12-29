@@ -1,0 +1,149 @@
+ashiron-map 1
+id c1-narrows
+name Gull Narrows
+size 72 48
+legend g=grass r=road f=forest w=water k=rock b=bridge m=mine q=quarry
+row 0 ffffffffggggggggggkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkfffffff
+row 1 ffffffffggggggggggkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkfffffff
+row 2 ffffffffffggggggggkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkffffffff
+row 3 fffffffffffgggggggkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkfffffff
+row 4 fffffffffffggggggkkkkkwwwwwwwwwwwwwwwwkkwwwwwwwwwwwwwwwwwwkkkkkkkfffffff
+row 5 ffffffffffffggggggkkkkwwwwwwwwwwwwwwkkkkkkwwwwwwwwwwwwwwwwwkkkkkkkffffff
+row 6 ffffffffffffggggggkkkkkwwwwwwwwwwwwkkkkkkkkwwwwwwwwwwwwwwwwkkgggggffffff
+row 7 fffffffffffffgggggkkkkkwwwwwwwwwwwwwkkkkkkkwwwwwwwwwwwwwwwkkgggggggfffff
+row 8 ffffffffffffggggggggkkkkwwwwwwwwwwwwkkkkkkkwwwwwwwwwwwwwwggggggggggggfgg
+row 9 ffffffffffffgggggggggkkkwwwwwwwwwwwwwkkkkkwwwwwwwwwwwwwwgggggggggggggggg
+row 10 fffffffffffggggggggggkkkkwwwwwwwwwwwwwwkwwwwwwwwwwwwwwwgrrrrrrgggggggggg
+row 11 ffffffffffgggggggggggkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwgrrrrrrrggggggggg
+row 12 fffffffffggggggggggggkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwgggggrrrgggggggg
+row 13 fffffffffggggqggggggkkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkgggrrrggggggg
+row 14 ggffgggggggggggggggggkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkgggrrrgggggg
+row 15 ggggggggggggggggggggggkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkggrrgggggg
+row 16 ggggggggggggggggggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkgrrrggggg
+row 17 ggggggggggggggggggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkgggrrrgggg
+row 18 gggffggggggggggggggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkggggrrgggg
+row 19 fffffffggggggggggggggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkggggrrrggg
+row 20 fffffffffgggggggggggggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkgggggrrggg
+row 21 ffffffffmgggggggggggrrrrrrrgwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkggggrrggg
+row 22 fffffffffgggggggggrrrrrrrrgwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkggggrrrggg
+row 23 fffffffffffggrrrrrrrgggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwkkggggggggggrrrggg
+row 24 fffffffffffggrrrrrggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwkkgggggggggrrrrrggg
+row 25 fffffffffffgggggggrrgggggwwwwwwwwwwwwwwwwwwwwwwwwwwwgggggggggrrrrrgrrggg
+row 26 fffffffffffgggggggrrrggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwgggggggrrrrrgggrrggg
+row 27 ffffffffffffgggggggrrgwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwrrrrrrrrgggggrrggkk
+row 28 ffffffffffffgggggggrrrwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwrrrrrgggggggrrkkkk
+row 29 fffffffffffffffffgggrrgwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwgggggggggggrrkkkk
+row 30 ffffffffffffffffffggrrggwwwwwwwwwwwwwwggwwwwwwwwwwwwwwwwkkggggggggrkkkkk
+row 31 fffffffffffffffffffgrrgggwwwwwwwwwwwgggggggwwwwwwwwwwwwwkkgggggggrkkkkkk
+row 32 fffffffffffffffffffgrrgggwwwwwwwwwwggggggggkwwwwwwwwwwwkkkkkkkgggrkkkkkk
+row 33 fffffffffffffffffffgrrgggwwwwwwwwwggggggggkkkwwwwwwwwwwkkkkkkkggrrkkkkkk
+row 34 ffffffffffffffffffggrrggwwwwwwwwwwggggggggkkkwwwwwwwwwkkkkkkkkggrrgkkkkk
+row 35 ffffffffffggfffffggrrgwwwwwwwwwwwkggggggkkkkkkwwwwwwwwkkkkkkkkggrrgkkkkk
+row 36 ffffffffffgggffggggrrwwwwwwwwwwwwwggggggkkkkkwwwwwwwwkkkkkkkkkkgrrggkkkk
+row 37 fffffffffgggggggggrrgwwwwwwwwwwwwwggggggkkkkkwwwkwwwwkkkkkkkkkggrrrggggk
+row 38 ffffffffggggggggggrgggwwwwwwwwwwwwwgggggkkkkwwwkkkkwwwkkkkkkkkkggrrggggf
+row 39 ffffffffgggggggggggggggwwwwwwwwwwwwwwkkkkkkwwwkkkkkwwwwkkkkkkkkggrrffggf
+row 40 ffffffffgggggggggggggggwwwwwwwwwwwwwwwwkkwwwwwkkkkkkwwwwkkkkkkkggfffffff
+row 41 fffffffffffffgggggggggwwwwwwwwwwwwwwwwwwwwwwwkkkkkkwwwwwwkkkkkkfffffffff
+row 42 fffffffffffffffffggggwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkwwwwwkkkkkffffffffff
+row 43 fffffffffffffffffgggwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkwwwwwkkkkkkffffffffff
+row 44 fffffffffffffffffgggwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkwwwwwkkkkkkkffffffffff
+row 45 fffffffffffffffffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkffffffffff
+row 46 fffffffffffffffffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkkfffffffff
+row 47 ffffffffffffffffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkkffffffffff
+base human 14 23
+base orc 64 25
+source gold mine perhalf=1 stock=-1 workers=5
+source stone quarry perhalf=1 stock=-1 workers=5
+source wood forest perhalf=1 stock=-1 workers=-1
+deposit stone 13 13
+deposit gold 8 21
+place aldren 14 23
+place oda 16 24
+place hob 13 24
+place town_hall 12 23
+place barracks 13 18
+place range 18 18
+place stables 12 27
+place farm_west 9 16
+place farm_east 19 24
+place harbor 27 20
+place fisher_landing 26 22
+place sea_fisher_ferry 28 22
+place sea_harbor 29 20
+place fisher_hut 17 36
+place gammer_oll 18 38
+place oll_archer_1 17 38
+place oll_archer_2 18 39
+place oll_landing 21 38
+place sea_oll_boat 23 38
+place sea_beacon_landing 31 34
+place sea_short_landing 50 27
+place sea_outer_landing 52 10
+place sea_moorings 50 25
+place sea_warship_1 46 22
+place sea_warship_2 46 15
+place sea_warship_hard 49 32
+area start 11 19 8 9
+area shore_camp 8 15 13 14
+area harbor 24 18 5 5
+area fisher_ferry 24 21 6 4
+area oll_cove 16 36 7 6
+prop house 15 40
+prop fence_b 17 37
+prop barrel 19 37
+prop stones 19 40
+prop crate 24 23
+prop barrel 25 24
+prop stump_a 21 21
+prop flower_cream 17 30
+prop bush_b 8 26
+prop stones 11 13
+prop stone_up 38 37
+prop slab_a 37 36
+prop slab_c 40 36 mirror
+prop crate 55 25
+prop barrel 55 26
+prop fence_b 58 30
+prop stones 58 9
+prop stump_b 62 12
+prop crate 68 18
+prop crate 67 34
+prop barrel 64 36
+prop arch_rubble 69 38
+block 38 37
+block 39 37
+block 38 38
+block 39 38
+block 15 40
+block 16 40
+block 17 40
+block 15 41
+block 16 41
+block 17 41
+place beacon_landing 35 34
+place beacon 39 36
+area beacon 37 34 4 4
+place short_landing 54 27
+place outer_landing 57 10
+place moorings 54 25
+place tower_north 57 29
+place tower_south 57 24
+place dock_guards 59 26
+place garrison 66 20
+place ore_shed_1 68 16
+place ore_shed_2 69 22
+place ore_shed_3 65 35
+place captives 67 37
+place corven 65 39
+place tam 66 36
+area short_landing 50 16 14 17
+area outer_landing 52 6 14 10
+area moorings 50 23 7 6
+area iron_yard 63 14 9 24
+area far_shore_reveal 50 6 22 35
+area captives 64 36 6 4
+area ore_shed_1 67 15 3 3
+area ore_shed_2 68 21 3 3
+area ore_shed_3 64 34 3 3
+checksum fnv1a32 a9cbe069
