@@ -1,6 +1,6 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-504**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-506**.
 
 ## Summary (2026-12-23)
 
@@ -8,10 +8,10 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | --- | --- | --- | --- | --- |
 | Now | 9 | 3 | 6 | 0 |
 | Next | 3 | 0 | 3 | 0 |
-| Later | 11 | 2 | 6 | 3 |
+| Later | 12 | 3 | 6 | 3 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **37** | 10 | 22 | 5 |
+| **Total open** | **38** | 11 | 22 | 5 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -93,11 +93,17 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Later
 
-### AI-493 How long and how fair are matches now (M)
+### AI-504 Matches with a second half (M)
 
-- Player: Numbers behind the choice of difficulty after the stronger hall and the hero skills.
-- Left: Measurement only, all races and difficulties. Codex queue 2026-12-29.
-- Depends on: AI-486
+- Player: A match lasts long enough for bigger units and a comeback, without softer waves.
+- Left: AI-493: against the computer a match has a median of 3.8 minutes and few reach 10. Proposals with measurements only; the user decides. Codex queue 2026-12-29.
+- Depends on: AI-493
+
+### AI-505 Tests that finish sooner (S)
+
+- Player: New versions reach you faster.
+- Left: The whole fixture and its queue are the slowest step. Find the slow methods and speed them up without testing less. Codex queue 2026-12-29.
+- Depends on: None
 
 ### AI-492 Big fights cost less on a phone (M)
 
