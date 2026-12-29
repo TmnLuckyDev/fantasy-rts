@@ -16,9 +16,11 @@ Single runs vary by about 30% on this machine, so the time figures are rough. Fi
 
 **Difficulty (guardlab, 25 matches, before → after).** Normal and Hard: every match identical. Easy: the same number of wins in both Easy rows. End ticks of Easy average move by at most 40; in Easy late attack the one win in five that changes place moves from the second start offset to the first. The computer did not change; the scripted player is a fogged seat and no longer knows computer buildings it has not seen.
 
-**Checks.** `VerifyUnseenWalls` (key `unseen_walls=1`) passes on the new rules and fails on the old ones (dotnet harness, tick 9). World parity script `p1-walls-unseen` (`gen-p1-walls.mjs`): the old and new offline rules differ from tick 1600. Unity results: see the hand-back.
+**Checks.** `VerifyUnseenWalls` (key `unseen_walls=1`) passes on the new rules and fails on the old ones (dotnet harness, tick 9). World parity script `p1-walls-unseen` (`gen-p1-walls.mjs`): the old and new offline rules differ from tick 1600. Unity: `ONE_TEST_OK unseen_walls=1` (quick.sh) and `WORLD_PARITY_OK scripts=87 areas=match,units,bank,buildings,stats`. The full fixture was not run.
 
-**Generated code.** `World.qtn` has a new field, so other worktrees need new Quantum generated files after the merge.
+**Generated code.** `World.qtn` has a new field, so other worktrees need new Quantum generated files after the merge. Unity regenerated them in `.tmp/ai-400d/unity/Assets/QuantumUser/Simulation/Generated`.
+
+**Expected pins.** Easy scripted-match lines, any line that prints a save size (each unit now has `seen`), and fixtures where a player unit routes past an enemy structure it has not seen. `unseen_walls=1` is new in the marker.
 
 **Weak.**
 - A structure destroyed out of sight stops blocking routes at once, so a path can reveal the gap. Keeping ghosts would need remembered cells and could block a route with nothing drawn there.
