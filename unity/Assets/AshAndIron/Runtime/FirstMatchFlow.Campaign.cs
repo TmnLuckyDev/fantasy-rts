@@ -123,7 +123,8 @@ namespace AshAndIron.Game
             int columns = choices <= 4 ? Mathf.Max(1, choices) : (choices + 1) / 2, rows = choices == 0 ? 0 : (choices + columns - 1) / columns;
             float Fixed() => pad + numberH + titleH + g + heroH + rows * (touch + g) + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
             if (Fixed() > room) goalH = fu * 1.3f;
-            while (lines > 0 && Fixed() + lines * (line + g) > room) { if (line > 42 * u) line = Mathf.Max(42 * u, line - 2 * u); else lines--; }
+            // 42.01, not 42: rounding can leave the line a hair above 42 for ever, and the page would hang
+            while (lines > 0 && Fixed() + lines * (line + g) > room) { if (line > 42.01f * u) line = Mathf.Max(42 * u, line - 2 * u); else lines--; }
             if (Fixed() > room) { goalH = fu * 1.15f; noteH = note ? fu * 1.3f : 0; headH = fu * 1.15f; titleH = fu * 1.6f; }
             float ph = Fixed() + lines * (line + g), y = top + Mathf.Max(0, (room - ph) * .5f);
             l.Panel = new Rect(x, y, w, ph);
