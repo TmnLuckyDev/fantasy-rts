@@ -100,8 +100,13 @@ namespace AshAndIron.Game
                         }
                     end.skills = learned.ToArray();
                 }
-                var best = entry.heroes[slot]; // a weaker replay changes nothing: less XP, or the same XP with fewer skills learned
-                if (end.xp > best.xp || (end.xp == best.xp && end.skills.Length >= best.skills.Length)) entry.heroes[slot] = end;
+                var best = entry.heroes[slot];
+                if (end.xp < best.xp) continue;
+                // Keep the recorded skill set if the replay chose a different kit. A replay can
+                // improve that set by retaining all of it and learning more.
+                foreach (int skill in best.skills)
+                    if (Array.IndexOf(end.skills, skill) < 0) { end.skills = best.skills; break; }
+                entry.heroes[slot] = end;
             }
             return stars;
         }
