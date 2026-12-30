@@ -536,6 +536,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyMission01, autoKeys); // AI-526
         Timed(VerifyMission02, autoKeys); // AI-545
         Timed(VerifyMission03, autoKeys); // AI-542
+        Timed(VerifyMission05, autoKeys); // AI-547
+        Timed(VerifyMission07, autoKeys); // AI-549
+        Timed(VerifyMission08, autoKeys); // AI-550
 
         Timed(PracticeGoalsFollowAppliedState, autoKeys); // AI-107b
         Timed(PracticeExitAndEasyHandoff, autoKeys); // AI-107c
@@ -5813,7 +5816,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             Equal(AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)).BottomPixels, boundary, tag + "the boundary has no selection input");
         }
         var src = RuntimeSource();
-        True(src.Contains("bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)") && !src.Replace("safe,ratio)", "safe)").Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only (AI-438: its pixel ratio too)");
+        True(src.Contains("bool IsHud(Vector2 p)=>IsHud(p,includeBars:true);") && src.Contains("bool IsHud(Vector2 p,bool includeBars)=>AwarenessIsHud(p)||ExitHit(p)||(includeBars&&Hud().IsHud(p.y,Screen.height))") && !src.Replace("safe,ratio)", "safe)").Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only (AI-438: its pixel ratio too)");
     }
 
     // R-1 (AI-081 review): no Runtime file writes a producer queue; every TRAIN and CANCEL goes through FirstMatchTroops.
@@ -6524,10 +6527,11 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             return (TV)(field != null ? field.GetValue(rt) : T.GetProperty(member, F).GetValue(rt));
         }
         public void Call(string method, params object[] args) { CallBeforeTick(method, args); Flush(); }
-        public void CallBeforeTick(string method, params object[] args) => T.GetMethod(method, F).Invoke(rt, args);
+        static System.Reflection.MethodInfo Method(string name, int count) => Array.Find(T.GetMethods(F), m => m.Name == name && m.GetParameters().Length == count) ?? T.GetMethod(name, F); // IsHud has two versions (AI-142)
+        public void CallBeforeTick(string method, params object[] args) => Method(method, args.Length).Invoke(rt, args);
         public AshAndIron.Game.FirstMatchRuntime Runtime => rt;
         public object Prop(string name) => T.GetProperty(name, F).GetValue(rt);
-        public object Ret(string method, params object[] args) { var r = T.GetMethod(method, F).Invoke(rt, args); Flush(); return r; } // AI-106
+        public object Ret(string method, params object[] args) { var r = Method(method, args.Length).Invoke(rt, args); Flush(); return r; } // AI-106
         public void Flush() { var q = Get<AshAndIron.Game.FirstMatchCommandQueue>("queue"); q.Drain(Get<AshAndIron.Game.MatchState>("state")); } // AI-223: the queued order applies at the start of the next tick
         public float Clock;
         // Each tap advances the tap clock by 1 s unless a test sets Clock, so two calls are never a double-tap by accident (AI-110).
@@ -8224,6 +8228,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static string StripSettings(string json)
     {
         var r = System.Text.RegularExpressions.Regex.Replace(json, ",\"settings\":\\{[^{}]*\\}", "");
+        r = System.Text.RegularExpressions.Regex.Replace(r, ",\"seen\":\\d+", ""); // AI-517: the unit field is new; the rest equals the recorded bytes
         True(!r.Contains("\"settings\""), "JSON without the settings member"); return r;
     }
 
@@ -8704,7 +8709,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("1:orc,human:hard", SeatsText(current.seats), "PLAY AGAIN replays the ended match's setup");
         Equal("orc//hard", f.Choice.playerRace + "/" + f.Choice.opponentRace + "/" + f.Choice.difficulty, "the choice becomes that setup (default opponent kept canonical)");
         Equal("orc//hard", JsonUtility.FromJson<MatchSetup>(store.Get("AshAndIron.Setup.MatchSetup", "{}")) is var st ? st.playerRace + "/" + st.opponentRace + "/" + st.difficulty : "", "and is stored");
-        True(FlowSource().Contains("if (GUI.Button(l.PlayAgain, \"PLAY AGAIN\", buttonOn)) { PlayAgain(now); return; }"), "the PLAY AGAIN button uses PlayAgain");
+        True(FlowSource().Contains("if (l.PlayAgain.height > 0 && GUI.Button(l.PlayAgain, \"PLAY AGAIN\", buttonOn)) { PlayAgain(now); return; }"), "the PLAY AGAIN button uses PlayAgain");
     }
 
     // runtime_race_lookups: HUD HP, minimap size, counts and notices read the race table; no Orc-player card can create a

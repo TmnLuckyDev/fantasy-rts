@@ -15,8 +15,14 @@ function lobby(w, h, hasSave, cards = 5, online = true) {
   let split = false;
   const panelOf = (card, vgap, p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (online && !split ? vgap + ctl : 0) + 5 + msgH + p;
   const compact = cards > 2 && panelOf(cardFull, g, pad) > avail;
-  const vg = compact ? 6 : g, cardH = compact ? 8 + Math.max(36, 2 * (fu + 3) * 1.15) + 8 : cardFull; if (compact) pad = 12;
+  let vg = compact ? 6 : g; const cardH = compact ? 8 + Math.max(36, 2 * (fu + 3) * 1.15) + 8 : cardFull; if (compact) pad = 12;
   split = online && compact && panelOf(cardH, vg, pad) > avail;
+  if (!landscape) { // AI-524: rows stand closer when the PRACTICE row would push the title off; the same without it, so PLAY never moves
+    const offer = ctl + vg, title = 40; let card = cardH, small = compact;
+    if (panelOf(card, vg, pad) + offer > avail) { small = true; card = (avail - panelOf(0, vg, pad) - offer) / rows; }
+    if (!small && narrow && cards > 2) { const missing = title - (avail - panelOf(card, vg, pad) - offer - 4); if (missing > 0) card -= Math.min(Math.ceil(missing / rows), (fu + 3) * 1.15); }
+    if (avail - panelOf(card, vg, pad) - offer - 4 < title) { vg = 4; split = online; }
+  }
   w0 = pw - 2 * pad; cw = (w0 - g) / 2;
   const panelH = panelOf(cardH, vg, pad);
   const tagH = fu * 1.3, ornH = 27, top = 8, bottom = H - 8, desired = (landscape ? 72 : phone ? 40 : 56) / Math.min(1, scale);

@@ -8,6 +8,7 @@ namespace AshAndIron.Game
         public Rect Panel, Tag, TitleA, TitleB, Ornament, Header, Help, Map, Info, Play, Resume, Back, Settings, Opponent, Online, Footer; // AI-253a: Online = PLAY ONLINE (empty rect when the build has no online match)
         public Rect Practice, Skip, Medals; // AI-472: the list button beside HOW TO PLAY
         public Rect Campaign; // AI-524: the rest of the header row
+        public bool Tight; // AI-524: the rows stand closer so the title has room beside the PRACTICE row
         public Rect Hero; // AI-459: the free place after the last race card (empty with an even number of cards)
         public Rect[] Cards, Difficulty;
         public float Bottom, TitleFont, Icon; public bool Wide, Narrow, Compact, ShowTitle, OneLine; // AI-203b: ShowTitle is false when the minimum title does not fit above the panel; AI-453: OneLine then puts "Ash & Iron" on one line in TitleA
@@ -76,9 +77,10 @@ namespace AshAndIron.Game
             // AI-524: a first visit on a short phone keeps the title: rows stand closer and the cards go down to 44 px.
             if (practiceOffer && !landscape && avail - PanelH(cardH, vg, pad) - offerH - 4 < TitleRoom)
             {
-                l.Compact = true; vg = 4; offerH = ctl + vg; split = online; // PLAY ONLINE shares the OPPONENT row
+                l.Compact = l.Tight = true; vg = 4; offerH = ctl + vg; split = online; // PLAY ONLINE shares the OPPONENT row
                 cardH = Mathf.Max(Mathf.Ceil(44f / h.CssScale), Mathf.Min(cardH, (avail - TitleRoom - 4 - PanelH(0, vg, pad) - offerH) / rows));
             }
+            else if (!practiceOffer && !landscape && Compute(h, hasSave, canReturn, cards, online, true).Tight) { l.Tight = true; vg = 4; split = online; } // the same rows once the offer is gone, so PLAY never moves
             float panelH = PanelH(cardH, vg, pad) + offerH;
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.CssScale);
