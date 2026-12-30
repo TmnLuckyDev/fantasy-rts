@@ -94,6 +94,8 @@ namespace AshAndIron.Game
             if (!wide)
             {
                 int n = choices + 2;
+                float minimumH = 2 * pad + 2 * ctl + 2 + line + note + n * min;
+                g = Mathf.Clamp((room - minimumH) / (n + 2), 2f, g);
                 float fixedH = pad + ctl + 2 + line + g + g + note + g + ctl + pad, row = Mathf.Clamp((room - fixedH - (n - 1) * g) / n, min, pref);
                 float ph = fixedH + n * row + (n - 1) * g, y = h.InsetT + 8 + Mathf.Max(0, (room - ph) * .5f);
                 l.Panel = new Rect(x, y, pw, ph); y += pad;
