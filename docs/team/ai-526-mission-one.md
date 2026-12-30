@@ -25,3 +25,23 @@ The finds and careless players were last measured on an earlier version (finds a
 ## Exact next action
 
 Codex: update Mission 1 in both design documents from `Simulation/Mission01.cs`, then measure the finds and careless rows again with the lab in `.tmp/m526lab` (`run.sh 100 finds careless`).
+
+## AI-554 tuning checkpoint
+
+In progress. Owner: Codex. Base: local `codex/gathered` at `72debab6`. The current campaign page already passes the selected difficulty through `FirstMatchFlow.StartMission`; its fixture checks Hard on both Mission 1 and Mission 2.
+
+MissionLab on Windows, .NET SDK 5.0.401, Release. Seeds 1?100 per player and difficulty. Times are mean victory seconds, excluding dialogue stops. Gap is the longest interval between damage events over all runs, including defeats.
+
+| Player | Difficulty | Before wins / 100 | Before time (s) | Before max gap (s) |
+|---|---|---:|---:|---:|
+| Road | Easy | 100 | 96.7 | 16.75 |
+| Road | Normal | 99 | 109.8 | 18.40 |
+| Road | Hard | 91 | 113.9 | 18.45 |
+| Finds | Easy | 100 | 125.8 | 26.05 |
+| Finds | Normal | 100 | 139.6 | 25.55 |
+| Finds | Hard | 99 | 145.6 | 27.65 |
+| Careless | Easy | 100 | 128.2 | 22.10 |
+| Careless | Normal | 70 | 137.1 | 24.10 |
+| Careless | Hard | 48 | 142.7 | 24.10 |
+
+Exact next action: tune Mission01 encounter timing, then run the same 100-seed command on the candidate and record the results here.
