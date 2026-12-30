@@ -123,6 +123,7 @@ namespace AshAndIron.Game
         int ArmyShortcutCount()
         {
             if (!DeselectShown || paused || (flow != null && flow.Blocking)) return 0;
+            if (SkillStripShown && ReadSkills() > FirstMatchKits.Slots) return 0; // AI-535: SKILL + beside three learned skills takes its room
             bool multi = FirstMatchGroup.IsGroup(selectedGroup);
             int count = 0, alreadySelected = 0;
             foreach (var unit in state.units)

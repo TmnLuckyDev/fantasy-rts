@@ -69,13 +69,14 @@ namespace AshAndIron.Game
         // Where the skill buttons stand; when some of them go, their places stay dead for half a second.
         void WatchSkillButtons(float now)
         {
-            int n = ReadSkills(); var h = n > 0 ? Hud() : default;
+            int all = ReadSkills(), n = 0; var h = all > 0 ? Hud() : default;
+            for (int i = 0; i < all; i++) if (skillButtons[i].Face != FirstMatchSkills.Face.Empty) n++;
             if (n < skillShownCount)
             {
                 System.Array.Copy(skillShown, skillGone, skillShownCount);
                 skillGoneCount = skillShownCount; skillGoneUntil = now + VanishedSeconds;
             }
-            for (int i = 0; i < n; i++) skillShown[i] = h.ToPixels(SkillRect(h, i, n));
+            for (int i = 0, at = 0; i < all; i++) if (skillButtons[i].Face != FirstMatchSkills.Face.Empty) skillShown[at++] = h.ToPixels(SkillRect(h, i, all));
             skillShownCount = n;
         }
 

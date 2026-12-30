@@ -1742,6 +1742,7 @@ namespace AshAndIron.Game
             var l=FirstMatchSheet.Compute(h,sheet);
             if(sheet==SheetKind.Recruit){DrawRecruitSheet(h,l);return;} // AI-125
             if(sheet==SheetKind.Build){DrawBuildSheet(h,l);return;} // AI-182b: the compact panel has its own frame and no CLOSE bar
+            if(sheet==SheetKind.Skills){DrawSkillSheet(h,l);return;} // AI-535
             DrawFrame(l.Panel);
             if(sheet==SheetKind.Hall)
             {

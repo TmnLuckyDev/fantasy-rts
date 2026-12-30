@@ -33,6 +33,10 @@ namespace AshAndIron.Game.Rules
                 if (FirstMatchKits.SlotOf(s, team, id) >= 0 && !FirstMatchKits.Learned(s, team, id))
                     FirstMatchCommands.Apply(s, new MatchCommand(team, s.tick, MatchCommandKind.LearnSkill, null, target: id));
             }
+            // AI-535: a point left over, after every skill is learned, goes to rank 2 (in the same order)
+            foreach (var id in LearnOrder)
+                if (FirstMatchKits.CanRank2(s, team, id))
+                    FirstMatchCommands.Apply(s, new MatchCommand(team, s.tick, MatchCommandKind.LearnSkill, null, target: id + FirstMatchKits.Rank2Order));
             if (hero == null) return;
 
             // The nearest seen enemy soldier or hero (threat), any seen enemy unit (prey, soldiers first), and how many threats are close.
