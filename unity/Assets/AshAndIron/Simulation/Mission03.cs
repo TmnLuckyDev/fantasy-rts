@@ -56,6 +56,10 @@ namespace AshAndIron.Game.Rules
                 // Pikeman training: after the first raid is beaten, at the latest at 6:00.
                 On(Dead("raid1"), Open(Pikeman)),
                 On(Time(6 * Minute), Open(Pikeman)),
+                On(Reach("pens", Hero), Show(3)),
+                On(Dead("pens"), Done(3), Heal("pens"), SetProp("pens", MissionPropState.Open),
+                    Say("Oda", "Good. We can dress our wounds here.")),
+                On(Hit("hall"), SendAttack("guard", "fort")),
                 // The talk comes before Win: nothing can be lost after the hall has fallen.
                 On(Dead("hall"), Done(0), Talk(
                     Tell("Corven", "Splendid. The Crown will want more of this.", "fort"),
@@ -75,7 +79,7 @@ namespace AshAndIron.Game.Rules
 
             return new MissionDef
             {
-                id = Id, map = FirstMatchSettings.AshfordOriginal,
+                id = Id, map = FirstMatchSettings.AshfordOriginal, revision = 2,
                 bank0 = new[] { 250, 150, 60 }, heroLevel = new[] { 2, 1 }, heroLimit = new[] { 3, 0 }, heroMayReturn = true,
                 targetTicks = 10 * Minute,
                 buildings = new[] { "Town Hall", "Farm" }, units = new[] { Peasant, Footman }, research = new string[0],
@@ -85,8 +89,9 @@ namespace AshAndIron.Game.Rules
                 {
                     Area("home", 2, 7, 12, 10), Area("cart", 33, 31, 9, 8).Shows("chest"), Area("toll", 31, 2, 10, 7).Shows("chest"),
                     Area("gatewatch", 60, 24, 10, 9), Area("fort", 76, 24, 11, 9),
+                    Area("pens", 71, 21, 6, 6).Shows("chest"),
                 },
-                goals = new[] { Goal("Burn the raiders' hall"), Optional("Bring in Bess's cart"), Optional("Reopen the toll shed") },
+                goals = new[] { Goal("Burn the raiders' hall"), Optional("Bring in Bess's cart"), Optional("Reopen the toll shed"), Optional("Clear the raiders' pens") },
                 triggers = triggers.ToArray(),
             };
         }

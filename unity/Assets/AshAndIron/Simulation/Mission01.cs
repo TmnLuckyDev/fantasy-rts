@@ -20,7 +20,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-01", map = "c1-millbrook", revision = 3,
+            id = "c1-01", map = "c1-millbrook", revision = 4,
             heroLevel = new[] { 1, 1 }, heroLimit = new[] { 1, 0 }, targetTicks = 360 * Second, easyHealth = 42,
             buildings = new string[0], units = new string[0], research = new string[0], skills = new[] { "shoulder-charge" },
             place = new[]
@@ -57,8 +57,9 @@ namespace AshAndIron.Game.Rules
                 Area("bell", 33, 16, 7, 6), Area("pen", 33, 21, 6, 8), Area("lookout", 48, 11, 10, 11), Area("ford", 54, 10, 6, 10), Area("crossing", 57, 14, 5, 3),
                 Area("westbank", 52, 9, 14, 12), Area("well", 50, 27, 8, 6), Area("camp", 61, 22, 15, 12), Area("chief", 62, 35, 15, 11),
                 Area("trail", 73, 40, 4, 4), Area("north", 19, 25, 9, 6).Shows("chest"), Area("south", 22, 4, 8, 5),
+                Area("mill-cache", 25, 6, 4, 3).Shows("chest"),
             },
-            goals = new[] { Goal("Reach the bell tower"), Goal("Free the villagers"), Goal("Rout the raiders' camp"), Optional("Save the reeve's chest") },
+            goals = new[] { Goal("Reach the bell tower"), Goal("Free the villagers"), Goal("Rout the raiders' camp"), Optional("Save the reeve's chest"), Optional("Help Wat at the mill") },
             triggers = new[]
             {
                 /* 0 */ On(Time(0), Show(0), Talk(
@@ -73,8 +74,8 @@ namespace AshAndIron.Game.Rules
                 /* 5 */ On(Reach("north", Hero), Say(Hob, "That's the reeve's cart. It has visitors.")).Unless(HobDown, CartClear),
                 /* 6 */ On(Dead("cart"), Heal("north"), Done(3), Spawn(0, "jory", 22, 27, MissionOrder.Hold, null, Footman).Named(Jory),
                     SetProp("north", MissionPropState.Open), Say(Jory, "I hid under it. Tactically.")),
-                /* 7 */ On(Reach("south", Hero), Say(Wat, "Don't hit me! I only grind the flour!")).Unless(MillClear),
-                /* 8 */ On(Dead("mill"), Heal("south"), Spawn(0, "wat", 27, 6, MissionOrder.Hold, null, Footman).Named(Wat),
+                /* 7 */ On(Reach("south", Hero), Show(4), Say(Wat, "Don't hit me! I only grind the flour!")).Unless(MillClear),
+                /* 8 */ On(Dead("mill"), Done(4), Spawn(0, "wat", 27, 6, MissionOrder.Hold, null, Footman).Named(Wat),
                     Say(Wat, "I've a spear now. Which end goes first?")),
                 /* 9 */ On(Reach("village", Hero), Say(Aldren, "Cold hearths. Every door left open.")),
                 /* 10 */ On(Hit("village"), SendAttack("houses", "road")),
@@ -107,6 +108,8 @@ namespace AshAndIron.Game.Rules
                 /* 27 */ After(PenFreed, Time(7 * Second), Spawn(1, "return", 39, 16, MissionOrder.Attack, "pen", Grunt, Grunt).Named(null, health: 115)),
                 /* 28 */ On(Dead("spring"), Say(Hob, "Cold water. Even my feet are grateful.")).Unless(HobDown),
                 /* 29 */ On(Reach("crossing", Hero), Loot(63, 15), Loot(63, 16), Loot(64, 15, MatchSetup.Normal)),
+                /* 30 */ After(MillClear, Reach("mill-cache", Hero), SetProp("mill-cache", MissionPropState.Open),
+                    Heal("south"), Say(Aldren, "They missed the miller's store. Eat while we can.")),
             }
         };
     }

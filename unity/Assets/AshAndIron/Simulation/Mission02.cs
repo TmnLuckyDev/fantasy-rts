@@ -16,7 +16,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-02", map = "c1-reedmarsh", targetTicks = 420 * Second, easyHealth = 30,
+            id = "c1-02", map = "c1-reedmarsh", revision = 2, targetTicks = 420 * Second, easyHealth = 30,
             heroLevel = new[] { 1, 1 }, heroLimit = new[] { 0, 2 },
             buildings = new string[0], units = new string[0], research = new string[0],
             skills = new[] { "pinning-shot", "spotters-flare" },
@@ -45,11 +45,13 @@ namespace AshAndIron.Game.Rules
                 Area("camp_mid", 31, 24, 5, 3), Area("camp_east", 53, 34, 5, 4),
                 Area("causeway", 25, 21, 3, 4), Area("ford", 41, 22, 3, 3),
                 Area("hut", 34, 25, 5, 4), Area("watch", 32, 38, 3, 2),
+                Area("reed-post", 45, 11, 3, 3), Area("back-bank", 49, 18, 5, 5),
             },
             goals = new[]
             {
                 Goal("Search the fish racks"), Goal("Search the sunken road"),
                 Goal("Search the chief's fire"), Optional("Climb to the watch stone"),
+                Optional("Help Gammer Oll"),
             },
             triggers = new[]
             {
@@ -61,9 +63,9 @@ namespace AshAndIron.Game.Rules
                 /* 1 */ On(Dead("hob")),
                 /* 2 */ On(Dead("road"), Done(1), Say(Nera, "A child's shoe. An orc child's.")),
                 /* 3 */ On(Reach("camp_mid", Hero), Say(Nera, "They're prodding the mud. They lost something.")).Unless(RoadClear),
-                /* 4 */ On(Dead("hut"), Spawn(0, "oll", 34, 26, MissionOrder.Hold, null, Archer).Named(Oll),
+                /* 4 */ On(Dead("hut"), Done(4), Spawn(0, "oll", 34, 26, MissionOrder.Hold, null, Archer).Named(Oll),
                     Say(Oll, "Forty years I shot eels. Men are bigger.")),
-                /* 5 */ On(Reach("hut", Hero), Say(Oll, "Two louts on my step, and me out of eels.")).Unless(HutClear),
+                /* 5 */ On(Reach("hut", Hero), Show(4), Say(Oll, "Two louts on my step, and me out of eels.")).Unless(HutClear),
                 /* 6 */ On(Dead("racks"), Done(0), Say(Nera, "That one kept calling 'Brakka'. Who is that?")),
                 /* 7 */ On(Dead("fire"), Done(2)),
                 /* 8 */ On(Reach("ford", Hero),
@@ -86,6 +88,11 @@ namespace AshAndIron.Game.Rules
                     Tell(Nera, "Tam's bell clapper. He tied that red cord.", Hero),
                     Tell(Nera, "They weren't guarding anyone. They searched.", Hero),
                     Tell(Nera, "The Warden needs to hear this.", Hero)), Win()),
+                /* 17 */ On(Lost("fire"), SendAttack("fire", "camp_east")),
+                /* 18 */ After(HutClear, Reach("hut", Hero),
+                    Heal("hut"), Say(Nera, "Oll kept dry rags. Bind up what you can.")),
+                /* 19 */ On(Reach("reed-post", "scout"), Reveal("back-bank"),
+                    Say(Nera, "Stakes in the mud. The back bank will hold.")),
             }
         };
     }
