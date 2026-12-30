@@ -5,7 +5,7 @@ using System.Text;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
 
-static class Program
+static partial class Program
 {
     static int Main(string[] args)
     {
@@ -37,6 +37,7 @@ static class Program
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
         else if (args.Length > 0 && args[0] == "--mission-six") FirstMatchFixtureVerifier.RunMissionSix(args);
         else if (args.Length == 1 && args[0] == "--mission-six-fixture") FirstMatchFixtureVerifier.RunMissionSixFixture();
+        else if (args.Length == 2 && args[0] == "--stall-search") RunStallSearch(int.Parse(args[1]));
         else FirstMatchFixtureVerifier.RunMissionFixtures();
 #else
         throw new ArgumentException("Trace-only build requires --trace.");

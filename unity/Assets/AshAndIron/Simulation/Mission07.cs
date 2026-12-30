@@ -18,7 +18,7 @@ namespace AshAndIron.Game.Rules
         public static readonly MissionDef Def = new MissionDef
         {
             id = "c1-07", revision = 2, map = "c1-narrows", race1 = MatchSetup.Human,
-            heroMayReturn = true, heroLevel = new[] { 4, 1 }, heroLimit = new[] { 5, 0 },
+            heroMayReturn = true, recoveryUntil = ShedsCleared, heroLevel = new[] { 4, 1 }, heroLimit = new[] { 5, 0 },
             bank0 = new[] { 500, 500, 300 }, targetTicks = 12 * 60 * Second + ClosingTicks,
             skills = new[] { "shoulder-charge", "rallying-horn", "last-stand" },
             place = new[]

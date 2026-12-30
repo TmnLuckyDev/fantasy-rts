@@ -36,7 +36,7 @@ namespace AshAndIron.Game.Rules
         {
             id = "c1-04", map = "twinmere-basin",
             bank0 = new[] { 300, 250, 250 },
-            heroMayReturn = true, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 3, 0 },
+            heroMayReturn = true, recoveryUntil = Hold, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 3, 0 },
             targetTicks = 660 * Second,
             buildings = new[] { "Farm", "Barracks", "Archery Range", "Guard Tower", "Wall" },
             units = new[] { "Peasant", "Footman", "Pikeman", "Archer", "Aldren the Warden" },

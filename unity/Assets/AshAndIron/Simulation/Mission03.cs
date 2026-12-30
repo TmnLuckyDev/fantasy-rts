@@ -80,7 +80,7 @@ namespace AshAndIron.Game.Rules
             return new MissionDef
             {
                 id = Id, map = FirstMatchSettings.AshfordOriginal, revision = 2,
-                bank0 = new[] { 250, 150, 60 }, heroLevel = new[] { 2, 1 }, heroLimit = new[] { 3, 0 }, heroMayReturn = true,
+                bank0 = new[] { 250, 150, 60 }, heroLevel = new[] { 2, 1 }, heroLimit = new[] { 3, 0 }, heroMayReturn = true, defensiveWinTarget = "hall",
                 targetTicks = 10 * Minute,
                 buildings = new[] { "Town Hall", "Farm" }, units = new[] { Peasant, Footman }, research = new string[0],
                 skills = new[] { "shoulder-charge", "rallying-horn" },

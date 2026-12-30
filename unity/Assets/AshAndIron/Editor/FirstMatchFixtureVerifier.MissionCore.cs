@@ -107,7 +107,60 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchMissions.Extra = id => list.Find(d => d.id == id);
         try { MissionCoreScript(list); }
         finally { FirstMatchMissions.Extra = before; }
-        keys.Append(" mission_core=1");
+        VerifyMissionRecovery();
+        keys.Append(" mission_core=1 mission_recovery=1");
+    }
+
+    static void VerifyMissionRecovery()
+    {
+        foreach (var mission in FirstMatchMissions.All)
+        {
+            if (!mission.heroMayReturn) continue;
+            var s = FirstMatchSimulation.NewMission(mission.id);
+            foreach (var u in s.units)
+                if (u.team == 0 && FirstMatchRaces.Of(u.kind).IsUnit) u.hp = 0;
+            s.bank[0] = 0;
+            FirstMatchSimulation.Step(s);
+            Equal("Defeat", s.outcome, mission.id + " no way to recover");
+            True(FirstMatchMissions.DefeatExplanation(s).Length > 0, mission.id + " explains defeat");
+        }
+
+        var queued = FirstMatchSimulation.NewMission(Mission03.Def.id);
+        var hall = FirstMatchScout.Hall(queued, 0);
+        Equal("", FirstMatchTroops.Train(queued, 0, hall.id, FirstMatchRaces.Peasant, out _), "pay for last Peasant");
+        foreach (var u in queued.units)
+            if (u.team == 0 && FirstMatchRaces.Of(u.kind).IsUnit) u.hp = 0;
+        queued.bank[0] = 0;
+        MissionSteps(queued, FirstMatchTroops.PeasantTicks + 1);
+        Equal("", queued.outcome, "paid worker keeps recovery open");
+        True(queued.units.Exists(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.IsWorker(u.kind)), "paid worker spawns");
+
+        var chest = FirstMatchSimulation.NewMission(Mission05.Def.id);
+        var enemyHall = FirstMatchScout.Hall(chest, 1);
+        enemyHall.hp = 0;
+        FirstMatchSimulation.Step(chest);
+        Equal("Open the chest", FirstMatchMissions.CurrentGoal(chest), "chest unlocked before losing Aldren");
+        MissionHero(chest).hp = 0;
+        foreach (var u in chest.units)
+            if (u.team == 0 && FirstMatchRaces.IsWorker(u.kind)) u.hp = 0;
+        chest.bank[0] = FirstMatchTroops.PeasantGold - 1;
+        FirstMatchSimulation.Step(chest);
+        Equal(FirstMatchMissions.NoRequiredHero, chest.outcomeReason, "surviving soldiers cannot read the chest");
+        True(chest.units.Exists(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.IsCombat(u.kind)), "surviving soldiers remain");
+
+        var closing = FirstMatchSimulation.NewMission(Mission05.Def.id);
+        FirstMatchScout.Hall(closing, 1).hp = 0;
+        var hero = MissionHero(closing);
+        var area = Mission05.Def.Area("chest");
+        hero.x = area.CentreX;
+        hero.y = area.CentreY;
+        FirstMatchSimulation.Step(closing);
+        Equal((int)MissionGoalState.Done, closing.mission.goals[1], "Aldren opened the chest");
+        foreach (var u in closing.units)
+            if (u.team == 0 && FirstMatchRaces.Of(u.kind).IsUnit) u.hp = 0;
+        closing.bank[0] = 0;
+        MissionSteps(closing, 38 * Second);
+        Equal("Victory", closing.outcome, "the chest starts the scripted ending");
     }
 
     static void MissionCoreScript(List<MissionDef> list)
