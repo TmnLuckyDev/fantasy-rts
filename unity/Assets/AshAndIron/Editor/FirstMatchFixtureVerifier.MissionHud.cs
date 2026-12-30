@@ -61,7 +61,7 @@ public static partial class FirstMatchFixtureVerifier
             var again = new FirstMatchCampaignHud.Talk(); again.Follow(home);
             if (!again.Up || again.Waiting != 0) throw new Exception("MissionHud: a loaded match shows its last line only");
 
-            if (FirstMatchCampaignHud.Face(party, "Aldren") == null || FirstMatchCampaignHud.Face(party, "Gorak").team != 1 || FirstMatchCampaignHud.Face(party, "Nobody") != null)
+            if (FirstMatchPortraits.Face(party, "Aldren") == null || FirstMatchPortraits.Face(party, "Gorak").team != 1 || FirstMatchPortraits.Face(party, "Nobody") != null)
                 throw new Exception("MissionHud: faces");
             var skirmish = FirstMatchSetup.Start(new MatchSetup(), null, out _);
             if (FirstMatchKnownDeposits.StartSites(skirmish).Count != 2) throw new Exception("MissionHud: a skirmish keeps its start mine and quarry");
