@@ -11,8 +11,8 @@ namespace AshAndIron.Game.Rules
 
         static MissionEnemy Defence(int firstWave, int size, int interval) => new MissionEnemy
         {
-            buildings = new[] { "Town Hall", "Barracks", "Farm", "Archery Range", "Blacksmith", "Guard Tower" },
-            units = new[] { "Peasant", "Footman", "Pikeman", "Archer" },
+            buildings = new[] { "Town Hall", "Barracks", "Blacksmith", "Guard Tower" },
+            units = new[] { "Footman", "Pikeman" },
             firstWaveTick = firstWave * Second, waveSize = size, waveIntervalTicks = interval * Second,
             rebuild = false,
         };
@@ -21,11 +21,11 @@ namespace AshAndIron.Game.Rules
         public static readonly MissionDef Def = new MissionDef
         {
             id = "c1-08", map = "ironbreak-pass", race1 = MatchSetup.Human, computer = true,
-            hall0 = 1, hall1 = 2, heroMayReturn = true, easyHealth = 30,
+            hall0 = 1, hall1 = 2, heroMayReturn = true, easyHealth = 40,
             heroLevel = new[] { 4, 1 }, heroLimit = new[] { 5, 0 },
             targetTicks = 15 * 60 * Second,
-            bank0 = new[] { 500, 350, 200 }, bank1 = new[] { 420, 290, 200 },
-            enemyEasy = Defence(510, 5, 155), enemyNormal = Defence(370, 7, 130), enemyHard = Defence(315, 9, 100),
+            bank0 = new[] { 500, 350, 200 }, bank1 = new[] { 240, 200, 125 },
+            enemyEasy = Defence(790, 5, 155), enemyNormal = Defence(390, 6, 235), enemyHard = Defence(340, 8, 205),
             place = new[]
             {
                 Put(0, "Town Hall", 6, 6, "home"), Put(0, "Guard Tower", 21, 12, "bell"),
@@ -61,8 +61,8 @@ namespace AshAndIron.Game.Rules
                 Put(1, "Town Hall", 137, 65, "fort"),
                 Put(1, "Barracks", 139, 66), Put(1, "Archery Range", 135, 67), Put(1, "Blacksmith", 137, 68),
                 Put(1, "Farm", 133, 65), Put(1, "Farm", 140, 65), Put(1, "Farm", 139, 69),
-                Put(1, "Peasant", 140, 64, order: MissionOrder.Free), Put(1, "Peasant", 141, 65, order: MissionOrder.Free),
-                Put(1, "Peasant", 138, 66, order: MissionOrder.Free), Put(1, "Peasant", 138, 65, order: MissionOrder.Free),
+                Put(1, "Peasant", 140, 64), Put(1, "Peasant", 141, 65),
+                Put(1, "Peasant", 138, 66, order: MissionOrder.Free).From(MatchSetup.Hard), Put(1, "Peasant", 138, 65, order: MissionOrder.Free),
                 Put(1, "Footman", 135, 63, order: MissionOrder.Free),
                 Put(1, "Archer", 136, 63, order: MissionOrder.Free),
                 Put(1, "Pikeman", 137, 63, order: MissionOrder.Free).From(MatchSetup.Normal),
