@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using AshAndIron.Game;
+using AshAndIron.Game.Rules;
+using static AshAndIron.Game.Rules.MissionScript;
+
+public static partial class FirstMatchFixtureVerifier
+{
+    static void Timed(string name, Action run)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        run();
+        UnityEngine.Debug.Log($"{name} took {watch.ElapsedMilliseconds} ms");
+    }
+
+    static readonly string[] NarrowsDifficulties = { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard };
+
+    public static void VerifyMission07(StringBuilder keys)
+    {
+        FirstMatchMapSource.Install();
+        Equal("", FirstMatchMissions.Check(Mission07.Def), "Iron Ships data");
+        True(Mission07.Def.triggers.SelectMany(t => t.actions).Where(a => a.act == MissionDo.Say)
+            .All(a => a.text.Length <= 60), "dialogue line length");
+        for (int i = 0; i < NarrowsDifficulties.Length; i++)
+        {
+            var difficulty = NarrowsDifficulties[i];
+            var idle = StartNarrows(difficulty);
+            var goals = FirstMatchMissions.Goals(idle);
+            int limit = new[] { 15, 12, 10 }[i] * 60 * Second;
+            Equal(1, goals.Count, "the beacon goal is hidden until discovery");
+            Equal(limit, goals[0].TicksLeft, "one clock for " + difficulty);
+            True(idle.units.Where(u => u.team == 0 && u.kind == "Peasant").All(u => u.order == "Idle"), "workers wait for orders");
+            True(idle.buildings.Where(b => b.team == 1).All(b => FirstMatchTerrain.Fog(idle, b.x, b.y) == 0), "enemy structures begin hidden");
+            idle.tick = limit - 1;
+            while (idle.outcome == "" && idle.tick <= limit) FirstMatchSimulation.Step(idle);
+            Equal("Defeat", idle.outcome, "deadline resolves inactivity on " + difficulty);
+
+            var atLimit = StartNarrows(difficulty);
+            atLimit.tick = limit - 1;
+            foreach (var shed in atLimit.buildings.Where(b => b.team == 1 && b.kind == "Farm")) shed.hp = 0;
+            FirstMatchSimulation.Step(atLimit);
+            Equal("Defeat", atLimit.outcome, "clock wins a tie with the last shed");
+
+            var beforeLimit = StartNarrows(difficulty);
+            beforeLimit.tick = limit - 2;
+            foreach (var shed in beforeLimit.buildings.Where(b => b.team == 1 && b.kind == "Farm")) shed.hp = 0;
+            FirstMatchSimulation.Step(beforeLimit);
+            var complete = FirstMatchMissions.Goals(beforeLimit).Single();
+            Equal(MissionGoalState.Done, complete.State, "clearing the sheds stops the clock");
+            Equal(0, complete.TicksLeft, "no clock during the ending");
+            var closingSave = MatchSaveStore.Parse(MatchSaveStore.Text(beforeLimit));
+            True(MatchSaveStore.IsValid(closingSave), "valid save with a pending ending");
+            FinishNarrows(beforeLimit);
+            FinishNarrows(closingSave);
+            Equal("Victory", beforeLimit.outcome, "a timely win survives the closing lines");
+            Equal(MatchHash.Compute(beforeLimit), MatchHash.Compute(closingSave), "same finish when resuming the ending");
+
+            for (int player = 0; player < NarrowsDifficulties.Length; player++)
+            {
+                var match = PlayNarrows(difficulty, player, reload: false, trace: null);
+                True(match.outcome == "Victory" || match.outcome == "Defeat", "every player run resolves");
+                if (player == i)
+                {
+                    Equal("Victory", match.outcome, "intended player wins on " + difficulty);
+                    var saved = PlayNarrows(difficulty, player, reload: true, trace: null);
+                    Equal(MatchHash.Compute(match), MatchHash.Compute(saved), "same finish after saving passengers at sea");
+                }
+            }
+        }
+
+        // Isolate story triggers from travel and combat. Visit the optional sites in either order, before,
+        // between, or alongside shed destruction. A victory can also leave either find untouched.
+        foreach (var order in new[] { "012", "021", "102", "120", "201", "210" })
+        foreach (int beacon in new[] { -1, 0, 1, 2 })
+        foreach (int oll in new[] { -1, 0, 1, 2 })
+        {
+            var s = StartNarrows(MatchSetup.Normal);
+            var hero = s.units.Find(u => u.kind == FirstMatchRaces.AldrenTheWarden);
+            var sheds = s.buildings.FindAll(b => b.team == 1 && b.kind == "Farm");
+            for (int step = 0; step < 3; step++)
+            {
+                if (step == oll) { hero.x = 18; hero.y = 38; FirstMatchSimulation.Step(s); }
+                if (step == beacon) { hero.x = 39; hero.y = 36; }
+                sheds[order[step] - '0'].hp = 0;
+                FirstMatchSimulation.Step(s);
+                Equal(step == 2 ? MissionGoalState.Done : MissionGoalState.Active,
+                    FirstMatchMissions.Goals(s)[0].State, "only the last shed clears the goal");
+            }
+            Equal(beacon >= 0, NarrowsBeaconLit(s), "beacon stays optional");
+            Equal(oll >= 0 ? 2 : 0, s.mission.tagged.Count(e => e.tag == "oll-archer"), "Oll's archers join once");
+        }
+        keys.Append(" mission_seven=1");
+    }
+
+    static void FinishNarrows(MatchState s)
+    {
+        int until = s.tick + Mission07.ClosingTicks;
+        while (s.outcome == "" && s.tick < until) FirstMatchSimulation.Step(s);
+    }
+
+    static bool NarrowsBeaconLit(MatchState s) =>
+        FirstMatchMissions.Goals(s).Any(g => g.Optional && g.State == MissionGoalState.Done);
+
+    static MatchState StartNarrows(string difficulty)
+    {
+        var s = FirstMatchSimulation.NewMission(Mission07.Def.id, difficulty: difficulty);
+        True(s != null, "Gull Narrows loads: " + FirstMatchMaps.LastError);
+        return s;
+    }
+
+    // Three players with distinct command cadence, scouting, reinforcement and target selection.
+    // All use production orders. Only the trigger-order cases above set positions or hit points.
+    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace)
+    {
+        var s = StartNarrows(difficulty);
+        var workers = s.units.FindAll(u => u.team == 0 && u.kind == "Peasant");
+        int cadence = new[] { 5, 3, 2 }[player] * Second;
+        var hero = s.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
+        int heroId = hero.id, builder = workers[0].id;
+        bool built = false, queued = false, reinforced = false, boarded = false, saved = false;
+        bool landed = false, beaconLanded = false, reboarded = false, returned = false;
+        int leg = 0;
+        var route = player == 0
+            ? new[] { new Cell(56, 27), new Cell(58, 28), new Cell(64, 21), new Cell(67, 16), new Cell(68, 22), new Cell(64, 34) }
+            : new[] { new Cell(57, 12), new Cell(65, 17), new Cell(67, 16), new Cell(68, 22), new Cell(64, 34) };
+
+        void Check(string error, string intent) => Equal("", error, intent + " at " + s.tick);
+        void Move(MatchUnit u, int x, int y) => Check(FirstMatchSimulation.Issue(s, 0, u.id, "Move", x, y, 0), "move to " + x + "," + y);
+        List<MatchUnit> Army() => s.units.FindAll(u => u.team == 0 && !FirstMatchRaces.IsShip(u.kind) &&
+            !FirstMatchRaces.IsWorker(u.kind) && !FirstMatchRaces.IsHeadquarters(u.kind));
+        void Board(MatchUnit ship) => Check(FirstMatchSimulation.IssueGroup(s, 0, Army().Select(u => u.id).ToArray(),
+            FirstMatchFerry.BoardOrder, 0, 0, out _, ship.id), "board the Transport");
+        void Unload(MatchUnit ship, int x, int y) => Check(FirstMatchSimulation.Issue(s, 0, ship.id,
+            FirstMatchFerry.UnloadOrder, x, y, 1), "unload the Transport");
+
+        for (int i = 1; i < workers.Count; i++)
+            if (player > 0) Check(FirstMatchSimulation.Issue(s, 0, workers[i].id, "Gather", i < 4 ? 0 : 1, 0, 0), "order gather");
+        if (player == 2)
+        {
+            Move(hero, 18, 38);
+            FirstMatchKits.TryLearn(s, 0, FirstMatchKits.LastStand, out _);
+            FirstMatchKits.TryLearn(s, 0, FirstMatchKits.ShoulderCharge, out _);
+        }
+        else Move(hero, 26, 22);
+
+        while (s.outcome == "" && s.tick <= 15 * 60 * Second + Mission07.ClosingTicks)
+        {
+            if (reload && !saved && s.units.Exists(u => FirstMatchFerry.IsTransport(u) && u.x >= 40 &&
+                u.x <= 45 && FirstMatchFerry.Aboard(s, u.id) > 0))
+            {
+                var copy = MatchSaveStore.Parse(MatchSaveStore.Text(s));
+                True(MatchSaveStore.IsValid(copy), "valid save with passengers");
+                Equal(MatchHash.Compute(s), MatchHash.Compute(copy), "cargo save hash");
+                s = copy;
+                saved = true;
+            }
+            if (s.tick % cadence == 0)
+            {
+                hero = s.units.Find(u => u.id == heroId);
+                var ship = s.units.Find(u => u.team == 0 && FirstMatchFerry.IsTransport(u));
+                if (player == 2 && !returned && s.mission.tagged.Exists(e => e.tag == "oll"))
+                {
+                    Move(hero, 26, 22);
+                    returned = true;
+                }
+                if (!built && FirstMatchTerrain.Fog(s, 27, 20) != 0)
+                {
+                    Check(FirstMatchSimulation.TryBuild(s, 0, builder, FirstMatchRaces.Harbor, 27, 20, out _), "build Harbor");
+                    built = true;
+                }
+                var port = s.buildings.Find(b => b.team == 0 && b.kind == FirstMatchRaces.Harbor && b.order == "Ready");
+                if (!queued && port != null)
+                {
+                    Check(FirstMatchTroops.Train(s, 0, port.id, FirstMatchRaces.TransportShip, out _), "train Transport");
+                    queued = true;
+                }
+                if (!reinforced && built && player > 0)
+                {
+                    var producer = s.buildings.Find(b => b.team == 0 && b.kind == "Stables");
+                    reinforced = FirstMatchTroops.Train(s, 0, producer.id, FirstMatchRaces.SiegeEngine, out _) == "";
+                }
+                if (!boarded && ship != null && (player < 2 || returned) &&
+                    (player == 0 || s.units.Exists(u => u.team == 0 && u.kind == FirstMatchRaces.SiegeEngine)))
+                {
+                    Board(ship);
+                    boarded = true;
+                }
+                if (boarded && !landed && ship != null && Army().Count == 0)
+                {
+                    int seaX = player == 0 ? 50 : 52, seaY = player == 0 ? 27 : 10;
+                    if (player == 2 && !beaconLanded) { seaX = 31; seaY = 34; }
+                    if (ship.x != seaX || ship.y != seaY) Move(ship, seaX, seaY);
+                    else if (player == 2 && !beaconLanded)
+                    {
+                        Unload(ship, 35, 34);
+                        hero = s.units.Find(u => u.id == heroId);
+                        Move(hero, 39, 36);
+                        beaconLanded = true;
+                        trace?.Invoke(s, "island");
+                    }
+                    else
+                    {
+                        Unload(ship, player == 0 ? 54 : 57, player == 0 ? 27 : 10);
+                        landed = true;
+                        trace?.Invoke(s, "far shore");
+                    }
+                }
+                if (beaconLanded && !reboarded && NarrowsBeaconLit(s))
+                {
+                    Board(ship);
+                    reboarded = true;
+                }
+                if (landed)
+                {
+                    var army = Army();
+                    hero = s.units.Find(u => u.id == heroId);
+                    var front = hero ?? army.FirstOrDefault();
+                    if (front != null)
+                    {
+                        var point = route[leg];
+                        var enemy = s.units.Concat(s.buildings).Where(u => u.team == 1 && u.hp > 0 &&
+                            FirstMatchTerrain.Fog(s, u.x, u.y) == 2 && Distance(front, u.x, u.y) <= 8 &&
+                            (player > 0 || FirstMatchRaces.Of(u.kind).IsBuilding))
+                            .OrderBy(u => FirstMatchRaces.Of(u.kind).IsBuilding).ThenBy(u => Distance(front, u.x, u.y)).FirstOrDefault();
+                        if (enemy != null)
+                        {
+                            foreach (var u in army)
+                                if (u.order != "Attack" || u.work != enemy.id)
+                                    FirstMatchSimulation.Issue(s, 0, u.id, "Attack", enemy.x, enemy.y, enemy.id);
+                            if (hero != null && player == 2 && Distance(hero, enemy.x, enemy.y) <= 2)
+                            {
+                                FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _);
+                                FirstMatchKits.TryCast(s, 0, hero.id, FirstMatchKits.ShoulderCharge, enemy.x, enemy.y, out _);
+                            }
+                        }
+                        else
+                        {
+                            if (Distance(front, point.x, point.y) <= 2 && leg + 1 < route.Length) point = route[++leg];
+                            if (front.order != "Advance" || front.targetX != point.x || front.targetY != point.y)
+                                FirstMatchSimulation.IssueGroup(s, 0, army.Select(u => u.id).ToArray(), "Advance", point.x, point.y, out _);
+                        }
+                    }
+                }
+            }
+            FirstMatchSimulation.Step(s);
+        }
+        trace?.Invoke(s, "finish");
+        if (reload) True(saved, "tested a save with live cargo");
+        return s;
+    }
+
+    static int Distance(MatchUnit u, int x, int y) => Math.Max(Math.Abs(u.x - x), Math.Abs(u.y - y));
+}

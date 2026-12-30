@@ -210,6 +210,7 @@ namespace AshAndIron.Game.Rules
         public static readonly MissionDef[] All =
         {
             Mission01.Def,
+            Mission07.Def,
         };
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
