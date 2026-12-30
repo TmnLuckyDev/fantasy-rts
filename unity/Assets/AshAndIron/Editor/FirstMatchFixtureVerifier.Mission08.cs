@@ -196,11 +196,11 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
-    public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null)
+    public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null, int seed = 0, Action<MatchState> tick = null)
     {
         var learned = FirstMatchMissions.Kit(Mission08.Def.id, null);
         var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, difficulty: difficulty);
-        var orders = new IronbreakPlayer(player);
+        var orders = new IronbreakPlayer(player, seed);
         while (s.outcome == "" && s.tick < 25 * 60 * Second)
         {
             orders.Act(s);
@@ -212,6 +212,7 @@ public static partial class FirstMatchFixtureVerifier
                 Equal(MatchHash.Compute(s), MatchHash.Compute(saved), "round trip at seven and a half minutes");
                 s = saved;
             }
+            tick?.Invoke(s);
             if (s.tick % (30 * Second) == 0) trace?.Invoke(s);
         }
         return s;
@@ -219,13 +220,15 @@ public static partial class FirstMatchFixtureVerifier
 
     sealed class IronbreakPlayer
     {
-        readonly int player;
+        readonly int player, cadenceOffset, departureOffset;
         readonly Cell[] route;
         int leg = -1, nextEconomy, nextOrder, lastRally;
 
-        public IronbreakPlayer(int player)
+        public IronbreakPlayer(int player, int seed)
         {
             this.player = player;
+            cadenceOffset = seed == 0 ? 0 : seed - 15;
+            departureOffset = cadenceOffset * Second;
             route = player == 0
                 ? new[] { new Cell(53, 14), new Cell(66, 14), new Cell(77, 14), new Cell(105, 36), new Cell(107, 51), new Cell(140, 38), new Cell(140, 57), new Cell(138, 64) }
                 : new[] { new Cell(53, 14), new Cell(66, 14), new Cell(77, 14), new Cell(79, 35), new Cell(85, 49),
@@ -242,11 +245,11 @@ public static partial class FirstMatchFixtureVerifier
             if (s.mission.fired[Mission08.FortFallen] >= 0) return;
             if (s.tick >= nextEconomy)
             {
-                nextEconomy = s.tick + (player == 0 ? 10 : player == 1 ? 7 : 5) * Second;
+                nextEconomy = s.tick + (player == 0 ? 10 : player == 1 ? 7 : 5) * Second + cadenceOffset;
                 Economy(s);
             }
             if (s.tick < nextOrder) return;
-            nextOrder = s.tick + (player == 0 ? 7 : player == 1 ? 4 : 3) * Second;
+            nextOrder = s.tick + (player == 0 ? 7 : player == 1 ? 4 : 3) * Second + cadenceOffset;
             var army = s.units.Where(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !Worker(u)).ToList();
             var hero = army.Find(HeroUnit);
             var lead = hero ?? army.FirstOrDefault();
@@ -285,10 +288,10 @@ public static partial class FirstMatchFixtureVerifier
             }
 
             // The first sortie scouts the pass. Each player takes time at home preparing an assault.
-            if (leg < 0 && s.tick < (player == 0 ? 425 : player == 1 ? 495 : 450) * Second) return;
+            if (leg < 0 && s.tick < (player == 0 ? 425 : player == 1 ? 495 : 450) * Second + departureOffset) return;
             if (leg < 0 || (leg + 1 < route.Length && Distance(lead, route[leg].x, route[leg].y) <= 4)) leg++;
             var goal = route[leg];
-            if (leg >= 3 && s.tick < (player == 0 ? 655 : player == 1 ? 625 : 637) * Second)
+            if (leg >= 3 && s.tick < (player == 0 ? 655 : player == 1 ? 625 : 637) * Second + departureOffset)
             {
                 var staging = route[leg - 1];
                 Rally(s, army, staging.x, staging.y);

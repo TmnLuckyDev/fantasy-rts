@@ -35,6 +35,7 @@ static class Program
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
+        else if (args.Length > 0 && args[0] == "--finale") FinaleLab.Run(args);
         else if (args.Length > 0 && args[0] == "--mission-six") FirstMatchFixtureVerifier.RunMissionSix(args);
         else if (args.Length == 1 && args[0] == "--mission-six-fixture") FirstMatchFixtureVerifier.RunMissionSixFixture();
         else FirstMatchFixtureVerifier.RunMissionFixtures();
