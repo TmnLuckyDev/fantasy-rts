@@ -4,6 +4,57 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-504 Matches with a second half:** DONE 2026-12-29. None of four ideas made matches longer; nothing applied, see ai-504-second-half.md.
+- **AI-529 The enemy inside a mission:** DONE 2026-12-29 (d2c05db1), joins main with batch7.
+- **AI-528 The hero grows through the campaign:** DONE 2026-12-29 (58c63d67), joins main with batch7.
+- **AI-527 Buildings open mission by mission:** DONE 2026-12-29 (58c63d67, with AI-528), joins main with batch7.
+- **AI-525 Goals and dialogue in a mission:** DONE 2026-12-29 (1e24da97), joins main with batch7.
+- **AI-521 Map tool and the first campaign map:** DONE 2026-12-29 (b5c4c332), joins main with batch7.
+- **AI-523 Campaign save and progress:** DONE 2026-12-29 (6e5ef964), joins main with batch7.
+- **AI-522 Mission data and evaluator:** DONE 2026-12-29 (a2f3e9e5), joins main with batch7.
+- **AI-511 Every page checked as a real phone shows it:** DONE 2026-12-30. Text and buttons the same size at every sharpness; on main in batch6.
+- **AI-503 Soldiers have mild strengths against each other:** DONE 2026-12-30. Pikeman 5 %, Cleaver and Hammerguard 15 %, Thorn Guard 35 % extra against close troops; Easy trains no guards; on main in batch6.
+- **AI-505 Tests that finish sooner:** DONE 2026-12-29 by Codex, joined last in batch6 after its Unity run.
+- **AI-513 Big fights and corners read clearly:** DONE 2026-12-29 on int/batch6; on main with batch6.
+- **AI-514 Result buttons that stay put, and a word when your hero falls:** DONE 2026-12-29 on int/batch6; on main with batch6.
+- **AI-512 The last block-shaped buildings get their own outline:** DONE 2026-12-29 on int/batch6; on main with batch6.
+- **AI-509 Invite a friend with a link:** DONE 2026-12-29 on int/batch6; on main with batch6. A real phone has not been tried.
+- **AI-510 Six faults from the review:** DONE 2026-12-29 on int/batch6 (an unseen-enemy leak in the muster place among them); on main with batch6.
+- **AI-507 A whole online match judged:** DONE 2026-12-29, on main 10df79ae. Score 6 of 10, was 4; improvements in AI-514 and AI-515.
+- **AI-506 Human, Dwarf and Undead buildings told apart:** DONE 2026-12-29, on main 10df79ae. Eight buildings.
+- **AI-502 Keep training:** DONE 2026-12-29, on main 10df79ae. AUTO switch in RECRUIT, also online.
+- **AI-501 Easy waits longer before your hall:** DONE 2026-12-29, on main 10df79ae. First hall hit about 7:22 when undefended, was 4:03.
+- **AI-500 Farm, barracks and hall have their own outlines:** DONE 2026-12-29, on main 10df79ae. Orc, Elf, Dwarf barracks.
+- **AI-499 Weapons swing and soldiers fall:** DONE 2026-12-29, on main 10df79ae. Follow-up in AI-513.
+- **AI-498 A better first look:** DONE 2026-12-29, on main 10df79ae. Follow-up in AI-513.
+- **AI-497 New soldiers find their own place:** DONE 2026-12-29, on main 10df79ae. Covered soldiers 35 to 3 of 48; follow-up in AI-510.
+- **AI-496 The small map always shows where you are:** DONE 2026-12-29, on main 10df79ae. Six review follow-ups are in AI-510.
+- **AI-494 Follow the middle of a big fight:** DONE 2026-12-29, on main 10df79ae. Fight colours and readability.
+- **AI-492 Big fights cost less:** DONE 2026-12-29, on main 10df79ae. Same results, about half the time in the rules.
+- **AI-491 Old saved matches keep working:** DONE 2026-12-29, on main 10df79ae. 380 old saves load; hall health capped at 2000.
+- **AI-490 Rooms are private from the first one:** DONE 2026-12-29, on main 10df79ae. Live log visible=0 in the first room.
+- **AI-489 A match starts faster:** DONE 2026-12-29, on main 10df79ae. PLAY NOW to first order 0.7 to 0.4 s.
+- **AI-136 Computer play styles:** DONE 2026-12-29. Balanced (unchanged), Rush, Defensive, Counter and Expansion on Normal and Hard; Easy has Balanced and Defensive. Fixture, 80 parity scripts, goldens, build and online match green; row seen at 320, 360 and 412. Open: the words are uneven in size on small phones.
+- **AI-493 How long and how fair are matches now:** DONE 2026-12-29 ([report](ai-493-match-length.md)). Median 3.8 minutes against the computer; Easy is easy for average players, Normal slightly easier than before, Hard the same; Dwarf against Elf is the most uneven pair (bots).
+- **AI-488 Small screens show everything:** DONE 2026-12-29 on main (7d931b59), not deployed. The match screen itself in a short wide window is unchanged.
+- **AI-487 Walls look like walls while they are built:** DONE 2026-12-29 on main (7d931b59), not deployed.
+- **AI-486 The computer uses its hero's new skills:** DONE 2026-12-29 on main (7d931b59), not deployed. Normal and Hard; Easy keeps the signature.
+- **AI-495 New review with scores:** DONE 2026-12-29. All 38 areas 5.4 to 5.7: interface 5.9, gameplay 5.3, art 5.9, new player 5.9. Lowest: combat effects 4, clarity in fights 4 ([review](review-20261229-overall.md)).
+- **AI-485 Healers and necromancers march with the army:** DONE 2026-12-28 on main (9a93c1b1), not deployed. The MEND and RAISE button beside the hero's follows as AI-485b (c/ai-485b-second-ability).
+- **AI-484 Orcs look clean from the side:** DONE 2026-12-28 on main (9a93c1b1), not deployed.
+- **AI-483 See what each soldier can do:** DONE 2026-12-28 on main (9a93c1b1), not deployed. One true line per soldier in the recruit list.
+- **AI-107 Practice lessons:** DONE 2026-12-28 on main (1bfd60f9). AI-107a to AI-107e: practice match with its menu offer, and all eight findings of the practice check fixed. Not deployed yet.
+- **AI-477 Know your troops by their shape:** DONE 2026-12-28 on main (1bfd60f9). Fifteen troop drawings with clearer outlines, enemy side colour in fights 80 percent. Not deployed yet.
+- **AI-470 Online matches that survive trouble:** DONE 2026-12-27. Room errors, banners and dead matches here; coming back into a match in AI-481 and AI-482.
+- **AI-482 Smoother return to an online match:** DONE 2026-12-27. Order buttons locked while reconnecting, honest late text, lobby place freed at once, user IDs private. Seven live cases passed.
+- **AI-479 Pick map and opponent from a list:** DONE 2026-12-27. All maps with size, land picture and one line; all opponents with one line; one tap picks.
+- **AI-481 Come back into an online match:** DONE 2026-12-27. Five live two-browser cases passed; seat held 60 seconds.
+- **AI-480 A main building that can hold out:** DONE 2026-12-27. Hall shoots, 2000 hit points, Ogre cleave. A passive player on Easy now lasts at least 12000 ticks.
+- **AI-478 Less black at the start:** DONE 2026-12-27. Blue-grey mist and a start view full of land.
+- **AI-476 Hits you can feel:** DONE 2026-12-27. Clearer strikes and hero skills; crowded 20 against 20 fights stay cluttered (AI-477).
+- **AI-475 A big map you can use and calm messages:** DONE 2026-12-27. Large coloured map, one message place, one resume button.
+- **AI-473 Easier to read and play for everyone:** DONE 2026-12-27. Comfort page with larger text, clear colours, calm effects and volume.
+- **AI-472 A reason to play again:** DONE 2026-12-27. Medals, a next goal and a new end screen; best times are stored again.
 - **AI-468 Matches start faster:** DONE 2026-12-27. The map is painted while the menu is up (Ashford Classic about 1.6 to 1.0 s on a computer) and the terrain, ridges and landmarks no longer give away unexplored land, mines or forest (fixture fog_leak). Gate m468 green, pins unchanged. Not measured on a phone (ai-468-fast-start.md).
 - **AI-474 New review with scores:** DONE 2026-12-27. All 38 areas 5.0 to 5.4: interface 5.9, gameplay 5.2, art 5.3, new player 5.0. Lowest: accessibility 3, reward 3 (both in work), then pace, fun, map and camera, fights at 4 (review-20261227-overall.md).
 - **AI-469 A big fight you can read:** DONE 2026-12-27. In a crowd own units get a light outline, enemies are a shade darker, bodies are drawn a little smaller (same tap area) and the own hero stands in front with a gold mark. Gate m469 green, pins unchanged. The middle of a big fight is still a heap; not seen in motion on a phone (ai-469-big-fights.md).
