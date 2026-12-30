@@ -1,0 +1,118 @@
+# AI-532, campaign mission 2 "Eyes in the Reeds". North is up.
+# Forest cells mark reed beds. Roads are bare earth on the main banks.
+id c1-reedmarsh
+name Reedmarsh
+ships no
+
+start human 8 8
+start orc 55 35
+
+place landing 8 8
+place west_causeway 10 16
+place northwest_bank 9 27
+place northwest_camp 10 36
+place fork 16 22
+place middle_causeway 26 22
+place middle_camp 33 25
+place east_causeway 43 23
+place east_bank 50 29
+place east_camp 55 35
+place back_entry 19 17
+place back_pool 29 7
+place back_bend 46 12
+place back_exit 52 22
+place rear_lookout 54 27
+place stone_bridge 32 33
+place watch_stone 33 39
+
+area start 5 6 7 6
+area west_causeway 8 15 5 4
+area northwest_camp 8 35 5 3
+area fork 15 21 4 4
+area middle_causeway 25 21 3 4
+area middle_camp 31 24 5 3
+area east_causeway 41 22 3 3
+area east_camp 53 34 5 3
+area back_entry 18 16 4 4
+area back_pool 27 5 5 5
+area back_bend 44 10 5 5
+area back_exit 51 20 4 5
+area rear_lookout 53 26 3 3
+area stone_bridge 32 31 2 6
+area watch_stone 32 38 3 2
+
+# Northwest hunting stop tucked behind the reeds.
+prop stump_a 8 39
+prop crate 6 36
+prop barrel 7 37
+# The middle camp occupies the remains of a hut.
+prop house_burnt 35 26
+prop slab_a 35 23
+prop slab_c 31 27
+# The eastern camp has a dry storage yard with broken fencing.
+prop fence_a 57 38
+prop fence_a 58 38
+prop fence_b 56 38
+prop crate 58 36
+prop crate 58 35
+prop barrel 57 33
+# Shore cues and the stone at the end of the only bridge.
+prop stones 10 14
+prop stones 18 19
+prop tuft_b 24 9
+prop stones 36 8
+prop tuft_a 43 12
+prop stones 52 19
+prop stone_up 33 40
+prop slab_b 34 38
+
+map
+47 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+46 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+45 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+44 wwwwwwwfffffwwwwwwwwwwwwwwwwwffff....wwwwwwwwwwwwwwwwwwwwwwwwwww
+43 wwwwwwwffffffwwwwwwwwwwwwwwwfffff.....wwwwwwwwwwwwwfffww..wwwwww
+42 wwwwwwfffffff..fwwwwwwwwwwwwfffff.....wwwwwwwwwwwwfffff...wwwwww
+41 wwww...ffffff..wwwwwwwwwwwwwfffff......wwwwwwwwwwffffff.....wwww
+40 wwww....fff.......wwwwwwwwwwwffff......wwwwwwwwwwwfffff.....fwww
+39 wwww..............wwwwwwwwwwwf........wwwwwwwwwwwffff......fffww
+38 wwww..........f..wwwwwwwwwwwww.......wwwwwwwwwwf...........fffww
+37 wwwf..........fffwfwwwwwwwwwww.......wwwwwwwwwww..........fffffw
+36 wwwffff...r...ffffwwwwwwwwwwwww.bb...wwwwwwwwwww..........fffffw
+35 wwwfffff.rr..fffffwwwwwwwwwwwwwwbbwwwwwwwwwwwwww.......r..fffffw
+34 wwwfffff.rrr..ffffwwwwwwwwwwwwwwbbwwwwwwwwwwwwww......rr..fffffw
+33 wwwfffff.r..r..fffwwwwwwwwwwwwwwbbwwwwwwwwwwwfffw....rr...fffffw
+32 wwwwfff.rr...r..ffwwwwwwwwwwwwfwbbwwwwwwwwwwfffffff.rr....fffwww
+31 wwwwwf..rr....r...wwwwwwwwwwww..bb...wfffwwfffffff.rr...fffffwww
+30 wwwwww..r......r..wwwwwwwwwwfw..bb...wffffwwfffff.rr....ffffffww
+29 wwwwwww.rr.....rr.wwwwwwfww..........fffffwwfff..rr.....fffffwww
+28 wwwwwww..r..ww..r..wwwffffw.........ffffffwwff..rr.......ffwwwww
+27 wwwwwww..r..ww..rr..wffffff..........ffffffw...rr........fwwwwww
+26 wwwwwwww.rr.www..r...fffffff.........fffff....rr..w....wwwwwwwww
+25 wwwwwwww..r..ww..rr...ffffff...rrrrr...ff....rr...w....wwwwwwwww
+24 wwwwwwww..r..ww...rr..fff...rrrrr.rrrrr.....rr..www....ffwwwwwww
+23 wwwwfffw..r..ww...rrr.....rrrr.......rrrrrrrr..www.....ffwwwwwww
+22 wwwfffffw.rr....rrr.rrr.rrr....................www....ffffwwwwww
+21 wwwfffffw..r..rrr.....rrr...ffff.......fff..wwwwww....ffffwwwwww
+20 wwwfffffw..rrrr..........wfffffff.....fffffwwwwwww....ffffwwwwww
+19 wwwfffffw..rr...ww...wwfwwffffffw..wfwfffffwwwwww.....fffwwwwwww
+18 wwwwffff..rr..www....wwwwwffffffwwwwwwwfffwwwwww.....wffwwwwwwww
+17 wwwwfff...r..wwww.....wwwwwfffffwwwwwwwwwwwwwwww.....wwwwwwwwwww
+16 wwwwwww..r...wffff....wwwwwwwwwwwwwwwwwwwww.........wwwwwwwwwwww
+15 wwwwwwf.rr..wfffff.....fwwwwwwwwwwwwwwwwwww.........wwwwwwwwwwww
+14 wwwffff.r...fffffff....fffwwwwwwwwwwwwwwwww.......ffwwwwwwwwwwww
+13 wwfffff.r...fffffff....fffwwwwwwwwwwwwwwww........fwwwwwwwwwwwww
+12 wwfffff.r...fffffff.....ffwwwwwwfffwwwww.........fffwwwwwwwwwwww
+11 wffffff.r....ffffff.......wwwffffffffww.........ffffwwwwwwwwwwww
+10 wffffff.r....fffwwww..........fffffff...........fffwwwwwwwwwwwww
+9 ww......r.......wwwww.........fffff.........f....wwwwwwwwwwwwwww
+8 w.......r.......wwwww.....................ffff...wwwwwwwwwwwwwww
+7 w...............fwwwwwww................fffffwwwwwwwwwwwwwwwwwww
+6 fw.........ff..wwwwwwwww...............wwfwwwwwwwwwwwwwwwwwwwwww
+5 www......fffffwwwwwwwwwww............wwwwwwwwwwwwwwwwwwwwwwwwwww
+4 www......ffffffwwwwwwwwwwwfw....wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+3 wwfw.....ffffffwwwwwwwwwwwwwwwfwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+2 wwwwww...wffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+1 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+0 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+end

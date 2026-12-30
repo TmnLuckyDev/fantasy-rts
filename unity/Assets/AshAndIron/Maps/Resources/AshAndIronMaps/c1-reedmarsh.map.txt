@@ -1,0 +1,121 @@
+ashiron-map 1
+id c1-reedmarsh
+name Reedmarsh
+size 64 48
+legend g=grass r=road f=forest w=water k=rock b=bridge m=mine q=quarry
+row 0 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 1 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 2 wwwwwwgggwffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 3 wwfwgggggffffffwwwwwwwwwwwwwwwfwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 4 wwwggggggffffffwwwwwwwwwwwfwggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 5 wwwggggggfffffwwwwwwwwwwwggggggggggggwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 6 fwgggggggggffggwwwwwwwwwgggggggggggggggwwfwwwwwwwwwwwwwwwwwwwwww
+row 7 wgggggggggggggggfwwwwwwwggggggggggggggggfffffwwwwwwwwwwwwwwwwwww
+row 8 wgggggggrgggggggwwwwwgggggggggggggggggggggffffgggwwwwwwwwwwwwwww
+row 9 wwggggggrgggggggwwwwwgggggggggfffffgggggggggfggggwwwwwwwwwwwwwww
+row 10 wffffffgrggggfffwwwwggggggggggfffffffgggggggggggfffwwwwwwwwwwwww
+row 11 wffffffgrggggffffffgggggggwwwffffffffwwgggggggggffffwwwwwwwwwwww
+row 12 wwfffffgrgggfffffffgggggffwwwwwwfffwwwwwgggggggggfffwwwwwwwwwwww
+row 13 wwfffffgrgggfffffffggggfffwwwwwwwwwwwwwwwwggggggggfwwwwwwwwwwwww
+row 14 wwwffffgrgggfffffffggggfffwwwwwwwwwwwwwwwwwgggggggffwwwwwwwwwwww
+row 15 wwwwwwfgrrggwfffffgggggfwwwwwwwwwwwwwwwwwwwgggggggggwwwwwwwwwwww
+row 16 wwwwwwwggrgggwffffggggwwwwwwwwwwwwwwwwwwwwwgggggggggwwwwwwwwwwww
+row 17 wwwwfffgggrggwwwwgggggwwwwwfffffwwwwwwwwwwwwwwwwgggggwwwwwwwwwww
+row 18 wwwwffffggrrggwwwggggwwwwwffffffwwwwwwwfffwwwwwwgggggwffwwwwwwww
+row 19 wwwfffffwggrrgggwwgggwwfwwffffffwggwfwfffffwwwwwwgggggfffwwwwwww
+row 20 wwwfffffwggrrrrggggggggggwfffffffgggggfffffwwwwwwwggggffffwwwwww
+row 21 wwwfffffwggrggrrrgggggrrrgggffffgggggggfffggwwwwwwggggffffwwwwww
+row 22 wwwfffffwgrrggggrrrgrrrgrrrggggggggggggggggggggwwwggggffffwwwwww
+row 23 wwwwfffwggrggwwgggrrrgggggrrrrgggggggrrrrrrrrggwwwgggggffwwwwwww
+row 24 wwwwwwwwggrggwwgggrrggfffgggrrrrrgrrrrrgggggrrggwwwggggffwwwwwww
+row 25 wwwwwwwwggrggwwggrrgggffffffgggrrrrrgggffggggrrgggwggggwwwwwwwww
+row 26 wwwwwwwwgrrgwwwggrgggfffffffgggggggggfffffggggrrggwggggwwwwwwwww
+row 27 wwwwwwwggrggwwggrrggwffffffggggggggggffffffwgggrrggggggggfwwwwww
+row 28 wwwwwwwggrggwwggrggwwwffffwgggggggggffffffwwffggrrgggggggffwwwww
+row 29 wwwwwwwgrrgggggrrgwwwwwwfwwggggggggggfffffwwfffggrrgggggfffffwww
+row 30 wwwwwwggrggggggrggwwwwwwwwwwfwggbbgggwffffwwfffffgrrggggffffffww
+row 31 wwwwwfggrrggggrgggwwwwwwwwwwwwggbbgggwfffwwfffffffgrrgggfffffwww
+row 32 wwwwfffgrrgggrggffwwwwwwwwwwwwfwbbwwwwwwwwwwfffffffgrrggggfffwww
+row 33 wwwfffffgrggrggfffwwwwwwwwwwwwwwbbwwwwwwwwwwwfffwggggrrgggfffffw
+row 34 wwwfffffgrrrggffffwwwwwwwwwwwwwwbbwwwwwwwwwwwwwwggggggrrggfffffw
+row 35 wwwfffffgrrggfffffwwwwwwwwwwwwwwbbwwwwwwwwwwwwwwgggggggrggfffffw
+row 36 wwwffffgggrgggffffwwwwwwwwwwwwwgbbgggwwwwwwwwwwwggggggggggfffffw
+row 37 wwwfggggggggggfffwfwwwwwwwwwwwgggggggwwwwwwwwwwwggggggggggfffffw
+row 38 wwwwggggggggggfggwwwwwwwwwwwwwgggggggwwwwwwwwwwfgggggggggggfffww
+row 39 wwwwggggggggggggggwwwwwwwwwwwfggggggggwwwwwwwwwwwffffggggggfffww
+row 40 wwwwggggfffgggggggwwwwwwwwwwwffffggggggwwwwwwwwwwwfffffgggggfwww
+row 41 wwwwgggffffffggwwwwwwwwwwwwwfffffggggggwwwwwwwwwwffffffgggggwwww
+row 42 wwwwwwfffffffggfwwwwwwwwwwwwfffffgggggwwwwwwwwwwwwfffffgggwwwwww
+row 43 wwwwwwwffffffwwwwwwwwwwwwwwwfffffgggggwwwwwwwwwwwwwfffwwggwwwwww
+row 44 wwwwwwwfffffwwwwwwwwwwwwwwwwwffffggggwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 45 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 46 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+row 47 wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+base human 8 8
+base orc 55 35
+source gold mine perhalf=1 stock=-1 workers=5
+source stone quarry perhalf=1 stock=-1 workers=5
+source wood forest perhalf=1 stock=-1 workers=-1
+place landing 8 8
+place west_causeway 10 16
+place northwest_bank 9 27
+place northwest_camp 10 36
+place fork 16 22
+place middle_causeway 26 22
+place middle_camp 33 25
+place east_causeway 43 23
+place east_bank 50 29
+place east_camp 55 35
+place back_entry 19 17
+place back_pool 29 7
+place back_bend 46 12
+place back_exit 52 22
+place rear_lookout 54 27
+place stone_bridge 32 33
+place watch_stone 33 39
+area start 5 6 7 6
+area west_causeway 8 15 5 4
+area northwest_camp 8 35 5 3
+area fork 15 21 4 4
+area middle_causeway 25 21 3 4
+area middle_camp 31 24 5 3
+area east_causeway 41 22 3 3
+area east_camp 53 34 5 3
+area back_entry 18 16 4 4
+area back_pool 27 5 5 5
+area back_bend 44 10 5 5
+area back_exit 51 20 4 5
+area rear_lookout 53 26 3 3
+area stone_bridge 32 31 2 6
+area watch_stone 32 38 3 2
+prop stump_a 8 39
+prop crate 6 36
+prop barrel 7 37
+prop house_burnt 35 26
+prop slab_a 35 23
+prop slab_c 31 27
+prop fence_a 57 38
+prop fence_a 58 38
+prop fence_b 56 38
+prop crate 58 36
+prop crate 58 35
+prop barrel 57 33
+prop stones 10 14
+prop stones 18 19
+prop tuft_b 24 9
+prop stones 36 8
+prop tuft_a 43 12
+prop stones 52 19
+prop stone_up 33 40
+prop slab_b 34 38
+block 35 26
+block 36 26
+block 35 27
+block 36 27
+block 57 38
+block 58 38
+block 33 40
+block 34 40
+block 33 41
+block 34 41
+checksum fnv1a32 e2cd7c51
