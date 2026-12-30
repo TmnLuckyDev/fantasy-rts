@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-545**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-554**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 16 | 8 | 8 | 0 |
+| Next | 25 | 16 | 9 | 0 |
 | Later | 11 | 2 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **42** | 15 | 21 | 6 |
+| **Total open** | **51** | 23 | 22 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,6 +24,60 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-553 Join the campaign into the next version (batch7) (M)
+
+- Player: the campaign can be started from the menu
+- Left: Queued for Codex, first in lane A: all finished Claude branches into codex/gathered. Then the coordinator runs Unity: generated code, whole run, parity, build, pictures, mission 1 played from the menu.
+- Depends on: AI-526
+
+### AI-545 Campaign mission 2 (S)
+
+- Player: mission 2 can be played
+- Left: Codex done (96951ec1); not run in Unity. Joins with AI-553.
+- Depends on: AI-526
+
+### AI-546 Campaign mission 4: The Long Night (S)
+
+- Player: mission 4 can be played
+- Left: Queued for Codex, lane A.
+- Depends on: AI-526
+
+### AI-547 Campaign mission 5: The Empty Camp (S)
+
+- Player: mission 5 can be played
+- Left: Queued for Codex, lane B, running since 11:07.
+- Depends on: AI-526
+
+### AI-548 Campaign mission 6: Under the Hill (S)
+
+- Player: mission 6 can be played
+- Left: Queued for Codex, lane A.
+- Depends on: AI-526
+
+### AI-549 Campaign mission 7: The Iron Ships (S)
+
+- Player: mission 7 can be played
+- Left: Queued for Codex, lane B.
+- Depends on: AI-526
+
+### AI-550 Campaign mission 8: Ring the Bells (S)
+
+- Player: mission 8 can be played
+- Left: Queued for Codex, lane B.
+- Depends on: AI-526
+
+### AI-551 Review of the campaign rules and missions (S)
+
+- Player: missions that cannot get stuck
+- Left: Queued for Codex, lane A.
+- Depends on: AI-546, AI-548
+
+### AI-552 Difficulty curve over the whole campaign (S)
+
+- Player: each mission is a little harder than the one before
+- Left: Queued for Codex, lane B.
+- Depends on: AI-545 to AI-550
 
 ### AI-543 Map for campaign mission 6 (S)
 
@@ -40,13 +94,13 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-542 Campaign mission 3: Smoke at Ashford (M)
 
 - Player: Your first base in the campaign.
-- Left: Claude agent running (c/ai-542-mission-three).
+- Left: Done on c/ai-542-mission-three (640440ab), one Unity run ok; joins with AI-553. Good players finish in under 5 minutes, target 8.
 - Depends on: AI-527
 
 ### AI-541 Scenery for the campaign maps (M)
 
 - Player: The village has a real bell tower, the raiders a camp with fire and tents.
-- Left: Claude agent running (c/ai-541-campaign-props).
+- Left: Done on c/ai-541-campaign-props (1bde14e9); four pieces and the new campfire not seen in the game; joins with AI-553.
 - Depends on: AI-521
 
 ### AI-532 Map for campaign mission 2 (S)
@@ -70,7 +124,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-537 Talk scenes, named people and finds (M)
 
 - Player: Each mission opens and closes with people talking, with camera and portraits.
-- Left: Claude agent running (c/ai-537-talk-scenes).
+- Left: Done on c/ai-537-talk-scenes (b204a11d); the last commit is not compiled; joins with AI-553.
 - Depends on: AI-525
 
 ### AI-526 Mission 1 playable from the menu (S)

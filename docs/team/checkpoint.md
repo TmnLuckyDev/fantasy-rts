@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-30 11:12 / Coordinator (Claude): Claude winds down, Codex goes on
+
+- **Claude's weekly usage was 89 % at about 11:00** (resets Sunday 3 January 05:00). No new Claude agents; at 95 % everything stops. AI-526 (mission 1) is the last one running, newest commit 7d0c7c93.
+- **Finished branches, not on main:** AI-515 d5dc3638, AI-524 7ac139fb (its last commits not seen in a build), AI-535 925e6647, AI-537 b204a11d (not compiled), AI-541 1bde14e9, AI-542 640440ab. Whole fixture and parity have not been run on them together.
+- **AI-553:** Codex joins them into `codex/gathered` as lane A's next card. Codex never starts Unity, so nothing there counts as tested before the coordinator's gate.
+- **Windows error boxes** ("dotnet.exe - Application Error") came from test programs that crashed. Codex's lanes now start programs with the boxes switched off, and test programs must catch their own errors. A crash test passed; not verified inside Codex's own shell.
+- **Exact next action:** when AI-553 is reported, take `codex/gathered` into `.tmp/ai-419`, regenerate the Quantum code (`World.qtn` changed) and run the gate as batch7. `.tmp/deploy-ready` stays at batch6 until that is green.
+
 ### 2026-12-30 10:50 / Coordinator (Claude): the one restart is used; Codex in two lanes
 
 - **Claude's one restart after the reset is used (10:42).** At the next usage limit nothing is resumed until the user starts it.
