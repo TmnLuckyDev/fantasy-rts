@@ -1,5 +1,10 @@
 ﻿# Codex card gather
 
+## 2026-12-30 · AI-553 · Batch 7 integration in progress
+
+Codex owns AI-553 on `codex/gathered`. All requested parents are integrated through `54c44d52`. Each new merge passed the marker scan, uncalled-fixture check and coordinator Quantum compile with scratch schema fields. Next action is to run the three-mission lab after verifying the campaign handoffs.
+
+
 **2026-12-30 · Gathered on `codex/gathered`.** Codex owns this gather. The finished queue through AI-545 is integrated. The latest mission-one tip is `7d0c7c93`. Room version is `b7-1`.
 
 | Source, newest gather commit first | Source tip | Gather commit |
