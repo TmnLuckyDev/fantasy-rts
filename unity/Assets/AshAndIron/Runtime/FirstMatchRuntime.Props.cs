@@ -36,6 +36,7 @@ namespace AshAndIron.Game
             {
                 var area = d.areas[f.area];
                 int now = f.area < state.mission.props.Length ? state.mission.props[f.area] : 0;
+                if (now == (int)MissionPropState.Lit && Scenes.BeforePropLight(state, area.name)) now = (int)MissionPropState.Closed;
                 if (f.root == null || f.state != now) BuildFind(f, area, (MissionPropState)now);
                 bool explored = f.cell >= 0 && f.cell < state.humanVisibility.Length && state.humanVisibility[f.cell] > 0;
                 f.root.SetActive(explored);

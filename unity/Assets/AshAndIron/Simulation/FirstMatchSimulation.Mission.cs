@@ -161,6 +161,8 @@ namespace AshAndIron.Game.Rules
                     foreach (var b in s.buildings) if (b.team == c.team && b.hp > 0 && b.order == "Ready" && b.kind == c.who) n++;
                     foreach (var u in s.units) if (u.team == c.team && u.hp > 0 && u.kind == c.who && IsHeadquarters(u)) n++;
                     return n >= c.count;
+                case MissionWhen.NoRecovery:
+                    return d.id == Mission08.Def.id && !Mission08.CanRecover(s);
                 case MissionWhen.Hit:
                     foreach (var e in s.mission.tagged)
                     {

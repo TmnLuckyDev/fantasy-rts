@@ -21,7 +21,9 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchMapSource.Install();
         Equal("", FirstMatchMissions.Check(Mission08.Def), "Ring the Bells data");
         True(Mission08.Def.triggers.SelectMany(t => t.actions)
-            .Where(a => a.act == MissionDo.Say).All(a => a.text.Length <= 60), "dialogue line length");
+            .SelectMany(a => a.act == MissionDo.Talk ? a.lines.Select(l => l.text) :
+                a.act == MissionDo.Say ? new[] { a.text } : Array.Empty<string>()).All(text => text.Length <= 60),
+            "dialogue line length");
 
         foreach (var difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
         {
@@ -50,17 +52,33 @@ public static partial class FirstMatchFixtureVerifier
         Equal(gold - 460, recovery.bank[0], "hero buy-back costs 460 gold");
         Equal(wood - 80, recovery.bank[1], "hero buy-back costs 80 wood");
 
+        CheckIronbreakRecovery();
+
         var closing = FirstMatchSimulation.NewMission(Mission08.Def.id);
         SetIronbreakDead(closing, "fort");
         FirstMatchSimulation.Step(closing);
         var closingSave = MatchSaveStore.Parse(MatchSaveStore.Text(closing));
         True(MatchSaveStore.IsValid(closingSave), "valid save with closing dialogue pending");
-        while (closing.outcome == "" && closing.tick <= 31 * Second)
-        {
-            FirstMatchSimulation.Step(closing);
-            FirstMatchSimulation.Step(closingSave);
-        }
-        Equal("Victory", closing.outcome, "the closing dialogue leads to victory");
+        Equal("", closingSave.outcome, "the closing scene is saved before victory");
+        var scenes = new FirstMatchTalkScenes();
+        True(scenes.Pending(closingSave), "loading the closing tick restores the Talk");
+        True(scenes.KeepsCamera, "the closing Talk keeps the bell framed");
+        Equal("bell", scenes.Current.look, "Oda puts the camera on the bell tower");
+        True(scenes.BeforePropLight(closingSave, "bell"), "the bell starts dark");
+        scenes.Advance(1f);
+        Equal("Tam", scenes.Current.speaker, "Tam asks to ring the bell");
+        True(scenes.BeforePropLight(closingSave, "bell"), "the bell is still dark during Tam's line");
+        scenes.Advance(2f);
+        Equal("Gorak", scenes.Current.speaker, "Gorak speaks after the bell rings");
+        Equal("bell", scenes.Current.lightProp, "the bell rings as Gorak's line begins");
+        True(!scenes.BeforePropLight(closingSave, "bell"), "the bell glows for the rest of the ending");
+        scenes.Advance(3f);
+        Equal("Aldren", scenes.Current.speaker, "Aldren closes the Talk");
+        scenes.Advance(4f);
+        True(!scenes.Pending(closingSave), "all four lines were shown");
+        FirstMatchSimulation.Step(closing);
+        FirstMatchSimulation.Step(closingSave);
+        Equal("Victory", closing.outcome, "the next tick resolves the mission");
         Equal(MatchHash.Compute(closing), MatchHash.Compute(closingSave), "same finish when resuming the ending");
 
         var tie = FirstMatchSimulation.NewMission(Mission08.Def.id);
@@ -74,6 +92,52 @@ public static partial class FirstMatchFixtureVerifier
         var loaded = PlayIronbreak(MatchSetup.Normal, 1, true);
         Equal(MatchHash.Compute(match), MatchHash.Compute(loaded), "save and resume through the same orders");
         keys.Append(" mission_eight=1");
+    }
+
+    static void CheckIronbreakRecovery()
+    {
+        MatchState Exhausted(string survivor = null, int gold = 0)
+        {
+            var s = FirstMatchSimulation.NewMission(Mission08.Def.id);
+            var keeper = s.units.Find(u => u.team == 0 && u.kind == survivor);
+            s.units.RemoveAll(u => u.team == 0 && !FirstMatchRaces.IsHeadquarters(u.kind) && u != keeper);
+            s.used[0] = keeper == null ? 0 : FirstMatchTroops.Pop(keeper.kind);
+            s.bank[0] = gold;
+            s.bank[1] = s.bank[2] = 0;
+            return s;
+        }
+
+        int peasantGold = FirstMatchTroops.GoldCost("Peasant");
+        var exhausted = Exhausted(gold: peasantGold - 1);
+        FirstMatchSimulation.Step(exhausted);
+        Equal("Defeat", exhausted.outcome, "both halls stand but the player cannot recover");
+        True(FirstMatchScout.Hall(exhausted, 0) != null && FirstMatchScout.Hall(exhausted, 1) != null, "stall defeat leaves both halls standing");
+        Equal(MissionGoalState.Failed, FirstMatchMissions.Goals(exhausted)[0].State, "the main goal fails on exhaustion");
+
+        foreach (var recovery in new[] { Exhausted("Peasant"), Exhausted("Archer"), Exhausted(gold: peasantGold) })
+        {
+            FirstMatchSimulation.Step(recovery);
+            Equal("", recovery.outcome, "a worker, soldier or affordable worker keeps the mission live");
+        }
+
+        var queued = Exhausted(gold: peasantGold);
+        Equal("", FirstMatchTroops.Train(queued, 0, FirstMatchScout.Hall(queued, 0).id, "Peasant", out _), "queue the last affordable worker");
+        for (int i = 0; i < FirstMatchTroops.TrainTicks("Peasant"); i++) FirstMatchSimulation.Step(queued);
+        Equal("", queued.outcome, "paid worker keeps the mission live");
+        True(queued.units.Exists(u => u.team == 0 && u.kind == "Peasant" && u.order == "Idle"), "last worker finishes and waits for orders");
+
+        var refunded = Exhausted(gold: FirstMatchScout.GoldCost);
+        Equal("", FirstMatchScout.Train(refunded, 0), "queue a Scout whose refund buys a worker");
+        FirstMatchSimulation.Step(refunded);
+        Equal("", refunded.outcome, "the refundable queue keeps the mission live");
+        Equal("", FirstMatchScout.CancelNewest(refunded, 0), "refund the Scout before it finishes");
+
+        var lastStrike = Exhausted();
+        SetIronbreakDead(lastStrike, "fort");
+        FirstMatchSimulation.Step(lastStrike);
+        Equal("", lastStrike.outcome, "a fallen fort takes priority over exhaustion");
+        FirstMatchSimulation.Step(lastStrike);
+        Equal("Victory", lastStrike.outcome, "the last strike starts the winning ending");
     }
 
     static void BuildIronbreakFarm(MatchState s, MatchUnit worker)
@@ -122,14 +186,10 @@ public static partial class FirstMatchFixtureVerifier
             s.mission.fired[Mission08.ShrineFound] >= 0, "shrine reveals the gate early once");
         Equal(BeforeFort(1) && order.IndexOf(1) < order.IndexOf(0),
             s.mission.fired[Mission08.GateKnown] >= 0, "Gorak tells of an undiscovered gate");
-        s.tick = s.mission.fired[Mission08.FortFallen] + 8 * Second - 1;
-        FirstMatchSimulation.Step(s);
         Equal((int)MissionPropState.Lit, s.mission.props[0], "bell rings in either tower outcome");
-        Equal("", s.outcome, "the last lines can still display");
-        s.tick += 14 * Second - 1;
-        FirstMatchSimulation.Step(s);
-        s.tick += 8 * Second - 1;
-        FirstMatchSimulation.Step(s);
+        var scene = FirstMatchMissions.SceneAt(s, FirstMatchMissions.LineCount(s) - 1);
+        Equal("bell", scene[0].look, "closing shot survives either tower outcome");
+        if (s.outcome.Length == 0) FirstMatchSimulation.Step(s);
         Equal("Victory", s.outcome, "fort always resolves the mission");
         Equal(BeforeFort(3) ? MissionGoalState.Failed : MissionGoalState.Done,
             FirstMatchMissions.Goals(s)[1].State, "tower goal is settled at the fall of the fort");
