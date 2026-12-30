@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TraceOnly)' != 'true'">
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/MatchSaveStore*.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/CampaignStore.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionEnemy.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionCore.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission01.cs" />

@@ -32,7 +32,8 @@ static class Program
             return;
         }
 #if MISSION_FIXTURE
-        FirstMatchFixtureVerifier.RunMissionFixtures();
+        if (Array.IndexOf(args, "--campaign") >= 0) FirstMatchFixtureVerifier.RunCampaignCurve(args);
+        else FirstMatchFixtureVerifier.RunMissionFixtures();
 #else
         throw new ArgumentException("Trace-only build requires --trace.");
 #endif
@@ -116,6 +117,8 @@ namespace UnityEngine
                 if (!field.IsStatic && !field.IsNotSerialized) fields.Add(field.Name, field.GetValue(value));
             return System.Text.Json.JsonSerializer.Serialize(fields, Options);
         }
+
+        public static void FromJsonOverwrite(string text, object target) => throw new NotSupportedException();
 
         public static T FromJson<T>(string text) => System.Text.Json.JsonSerializer.Deserialize<T>(text, Options);
     }
