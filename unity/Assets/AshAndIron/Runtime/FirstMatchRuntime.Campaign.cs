@@ -338,7 +338,8 @@ namespace AshAndIron.Game
             missionGoalStyle.wordWrap = true;
             float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
-            goalRect = r; if (!inBar) practiceLineBottom = r.yMax; // messages go under it
+            goalRect = new Rect(r.x, r.y, r.width, Mathf.Max(r.height, 48 * u));
+            if (!inBar) practiceLineBottom = goalRect.yMax; // messages go under it
             GUI.DrawTexture(r, missionShade);
             var colour = missionGoalStyle.normal.textColor;
             if (news == MissionGoalState.Done) missionGoalStyle.normal.textColor = new Color(.62f, .9f, .55f);
@@ -346,7 +347,7 @@ namespace AshAndIron.Game
             else if (head.Length > 0) missionGoalStyle.normal.textColor = Color.white;
             GUI.Label(new Rect(r.x + pad, r.y, r.width - 2 * pad, r.height), words, missionGoalStyle);
             missionGoalStyle.normal.textColor = colour;
-            bool tapped = GUI.Button(r, GUIContent.none, GUIStyle.none);
+            bool tapped = GUI.Button(goalRect, GUIContent.none, GUIStyle.none);
             if (goalsOpen) DrawGoalList(h, r, goals);
             if (tapped) { goalsOpen = !goalsOpen; sound?.Play(SoundCue.UiTap); }
         }
