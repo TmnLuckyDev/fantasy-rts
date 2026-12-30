@@ -16,21 +16,39 @@ namespace AshAndIron.Game
         public sealed class Mission
         {
             public string Id, Name;
+            public Color32 GroundTint;
             public string[][] Lost = new string[0][]; // { speaker, line }; everything else that is said lives in the mission itself
         }
 
-        static Mission M(int n, string name) => new Mission { Id = "c1-0" + n, Name = name };
+        // AI-540: sRGB ground colours at low opacity. Fog is drawn over the tint.
+        static readonly Color32 Morning = new Color32(237, 195, 112, 20);
+        static readonly Color32 Noon = new Color32(212, 215, 181, 7);
+        static readonly Color32 Evening = new Color32(196, 103, 87, 33);
+        static readonly Color32 Night = new Color32(60, 91, 161, 32);
+        static readonly Color32 Underground = new Color32(129, 94, 137, 34);
+
+        static Mission M(int n, string name, Color32 tint) =>
+            new Mission { Id = "c1-0" + n, Name = name, GroundTint = tint };
 
         public static readonly Mission[] Missions =
         {
             new Mission
             {
-                Id = "c1-01", Name = "The Silent Bell",
+                Id = "c1-01", Name = "The Silent Bell", GroundTint = Morning,
                 Lost = new[] { new[] { "Oda", "Fall back, Warden. We try again." } },
             },
-            M(2, "Eyes in the Reeds"), M(3, "Smoke at Ashford"), M(4, "The Long Night"), M(5, "The Empty Camp"),
-            M(6, "Under the Hill"), M(7, "The Iron Ships"), M(8, "Ring the Bells"),
+            M(2, "Eyes in the Reeds", Morning), M(3, "Smoke at Ashford", Noon),
+            M(4, "The Long Night", Night), M(5, "The Empty Camp", Noon),
+            M(6, "Under the Hill", Underground), M(7, "The Iron Ships", Evening),
+            M(8, "Ring the Bells", Evening),
         };
+
+        public static Color32 GroundTint(string missionId)
+        {
+            foreach (var mission in Missions)
+                if (mission.Id == missionId) return mission.GroundTint;
+            return default;
+        }
 
         // The speakers who have hero art; everyone else gets an emblem with their initial.
         public static bool HeroArt(string speaker, out string race, out string kind)
