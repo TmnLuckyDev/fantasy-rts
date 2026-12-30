@@ -234,6 +234,7 @@ namespace AshAndIron.Game
                 if(flow.OnlyTapLock&&state!=null){SyncWorld();ClampCamera();RenderUnits();} // AI-489: the match is drawn while the tap lock runs; no input, no tick
                 return;
             } // AI-092 hook 3
+            if(SceneUpdate())return; // AI-537: a mission's talk scene holds the match
             bool locked=Rejoining;if(locked)LockOrders(); // AI-482
             if(Input.touchCount>0)
             {
@@ -267,7 +268,7 @@ namespace AshAndIron.Game
             else if(!paused&&state.outcome.Length==0)
             {
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);ArmyRallyUpkeep();
-                while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
+                while(accumulator>=Step&&!paused&&!SceneDue){accumulator-=Step;Tick();}
             }
             PruneArmyGroups();
             pendingPlacementUpdate?.Invoke();
@@ -1237,12 +1238,12 @@ namespace AshAndIron.Game
                 float progress = u.walking ? StepProgress(u.movement, accumulator / Step, FirstMatchSimulation.Pace(u), StepDebt(u)) : 0f;
                 if (FirstMatchViewBridge.TrySmoothedPosition(MatchView, u.id, out var sx, out var sy)) { next = new Vector2(sx, sy); progress = 1f; } // AI-250a: a rule set whose view already smooths (Quantum) is drawn at (Fx, Fy)
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
-                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
+                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u) || SceneShows(u); // AI-537
                 bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
             FirstMatchWallPieces.Rebuild(state); // AI-400g
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2||SceneShows(b),new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);stepDebt.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()
@@ -1294,6 +1295,7 @@ namespace AshAndIron.Game
             if(state==null)return;
             EnsureHudStyles();
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.CssScale);
+            if(DrawScene(h))return; // AI-537
             // A hint press can arrive at IMGUI before or after Update has dismissed it.
             if(Event.current.type==EventType.MouseDown&&HoldHintGuiHit(h,Event.current.mousePosition))Event.current.Use();
             GuardEconomyGui(h);
@@ -1869,6 +1871,7 @@ namespace AshAndIron.Game
             bool orc = FirstMatchRaces.RaceOf(state, unit.team) == FirstMatchRaces.Orc;
             var well = orc ? orcPortraitWell : humanPortraitWell;
             GUI.DrawTexture(rect, well);
+            if (DrawPersonPortrait(rect, unit)) return; // AI-537
             var portrait = presentation?.Portrait(unit);
             if (portrait == null) return;
             float size = Mathf.Min(rect.width, rect.height) * .70f;
@@ -2223,7 +2226,7 @@ namespace AshAndIron.Game
             if (DrawRepairInfo(h, unit)) { DrawKeepLine(h, unit); return; } // AI-502: a damaged building keeps its line
             if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
-            var line1=FirstMatchCommandCard.PanelLine1(unit);
+            var line1=PersonName(unit)??FirstMatchCommandCard.PanelLine1(unit); // AI-537
             FitFixed(h.SelLine1,statusStyle,line1,Initial(line1),LastWord(line1),FirstWord(line1)); // AI-213: "ELDER HALL" -> "E. HALL" -> "HALL", not just "ELDER" // AI-200: the panel never shrinks below 14, it picks a shorter wording
             string hp=FirstMatchCommandCard.PanelHealth(unit,max);
             FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"),Mathf.Max(0,unit.hp)+"/"+max);

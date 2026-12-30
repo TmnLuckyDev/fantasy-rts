@@ -91,6 +91,16 @@ namespace AshAndIron.Game
             var t = s.shadowTex; return s.shadows[v] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(.5f, .5f), t.width); // one unit wide; scaled to the variant ellipse
         }
 
+        // AI-537: the first frame of one piece of scenery, for a mission's finds. False without the painted art.
+        public static bool Still(string sheet, string variant, out Sprite sprite, out float scale)
+        {
+            sprite = null; scale = 1f;
+            var s = Available ? Load(sheet) : null; int v = s == null ? -1 : s.Index(variant);
+            if (v < 0) return false;
+            sprite = SpriteOf(s, v, 0); scale = Upp(s);
+            return true;
+        }
+
         // AI-078: the picture of a deposit for the selection panel: 0 gold mine, 1 tree, 2 quarry.
         public static bool Icon(int resource, out Texture texture, out Rect uv)
         {

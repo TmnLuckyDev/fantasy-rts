@@ -216,8 +216,8 @@ namespace AshAndIron.Game.Rules
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
 
-        // det-ok: Fixed prop identifiers, read only during mission definition validation.
-        public static readonly string[] Props = { "chest", "shrine", "cage", "bell" };
+        // det-ok: the prop keys a mission may name. Read only.
+        public static readonly string[] Props = { "chest", "cart", "shrine", "cage", "bell" };
 
         // AI-537: the extra health of a named unit; 0 outside missions.
         public static int ExtraHp(MatchState s, MatchUnit u)

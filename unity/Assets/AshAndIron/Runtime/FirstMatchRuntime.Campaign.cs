@@ -116,9 +116,26 @@ namespace AshAndIron.Game
                 match = s; Page = 0;
                 At = s.tick > 0 ? Math.Max(0, FirstMatchMissions.LineCount(s) - 1) : 0;
             }
-            public bool Up => match != null && At < FirstMatchMissions.LineCount(match);
+            // AI-537: talk scenes are not for this box.
+            public bool Up
+            {
+                get
+                {
+                    if (match == null) return false;
+                    while (At < FirstMatchMissions.LineCount(match) && FirstMatchMissions.SceneAt(match, At) != null) { At++; Page = 0; }
+                    return At < FirstMatchMissions.LineCount(match);
+                }
+            }
             public MissionLine Line => FirstMatchMissions.Line(match, At);
-            public int Waiting => Up ? FirstMatchMissions.LineCount(match) - At - 1 : 0;
+            public int Waiting
+            {
+                get
+                {
+                    int n = 0;
+                    if (Up) for (int i = At + 1; i < FirstMatchMissions.LineCount(match); i++) if (FirstMatchMissions.SceneAt(match, i) == null) n++;
+                    return n;
+                }
+            }
             public void Next(int pages) { if (++Page >= pages) { Page = 0; At++; } }
         }
 
@@ -143,18 +160,6 @@ namespace AshAndIron.Game
                     if (seen[i] != (int)MissionGoalState.Hidden) News.Enqueue((i, (MissionGoalState)seen[i]));
                 }
             }
-        }
-
-        // The portrait of a speaker: the unit that stands for them. Null for a name without one.
-        public static MatchUnit Face(MatchState s, string speaker)
-        {
-            Role? role = null; int team = FirstMatchRaces.PlayerTeam;
-            if (speaker.StartsWith("Aldren", StringComparison.Ordinal)) role = Role.Vanguard;
-            else if (speaker.StartsWith("Nera", StringComparison.Ordinal)) role = Role.Pathfinder;
-            else if (speaker.StartsWith("Oda", StringComparison.Ordinal) || speaker == "Tam") role = Role.Worker;
-            else if (speaker.StartsWith("Gorak", StringComparison.Ordinal)) { role = Role.Vanguard; team = 1; }
-            else if (speaker.Contains("Corven")) role = Role.Heavy;
-            return role == null ? null : new MatchUnit { kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), role.Value), team = team };
         }
     }
 
@@ -232,7 +237,6 @@ namespace AshAndIron.Game
         // ---- the goal line, its list and the dialogue ----
         readonly FirstMatchCampaignHud.Talk talk = new FirstMatchCampaignHud.Talk();
         readonly FirstMatchCampaignHud.Watch watch = new FirstMatchCampaignHud.Watch();
-        readonly Dictionary<string, MatchUnit> faces = new Dictionary<string, MatchUnit>();
         MatchState missionSeen;
         List<string> talkPages; int talkPagesAt = -1; float talkPagesWidth; float talkShown; int talkPageSeen = -1;
         float newsAge; bool goalsOpen;
@@ -246,8 +250,9 @@ namespace AshAndIron.Game
         // Once a frame, after the match moved.
         void MissionFrame()
         {
+            MissionPropsFrame(); // AI-537
             if (!InMission) { missionSeen = null; goalsOpen = false; return; }
-            if (!ReferenceEquals(missionSeen, state)) { missionSeen = state; goalsOpen = false; faces.Clear(); talkPagesAt = -1; newsAge = 0; restartUntil = -1f; }
+            if (!ReferenceEquals(missionSeen, state)) { missionSeen = state; goalsOpen = false; talkPagesAt = -1; newsAge = 0; restartUntil = -1f; }
             // the outcome line of a skirmish names a headquarters
             if (state.outcome.Length > 0) { if (noticeText.EndsWith("Headquarters destroyed.", StringComparison.Ordinal)) notice = ""; return; }
             talk.Follow(state); watch.Look(state);
@@ -283,6 +288,7 @@ namespace AshAndIron.Game
         {
             if (!MissionHudUp || watch == null || missionSeen != state) { goalRect = talkRect = Rect.zero; goalsOpen = false; return; }
             MissionStyles(h);
+            DrawUnitNames(h); // AI-537: under the goal and the dialogue
             DrawMissionGoal(h); // first: the dialogue stands under it
             if (placing.Active || goalsOpen || MapWide) talkRect = Rect.zero; else DrawTalk(h);
         }
@@ -396,12 +402,6 @@ namespace AshAndIron.Game
             if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
         }
 
-        void DrawFace(Rect rect, string speaker)
-        {
-            if (!faces.TryGetValue(speaker, out var unit)) faces[speaker] = unit = FirstMatchCampaignHud.Face(state, speaker);
-            if (unit != null) { DrawPortraitWell(rect, unit); return; }
-            GUI.DrawTexture(rect, missionShade);
-            GUI.Label(rect, speaker.Length > 0 ? speaker.Substring(0, 1) : "", missionGoalStyle);
-        }
+        void DrawFace(Rect rect, string speaker) => DrawSpeaker(rect, speaker); // AI-537: the same pictures as in a talk scene
     }
 }

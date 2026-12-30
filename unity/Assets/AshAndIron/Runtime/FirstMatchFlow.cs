@@ -45,7 +45,7 @@ namespace AshAndIron.Game
         // A valid, unfinished save: RESUME is offered and replacing it needs confirmation. A finished match is read-only and never resumable.
         public bool HasSave => Info.Valid && !Info.Terminal;
         public bool CanReturn { get { var s = getState(); return SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length == 0; } }
-        public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length > 0; } }
+        public bool ResultVisible { get { var s = getState(); return !SetupVisible && s != null && !FirstMatchGoal.Practice.Applies(s) && s.outcome.Length > 0 && !FirstMatchTalkScenes.Shared.Holds(s, Time.unscaledTime); } } // AI-537: the closing talk comes first
         public bool Blocking => SetupVisible || PracticeCompleteVisible || ResultVisible || MatchHowVisible || ComfortVisible || Time.unscaledTime < lockUntil;
         // AI-489: only the double-tap lock holds the match: no menu or screen is in front of it.
         public bool OnlyTapLock => Blocking && !(SetupVisible || PracticeCompleteVisible || ResultVisible || MatchHowVisible || ComfortVisible);
