@@ -16,7 +16,7 @@ namespace AshAndIron.Game
         public sealed class Mission
         {
             public string Id, Name;
-            public string[][] Briefing = new string[0][], Won = new string[0][], Lost = new string[0][]; // { speaker, line }
+            public string[][] Lost = new string[0][]; // { speaker, line }; everything else that is said lives in the mission itself
         }
 
         static Mission M(int n, string name) => new Mission { Id = "c1-0" + n, Name = name };
@@ -26,8 +26,6 @@ namespace AshAndIron.Game
             new Mission
             {
                 Id = "c1-01", Name = "The Silent Bell",
-                Briefing = new[] { new[] { "Oda", "Millbrook's bell never rang this morning." }, new[] { "Oda", "Take four men, Warden. Find out why." } },
-                Won = new[] { new[] { "Nera", "New iron. Odd thing for a raider to carry." }, new[] { "Aldren", "Then we follow them. Together." } },
                 Lost = new[] { new[] { "Oda", "Fall back, Warden. We try again." } },
             },
             M(2, "Eyes in the Reeds"), M(3, "Smoke at Ashford"), M(4, "The Long Night"), M(5, "The Empty Camp"),
@@ -40,6 +38,21 @@ namespace AshAndIron.Game
             race = speaker == "Gorak" ? MatchSetup.Orc : MatchSetup.Human;
             kind = speaker == "Aldren" ? FirstMatchRaces.AldrenTheWarden : speaker == "Nera" ? FirstMatchRaces.NeraThePathfinder : speaker == "Gorak" ? FirstMatchRaces.GorakIronhand : null;
             return kind != null;
+        }
+
+        // The briefing: the first two lines the mission says at its start.
+        public static List<string[]> BriefLines(MissionDef d)
+        {
+            var lines = new List<string[]>();
+            foreach (var t in d.triggers)
+            {
+                if (t.when.when != MissionWhen.Time || t.when.count != 0 || t.after >= 0) continue;
+                foreach (var a in t.actions)
+                    if (a.act == MissionDo.Say) lines.Add(new[] { a.speaker, a.text });
+                    else if (a.act == MissionDo.Talk) foreach (var l in a.lines) lines.Add(new[] { l.speaker, l.text });
+            }
+            if (lines.Count > 2) lines.RemoveRange(2, lines.Count - 2);
+            return lines;
         }
 
         public static string Clock(int ticks) { int s = ticks / 20; return s / 60 + ":" + (s % 60).ToString("00"); }
@@ -60,7 +73,7 @@ namespace AshAndIron.Game
 
     // Layouts in HUD units. Sizes follow CSS px: Css is CSS px per unit (the same before and after AI-511).
     public struct CampaignListLayout { public Rect Panel, Title, Subtitle, Back, Go; public Rect[] Rows; public float Bottom; public int Columns; }
-    public struct CampaignBriefLayout { public Rect Panel, Number, Title, GoalHead, Note, Primary, Back, Restart; public Rect[] Lines, Goals, Difficulty; public float Bottom; }
+    public struct CampaignBriefLayout { public Rect Panel, Number, Title, Hero, GoalHead, Note, Primary, Back, Restart; public Rect[] Skills, Lines, Goals, Difficulty; public float Bottom; }
     public struct CampaignEndLayout { public Rect Panel, Title, Verdict, Stars, Primary, Again, Campaign; public Rect[] Reasons, Lines; public float Bottom; }
 
     public static class CampaignLayouts
@@ -99,21 +112,31 @@ namespace AshAndIron.Game
             return l;
         }
 
-        public static CampaignBriefLayout Brief(HudLayout h, int lines, int goals, bool resume)
+        // `choices`: the skill buttons under the hero (0 when the mission leaves nothing to choose). A short screen shows fewer
+        // briefing lines rather than smaller buttons: the talk in the mission says them anyway.
+        public static CampaignBriefLayout Brief(HudLayout h, int lines, int goals, bool resume, int choices = 0, bool note = true)
         {
             var l = new CampaignBriefLayout();
             Frame(h, out var x, out var w, out var top, out var room, out var u);
-            float fu = Font(h), pad = 10 * u, g = 6 * u, numberH = fu * 1.4f, titleH = fu * 2f, headH = fu * 1.4f, goalH = fu * (goals > 2 ? 1.6f : 2.5f), noteH = fu * 2.6f;
-            float touch = 48 * u, primary = 56 * u, line = Mathf.Max(44 * u, fu * 3.7f);
-            float fixedH = pad + numberH + titleH + g + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
-            if (lines > 0 && fixedH + lines * (line + g) > room) line = Mathf.Max(40 * u, (room - fixedH) / lines - g);
-            float ph = fixedH + lines * (line + g), y = top + Mathf.Max(0, (room - ph) * .5f);
+            float fu = Font(h), pad = 8 * u, g = 4 * u, numberH = fu * 1.25f, titleH = fu * 1.8f, headH = fu * 1.3f, noteH = note ? fu * 2.5f : 0;
+            float goalH = fu * (goals > 2 ? 1.35f : 2.5f), heroH = Mathf.Max(48 * u, fu * 3f), touch = 48 * u, primary = 54 * u, line = Mathf.Max(46 * u, fu * 3.6f);
+            int columns = choices <= 4 ? Mathf.Max(1, choices) : (choices + 1) / 2, rows = choices == 0 ? 0 : (choices + columns - 1) / columns;
+            float Fixed() => pad + numberH + titleH + g + heroH + rows * (touch + g) + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
+            if (Fixed() > room) goalH = fu * 1.3f;
+            while (lines > 0 && Fixed() + lines * (line + g) > room) { if (line > 42 * u) line = Mathf.Max(42 * u, line - 2 * u); else lines--; }
+            if (Fixed() > room) { goalH = fu * 1.15f; noteH = note ? fu * 1.3f : 0; headH = fu * 1.15f; titleH = fu * 1.6f; }
+            float ph = Fixed() + lines * (line + g), y = top + Mathf.Max(0, (room - ph) * .5f);
             l.Panel = new Rect(x, y, w, ph);
             float x0 = x + pad, w0 = w - 2 * pad;
             y += pad; l.Number = new Rect(x0, y, w0, numberH); y += numberH; l.Title = new Rect(x0, y, w0, titleH); y += titleH + g;
             l.Lines = new Rect[lines];
             for (int i = 0; i < lines; i++) { l.Lines[i] = new Rect(x0, y, w0, line); y += line + g; }
-            y += g; l.GoalHead = new Rect(x0, y, w0, headH); y += headH;
+            l.Hero = new Rect(x0, y, w0, heroH); y += heroH;
+            l.Skills = new Rect[choices];
+            float sw = (w0 - (columns - 1) * g) / columns;
+            for (int i = 0; i < choices; i++) l.Skills[i] = new Rect(x0 + (i % columns) * (sw + g), y + g + (i / columns) * (touch + g), sw, touch);
+            y += rows * (touch + g) + g;
+            l.GoalHead = new Rect(x0, y, w0, headH); y += headH;
             l.Goals = new Rect[goals];
             for (int i = 0; i < goals; i++) { l.Goals[i] = new Rect(x0, y, w0, goalH); y += goalH; }
             y += g; l.Note = new Rect(x0, y, w0, noteH); y += noteH;
@@ -234,6 +257,37 @@ namespace AshAndIron.Game
 
         public bool CampaignCanResume(int i) => CampaignSaved.CanResume && CampaignSaved.MissionId == CampaignPageText.Missions[i].Id;
 
+        // ---- the hero of a mission (AI-527) ----
+
+        const string CampaignKitKey = "AshAndIron.Campaign.Kit.";
+        // The skills the player chose for this mission, the latest choice first; null = the mission's own.
+        public int[] CampaignPicks(string id)
+        {
+            var picks = new List<int>();
+            foreach (var part in store.Get(CampaignKitKey + id, "").Split(',')) if (int.TryParse(part, out var skill)) picks.Add(skill);
+            return picks.Count == 0 ? null : picks.ToArray();
+        }
+
+        // A tap on a skill that is not taken: it comes in and the oldest choice drops out.
+        public bool ChooseCampaignSkill(string id, int skill)
+        {
+            var open = FirstMatchMissions.KitChoices(id); var kit = FirstMatchMissions.Kit(id, CampaignPicks(id));
+            if (Array.IndexOf(open, skill) < 0 || Array.IndexOf(kit, skill) >= 0) return false;
+            var picks = new List<int> { skill };
+            foreach (var old in CampaignPicks(id) ?? kit) if (picks.Count < FirstMatchKits.Slots && !picks.Contains(old) && Array.IndexOf(kit, old) >= 0) picks.Add(old);
+            foreach (var old in kit) if (picks.Count < FirstMatchKits.Slots && !picks.Contains(old)) picks.Add(old);
+            if (Array.IndexOf(FirstMatchMissions.Kit(id, picks.ToArray()), skill) < 0) { Toast("That skill costs too much with these."); return false; }
+            store.Set(CampaignKitKey + id, string.Join(",", picks)); return true;
+        }
+
+        public int CampaignHeroLevel(MissionDef d, HeroDef hero)
+        {
+            int slot = hero.Role == (int)Role.Pathfinder ? 1 : 0;
+            int xp = Math.Max(FirstMatchCampaign.StartHeroes(CampaignProgress, d.id, CampaignMissions())[slot].xp, FirstMatchHeroes.XpFor(d.heroLevel[slot]));
+            int level = FirstMatchHeroes.Level(xp);
+            return d.heroLimit[slot] > 0 ? Math.Min(level, d.heroLimit[slot]) : level;
+        }
+
         // What the briefing says above the difficulty row.
         public string CampaignNote(int i)
         {
@@ -262,9 +316,8 @@ namespace AshAndIron.Game
         bool LaunchMission(int i)
         {
             var id = CampaignPageText.Missions[i].Id;
-            var s = FirstMatchCampaign.Start(CampaignProgress, id, CampaignMissions());
+            var s = FirstMatchCampaign.Start(CampaignProgress, id, CampaignMissions(), CampaignPicks(id), CampaignDifficulty);
             if (s == null || campaignLaunch == null) { Toast("Could not start the mission."); return false; }
-            s.seats.difficulty = CampaignDifficulty;
             CampaignSave.Clear(campaignPath);
             Debug.Log("AI524_MISSION action=start id=" + id + " difficulty=" + CampaignDifficulty);
             EnterMission(s, false); return true;
@@ -349,10 +402,10 @@ namespace AshAndIron.Game
         {
             id = "c1-01", map = FirstMatchSettings.AshfordOriginal, revision = 1000, targetTicks = 360 * MissionScript.Second,
             place = new[] { MissionScript.Put(0, FirstMatchRaces.AldrenTheWarden, 8, 11), MissionScript.Put(0, "Footman", 8, 9), MissionScript.Put(0, "Footman", 8, 13), MissionScript.Put(1, "Grunt", 30, 20) },
-            goals = new[] { MissionScript.Goal("Reach the bell, then clear the fire"), MissionScript.Optional("Free the two villagers") },
+            goals = new[] { MissionScript.Goal("Reach the bell, then clear the fire"), MissionScript.Optional("Free the two villagers") }, skills = new[] { "shoulder-charge" },
             triggers = new[]
             {
-                MissionScript.On(MissionScript.Time(0), MissionScript.Show(0), MissionScript.Show(1)),
+                MissionScript.On(MissionScript.Time(0), MissionScript.Show(0), MissionScript.Show(1), MissionScript.Say("Oda", "This is a test mission."), MissionScript.Say("Aldren", "It ends by itself.")),
                 MissionScript.On(MissionScript.Time(5 * MissionScript.Second), MissionScript.Done(1)),
                 MissionScript.On(MissionScript.Time(20 * MissionScript.Second), lose ? MissionScript.Lose() : MissionScript.Win()),
             },
@@ -448,11 +501,8 @@ namespace AshAndIron.Game
             style.alignment = was;
         }
 
-        // A speaker's picture in a frame: the hero's art where there is one, else an emblem with the initial.
-        void DrawSpeakerLine(Rect r, string speaker, string text, float u)
+        void DrawPortrait(Rect p, string speaker)
         {
-            float side = Mathf.Min(44 * u, r.height);
-            var p = new Rect(r.x, r.y + (r.height - side) * .5f, side, side);
             Texture picture = null;
             if (CampaignPageText.HeroArt(speaker, out var race, out var kind))
             {
@@ -461,8 +511,58 @@ namespace AshAndIron.Game
             }
             GUI.DrawTexture(p, Grad("#2D547B", "#232F41"), ScaleMode.StretchToFill);
             if (picture != null) GUI.DrawTexture(new Rect(p.x + 1, p.y + 1, p.width - 2, p.height - 2), picture, ScaleMode.ScaleToFit);
-            else { Disc(Square(p, side * .72f), Hex("#C69B68"), Hex("#3B2E22")); GUI.Label(p, speaker.Substring(0, 1), cInitial); }
+            else { Disc(Square(p, p.height * .72f), Hex("#C69B68"), Hex("#3B2E22")); GUI.Label(p, speaker.Substring(0, 1), cInitial); }
             Outline(p, Hex("#C69B68"), 1);
+        }
+
+        // The mission's hero: picture, name, level and skills; with more open skills than slots, a button for each.
+        void DrawCampaignHero(CampaignBriefLayout l, MissionDef d, HeroDef hero, float u)
+        {
+            var r = l.Hero; var p = new Rect(r.x, r.y + (r.height - Mathf.Min(44 * u, r.height)) * .5f, Mathf.Min(44 * u, r.height), Mathf.Min(44 * u, r.height));
+            var shortName = hero.Kind.Split(' ')[0];
+            DrawPortrait(p, shortName);
+            int level = CampaignHeroLevel(d, hero);
+            bool choosing = l.Skills.Length > 0;
+            float x = p.xMax + 8 * u, nameW = choosing ? r.xMax - x : 74 * u, nameH = cHead.fontSize * 1.25f, subH = cSmall.fontSize * 1.3f, y = r.center.y - (nameH + subH) * .5f;
+            FitLine(new Rect(x, y, nameW, nameH), shortName, cHead);
+            var sub = "Level " + level + (choosing ? "  ·  " + FirstMatchSkills.Name(hero.Signature) + "  ·  choose " + FirstMatchKits.Slots + " skills" : "");
+            var wrap = cSmall.wordWrap; cSmall.wordWrap = false; FitLine(new Rect(x, y + nameH, nameW, subH), sub, cSmall); cSmall.wordWrap = wrap;
+            if (!choosing)
+            {
+                var kit = FirstMatchMissions.Kit(d.id, CampaignPicks(d.id));
+                int count = kit.Length + 1;
+                float left = x + nameW + 4 * u, chip = Mathf.Min(78 * u, (r.xMax - left) / count);
+                for (int i = 0; i < count; i++) DrawSkill(new Rect(r.xMax - (count - i) * chip, r.y, chip - 3 * u, r.height), i == 0 ? hero.Signature : kit[i - 1], true, u);
+                return;
+            }
+            var open = FirstMatchMissions.KitChoices(d.id); var taken = FirstMatchMissions.Kit(d.id, CampaignPicks(d.id));
+            for (int i = 0; i < l.Skills.Length && i < open.Length; i++)
+            {
+                DrawSkill(l.Skills[i], open[i], Array.IndexOf(taken, open[i]) >= 0, u);
+                if (GUI.Button(l.Skills[i], GUIContent.none, plain)) ChooseCampaignSkill(d.id, open[i]);
+            }
+        }
+
+        void DrawSkill(Rect r, int skill, bool taken, float u)
+        {
+            GUI.DrawTexture(r, Grad(taken ? "#5A4526" : "#2A3A3E", taken ? "#3A2E1E" : "#1D282B"), ScaleMode.StretchToFill);
+            Outline(r, Hex(taken ? "#EFBD71" : "#59666A"), taken ? 2 : 1);
+            float nameH = cSmall.fontSize * 1.3f, side = Mathf.Min(28 * u, r.height - nameH - 2);
+            var icon = FirstMatchHudIcons.Get(FirstMatchRuntime.SkillIcon(skill));
+            var old = GUI.color; if (!taken) GUI.color = new Color(old.r, old.g, old.b, old.a * .5f);
+            if (icon != null) GUI.DrawTexture(new Rect(r.center.x - side * .5f, r.y + 2, side, side), icon, ScaleMode.ScaleToFit);
+            GUI.color = old;
+            var wrap = cSmall.wordWrap; cSmall.wordWrap = false;
+            Centred(new Rect(r.x + 2, r.yMax - nameH - 1, r.width - 4, nameH), FirstMatchSkills.Short(skill), cSmall);
+            cSmall.wordWrap = wrap;
+        }
+
+        // A speaker's picture in a frame: the hero's art where there is one, else an emblem with the initial.
+        void DrawSpeakerLine(Rect r, string speaker, string text, float u)
+        {
+            float side = Mathf.Min(44 * u, r.height);
+            var p = new Rect(r.x, r.y + (r.height - side) * .5f, side, side);
+            DrawPortrait(p, speaker);
             float x = p.xMax + 8 * u, w = r.xMax - x, nameH = cSpeaker.fontSize * 1.25f;
             var content = new GUIContent(text);
             int was = cBody.fontSize;
@@ -557,15 +657,18 @@ namespace AshAndIron.Game
             var m = CampaignPageText.Missions[CampaignPick]; var d = FirstMatchMissions.Get(m.Id);
             if (d == null) { CampaignPage = CampaignPageKind.List; return; }
             bool resume = CampaignCanResume(CampaignPick);
-            var l = CampaignLayouts.Brief(h, m.Briefing.Length, d.goals.Length, resume); float u = 1f / CampaignLayouts.Css(h);
+            var lines = CampaignPageText.BriefLines(d); var hero = FirstMatchMissions.Hero(d); var note = CampaignNote(CampaignPick);
+            int choices = FirstMatchMissions.KitChoices(m.Id).Length;
+            var l = CampaignLayouts.Brief(h, lines.Count, d.goals.Length, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Number, "MISSION " + (CampaignPick + 1), cSpeaker);
             FitLine(l.Title, m.Name, cTitle);
-            for (int i = 0; i < l.Lines.Length; i++) DrawSpeakerLine(l.Lines[i], m.Briefing[i][0], m.Briefing[i][1], u);
+            for (int i = 0; i < l.Lines.Length; i++) DrawSpeakerLine(l.Lines[i], lines[i][0], lines[i][1], u);
+            if (hero != null) DrawCampaignHero(l, d, hero, u);
             Tint(new Rect(l.GoalHead.x, l.GoalHead.y - 3 * u, l.GoalHead.width, 1), Hex("#64543C"));
             GUI.Label(l.GoalHead, "GOALS", cSpeaker);
             for (int i = 0; i < d.goals.Length; i++) DrawStarLine(l.Goals[i], !d.goals[i].optional, (d.goals[i].optional ? "Optional: " : "") + d.goals[i].text, u);
-            Centred(l.Note, CampaignNote(CampaignPick), cSmall);
+            if (note.Length > 0) Centred(l.Note, note, cSmall);
             var chosen = CampaignDifficulty;
             for (int i = 0; i < 3; i++)
             {
@@ -597,7 +700,7 @@ namespace AshAndIron.Game
             var d = FirstMatchMissions.Of(s); int i = CampaignIndex(s.mission.id);
             if (d == null || i < 0) { Show(); return; }
             var m = CampaignPageText.Missions[i]; bool won = s.outcome == "Victory"; int next = CampaignAfter(s);
-            var lines = won ? m.Won : m.Lost; var reasons = CampaignPageText.StarReasons(d);
+            var lines = won ? new string[0][] : m.Lost; var reasons = CampaignPageText.StarReasons(d);
             var l = CampaignLayouts.End(h, reasons.Length, lines.Length, won); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Title, "MISSION " + (i + 1) + "  ·  " + m.Name, cSpeaker);

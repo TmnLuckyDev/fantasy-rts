@@ -73,6 +73,12 @@ namespace AshAndIron.Game
                 float missing = TitleRoom - (h.Height - h.InsetB - 8 - footH - 6 - (PanelH(cardH, vg, pad) + offerH) - 4 - (h.InsetT + 8));
                 if (missing > 0) cardH -= Mathf.Min(Mathf.Ceil(missing / rows), (fu + 3) * 1.15f);
             }
+            // AI-524: a first visit on a short phone keeps the title: rows stand closer and the cards go down to 44 px.
+            if (practiceOffer && !landscape && avail - PanelH(cardH, vg, pad) - offerH - 4 < TitleRoom)
+            {
+                l.Compact = true; vg = 4; offerH = ctl + vg;
+                cardH = Mathf.Max(Mathf.Ceil(44f / h.CssScale), Mathf.Min(cardH, (avail - TitleRoom - 4 - PanelH(0, vg, pad) - offerH) / rows));
+            }
             float panelH = PanelH(cardH, vg, pad) + offerH;
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.CssScale);
@@ -93,7 +99,7 @@ namespace AshAndIron.Game
             float x0 = x + pad, y = py + pad;
             l.Header = new Rect(x0, y, w0, hdrH); float hw = Mathf.Min(160, w0 * .5f); l.Help = new Rect(x0 + w0 - hw, y, hw, hdrH);
             float medalW = Mathf.Ceil(48f * h.UnitsPerCss); l.Medals = new Rect(l.Help.x - 8 - medalW, y, medalW, hdrH); // AI-472
-            float more = Mathf.Max(0, 48f * h.UnitsPerCss - hdrH); l.Campaign = new Rect(x0, y - more, l.Medals.x - 8 - x0, hdrH + more); y += hdrH + vg; // AI-524: a full 48 dp, up into the panel's padding
+            l.Campaign = new Rect(x0, y, l.Medals.x - 8 - x0, hdrH); y += hdrH + vg; // AI-524
             if (practiceOffer)
             {
                 float skipW = Mathf.Max(ctl, fu * 3.2f);

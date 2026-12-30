@@ -35,6 +35,16 @@ public static partial class FirstMatchFixtureVerifier
         True(!flow.PickMission(1, now += 1) && flow.ToastText == "Win mission 1 first.", "page: a locked mission does not open");
         True(!flow.PickMission(2, now += 1) && flow.ToastText == CampaignPageText.ComingLater, "page: a missing mission does not open");
         True(flow.PickMission(0, now += 1) && flow.CampaignPage == CampaignPageKind.Brief, "page: the briefing");
+        Equal(2, CampaignPageText.BriefLines(one).Count, "page: two lines from the mission");
+        var every = FirstMatchFlow.DeveloperMission(false); every.id = "c1-03"; every.skills = null;
+        var known = FirstMatchMissions.Extra; FirstMatchMissions.Extra = id => id == every.id ? every : known(id);
+        var open = FirstMatchMissions.KitChoices(every.id);
+        if (open.Length > FirstMatchKits.Slots)
+        {
+            var kit = FirstMatchMissions.Kit(every.id); int other = System.Array.Find(open, k => System.Array.IndexOf(kit, k) < 0);
+            True(flow.ChooseCampaignSkill(every.id, other) && System.Array.IndexOf(FirstMatchMissions.Kit(every.id, flow.CampaignPicks(every.id)), other) >= 0, "page: a chosen skill is taken");
+        }
+        FirstMatchMissions.Extra = known;
         Equal(MatchSetup.Easy, flow.CampaignDifficulty, "page: a new player starts on Easy");
         flow.SelectCampaignDifficulty(MatchSetup.Hard); Equal(MatchSetup.Hard, flow.CampaignDifficulty, "page: the last choice is kept");
 
@@ -102,12 +112,22 @@ public static partial class FirstMatchFixtureVerifier
                     var b = CampaignLayouts.Brief(h, 2, 2, resume);
                     parts = new List<Rect>(b.Lines) { b.Number, b.Title, b.GoalHead, b.Note, b.Primary, b.Back }; parts.AddRange(b.Goals); parts.AddRange(b.Difficulty); if (resume) parts.Add(b.Restart);
                     Page("brief", b.Panel, parts, b.Difficulty[0], b.Difficulty[1], b.Difficulty[2], b.Primary, b.Back);
-                    True(b.Lines[0].height >= fu * 3f, "brief lines have room" + at);
-                    var three = CampaignLayouts.Brief(h, 3, 2, resume); True(three.Bottom <= h.Height + .01f && three.Lines[0].height * k >= 40f, "brief with three lines" + at);
-                    var four = CampaignLayouts.Brief(h, 3, 4, resume); True(four.Panel.yMin >= 0 && four.Bottom <= h.Height + .01f && four.Lines[0].height * k >= 40f && four.Goals[0].height >= fu * 1.3f, "brief with four goals" + at);
+                    True(b.Lines.Length == 2 && b.Lines[0].height >= fu * 2.8f, "brief lines have room" + at);
+                    for (int choices = 4; choices <= 6; choices++)
+                    {
+                        var c = CampaignLayouts.Brief(h, 2, 4, resume, choices);
+                        parts = new List<Rect>(c.Lines) { c.Number, c.Title, c.Hero, c.GoalHead, c.Note, c.Primary, c.Back }; parts.AddRange(c.Skills); parts.AddRange(c.Goals); parts.AddRange(c.Difficulty); if (resume) parts.Add(c.Restart);
+                        Page("skills " + choices, c.Panel, parts, c.Skills);
+                    }
+                    var four = CampaignLayouts.Brief(h, 2, 4, resume); True(four.Panel.yMin >= 0 && four.Bottom <= h.Height + .01f && four.Goals[0].height >= fu * 1.15f - .01f, "brief with four goals" + at);
                     var e = CampaignLayouts.End(h, 3, 2, resume);
                     parts = new List<Rect>(e.Lines) { e.Title, e.Verdict, e.Stars, e.Primary, e.Campaign }; parts.AddRange(e.Reasons); if (resume) parts.Add(e.Again);
                     Page("end", e.Panel, parts, e.Primary, e.Campaign);
+                }
+                if (!big) // the first visit (PRACTICE row) keeps a title
+                {
+                    var first = FirstMatchSetupScreen.Compute(h, false, false, 5, true, true);
+                    True(first.ShowTitle || first.OneLine, "lobby: title on the first visit" + at);
                 }
                 foreach (var save in new[] { false, true })
                 {
