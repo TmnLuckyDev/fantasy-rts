@@ -58,6 +58,7 @@ namespace AshAndIron.QuantumSim.Driver
                 {
                     Array.Copy(from.Research, seat * ViewBlocks.Lines, blocks.Research, S(seat) * ViewBlocks.Lines, ViewBlocks.Lines);
                     Array.Copy(from.HeroXp, seat * 2, blocks.HeroXp, S(seat) * 2, 2);
+                    blocks.FallenHeroes |= ((from.FallenHeroes >> (seat * 2)) & 3) << (S(seat) * 2);
                     blocks.KitHero[S(seat)] = from.KitHero[seat]; blocks.KitLearned[S(seat)] = from.KitLearned[seat];
                     foreach (var (src, dst) in new[] { (from.KitSkill, blocks.KitSkill), (from.KitReady, blocks.KitReady), (from.KitUntil, blocks.KitUntil), (from.KitData, blocks.KitData) })
                         Array.Copy(src, seat * ViewBlocks.KitSlots, dst, S(seat) * ViewBlocks.KitSlots, ViewBlocks.KitSlots);

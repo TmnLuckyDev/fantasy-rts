@@ -51,7 +51,7 @@ namespace Quantum
             if (p->Queued >= TrainLimit) return "queue_full";
             if (IsHero(role))
             {
-                if (!WorldProgression.HeroTierReached(f, team)) return "hall_tier";
+                if (!WorldProgression.HeroTierReached(f, team) && !WorldSim.FallenHero(f, team, role)) return "hall_tier";
                 if (WorldSim.HasLivingHero(f, a, team)) return "hero_limit";
                 for (int n = 0; n < a->N; n++)
                 {

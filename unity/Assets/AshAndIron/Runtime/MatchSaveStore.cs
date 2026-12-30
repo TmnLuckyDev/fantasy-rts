@@ -233,6 +233,7 @@ namespace AshAndIron.Game
                 foreach (var unit in state.units)
                     if (unit != null && unit.hp > FirstMatchRaces.HallHitPoints && FirstMatchSimulation.IsHeadquarters(unit))
                         unit.hp = FirstMatchRaces.HallHitPoints;
+            if (json != null && json.IndexOf("\"fallen\"", StringComparison.Ordinal) < 0) FirstMatchHeroes.RestoreFallenHistory(state);
             return state;
         }
 

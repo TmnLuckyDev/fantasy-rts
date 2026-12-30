@@ -237,8 +237,9 @@ namespace Quantum
 
         public static string LearnSkill(Frame f, int team, int skill)
         {
-            if (skill > Rank2Order) return LearnRank2(f, team, skill - Rank2Order); // AI-535
             var hero = KitHero(f, team);
+            if (hero != null && FallenHero(f, team, hero.Role)) return "hero_dead";
+            if (skill > Rank2Order) return LearnRank2(f, team, skill - Rank2Order); // AI-535
             int slot = KitSlot(f, team, skill);
             if (hero == null || slot < 0) return "no_skill";
             int learned = KitLearnedBits(f, team);
