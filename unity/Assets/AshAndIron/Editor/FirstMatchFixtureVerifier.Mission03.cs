@@ -34,13 +34,13 @@ public static partial class FirstMatchFixtureVerifier
     static readonly string[] Mission03Route = { "cart", "toll", "gate", "pens", "guard", "hall" };
     static readonly int[] Mission03X = { 37, 36, 66, 74, 79, 81 }, Mission03Y = { 34, 5, 28, 24, 27, 28 };
 
-    public static Mission03Run PlayMission03(string difficulty, Mission03Player p, int maxTicks = 75 * 60 * 20, Action<MatchState> each = null, MatchState from = null)
+    public static Mission03Run PlayMission03(string difficulty, Mission03Player p, int maxTicks = 75 * 60 * 20, Func<MatchState, MatchState> each = null)
     {
-        var s = from ?? FirstMatchSimulation.NewMission(Mission03.Id, difficulty: difficulty);
+        var s = FirstMatchSimulation.NewMission(Mission03.Id, difficulty: difficulty);
         var bot = new Mission03Bot { s = s, p = p, run = new Mission03Run { state = s } };
         for (int i = 0; i < maxTicks && s.outcome.Length == 0; i++)
         {
-            each?.Invoke(s);
+            if (each != null) s = bot.s = bot.run.state = each(s); // a fixture may swap in a loaded state
             if (s.tick >= p.start + p.variant * 7 && (s.tick + p.variant * 13) % p.think == 0) bot.Think();
             FirstMatchSimulation.Step(s);
             bot.Note();
@@ -243,6 +243,85 @@ public static partial class FirstMatchFixtureVerifier
             }
             return false;
         }
+    }
+
+    // AI-542: the mission can be won on every difficulty and cannot get stuck.
+    static void VerifyMission03(StringBuilder keys)
+    {
+        FirstMatchMapSource.Install();
+        Equal("", FirstMatchMissions.Check(Mission03.Def), "mission 3 data");
+
+        var levels = new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard };
+        foreach (var level in levels)
+        {
+            var fresh = FirstMatchSimulation.NewMission(Mission03.Id, difficulty: level);
+            int wanted = 0; foreach (var p in Mission03.Def.place) if (FirstMatchMissions.There(fresh, p.from)) wanted++;
+            Equal(wanted, fresh.units.Count + fresh.buildings.Count, "every unit of mission 3 finds a cell, " + level);
+            foreach (var u in fresh.units)
+                True(FirstMatchTerrain.IsPassable(fresh, u.x, u.y), "mission 3 unit on open ground");
+            var run = PlayMission03(level, Mission03Player.Good(0));
+            Equal("Victory", run.outcome, "mission 3 is won, " + level);
+        }
+
+        // Saving and loading every minute changes nothing, from the first step to the end.
+        var whole = PlayMission03(MatchSetup.Normal, Mission03Player.Average(0));
+        var loaded = PlayMission03(MatchSetup.Normal, Mission03Player.Average(0), each: s =>
+        {
+            if (s.tick % (60 * Second) != 7) return s;
+            var next = MatchSaveStore.Parse(MatchSaveStore.Text(s));
+            True(MatchSaveStore.IsValid(next), "a mission 3 save is valid at tick " + s.tick);
+            return next;
+        });
+        Equal("Victory", whole.outcome, "mission 3, average player");
+        True(whole.ticks == loaded.ticks && MatchHash.Compute(whole.state) == MatchHash.Compute(loaded.state), "save and load give the same end");
+
+        // Nobody does anything: the raids end it.
+        var idle = MissionSteps(FirstMatchSimulation.NewMission(Mission03.Id, difficulty: MatchSetup.Easy), 60 * 60 * Second);
+        Equal("Defeat", idle.outcome, "an idle player loses");
+
+        // No worker, no money, no soldier.
+        var broke = FirstMatchSimulation.NewMission(Mission03.Id);
+        foreach (var u in broke.units) if (u.team == 0 && !FirstMatchSimulation.IsHeadquarters(u)) u.hp = 0;
+        broke.bank[0] = broke.bank[1] = broke.bank[2] = 0;
+        MissionSteps(broke, 60 * 60 * Second);
+        Equal("Defeat", broke.outcome, "with nothing left the raids still end it");
+
+        // The hero falls three times and is bought back each time.
+        int falls = 0, next3 = 100 * Second;
+        var thrice = PlayMission03(MatchSetup.Normal, Mission03Player.Good(0), each: s =>
+        {
+            var hero = MissionHero(s);
+            if (falls < 3 && hero != null && s.tick >= next3) { hero.hp = 0; falls++; next3 = s.tick + 70 * Second; }
+            return s;
+        });
+        True(thrice.outcome == "Victory" && thrice.heroFalls == 3 && thrice.buyBacks == 3, "three falls, three buy-backs: " + thrice.outcome + " " + thrice.heroFalls + " " + thrice.buyBacks);
+
+        // Buildings on the spots where units arrive, and a full population when the Pikemen join.
+        var crowd = FirstMatchSimulation.NewMission(Mission03.Id);
+        var worker = crowd.units.Find(u => u.team == 0 && FirstMatchSimulation.IsWorker(u));
+        crowd.buildings.Add(new MatchUnit { id = crowd.nextId++, team = 0, kind = "Barracks", x = 12, y = 15, hp = 550, order = "Ready" });
+        crowd.used[0] = FirstMatchSimulation.PopulationLimit(crowd, 0);
+        int before = crowd.units.Count;
+        MissionSteps(crowd, 2);
+        Equal(before + 2, crowd.units.Count, "the Pikemen join a full camp");
+        True(!crowd.units.Exists(u => u.x == 12 && u.y == 15), "and stand beside a building, not in it");
+        True(FirstMatchTroops.Train(crowd, 0, crowd.units.Find(u => u.team == 0 && u.kind == "Town Hall").id, "Peasant", out _) != "", "no room to train until a Farm");
+
+        // The places taken before the hero has seen them: nothing is paid until he walks in, then both lines and the reward.
+        var early = FirstMatchSimulation.NewMission(Mission03.Id);
+        MissionKill(early, "cart"); MissionKill(early, "toll"); MissionSteps(early, 2);
+        Equal(250, early.bank[0], "not before the hero is there");
+        var aldren = MissionHero(early);
+        aldren.x = 37; aldren.y = 33; MissionSteps(early, 2);
+        aldren.x = 36; aldren.y = 6; MissionSteps(early, 2);
+        True(early.bank[0] == 370 && early.bank[2] == 180, "cart and toll paid");
+        True(FirstMatchMissions.Goals(early).FindAll(g => g.Optional && g.State == MissionGoalState.Done).Count == 2, "both optional goals done");
+
+        // The hall first, everything else untouched.
+        var straight = FirstMatchSimulation.NewMission(Mission03.Id);
+        MissionKill(straight, "hall"); MissionSteps(straight, 2);
+        Equal("Victory", straight.outcome, "the hall alone wins");
+        keys.Append(" mission_three=1");
     }
 
     public static string Mission03Line(string difficulty, Mission03Run r)

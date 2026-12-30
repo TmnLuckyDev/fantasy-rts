@@ -25,14 +25,14 @@ namespace AshAndIron.Game.Rules
                 Put(0, Footman, 11, 11), Put(0, Footman, 11, 13),
                 Put(1, "Great Hall", 81, 28, "hall"),
             };
-            Group(place, "cart", 37, 34, Grunt, 3, 5, 7);
-            Group(place, "toll", 36, 5, Grunt, 2, 3, 4);
-            Group(place, "toll", 36, 5, Spearman, 1, 2, 3);
-            Group(place, "gate", 66, 28, Grunt, 3, 5, 8);
-            Group(place, "gate", 66, 28, Spearman, 2, 3, 4);
-            Group(place, "pens", 74, 24, Grunt, 5, 9, 12);
-            Group(place, "guard", 79, 27, Grunt, 5, 8, 10);
-            Group(place, "guard", 79, 27, Cleaver, 1, 3, 5);
+            Group(place, "cart", 37, 34, Grunt, 3, 6, 10);
+            Group(place, "toll", 36, 5, Grunt, 2, 4, 7);
+            Group(place, "toll", 36, 5, Spearman, 1, 2, 4);
+            Group(place, "gate", 66, 28, Grunt, 4, 10, 18);
+            Group(place, "gate", 66, 28, Spearman, 2, 5, 9);
+            Group(place, "pens", 74, 24, Grunt, 6, 14, 24);
+            Group(place, "guard", 79, 27, Grunt, 6, 14, 20);
+            Group(place, "guard", 79, 27, Cleaver, 1, 5, 12);
 
             var triggers = new List<MissionTrigger>
             {
@@ -69,7 +69,7 @@ namespace AshAndIron.Game.Rules
             for (int minute = 4; minute <= 60; minute += 2)
             {
                 int more = Math.Min(3, (minute - 4) / 2); // every raid is one stronger, up to three more
-                triggers.Add(RaidAt(minute, minute == 4 ? "raid1" : "raid", 2 + more, 3 + more, 5 + more));
+                triggers.Add(RaidAt(minute, minute == 4 ? "raid1" : "raid", 2 + more, 4 + more, 6 + more));
             }
 
             return new MissionDef
