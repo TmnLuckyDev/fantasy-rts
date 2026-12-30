@@ -12,7 +12,7 @@ namespace AshAndIron.Game.Rules
 
         static MissionEnemy Enemy(int firstWave, int interval, int size) => new MissionEnemy
         {
-            buildings = new[] { GreatHall, WarBarracks, BoarFarm, HuntingGrounds },
+            buildings = new[] { WarBarracks, BoarFarm, HuntingGrounds, WatchTower },
             units = new[] { Grunt, Spearman, Cleaver },
             firstWaveTick = firstWave * Second, waveIntervalTicks = interval * Second, waveSize = size,
             rebuild = false,
@@ -29,8 +29,8 @@ namespace AshAndIron.Game.Rules
         {
             id = "c1-05", map = FirstMatchSettings.PinewatchVale, computer = true, heroMayReturn = true,
             bank0 = new[] { 400, 300, 200 }, bank1 = new[] { 400, 200, 80 },
-            heroLevel = new[] { 3, 1 }, heroLimit = new[] { 4, 0 }, targetTicks = 14 * 60 * Second,
-            enemyEasy = Enemy(420, 160, 4), enemyNormal = Enemy(300, 120, 6), enemyHard = Enemy(240, 100, 8),
+            easyHealth = 30, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 4, 0 }, targetTicks = 14 * 60 * Second,
+            enemyEasy = Enemy(220, 150, 4), enemyNormal = Enemy(105, 110, 6), enemyHard = Enemy(80, 95, 8),
             buildings = new[] { TownHall, Barracks, ArcheryRange, Farm, GuardTower, Wall, Blacksmith, Stables, SettlementKind },
             units = new[] { Peasant, Footman, Pikeman, Archer, Scout, Knight, Crossbowman },
             skills = new[] { "shoulder-charge", "rallying-horn", "brace", "banner-plant" },
@@ -44,34 +44,36 @@ namespace AshAndIron.Game.Rules
                 Put(0, Footman, 18, 8).Named(Hob), Put(0, Footman, 19, 7), Put(0, Footman, 17, 7),
                 Put(0, Pikeman, 18, 6), Put(0, Archer, 16, 5).Named(Nera), Put(0, Archer, 18, 4),
 
-                Put(1, BoarFarm, 31, 16),
+                Put(1, BoarFarm, 31, 16), Put(1, WatchTower, 35, 18).From(MatchSetup.Hard),
                 Guard(Grunt, 32, 13, "beds"), Guard(Grunt, 33, 14, "beds"),
                 Guard(Spearman, 33, 16, "beds", MatchSetup.Normal), Guard(Grunt, 34, 15, "beds", MatchSetup.Hard),
 
-                Put(1, HuntingGrounds, 69, 33),
+                Put(1, HuntingGrounds, 69, 33), Put(1, WatchTower, 70, 30).From(MatchSetup.Normal),
                 Guard(Grunt, 66, 31, "fires"), Guard(Spearman, 67, 32, "fires"), Guard(Grunt, 67, 34, "fires"),
                 Guard(Cleaver, 68, 34, "fires", MatchSetup.Normal), Guard(Spearman, 69, 35, "fires", MatchSetup.Hard),
 
-                Put(1, GreatHall, 105, 57, Hall), Put(1, WarBarracks, 100, 59),
-                Put(1, HuntingGrounds, 100, 55), Put(1, BoarFarm, 105, 61), Put(1, BoarFarm, 106, 52),
-                Put(1, Peon, 107, 54, Workers, MissionOrder.Free),
-                Put(1, Peon, 108, 57, Workers, MissionOrder.Free),
-                Put(1, Peon, 107, 59, Workers, MissionOrder.Free),
-                Put(1, Peon, 109, 57, Workers, MissionOrder.Free),
-                Put(1, Peon, 108, 53, Workers, MissionOrder.Free),
-                Put(1, Peon, 108, 61, Workers).Named("Old Varr"),
-                Put(1, Peon, 109, 61, Workers).Named("Old Hesh"),
-                Guard(Grunt, 101, 57, "hall-guard"), Guard(Grunt, 104, 55, "hall-guard"),
-                Guard(Spearman, 103, 56, "hall-guard", MatchSetup.Normal),
-                Guard(Cleaver, 104, 58, "hall-guard", MatchSetup.Hard),
+                Put(1, GreatHall, 101, 57, Hall), Put(1, WarBarracks, 103, 61),
+                Put(1, HuntingGrounds, 104, 55), Put(1, BoarFarm, 105, 61), Put(1, BoarFarm, 106, 52),
+                Put(1, WatchTower, 97, 55).From(MatchSetup.Normal), Put(1, WatchTower, 99, 60).From(MatchSetup.Normal),
+                Put(1, WatchTower, 102, 54).From(MatchSetup.Hard),
+                Put(1, Peon, 107, 54, null, MissionOrder.Free),
+                Put(1, Peon, 108, 57, null, MissionOrder.Free),
+                Put(1, Peon, 107, 59, null, MissionOrder.Free),
+                Put(1, Peon, 109, 57, null, MissionOrder.Free),
+                Put(1, Peon, 108, 53, null, MissionOrder.Free),
+                Put(1, Peon, 79, 45, Workers).Named("Old Varr"),
+                Put(1, Peon, 80, 46, Workers).Named("Old Hesh"),
+                Guard(Grunt, 99, 57, "hall-guard"), Guard(Grunt, 100, 56, "hall-guard"), Guard(Grunt, 100, 58, "hall-guard"),
+                Guard(Spearman, 101, 59, "hall-guard", MatchSetup.Normal), Guard(Grunt, 101, 55, "hall-guard", MatchSetup.Normal),
+                Guard(Cleaver, 103, 58, "hall-guard", MatchSetup.Hard), Guard(Spearman, 101, 60, "hall-guard", MatchSetup.Hard),
             },
             areas = new[]
             {
-                Area("march", 15, 5, 6, 7), Area("beds", 26, 11, 12, 11),
-                Area(Shrine, 25, 16, 7, 7).Shows("shrine"), Area("fires", 62, 28, 12, 10),
-                Area(Chest, 102, 55, 5, 5).Shows("chest"),
-                Area("rider-nw", 102, 59, 1, 1), Area("rider-sw", 102, 55, 1, 1),
-                Area("rider-ne", 106, 59, 1, 1), Area("rider-se", 106, 55, 1, 1),
+                Area("beds", 26, 11, 12, 11),
+                Area(Shrine, 25, 16, 7, 7).Shows("shrine"), Area("fires", 62, 28, 12, 10), Area("old-workers", 75, 43, 9, 6),
+                Area(Chest, 99, 55, 5, 5).Shows("chest"),
+                Area("rider-nw", 99, 59, 1, 1), Area("rider-sw", 99, 55, 1, 1),
+                Area("rider-ne", 103, 59, 1, 1), Area("rider-se", 103, 55, 1, 1),
             },
             goals = new[]
             {
@@ -101,8 +103,9 @@ namespace AshAndIron.Game.Rules
                     Say(Corven, "Treason, Warden. Your sword, please."),
                     Say(Hob, "Sir? Do we... sir?"),
                     Say(Aldren, "Put it down, Hob. All of you.")),
-                /*10 */ After(Arrest, Time(28 * Second), Done(2)).Unless(WorkersLost),
-                /*11 */ After(Arrest, Time(28 * Second), Win()),
+                /*10 */ On(Reach("old-workers", Hero), Say(Nera, "Two old hands. They have put their tools down.")).Unless(WorkersLost),
+                /*11 */ After(Arrest, Time(28 * Second), Done(2)).Unless(WorkersLost),
+                /*12 */ After(Arrest, Time(28 * Second), Win()),
             }
         };
     }

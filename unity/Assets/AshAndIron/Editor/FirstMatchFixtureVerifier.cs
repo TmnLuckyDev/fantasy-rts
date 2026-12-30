@@ -487,6 +487,14 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         VerifyMissionHud(autoKeys); // AI-525
         VerifyMissionRules(autoKeys); // AI-527, AI-528
         VerifyMission01(autoKeys); // AI-526
+        Timed(nameof(VerifyMission05), () => VerifyMission05(autoKeys)); // AI-547
+
+        static void Timed(string name, System.Action verify)
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            verify();
+            UnityEngine.Debug.Log($"{name} passed in {timer.ElapsedMilliseconds} ms");
+        }
         PracticeGoalsFollowAppliedState(autoKeys); // AI-107b
         PracticeExitAndEasyHandoff(autoKeys); // AI-107c
         PracticeOfferIsNewPlayerOnly(autoKeys); // AI-107d
