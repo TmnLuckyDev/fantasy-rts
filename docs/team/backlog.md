@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-554**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-555**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 25 | 16 | 9 | 0 |
+| Next | 26 | 17 | 9 | 0 |
 | Later | 11 | 2 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **51** | 23 | 22 | 6 |
+| **Total open** | **52** | 24 | 22 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,6 +24,12 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-554 Mission 1: last tuning (S)
+
+- Player: the first mission suits new and good players
+- Left: Queued for Codex, lane A after AI-553.
+- Depends on: AI-553
 
 ### AI-553 Join the campaign into the next version (batch7) (M)
 

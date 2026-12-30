@@ -24,7 +24,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 ## Role handoffs
 ### 2026-12-30 11:12 / Coordinator (Claude): Claude winds down, Codex goes on
 
-- **Claude's weekly usage was 89 % at about 11:00** (resets Sunday 3 January 05:00). No new Claude agents; at 95 % everything stops. AI-526 (mission 1) is the last one running, newest commit 7d0c7c93.
+- **Claude's weekly usage was 89 % at about 11:00** (resets Sunday 3 January 05:00). No new Claude agents; at 95 % everything stops. AI-526 (mission 1) ended last at 7d0c7c93: one Unity run ok, not seen on screen; its tuning goes on as AI-554 with Codex.
 - **Finished branches, not on main:** AI-515 d5dc3638, AI-524 7ac139fb (its last commits not seen in a build), AI-535 925e6647, AI-537 b204a11d (not compiled), AI-541 1bde14e9, AI-542 640440ab. Whole fixture and parity have not been run on them together.
 - **AI-553:** Codex joins them into `codex/gathered` as lane A's next card. Codex never starts Unity, so nothing there counts as tested before the coordinator's gate.
 - **Windows error boxes** ("dotnet.exe - Application Error") came from test programs that crashed. Codex's lanes now start programs with the boxes switched off, and test programs must catch their own errors. A crash test passed; not verified inside Codex's own shell.
