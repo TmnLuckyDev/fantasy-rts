@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-30 10:50 / Coordinator (Claude): the one restart is used; Codex in two lanes
+
+- **Claude's one restart after the reset is used (10:42).** At the next usage limit nothing is resumed until the user starts it.
+- **Codex, user 2026-12-30:** as much as possible, restart at every reset, gather its work at each new start, end after the first usage window of 1 January. `codex/lane.ps1 A` (`codex-ai-425`: gather, missions 4 and 6, campaign review) and `B` (`codex-ai-428`: missions 2, 5, 7, 8, difficulty curve). Gathered branch `codex/gathered`.
+- **Deploy, user 2026-12-30:** by itself on 1 January as soon as Render opens: `deploy-jan1.ps1` releases `.tmp/deploy-ready` (now batch6, `83a220c5`). Rehearsed; the packing rule changes with it.
+- **Batch6** (`int/batch6` dcf5f3e3 plus reference 83a220c5): whole run ok, 86 parity equal, references stable, build check 0 hits, online start and rematch ok. Left: coming-back cases, pictures, then main and preview 4220.
+- **Running (Claude):** AI-515 (`ai-415`), AI-524 (`ai-404`), AI-526 (`ai-424`), AI-535 (`ai-410`), AI-537 (`ai-400f`), AI-541 (`ai-416`), AI-542 (`ai-400d`).
+- **Next action:** finish batch6, put it on main, then join batch7 (codex/gathered plus the Claude branches).
+
 ### 2026-12-29 19:52 / Coordinator (Claude): story and rank 2 approved
 
 - **User, about 19:49:** "Ja til det hele, historien er god, bare hold den meget warcraft 3 inspireret". Taken as yes to: story and names; hero lost = mission lost without a base, buy back with a base; experience carried over with a limit; campaign chooses the hero; the twelve rank 2 numbers (`ai-301-rank2-proposal.md`).

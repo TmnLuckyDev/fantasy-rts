@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-541**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-545**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 5 | 2 | 3 | 0 |
-| Next | 14 | 7 | 7 | 0 |
+| Next | 18 | 9 | 9 | 0 |
 | Later | 15 | 4 | 7 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **48** | 18 | 24 | 6 |
+| **Total open** | **52** | 20 | 26 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -48,6 +48,30 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: AI-493
 
 ## Next
+
+### AI-543 Map for campaign mission 6 (S)
+
+- Player: A secret mine under the hill.
+- Left: Codex queue.
+- Depends on: AI-521
+
+### AI-544 Map for campaign mission 7 (S)
+
+- Player: A strait with islands, ships and a beacon.
+- Left: Codex queue.
+- Depends on: AI-521
+
+### AI-542 Campaign mission 3: Smoke at Ashford (M)
+
+- Player: Your first base in the campaign.
+- Left: Claude agent running (c/ai-542-mission-three).
+- Depends on: AI-527
+
+### AI-541 Scenery for the campaign maps (M)
+
+- Player: The village has a real bell tower, the raiders a camp with fire and tents.
+- Left: Claude agent running (c/ai-541-campaign-props).
+- Depends on: AI-521
 
 ### AI-532 Map for campaign mission 2 (S)
 
