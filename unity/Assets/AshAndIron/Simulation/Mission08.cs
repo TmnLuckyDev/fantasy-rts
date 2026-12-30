@@ -85,8 +85,9 @@ namespace AshAndIron.Game.Rules
                 /*  6 */ On(Dead("shrine")),
                 /*  7 */ After(6, Reach("shrine", Hero), SetProp("shrine", MissionPropState.Lit), Heal("shrine"),
                     Reveal("side-gate"), Say("Nera", "Bootprints. Same man. Same bad heel.")).Unless(GateKnown, FortFallen),
-                /*  8 */ After(6, Reach("shrine", Hero), SetProp("shrine", MissionPropState.Lit), Heal("shrine")).Unless(ShrineFound, FortFallen),
-                /*  9 */ On(Time(360 * Second), Reveal("side-gate"),
+                /*  8 */ After(6, Reach("shrine", Hero), SetProp("shrine", MissionPropState.Lit), Heal("shrine"),
+                    Reveal("side-gate")).Unless(ShrineFound, FortFallen),
+                /*  9 */ On(Time(360 * Second),
                     Say(Gorak, "There is a side gate. I watched him build it.")).Unless(ShrineFound, FortFallen),
                 // The completed Range is the data trigger available for the level-two milestone.
                 /* 10 */ On(Stands("Archery Range"),
