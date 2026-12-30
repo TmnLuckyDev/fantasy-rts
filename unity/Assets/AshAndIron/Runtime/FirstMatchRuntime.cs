@@ -2120,6 +2120,23 @@ namespace AshAndIron.Game
                 GUI.Label(numberAt, amount, resourceStyle);
                 return;
             }
+            // AI-524: where the longest word does not fit beside its icon (360 and 320 wide), all four tiles drop the words and look alike
+            if (painted != null && resourceStyle.CalcSize(new GUIContent(Cased("STONE"))).x + iconSize + 4 > rect.width)
+            {
+                iconSize += 3;
+                var tinted = GUI.color;
+                if (key == FirstMatchHudIcons.Pop) GUI.color = PopSwatch();
+                GUI.DrawTexture(new Rect(rect.x, rect.y + lineHeight - iconSize * .5f, iconSize, iconSize), painted);
+                GUI.color = tinted;
+                var beside = new Rect(rect.x + iconSize + 2, rect.y + lineHeight * .5f, rect.width - iconSize - 2, lineHeight);
+                if (limit >= 0 && amountWidth > beside.width + .5f)
+                {
+                    GUI.Label(new Rect(beside.x, rect.y, beside.width, lineHeight), value + "/", resourceStyle);
+                    GUI.Label(new Rect(beside.x, rect.y + lineHeight, beside.width, lineHeight), limit.ToString(), resourceStyle);
+                }
+                else GUI.Label(beside, amount, resourceStyle);
+                return;
+            }
             if (painted != null) { iconSize = Mathf.Clamp(rect.width - Mathf.Max(titleWidth, amountWidth) - 1f, iconSize, 26f); iconColumn = iconSize + 1; }
             if (Mathf.Max(titleWidth, amountWidth) <= rect.width - iconColumn)
             {
