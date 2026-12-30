@@ -214,6 +214,7 @@ namespace AshAndIron.Game.Rules
             Mission03.Def,
             Mission05.Def,
             Mission07.Def,
+            Mission08.Def,
         };
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
