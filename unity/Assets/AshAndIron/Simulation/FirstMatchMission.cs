@@ -217,6 +217,7 @@ namespace AshAndIron.Game.Rules
             Mission01.Def,
             Mission02.Def,
             Mission03.Def,
+            Mission04.Def,
             Mission05.Def,
             Mission07.Def,
             Mission08.Def,
