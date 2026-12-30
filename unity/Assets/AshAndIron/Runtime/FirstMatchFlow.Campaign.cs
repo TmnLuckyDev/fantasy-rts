@@ -389,28 +389,6 @@ namespace AshAndIron.Game
             map = d?.map; race0 = d?.race0; race1 = d?.race1; return d != null;
         }
 
-        // A developer's test mission, as mission 1, while there is none: development builds with ?campaigndev=win, =lose or =plain.
-        public static void CampaignDeveloperOption(string url)
-        {
-            if (!Debug.isDebugBuild || url == null || !url.Contains("campaigndev=") || Array.Exists(FirstMatchMissions.All, m => m.id == "c1-01")) return;
-            var def = DeveloperMission(url.Contains("campaigndev=lose"));
-            if (url.Contains("campaigndev=plain")) { def.goals = new[] { def.goals[0] }; def.triggers[0] = MissionScript.On(MissionScript.Time(0), MissionScript.Show(0)); def.triggers[1] = MissionScript.On(MissionScript.Time(MissionScript.Second)); }
-            FirstMatchMissions.Extra = id => id == def.id ? def : null;
-        }
-
-        public static MissionDef DeveloperMission(bool lose) => new MissionDef
-        {
-            id = "c1-01", map = FirstMatchSettings.AshfordOriginal, revision = 1000, targetTicks = 360 * MissionScript.Second,
-            place = new[] { MissionScript.Put(0, FirstMatchRaces.AldrenTheWarden, 8, 11), MissionScript.Put(0, "Footman", 8, 9), MissionScript.Put(0, "Footman", 8, 13), MissionScript.Put(1, "Grunt", 30, 20) },
-            goals = new[] { MissionScript.Goal("Reach the bell, then clear the fire"), MissionScript.Optional("Free the two villagers") }, skills = new[] { "shoulder-charge" },
-            triggers = new[]
-            {
-                MissionScript.On(MissionScript.Time(0), MissionScript.Show(0), MissionScript.Show(1), MissionScript.Say("Oda", "This is a test mission."), MissionScript.Say("Aldren", "It ends by itself.")),
-                MissionScript.On(MissionScript.Time(5 * MissionScript.Second), MissionScript.Done(1)),
-                MissionScript.On(MissionScript.Time(20 * MissionScript.Second), lose ? MissionScript.Lose() : MissionScript.Win()),
-            },
-        };
-
         // ---- drawing ----
         GUIStyle cTitle, cHead, cBody, cSmall, cSpeaker, cButton, cPrimary, cVerdict, cInitial;
         int campaignUnits = -1;

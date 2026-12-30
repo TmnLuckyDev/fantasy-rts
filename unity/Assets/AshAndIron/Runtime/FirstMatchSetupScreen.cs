@@ -76,7 +76,7 @@ namespace AshAndIron.Game
             // AI-524: a first visit on a short phone keeps the title: rows stand closer and the cards go down to 44 px.
             if (practiceOffer && !landscape && avail - PanelH(cardH, vg, pad) - offerH - 4 < TitleRoom)
             {
-                l.Compact = true; vg = 4; offerH = ctl + vg;
+                l.Compact = true; vg = 4; offerH = ctl + vg; split = online; // PLAY ONLINE shares the OPPONENT row
                 cardH = Mathf.Max(Mathf.Ceil(44f / h.CssScale), Mathf.Min(cardH, (avail - TitleRoom - 4 - PanelH(0, vg, pad) - offerH) / rows));
             }
             float panelH = PanelH(cardH, vg, pad) + offerH;

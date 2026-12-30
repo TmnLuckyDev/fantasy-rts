@@ -15,15 +15,25 @@ public static partial class FirstMatchFixtureVerifier
         var before = FirstMatchMissions.Extra;
         var folder = Path.Combine(Path.GetTempPath(), "ashiron-page-" + System.Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
-        var one = FirstMatchFlow.DeveloperMission(false); var two = FirstMatchFlow.DeveloperMission(true); two.id = "c1-02";
-        FirstMatchMissions.Extra = id => id == one.id ? one : id == two.id ? two : null;
-        try { CampaignPageScript(Path.Combine(folder, "first-match.json"), one); }
+        var two = CampaignPageMission("c1-02"); // mission 1 is the real one
+        FirstMatchMissions.Extra = id => id == two.id ? two : null;
+        try { CampaignPageScript(Path.Combine(folder, "first-match.json")); }
         finally { FirstMatchMissions.Extra = before; Directory.Delete(folder, true); }
         keys.Append(" campaign_page=1");
     }
 
-    static void CampaignPageScript(string path, MissionDef one)
+    // A test mission that is lost after 20 s.
+    static MissionDef CampaignPageMission(string id) => new MissionDef
     {
+        id = id, map = FirstMatchSettings.AshfordOriginal, revision = 1000,
+        place = new[] { MissionScript.Put(0, FirstMatchRaces.AldrenTheWarden, 8, 11), MissionScript.Put(0, "Footman", 8, 9), MissionScript.Put(1, "Grunt", 30, 20) },
+        goals = new[] { MissionScript.Goal("Hold out") },
+        triggers = new[] { MissionScript.On(MissionScript.Time(0), MissionScript.Show(0)), MissionScript.On(MissionScript.Time(20 * MissionScript.Second), MissionScript.Lose()) },
+    };
+
+    static void CampaignPageScript(string path)
+    {
+        var one = FirstMatchMissions.Get("c1-01");
         var store = new MemorySetupStore(); MatchState current = null; bool resumed = false; int launches = 0; float now = 0;
         var flow = MakeFlow(store, false, state: () => current);
         flow.AttachCampaign(path, (s, r) => { current = s; resumed = r; launches++; });
@@ -36,7 +46,7 @@ public static partial class FirstMatchFixtureVerifier
         True(!flow.PickMission(2, now += 1) && flow.ToastText == CampaignPageText.ComingLater, "page: a missing mission does not open");
         True(flow.PickMission(0, now += 1) && flow.CampaignPage == CampaignPageKind.Brief, "page: the briefing");
         Equal(2, CampaignPageText.BriefLines(one).Count, "page: two lines from the mission");
-        var every = FirstMatchFlow.DeveloperMission(false); every.id = "c1-03"; every.skills = null;
+        var every = CampaignPageMission("c1-03"); every.skills = null;
         var known = FirstMatchMissions.Extra; FirstMatchMissions.Extra = id => id == every.id ? every : known(id);
         var open = FirstMatchMissions.KitChoices(every.id);
         if (open.Length > FirstMatchKits.Slots)
@@ -50,14 +60,16 @@ public static partial class FirstMatchFixtureVerifier
 
         True(flow.StartMission(now += 1) && launches == 1 && !resumed && !flow.SetupVisible && FirstMatchMissions.Is(current), "page: start");
         Equal(MatchSetup.Hard, current.seats.difficulty, "page: the chosen difficulty");
+        var easy = FirstMatchCampaign.Start(flow.CampaignProgress, "c1-01", difficulty: MatchSetup.Easy);
+        True(current.units.FindAll(u => u.team == 1).Count > easy.units.FindAll(u => u.team == 1).Count, "page: Easy has fewer orcs than Hard");
         MissionSteps(current, 100); flow.CampaignAutosave(current);
         flow.Show();
         True(flow.CampaignPage == CampaignPageKind.List && !flow.CanReturn && flow.CampaignSaved.CanResume, "page: leaving lands on the page with the save");
         flow.PickMission(0, now += 1); True(flow.CampaignCanResume(0), "page: RESUME is offered");
         var left = current; True(flow.ResumeMission(now += 1) && resumed && current != left && current.tick == left.tick, "page: resume");
 
-        MissionSteps(current, 600); flow.CampaignAutosave(current);
-        Equal("Victory", current.outcome, "page: the test mission is won");
+        for (int i = 0; i < current.mission.goals.Length; i++) current.mission.goals[i] = (int)MissionGoalState.Done; // the win itself is VerifyMission01's
+        current.outcome = "Victory"; flow.CampaignAutosave(current);
         True(flow.CampaignEndVisible && !flow.ResultVisible && flow.Blocking, "page: its own end screen, no skirmish result or medals");
         Equal(3, flow.CampaignEarned, "page: three stars");
         Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "page: the slot is empty after the end");
@@ -77,6 +89,7 @@ public static partial class FirstMatchFixtureVerifier
         True(flow.Back(now += 1) && flow.CampaignPage == CampaignPageKind.None && flow.SetupVisible, "page: back to the menu");
 
         Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
+        True(!CampaignPageText.BriefLines(one)[0][1].Contains("test"), "page: mission 1 speaks for itself");
         var plain = new MissionDef { goals = new[] { MissionScript.Goal("Win") } };
         True(CampaignPageText.MaxStars(plain) == 1 && CampaignPageText.StarReasons(plain).Length == 1, "page: one star without one");
     }
