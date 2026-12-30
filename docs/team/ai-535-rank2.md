@@ -12,16 +12,19 @@
 
 ## Screen
 
-There is no in-match skill points page, and a tap on a learned active skill already casts. Chosen without a new element:
+The first version took rank 2 by holding a skill button. It was replaced (too easy to miss, and on a button that casts).
 
-- A skill that can take rank 2 shows the gold plus. Hold 0.5 s: "Rank 2: ... Keep holding." Hold 1.3 s: taken. Letting go in between does nothing. A tap casts as before.
-- After such a cast the line says "Hold it for rank 2." A tap on a passive or cooling skill shows its Rank 2 line.
+- With the hero selected and a point that can be used, a gold "SKILL +" button with the number of points stands in the skill row, where the first unlearned skill stood. Learned buttons stay in their places. With all three learned it is a fourth place; ARMY steps aside for it and DESELECT narrows.
+- It opens the SKILLS sheet: picture, name and words per skill, with LEARN, or RANK 2 with "now -> then", or "Level 3". One tap takes one; the sheet closes when no point can be used. A tap on the land or CLOSE closes it. The match goes on.
+- Skill buttons only cast or explain. Learning by a tap on an unlearned skill button is gone: learning is in the sheet only.
 - At rank 2 the button has a gold "II".
-- The HERO SKILLS menu page adds the Rank 2 line to the rows that have one (Flare, Caltrops, Fire Pot, Pace Breaker).
+- The HERO SKILLS menu page adds the Rank 2 line to the rows that have one.
 
 ## Shared files (for the AI-527 merge)
 
-`FirstMatchKits.cs`: class made `partial`; `Clean` and `Points` read the rank bits; `TryLearn` forwards rank orders; the changed numbers go through `Value` / `DurationOf`. New rules are in `FirstMatchKits.Rank2.cs` and `WorldKits.Rank2.cs`. The campaign's record of learned skills by key (`CampaignStore`) reads bits 0 to 2 only, so it does not carry rank 2 to the next mission.
+`FirstMatchKits.cs`: class made `partial`; `Clean` and `Points` read the rank bits; `TryLearn` forwards rank orders; the changed numbers go through `Value` / `DurationOf`. New rules are in `FirstMatchKits.Rank2.cs` and `WorldKits.Rank2.cs`. The campaign record (`CampaignStore`) now stores skill id + 100 beside the id for a skill at rank 2, and the next mission gives it back; an old record reads as rank 1.
+
+Merged in: `c/ai-527-mission-rules` (58c63d67) and `int/batch6` (dcf5f3e3).
 
 ## Checks
 
