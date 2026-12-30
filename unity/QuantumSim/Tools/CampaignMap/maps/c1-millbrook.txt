@@ -15,7 +15,7 @@ place village_back 37 8
 place bell 36 18
 place pen_foes 35 23
 place villagers 35 27
-place lookout_foes 51 16
+place lookout_foes 52 16
 place ford_foes 67 15
 place well 54 29
 place camp_foes 68 28
@@ -31,7 +31,7 @@ area road 31 13 5 4
 area bell 33 16 7 6
 area pen 34 23 5 6
 area valley 44 7 9 9
-area lookout 47 13 9 8
+area lookout 48 11 10 11
 area ford 52 10 8 10
 area westbank 54 13 5 5
 area well 50 27 8 6
@@ -122,12 +122,12 @@ prop crate 32 25
 prop stump_a 40 29
 
 # the lookout on the rise
-prop campfire 49 18
-prop tent_small 52 19
-prop crate 48 17
-prop barrel 54 17
-prop stump_a 47 16
-prop stones 53 15
+prop campfire 50 19
+prop tent_small 52 20
+prop crate 49 18
+prop barrel 55 18
+prop stump_a 49 17
+prop stones 54 16
 
 # the old well in its glade
 prop well 54 30
@@ -138,9 +138,9 @@ prop bush_a 51 30
 
 # the ford
 prop stones 58 18
-prop tuft_a 59 12
+prop tuft_a 58 12
 prop tuft_b 64 18
-prop stones 64 12
+prop stones 66 13
 prop stump_b 56 17
 
 # the outer fires
@@ -216,29 +216,29 @@ map
 27 ff...ffffff..bb..................x....x.....fffffff......ffwww.....rr.......ffff
 26 fff..ffffff.www............ffff..x....x.....ffffffff....fffwww.....rrr......ffff
 25 ff....fffff.www.....kkk...fffff.....r.....ffffffffff....ffffww......rrr....fffff
-24 ff.....ff....ww...........ffff.....rr.....ffffffffff....ffffwww......rr...ffffff
-23 fff..........ww............fff....rr.....fffffffffff....ffffwwwffff...rr...fffff
-22 ffff....ff...ww.............f....r..r....fffffffffff....kffffwwffffff..rr..fffff
-21 ffff....ffffww...................r.......ffffffffff.....kkkffwwwfffff...r..fffff
-20 fff.....fffww....................r..........ffffff.....kkkkffwwwfffff..rr.ffffff
-19 ff.........ww.......rrrrrrr......r..........fkk........kkkkffwwff.....rr..ffffff
-18 ff..........www...rrrrrrrrrr.....r.........rkkk.........kk..fwwf.....rr...ffffff
-17 ff..........www.rrrrr....rrrrrr..rrrr....rrrkkk.............www.....rr.....fffff
-16 ff........rrrbbrrrr........rrrrr.rrrrr.rrrrr.kk...........rrrrrrrrrrr......fffff
-15 ........rrrrrbbrr............rrrrrrrrrrrrrrr..k..........rrrrrrrrrr....f...fffff
-14 rrrrrrrrrrr..ww....fff.....ff.rrrrrrrrrrr..rr...........rrrrrrrrrr.....f...fkkff
-13 rrrrrrrrrr...ww....ffff....fff....rrr.......rrr........rr...wwf.......ff...kkkkf
-12 .............ww....fff.....fff...............rrr......rr...wwwf.......ff..kkkkkf
-11 ff............www.fff.....fffff...............rrr....rr...fwwwff......f...kkkkkf
-10 ff..rrrrrr....www..ff.......ff.................rrrrrrr...kffwwffff........kkkkkf
-9 ff............www..fffff....................f...........kkkkwwwffff.......fkkkff
-8 ff..rrrrrr....wwww..f...............w...fffffff......fffkkkkwwwfffff.....ffkffff
-7 fff............www...............wwwwwwwffffffffkkkkkfffkkkffwwffffff...ffffffff
-6 ffff..ffff......ww...............wwwwwwwwwfffffkkkkkkkfffkfffwwwffffffffffffffff
-5 f...ffffff......ww..........ff...wwwwwwwwfffffffkkkkkkfffffffwwwffffffffffffffff
-4 f...fffff......ww........ffffff..wwwwwwwwfffffffffffffffffffffwwffffffffffffffff
-3 ff...........ffww......ffffffff..ffwwwwwffffffffffffffffffffffwwffffffffffffffff
-2 fffff....ffffffww.....ffffffff..ffffffffffffffffffffffffffffffwwffffffffffffffff
-1 ffffff..ffffffffwwffffffffffff..ffffffffffffffffffffffffffffffwwwfffffffffffffff
+24 ff.....ff....ww...........ffff.....rr.....ffffffffff....ffffwww......rrr..ffffff
+23 fff..........ww............fff....rr.....fffffffffff....fkffwwwffffff.rrr.ffffff
+22 ffff....ff...ww.............f....r..r....fffffffffff....kkkkfwwfffffff.rr..fffff
+21 ffff....ffffww...................r.......ffffffffff.....kkkkfwwwfffffff.r..fffff
+20 fff.....fffww....................r..........fkkkf.......kkkkfwwwfffffff.rr.fffff
+19 ff.........ww.......rrrrrrr......r..........kkkk.........kkkfwwffffffff.rr.fffff
+18 ff..........www...rrrrrrrrrr.....r.........rkkkk.........k..fwwffffffff.rr.fffff
+17 ff..........www.rrrrr....rrrrrr..rrrr....rrrkkkk............wwwffffffff..r.fffff
+16 ff........rrrbbrrrr........rrrrr.rrrrr.rrrrr.kkkf.........rrrrrrrr..ffk..r..ffff
+15 ........rrrrrbbrr............rrrrrrrrrrrrrr..fffff.....rrrrrrrrrrr...fkk.rr.ffff
+14 rrrrrrrrrrr..ww....fff.....ff.rrrrrrrrrrr.rr..ffffff..rr..rrrrrrrrr..kkk.rr.ffff
+13 rrrrrrrrrr...ww....ffff....fff....rrr......rr..fffff..rr....wwf..rr..kkk..r..fff
+12 .............ww....fff.....fff..............rr..ffff..r...fwwwf...r..kkkk.rr.fff
+11 ff............www.fff.....fffff..............r..ffff..rr..fwwwfff.r..kkkk.rr.fff
+10 ff..rrrrrr....www..ff.......ff...............r..fkkkf..r..ffwwfff.rr..kkf..r.fff
+9 ff............www..fffff.....................rr.kkkkk..rr..fwwwfffrr..fff.rr.fff
+8 ff..rrrrrr....wwww..f...............w...ffff.rr.kkkkkf..r..kwwwfff.rr..ff.rr.fff
+7 fff............www...............wwwwwwwffff.rr.kkkkkf.rr..kkwwfff..rrr..rr.ffff
+6 ffff..ffff......ww...............wwwwwwwwwff..r...kkff.rr.kkkwwwfff...rrrrr.ffff
+5 f...ffffff......ww..........ff...wwwwwwwwfff..rr.......rr.kkkwwwffff....rr..ffff
+4 f...fffff......ww........ffffff..wwwwwwwwfff...rrr..rrrr..ffffwwfffffff....fffff
+3 ff...........ffww......ffffffff..ffwwwwwfffff....rrrrr....ffffwwffffffffffffffff
+2 fffff....ffffffww.....ffffffff..fffffffffffffff..........fffffwwffffffffffffffff
+1 ffffff..ffffffffwwffffffffffff..fffffffffffffffff...ffffffffffwwwfffffffffffffff
 0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffffffffffwwwfffffffffffffff
 end

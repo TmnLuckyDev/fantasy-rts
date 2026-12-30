@@ -161,6 +161,14 @@ namespace AshAndIron.Game.Rules
                     foreach (var b in s.buildings) if (b.team == c.team && b.hp > 0 && b.order == "Ready" && b.kind == c.who) n++;
                     foreach (var u in s.units) if (u.team == c.team && u.hp > 0 && u.kind == c.who && IsHeadquarters(u)) n++;
                     return n >= c.count;
+                case MissionWhen.Hit:
+                    foreach (var e in s.mission.tagged)
+                    {
+                        if (e.tag != c.who) continue;
+                        var u = Find(s, e.id) ?? FindById(s.buildings, e.id);
+                        if (u == null || u.hp < FirstMatchProgression.MaxHp(s, u)) return true;
+                    }
+                    return false;
                 default: // Dead: all of the tag are gone; Lost: at least `count` are
                     int all = 0, gone = 0;
                     foreach (var e in s.mission.tagged)
@@ -205,6 +213,15 @@ namespace AshAndIron.Game.Rules
                     for (int y = area.y; y < area.y + area.height; y++)
                     for (int x = area.x; x < area.x + area.width; x++)
                         if (x >= 0 && y >= 0 && x < w && y < h && s.humanVisibility[y * w + x] == 0) s.humanVisibility[y * w + x] = 1;
+                    break;
+                case MissionDo.Heal:
+                    var glade = d.Area(a.area);
+                    foreach (var u in s.units)
+                        if (u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && glade.Contains(u.x, u.y)) u.hp = Math.Max(u.hp, FirstMatchProgression.MaxHp(s, u));
+                    break;
+                case MissionDo.LevelUp:
+                    foreach (var u in s.units)
+                        if (u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) { FirstMatchHeroes.RaiseTo(s, u, a.goal); break; }
                     break;
                 case MissionDo.Show: if (m.goals[a.goal] == (int)MissionGoalState.Hidden) m.goals[a.goal] = (int)MissionGoalState.Active; break;
                 case MissionDo.Done: m.goals[a.goal] = (int)MissionGoalState.Done; break;
