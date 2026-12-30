@@ -36,7 +36,7 @@ namespace AshAndIron.Game
         {
             if (++frames < 5) return;
             var runtime = FindAnyObjectByType<FirstMatchRuntime>();
-            if (runtime != null && runtime.ShowMission(FirstMatchSimulation.NewMission(id, null, difficulty))) Destroy(gameObject);
+            if (runtime != null && runtime.ShowMission(FirstMatchSimulation.NewMission(id, difficulty: difficulty))) Destroy(gameObject);
         }
 
         static MissionDef Mission(string id, bool clock) => new MissionDef

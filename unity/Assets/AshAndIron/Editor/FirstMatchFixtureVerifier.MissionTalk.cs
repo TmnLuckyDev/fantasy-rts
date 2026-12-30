@@ -19,7 +19,7 @@ public static partial class FirstMatchFixtureVerifier
             for (int i = 0; i < 3; i++)
             {
                 var level = new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard }[i];
-                Equal(i + 1, FirstMatchSimulation.NewMission(def.id, null, level).units.FindAll(u => u.team == 1).Count, "camp on " + level);
+                Equal(i + 1, FirstMatchSimulation.NewMission(def.id, difficulty: level).units.FindAll(u => u.team == 1).Count, "camp on " + level);
             }
 
             var watched = FirstMatchSimulation.NewMission(def.id); var skipped = FirstMatchSimulation.NewMission(def.id);

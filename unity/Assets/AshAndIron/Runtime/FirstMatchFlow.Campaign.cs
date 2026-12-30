@@ -349,11 +349,11 @@ namespace AshAndIron.Game
         public void CampaignFinished(MatchState s)
         {
             if (!FirstMatchMissions.Is(s) || s.outcome.Length == 0 || ReferenceEquals(campaignEnded, s)) return;
-            campaignEnded = s;
             var record = FirstMatchCampaign.Load(store);
             CampaignEarned = FirstMatchCampaign.Record(record, s, CampaignMissions());
             if (CampaignEarned > 0) FirstMatchCampaign.Save(store, record);
             if (campaignPath != null) CampaignSave.Clear(campaignPath);
+            campaignEnded = s;
             campaignStale = true;
             Debug.Log("AI524_MISSION action=end id=" + s.mission.id + " outcome=" + s.outcome + " stars=" + CampaignEarned);
         }

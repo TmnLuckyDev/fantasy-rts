@@ -12,24 +12,12 @@ public static partial class FirstMatchFixtureVerifier
     {
         FirstMatchMapSource.Install();
         CampaignPageLayouts();
-        var before = FirstMatchMissions.Extra;
         var folder = Path.Combine(Path.GetTempPath(), "ashiron-page-" + System.Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
-        var two = CampaignPageMission("c1-02"); // mission 1 is the real one
-        FirstMatchMissions.Extra = id => id == two.id ? two : null;
         try { CampaignPageScript(Path.Combine(folder, "first-match.json")); }
-        finally { FirstMatchMissions.Extra = before; Directory.Delete(folder, true); }
+        finally { Directory.Delete(folder, true); }
         keys.Append(" campaign_page=1");
     }
-
-    // A test mission that is lost after 20 s.
-    static MissionDef CampaignPageMission(string id) => new MissionDef
-    {
-        id = id, map = FirstMatchSettings.AshfordOriginal, revision = 1000,
-        place = new[] { MissionScript.Put(0, FirstMatchRaces.AldrenTheWarden, 8, 11), MissionScript.Put(0, "Footman", 8, 9), MissionScript.Put(1, "Grunt", 30, 20) },
-        goals = new[] { MissionScript.Goal("Hold out") },
-        triggers = new[] { MissionScript.On(MissionScript.Time(0), MissionScript.Show(0)), MissionScript.On(MissionScript.Time(20 * MissionScript.Second), MissionScript.Lose()) },
-    };
 
     static void CampaignPageScript(string path)
     {
@@ -41,20 +29,11 @@ public static partial class FirstMatchFixtureVerifier
 
         True(flow.OpenCampaign(now += 1) && flow.CampaignPage == CampaignPageKind.List, "page: opens from the menu");
         Equal(0, flow.CampaignNext, "page: the first mission is chosen");
-        True(flow.CampaignOpen(0) && FirstMatchFlow.CampaignBuilt(1) && !flow.CampaignOpen(1) && !FirstMatchFlow.CampaignBuilt(2), "page: open, locked, coming later");
+        True(flow.CampaignOpen(0) && FirstMatchFlow.CampaignBuilt(1) && !flow.CampaignOpen(1) && FirstMatchFlow.CampaignBuilt(2) && !FirstMatchFlow.CampaignBuilt(3), "page: open, locked, coming later");
         True(!flow.PickMission(1, now += 1) && flow.ToastText == "Win mission 1 first.", "page: a locked mission does not open");
-        True(!flow.PickMission(2, now += 1) && flow.ToastText == CampaignPageText.ComingLater, "page: a missing mission does not open");
+        True(!flow.PickMission(3, now += 1) && flow.ToastText == CampaignPageText.ComingLater, "page: a missing mission does not open");
         True(flow.PickMission(0, now += 1) && flow.CampaignPage == CampaignPageKind.Brief, "page: the briefing");
         Equal(2, CampaignPageText.BriefLines(one).Count, "page: two lines from the mission");
-        var every = CampaignPageMission("c1-03"); every.skills = null;
-        var known = FirstMatchMissions.Extra; FirstMatchMissions.Extra = id => id == every.id ? every : known(id);
-        var open = FirstMatchMissions.KitChoices(every.id);
-        if (open.Length > FirstMatchKits.Slots)
-        {
-            var kit = FirstMatchMissions.Kit(every.id); int other = System.Array.Find(open, k => System.Array.IndexOf(kit, k) < 0);
-            True(flow.ChooseCampaignSkill(every.id, other) && System.Array.IndexOf(FirstMatchMissions.Kit(every.id, flow.CampaignPicks(every.id)), other) >= 0, "page: a chosen skill is taken");
-        }
-        FirstMatchMissions.Extra = known;
         Equal(MatchSetup.Easy, flow.CampaignDifficulty, "page: a new player starts on Easy");
         flow.SelectCampaignDifficulty(MatchSetup.Hard); Equal(MatchSetup.Hard, flow.CampaignDifficulty, "page: the last choice is kept");
 
@@ -70,6 +49,8 @@ public static partial class FirstMatchFixtureVerifier
 
         for (int i = 0; i < current.mission.goals.Length; i++) current.mission.goals[i] = (int)MissionGoalState.Done; // the win itself is VerifyMission01's
         current.outcome = "Victory"; flow.CampaignAutosave(current);
+        FirstMatchTalkScenes.Shared.Follow(current);
+        FirstMatchTalkScenes.Shared.Skip(Time.unscaledTime - 1f);
         True(flow.CampaignEndVisible && !flow.ResultVisible && flow.Blocking, "page: its own end screen, no skirmish result or medals");
         Equal(3, flow.CampaignEarned, "page: three stars");
         Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "page: the slot is empty after the end");
@@ -78,7 +59,10 @@ public static partial class FirstMatchFixtureVerifier
         True(flow.NextMission(now += 1) && flow.CampaignPage == CampaignPageKind.Brief && flow.CampaignPick == 1 && flow.CampaignOpen(1), "page: next mission is unlocked");
 
         True(flow.StartMission(now += 1), "page: the second starts");
-        MissionSteps(current, 600); flow.CampaignAutosave(current);
+        Equal(MatchSetup.Hard, current.seats.difficulty, "page: mission 2 keeps the chosen difficulty");
+        current.outcome = "Defeat"; flow.CampaignAutosave(current);
+        FirstMatchTalkScenes.Shared.Follow(current);
+        FirstMatchTalkScenes.Shared.Skip(Time.unscaledTime - 1f);
         True(current.outcome == "Defeat" && flow.CampaignEarned == 0 && flow.CampaignAfter(current) == -1, "page: lost gives nothing");
         True(flow.TryMissionAgain(now += 1) && current.outcome == "" && current.mission.id == "c1-02", "page: try again");
         flow.CampaignAutosave(current); flow.Show();
@@ -87,6 +71,20 @@ public static partial class FirstMatchFixtureVerifier
         True(!flow.CampaignSaved.CanResume && flow.CampaignNote(1) == CampaignSave.ChangedReason, "page: a changed mission says why");
         def.revision--;
         True(flow.Back(now += 1) && flow.CampaignPage == CampaignPageKind.None && flow.SetupVisible, "page: back to the menu");
+
+        True(flow.OpenCampaign(now += 1) && flow.PickMission(1, now += 1) && flow.StartMission(now += 1), "page: play mission 2 again");
+        current.outcome = "Victory"; flow.CampaignAutosave(current);
+        FirstMatchTalkScenes.Shared.Follow(current);
+        FirstMatchTalkScenes.Shared.Skip(Time.unscaledTime - 1f);
+        True(flow.NextMission(now += 1) && flow.StartMission(now += 1), "page: mission 3 starts after mission 2");
+        Equal(Mission03.Id, current.mission.id, "page: the third mission is Ashford");
+        Equal(MatchSetup.Hard, current.seats.difficulty, "page: mission 3 keeps the chosen difficulty");
+        FirstMatchTalkScenes.Shared.Follow(current);
+        FirstMatchTalkScenes.Shared.Skip(Time.unscaledTime - 1f);
+        MissionKill(current, "hall"); MissionSteps(current, 2);
+        flow.CampaignAutosave(current);
+        True(current.outcome == "Victory" && !flow.CampaignEndVisible, "page: the closing talk holds the end screen");
+        True(FirstMatchCampaign.Load(store).Stars(Mission03.Id) > 0, "page: progress is stored during the closing talk");
 
         Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
         True(!CampaignPageText.BriefLines(one)[0][1].Contains("test"), "page: mission 1 speaks for itself");

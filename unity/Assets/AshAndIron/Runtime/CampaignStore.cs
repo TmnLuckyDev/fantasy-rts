@@ -90,10 +90,14 @@ namespace AshAndIron.Game
                 var end = new CampaignHero { xp = Math.Max(start[slot].xp, s.heroes?.xp != null && slot < s.heroes.xp.Length ? s.heroes.xp[slot] : 0), skills = entry.heroes[slot].skills.Length > 0 ? entry.heroes[slot].skills : start[slot].skills };
                 if (kit != null && slot == (kit.Role == (int)Role.Pathfinder ? 1 : 0))
                 {
-                    var learned = new List<int>();
+                    // A mission may use a smaller kit or a lower level cap. Keep the skills brought in.
+                    var learned = new List<int>(start[slot].skills);
                     for (int i = 0; i < 2 * FirstMatchKits.Slots; i++) // AI-535: the upper bits are rank 2
                         if ((s.kits.learned[0] & 1 << i) != 0 && s.kits.skill[i % FirstMatchKits.Slots] != 0)
-                            learned.Add(s.kits.skill[i % FirstMatchKits.Slots] + (i < FirstMatchKits.Slots ? 0 : FirstMatchKits.Rank2Order));
+                        {
+                            int skill = s.kits.skill[i % FirstMatchKits.Slots] + (i < FirstMatchKits.Slots ? 0 : FirstMatchKits.Rank2Order);
+                            if (!learned.Contains(skill)) learned.Add(skill);
+                        }
                     end.skills = learned.ToArray();
                 }
                 var best = entry.heroes[slot]; // a weaker replay changes nothing: less XP, or the same XP with fewer skills learned
