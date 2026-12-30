@@ -5813,7 +5813,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             Equal(AshAndIron.Game.FirstMatchHud.Compute(v.w, v.h, new Rect(0, v.b, v.w, v.h - v.b - v.t)).BottomPixels, boundary, tag + "the boundary has no selection input");
         }
         var src = RuntimeSource();
-        True(src.Contains("bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)") && !src.Replace("safe,ratio)", "safe)").Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only (AI-438: its pixel ratio too)");
+        True(src.Contains("bool IsHud(Vector2 p)=>IsHud(p,includeBars:true);") && src.Contains("bool IsHud(Vector2 p,bool includeBars)=>AwarenessIsHud(p)||ExitHit(p)||(includeBars&&Hud().IsHud(p.y,Screen.height))") && !src.Replace("safe,ratio)", "safe)").Contains("FirstMatchHud.Compute(Screen.width,Screen.height,safe,"), "the Runtime boundary depends on the screen only (AI-438: its pixel ratio too)");
     }
 
     // R-1 (AI-081 review): no Runtime file writes a producer queue; every TRAIN and CANCEL goes through FirstMatchTroops.
@@ -8704,7 +8704,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal("1:orc,human:hard", SeatsText(current.seats), "PLAY AGAIN replays the ended match's setup");
         Equal("orc//hard", f.Choice.playerRace + "/" + f.Choice.opponentRace + "/" + f.Choice.difficulty, "the choice becomes that setup (default opponent kept canonical)");
         Equal("orc//hard", JsonUtility.FromJson<MatchSetup>(store.Get("AshAndIron.Setup.MatchSetup", "{}")) is var st ? st.playerRace + "/" + st.opponentRace + "/" + st.difficulty : "", "and is stored");
-        True(FlowSource().Contains("if (GUI.Button(l.PlayAgain, \"PLAY AGAIN\", buttonOn)) { PlayAgain(now); return; }"), "the PLAY AGAIN button uses PlayAgain");
+        True(FlowSource().Contains("if (l.PlayAgain.height > 0 && GUI.Button(l.PlayAgain, \"PLAY AGAIN\", buttonOn)) { PlayAgain(now); return; }"), "the PLAY AGAIN button uses PlayAgain");
     }
 
     // runtime_race_lookups: HUD HP, minimap size, counts and notices read the race table; no Orc-player card can create a
