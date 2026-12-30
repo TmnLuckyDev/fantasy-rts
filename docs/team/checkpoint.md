@@ -22,6 +22,14 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-30 12:15 / Coordinator (Claude): the user is away until 1 January
+
+- **User:** many cards for Codex, join what is made and release it; Codex runs alone; close the error box if it comes; Claude releases to Render on 1 January.
+- **Codex:** 30 cards wait in `laneA.txt` and `laneB.txt` (AI-546, 548, 551, 552, 555 to 580). Usage limit until 15:50; both lanes go on by themselves.
+- **Unattended:** `boxguard.ps1` closes only crash boxes of test programs and keeps the computer awake (tried on a real box: closed after 3 s). `deploy-jan1.ps1` now waits until 23:30 on 1 January; rehearsed again. Looks at 9:17 and 17:23 on 1 January.
+- **Batch 7:** `int/batch7` d8fab80d now also holds missions 5, 7, 8 and the tuning of mission 1. The whole run is in progress. Missions 1 to 3 can be reached; the campaign stops at mission 4 (AI-546).
+- **Exact next action:** read `.tmp/soft-batch7.txt`; when clean `gate-full.sh batch7`, pictures, then `.tmp/deploy-ready`. Until then batch 6 is what goes out.
+
 ### 2026-12-30 12:00 / Coordinator (Claude): stopped by the user, Codex goes on
 
 - **User, 11:48:** Claude works no more now, Codex goes on. Claude resumes only when the user starts it.

@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-558**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-581**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 29 | 20 | 9 | 0 |
+| Next | 52 | 34 | 18 | 0 |
 | Later | 11 | 2 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **55** | 27 | 22 | 6 |
+| **Total open** | **78** | 41 | 31 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,6 +24,144 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-558 Mission 7 with real ships (S)
+
+- Player: mission 7 has the ships the story tells about
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-559 Mission 8 ending and no stall (S)
+
+- Player: the last mission ends properly
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-560 No mission can stall (M)
+
+- Player: a mission is always won or lost, never stuck
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-561 Every page at every size (S)
+
+- Player: no page hangs or overlaps on any phone
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-562 The whole campaign in a row (S)
+
+- Player: hero, skills and stars follow through all missions
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-563 Saving at any moment of a mission (M)
+
+- Player: a closed page never costs progress
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-564 Missions 1 to 3 have more to do (M)
+
+- Player: the first missions last as long as planned
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-565 All campaign texts read once more (S)
+
+- Player: clear, short and spelled right
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-566 What a mission costs per tick (S)
+
+- Player: the campaign runs smoothly on old phones
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-567 A thousand random matches (M)
+
+- Player: rare faults are found before a player does
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-568 A thousand random missions (M)
+
+- Player: rare campaign faults are found first
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-569 Rooms stand up to broken input (M)
+
+- Player: a friend with an old page or a bad link breaks nothing
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-570 The same tests in less time (M)
+
+- Player: new versions reach the player sooner
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-571 Code nobody calls (S)
+
+- Player: a smaller and simpler game
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-572 Race table after the new soldier strengths (M)
+
+- Player: fairer races
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-573 Keepsakes: a proposal with numbers (S)
+
+- Player: finds in the campaign that last
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-574 A short guide for building missions (S)
+
+- Player: more missions sooner
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-575 Independent review: online (S)
+
+- Player: two players always see the same match
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-576 Independent review: what the player touches (S)
+
+- Player: fewer annoyances
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-577 Repair what the two reviews found (S)
+
+- Player: fewer annoyances
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-578 Outline for the next campaign: the Orcs (S)
+
+- Player: a second campaign to look forward to
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-579 Saves stay small in long matches (S)
+
+- Player: long matches keep saving
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-580 Everything together once more (M)
+
+- Player: a version ready for testing
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
 
 ### AI-555 A remembered wall blocks until it is seen gone (S)
 
