@@ -1233,12 +1233,12 @@ namespace AshAndIron.Game
                 float progress = u.walking ? StepProgress(u.movement, accumulator / Step, FirstMatchSimulation.Pace(u), StepDebt(u)) : 0f;
                 if (FirstMatchViewBridge.TrySmoothedPosition(MatchView, u.id, out var sx, out var sy)) { next = new Vector2(sx, sy); progress = 1f; } // AI-250a: a rule set whose view already smooths (Quantum) is drawn at (Fx, Fy)
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
-                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
+                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u) || SceneShows(u); // AI-537
                 bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
             FirstMatchWallPieces.Rebuild(state); // AI-400g
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2||SceneShows(b),new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);stepDebt.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()

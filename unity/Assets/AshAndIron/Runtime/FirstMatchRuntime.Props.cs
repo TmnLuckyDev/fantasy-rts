@@ -4,15 +4,14 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    // AI-537: the finds of a mission (chest, shrine, cage, bell) on their area's centre, drawn with scenery that exists as a
-    // stand-in. A gold mark floats over one that is still shut; lit ones glow. They do not block and are only drawn once explored.
+    // AI-537: the finds of a mission (chest, cart, shrine, cage, bell) on their area's centre, with the campaign scenery
+    // of AI-541 (a chest is still a crate and what spills from it). A gold mark floats over one that is still shut; lit ones glow. They do not block and are only drawn once explored.
     public sealed partial class FirstMatchRuntime
     {
         sealed class FindProp
         {
             public int area, cell, state = -1;
             public GameObject root;
-            public readonly List<SpriteRenderer> parts = new List<SpriteRenderer>();
             public SpriteRenderer mark, glow;
         }
 
@@ -56,28 +55,18 @@ namespace AshAndIron.Game
         void BuildFind(FindProp f, MissionArea area, MissionPropState now)
         {
             if (f.root != null) Destroy(f.root);
-            f.parts.Clear(); f.mark = f.glow = null; f.state = (int)now;
+            f.mark = f.glow = null; f.state = (int)now;
             f.root = new GameObject("find " + area.prop);
             f.root.transform.position = new Vector3(area.CentreX, FirstMatchEnvArt.GroundY, area.CentreY);
             bool open = now == MissionPropState.Open, lit = now == MissionPropState.Lit;
-            var tint = open ? new Color(.62f, .6f, .56f) : lit ? new Color(1f, .93f, .72f) : Color.white;
+            // the campaign's own scenery: a different picture for each state
             switch (area.prop)
             {
-                case "chest":
-                    FindPart(f, "decor", "crate", 1.7f, default, tint);
-                    if (open) FindPart(f, "decor", "stones", 1.3f, new Vector2(.45f, -.1f), new Color(1f, .82f, .3f)); // what was in it
-                    break;
-                case "shrine":
-                    FindPart(f, "landmarks", "stone_up", .55f, default, tint);
-                    break;
-                case "cage":
-                    FindPart(f, "decor", "fence_a", 1.3f, new Vector2(0, .25f), tint);
-                    if (!open) { FindPart(f, "decor", "fence_b", 1.3f, new Vector2(0, -.3f), tint); }
-                    else FindPart(f, "decor", "fence_b", 1.3f, new Vector2(.95f, -.15f), tint);
-                    break;
-                default: // bell
-                    FindPart(f, "landmarks", "tower", .5f, default, tint);
-                    break;
+                case "chest": FindPart(f, "decor", "crate", 1.7f, default, open ? new Color(.6f, .56f, .5f) : Color.white); if (open) FindPart(f, "campaign", "loot", 1f, new Vector2(.5f, -.2f), Color.white); break;
+                case "cart": FindPart(f, "campaign", open ? "cart_open" : "cart_closed", 1f, default, Color.white); break;
+                case "shrine": FindPart(f, "campaign", lit ? "shrine_stone_lit" : "shrine_stone", 1f, default, Color.white); break;
+                case "cage": FindPart(f, "campaign", open ? "pen_gate_open" : "pen_gate_closed", 1f, default, Color.white); break;
+                default: FindPart(f, "campaign", open || lit ? "belfry_restored" : "belfry_silent", .8f, default, Color.white); break;
             }
             if (lit)
             {
@@ -92,7 +81,6 @@ namespace AshAndIron.Game
             if (!FirstMatchEnvArt.Still(sheet, variant, out var sprite, out float scale)) return;
             var r = FindSprite(f, variant, sprite, FirstMatchEnvArt.YOrder, scale * size);
             r.transform.localPosition = new Vector3(offset.x, 0, offset.y); r.color = tint;
-            f.parts.Add(r);
         }
 
         SpriteRenderer FindSprite(FindProp f, string name, Sprite sprite, int order, float scale)

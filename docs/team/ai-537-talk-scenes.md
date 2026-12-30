@@ -26,7 +26,7 @@ triggers = new[] {
 - A scene never reveals land. `Reveal(area)` first when it looks somewhere unexplored. A tagged enemy out of sight is not drawn.
 - In one trigger put `Talk` before `Win`/`Lose` (nothing runs after them; `Check` says so).
 - `.From(...)` works on `Put` and `Spawn`. Counts "1/2/3" = one unit, one `.From(Normal)`, one `.From(Hard)`. `Dead(tag)` counts only what was placed; a tag that is empty on Easy never fires.
-- Props: `chest`, `shrine`, `cage`, `bell`; `SetProp(area, Closed | Open | Lit)`. They do not block and give nothing by themselves (healing is not built).
+- Props: `chest`, `cart`, `shrine`, `cage` (pen gate), `bell` (belfry); `SetProp(area, Closed | Open | Lit)`. Pictures from AI-541. They do not block and give nothing by themselves (healing is not built).
 - `NewMission(id, xp, difficulty)` and `FirstMatchCampaign.Start(record, id, null, difficulty)`: null keeps the mission's own.
 - Lines: at most 60 characters fit two rows at 320 px; longer ones take a second tap.
 - Portraits: by speaker name (table in `Runtime/FirstMatchPortraits.cs`); `portrait:` in `Named` picks another key. A PNG at `Resources/portraits/<key>.png` replaces the stand-in.

@@ -51,7 +51,7 @@ namespace AshAndIron.Game
             areas = new[]
             {
                 Area("bell", 11, 13, 3, 3).Shows("bell"), Area("chest", 11, 7, 3, 3).Shows("chest"), Area("shrine", 4, 14, 3, 3).Shows("shrine"),
-                Area("cage", 4, 5, 3, 3).Shows("cage"), Area("camp", 23, 9, 5, 5), Area("road", 15, 8, 3, 7),
+                Area("cage", 4, 5, 3, 3).Shows("cage"), Area("camp", 21, 6, 9, 11), Area("road", 15, 8, 3, 7),
             },
             goals = new[] { Goal("Find the orcs' fire") },
             triggers = new[]

@@ -192,7 +192,7 @@ namespace AshAndIron.Game.Rules
         public static Func<string, MissionDef> Extra;
 
         // det-ok: the prop keys a mission may name. Read only.
-        public static readonly string[] Props = { "chest", "shrine", "cage", "bell" };
+        public static readonly string[] Props = { "chest", "cart", "shrine", "cage", "bell" };
 
         // AI-537: the extra health of a named unit; 0 outside missions.
         public static int ExtraHp(MatchState s, MatchUnit u)

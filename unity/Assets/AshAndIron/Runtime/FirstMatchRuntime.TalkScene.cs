@@ -9,18 +9,19 @@ namespace AshAndIron.Game
     public sealed partial class FirstMatchRuntime
     {
         const float BarSeconds = .35f, SceneQuiet = .3f, SceneTapAfter = .25f, SceneBand = .5f;
+        const float ZoomSeconds = .8f, SceneZoom = .72f; // a talk stands closer to the people than the match does
 
         FirstMatchTalkScenes Scenes => FirstMatchTalkScenes.Shared;
         bool SceneDue => InMission && Scenes.Pending(state);
 
         bool sceneUp, sceneReturning;
         MatchState sceneMatch;
-        float sceneBars, sceneShown, sceneQuietUntil, sceneGlide = 1f, sceneGlideSeconds = 1f;
+        float sceneHomeSize, sceneClose, sceneBars, sceneShown, sceneQuietUntil, sceneGlide = 1f, sceneGlideSeconds = 1f;
         int sceneKey = -1, scenePage;
         Vector3 sceneHome, sceneFrom, sceneTo;
         List<string> scenePages; float scenePagesWidth; int scenePagesKey = -1;
         GUIStyle sceneNameStyle, sceneTextStyle, sceneHintStyle, unitNameStyle;
-        Texture2D sceneDark, sceneEdge;
+        Texture2D sceneDark, sceneEdge, sceneArrow;
 
         // Called by Update before anything moves. True: the match stands still and takes no order; no tick and no time is lost.
         bool SceneUpdate()
@@ -44,6 +45,8 @@ namespace AshAndIron.Game
             else if (!over && !sceneReturning) { sceneReturning = true; Aim(sceneHome); }
             sceneBars = calm ? (due ? 1f : 0f) : Mathf.MoveTowards(sceneBars, due ? 1f : 0f, dt / BarSeconds);
             sceneGlide = calm ? 1f : Mathf.Clamp01(sceneGlide + dt / sceneGlideSeconds);
+            sceneClose = calm ? (due ? 1f : 0f) : Mathf.MoveTowards(sceneClose, due || over ? 1f : 0f, dt / ZoomSeconds);
+            gameCamera.orthographicSize = SceneSize(Mathf.SmoothStep(0f, 1f, sceneClose));
             gameCamera.transform.position = Vector3.Lerp(sceneFrom, sceneTo, Mathf.SmoothStep(0f, 1f, sceneGlide));
             ClampCamera();
             // left alone a line goes on by itself, after longer than it takes to read
@@ -52,7 +55,7 @@ namespace AshAndIron.Game
                 sceneShown += dt;
                 if (sceneShown > 4f + .07f * scenePages[Mathf.Min(scenePage, scenePages.Count - 1)].Length) NextSceneLine();
             }
-            if (!due && !over && sceneBars <= 0f && sceneGlide >= 1f && Time.unscaledTime >= sceneQuietUntil) { sceneUp = false; Debug.Log("AI537_TALK over tick=" + state.tick); return false; }
+            if (!due && !over && sceneBars <= 0f && sceneClose <= 0f && sceneGlide >= 1f && Time.unscaledTime >= sceneQuietUntil) { sceneUp = false; gameCamera.orthographicSize = sceneHomeSize; Debug.Log("AI537_TALK over tick=" + state.tick); return false; }
             bool was = paused; paused = true; RenderUnits(); paused = was; // nobody marches on the spot
             presentation?.UpdateTransient();
             MissionPropsFrame();
@@ -66,9 +69,59 @@ namespace AshAndIron.Game
             sceneUp = true; sceneReturning = false; sceneMatch = state; sceneKey = scenePagesKey = -1;
             sceneBars = FirstMatchComfort.Calm ? 1f : 0f;
             sceneHome = sceneFrom = sceneTo = gameCamera.transform.position; sceneGlide = 1f;
+            sceneHomeSize = gameCamera.orthographicSize; sceneClose = 0f;
             CloseSheet(); economyOpen = overviewOpen = false; recruitFinger = false; goalsOpen = false;
             if (placing.Active) FinishPlacement(true);
             Disarm(); CancelMouseGestures(); wallDrag.Reset(); touch?.Cancel(); ClearCardTouches(); holdHintTouches.Clear();
+        }
+
+        float SceneSize(float close) => sceneHomeSize * Mathf.Lerp(1f, SceneZoom, close);
+
+        // A scene looks at it: the mission chose to show it and has revealed the land, so those standing there are drawn.
+        // Presentation only; nobody is seen for the rules.
+        bool SceneShows(MatchUnit u)
+        {
+            if (!sceneUp || sceneMatch != state || !Scenes.Pending(state)) return false;
+            var look = Scenes.Current.look;
+            if (string.IsNullOrEmpty(look) || FirstMatchTerrain.Fog(state, u.x, u.y) == 0) return false;
+            var area = FirstMatchMissions.Of(state).Area(look);
+            if (area != null) return area.Contains(u.x, u.y);
+            return state.mission.tagged.Exists(e => e.tag == look && e.id == u.id);
+        }
+
+        // The one on the land who is speaking: the named person, or the hero the name stands for. Null for a voice from elsewhere.
+        MatchUnit SpeakerUnit(string speaker)
+        {
+            foreach (var e in state.mission.tagged)
+                if (e.name == speaker && state.units.Find(v => v.id == e.id && v.hp > 0) is { } person) return person;
+            var look = FirstMatchPortraits.Of(speaker);
+            if (look == null || look.Role != Role.Vanguard && look.Role != Role.Pathfinder) return null;
+            var kind = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state, look.Team), look.Role);
+            return state.units.Find(v => v.team == look.Team && v.kind == kind && v.hp > 0);
+        }
+
+        void DrawSpeakerMark(HudLayout h, string speaker, Rect land)
+        {
+            var unit = SpeakerUnit(speaker);
+            if (unit == null || unit.team != FirstMatchRaces.PlayerTeam && !SceneShows(unit) && !FirstMatchSimulation.TeamSees(state, FirstMatchRaces.PlayerTeam, unit)) return;
+            var at = ScreenPoint(unit) + new Vector2(0, 1.15f * Screen.height / (2f * gameCamera.orthographicSize));
+            if (!land.Contains(at)) return;
+            float u = h.UnitsPerCss, size = 20f * u, bob = FirstMatchComfort.Calm ? 0f : 3f * u * Mathf.Sin(Time.unscaledTime * 4f);
+            if (sceneArrow == null) sceneArrow = ArrowDown();
+            GUI.DrawTexture(new Rect(at.x / h.Scale - size * .5f, (Screen.height - at.y) / h.Scale - 24f * u - size + bob, size, size), sceneArrow);
+        }
+
+        static Texture2D ArrowDown()
+        {
+            const int n = 32; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < n; y++) // texture rows run upward: the tip is row 0
+            for (int x = 0; x < n; x++)
+            {
+                float half = (y + .5f) * .5f, off = Mathf.Abs(x + .5f - n / 2f);
+                bool inside = off <= half, rim = inside && (off > half - 3f || y > n - 4);
+                t.SetPixel(x, y, !inside ? Color.clear : rim ? new Color(.22f, .14f, .03f) : new Color(1f, .83f, .3f));
+            }
+            t.Apply(); return t;
         }
 
         void Aim(Vector3 to)
@@ -82,14 +135,15 @@ namespace AshAndIron.Game
         // Where the camera must stand for this spot of the map to sit in the middle of the picture between the bars.
         Vector3 FramedAt(Vector2 cell)
         {
-            var at = gameCamera.transform.position; var keep = at;
+            var at = gameCamera.transform.position; var keep = at; float size = gameCamera.orthographicSize;
+            gameCamera.orthographicSize = SceneSize(1f); // where it will stand once it is close
             var h = Hud();
             float bottom = SceneBottomHeight(h) * h.Scale, top = SceneTopHeight(h) * h.Scale;
             float up = bottom + (Screen.height - top - bottom) * SceneBand - Screen.height * .5f;
             float ground = up * (2f * gameCamera.orthographicSize / Screen.height) / Mathf.Sin(gameCamera.transform.eulerAngles.x * Mathf.Deg2Rad);
             gameCamera.transform.position = new Vector3(cell.x, at.y, cell.y - CameraGroundForward - ground);
             ClampCamera();
-            var found = gameCamera.transform.position; gameCamera.transform.position = keep;
+            var found = gameCamera.transform.position; gameCamera.transform.position = keep; gameCamera.orthographicSize = size;
             return found;
         }
 
@@ -142,6 +196,7 @@ namespace AshAndIron.Game
             if (!sceneUp || !InMission || sceneMatch != state || menuOpen) return false;
             SceneStyles(h);
             DrawUnitNames(h);
+            if (SceneDue) DrawSpeakerMark(h, Scenes.Current.speaker, SceneLand(h));
             float u = h.UnitsPerCss, b = sceneBars, topH = SceneTopHeight(h), bottomH = SceneBottomHeight(h);
             var top = new Rect(0, topH * (b - 1f), h.Width, topH);
             var bottom = new Rect(0, h.Height - bottomH * b, h.Width, bottomH);
@@ -196,9 +251,19 @@ namespace AshAndIron.Game
             var unit = FirstMatchPortraits.Face(state, speaker);
             var picture = unit == null || Event.current.type != EventType.Repaint ? null : presentation?.Portrait(unit);
             GUI.DrawTexture(inside, missionShade);
-            if (picture != null) GUI.DrawTexture(inside, picture, ScaleMode.ScaleToFit, true);
+            if (picture != null)
+            {
+                // head and shoulders: the unit's picture is drawn larger than the frame and cut by it
+                float wide = inside.width * 1.45f;
+                GUI.BeginGroup(inside);
+                GUI.DrawTexture(new Rect((inside.width - wide) * .5f, -wide * .1f, wide, wide), picture, ScaleMode.ScaleToFit, true);
+                GUI.EndGroup();
+            }
             else if (unit == null) GUI.Label(inside, speaker.Length > 0 ? speaker.Substring(0, 1) : "", missionGoalStyle);
         }
+
+        // Screen pixels between the two bars.
+        Rect SceneLand(HudLayout h) => new Rect(0, SceneBottomHeight(h) * h.Scale, Screen.width, Screen.height - (SceneBottomHeight(h) + SceneTopHeight(h)) * h.Scale);
 
         // ---- named people ----
         void DrawUnitNames(HudLayout h)
@@ -206,13 +271,13 @@ namespace AshAndIron.Game
             if (gameCamera == null || Event.current.type != EventType.Repaint) return;
             unitNameStyle ??= new GUIStyle(missionGoalStyle) { wordWrap = false };
             unitNameStyle.fontSize = Mathf.CeilToInt(missionGoalStyle.fontSize * .86f);
-            var land = sceneUp ? new Rect(0, SceneBottomHeight(h) * h.Scale, Screen.width, Screen.height - (SceneBottomHeight(h) + SceneTopHeight(h)) * h.Scale) : LandPixels();
+            var land = sceneUp ? SceneLand(h) : LandPixels();
             float head = 1.15f * Screen.height / (2f * gameCamera.orthographicSize), u = h.UnitsPerCss;
             foreach (var e in state.mission.tagged)
             {
                 if (string.IsNullOrEmpty(e.name)) continue;
                 var unit = state.units.Find(v => v.id == e.id && v.hp > 0);
-                if (unit == null || unit.team != FirstMatchRaces.PlayerTeam && !FirstMatchSimulation.TeamSees(state, FirstMatchRaces.PlayerTeam, unit)) continue;
+                if (unit == null || unit.team != FirstMatchRaces.PlayerTeam && !SceneShows(unit) && !FirstMatchSimulation.TeamSees(state, FirstMatchRaces.PlayerTeam, unit)) continue;
                 var at = ScreenPoint(unit) + new Vector2(0, head);
                 if (!land.Contains(at)) continue;
                 var words = new GUIContent(e.name);
