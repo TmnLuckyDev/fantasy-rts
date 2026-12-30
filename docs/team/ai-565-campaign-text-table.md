@@ -31,7 +31,7 @@ Contains story spoilers. The table covers the eight shipped missions and the cam
 | Shared | Briefing button | START | 5 |
 | Shared | Briefing button | START OVER | 10 |
 | Shared | Match menu | COMFORT | 7 |
-| Shared | Match menu | HOW | 3 |
+| Shared | Match menu | HOW TO PLAY | 11 |
 | Shared | Match menu | RESTART MISSION | 15 |
 | Shared | Match menu | LEAVE TO CAMPAIGN | 17 |
 | Shared | Match menu / restart confirmation | TAP AGAIN TO RESTART | 20 |
@@ -45,7 +45,9 @@ Contains story spoilers. The table covers the eight shipped missions and the cam
 | Shared | Talk HUD / more | > | 1 |
 | Shared | Talk HUD / queued lines | +{n}  > | 6 |
 | Shared | Scene / button | MENU | 4 |
+| Shared | Scene / button with painted HUD | Menu | 4 |
 | Shared | Scene / button | SKIP | 4 |
+| Shared | Scene / button with painted HUD | Skip | 4 |
 | Shared | Scene / page prompt | TAP  > | 6 |
 | Shared | End verdict | Victory | 7 |
 | Shared | End verdict | Defeat | 6 |
