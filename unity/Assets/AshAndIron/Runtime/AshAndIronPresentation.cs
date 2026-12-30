@@ -50,6 +50,7 @@ namespace AshAndIron.Game
             seats = state; FirstMatchSeatColour.Observe(state);
             FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1));
             FirstMatchAtlasArt.Demand(state); // AI-400d: harbours, ships and the Orc siege engine, once the match has them
+            RefreshMissionScenery(state);
         }
         readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
@@ -61,6 +62,9 @@ namespace AshAndIron.Game
         Material terrainMaterial;
         readonly List<(SpriteRenderer renderer, int x, int y)> landmarks = new List<(SpriteRenderer, int, int)>();
         FirstMatchEnvArt env; bool envFogSeen; // AI-312d: atlas-mode props (null = default props)
+        FirstMatchEnvArt missionScenery;
+        GameObject missionSceneryRoot;
+        string sceneryMission;
         string worldMap = "";
         int fogW = FirstMatchVisibility.Width, fogH = FirstMatchVisibility.Height;
         int[] fogLast;
@@ -120,6 +124,7 @@ namespace AshAndIron.Game
             if (terrainMaterial != null) Kill(terrainMaterial);
             worldRoot = new GameObject("world");
             landmarks.Clear();
+            ClearMissionScenery();
             env = FirstMatchEnvArt.Available ? new FirstMatchEnvArt(camera, worldRoot.transform) : null; envFogSeen = false;
             if (env != null && camera.transparencySortMode != TransparencySortMode.CustomAxis) { camera.transparencySortMode = TransparencySortMode.CustomAxis; camera.transparencySortAxis = new Vector3(0, 0, 1); }
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
@@ -341,6 +346,41 @@ namespace AshAndIron.Game
             if (env != null) { ScatterDecor(w, h, map); env.AddLandmark(FirstMatchLandmarks.Of(map.Id)); env.AddMapProps(map); } // AI-465, AI-521
             FirstMatchStartCost.Mark("props");
             BuildFog();
+        }
+
+        void ClearMissionScenery()
+        {
+            if (missionSceneryRoot != null)
+            {
+                missionSceneryRoot.SetActive(false);
+                Kill(missionSceneryRoot);
+            }
+            missionSceneryRoot = null;
+            missionScenery = null;
+            sceneryMission = null;
+        }
+
+        void RefreshMissionScenery(MatchState state)
+        {
+            var id = FirstMatchMissions.Is(state) && state.settings.map == worldMap ? state.mission.id : null;
+            if (sceneryMission != id)
+            {
+                ClearMissionScenery();
+                sceneryMission = id;
+                if (id != null && env != null)
+                {
+                    missionSceneryRoot = new GameObject("mission scenery");
+                    missionSceneryRoot.transform.SetParent(worldRoot.transform, false);
+                    missionScenery = new FirstMatchEnvArt(camera, missionSceneryRoot.transform);
+                    missionScenery.AddMissionProps(id, worldMap);
+                }
+            }
+            // Use scouting even if a presentation option disables the fog overlay.
+            if (missionSceneryRoot == null) return;
+            var visibility = state.humanVisibility;
+            bool ready = visibility != null && visibility.Length == fogW * fogH;
+            missionSceneryRoot.SetActive(ready);
+            if (ready) missionScenery.Refresh(visibility, fogW, fogH);
         }
 
         public GameObject MakeEntity(MatchUnit entity)
