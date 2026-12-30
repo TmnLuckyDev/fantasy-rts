@@ -1,9 +1,44 @@
 ﻿# Codex card gather
 
-## 2026-12-30 · AI-553 · Batch 7 integration in progress
+## 2026-12-30 · AI-553 · Batch 7 gathered
 
-Codex owns AI-553 on `codex/gathered`. All requested parents are integrated through `54c44d52`. Each new merge passed the marker scan, uncalled-fixture check and coordinator Quantum compile with scratch schema fields. Next action is to run the three-mission lab after verifying the campaign handoffs.
+Codex integrated the completed branch tips into `codex/gathered` in `.tmp/codex-ai-425`. The integration and offline checks are complete. The coordinator owns the Unity gates.
 
+| Order | Source tip | Gather commit |
+| --- | --- | --- |
+| `c/ai-526-mission-one` | `7d0c7c93` | `8cfee2d8` was already integrated |
+| `c/ai-542-mission-three` | `640440ab` | `b3ae4e0f` |
+| `c/ai-541-campaign-props` | `1bde14e9` | `4e1de048` |
+| `c/ai-537-talk-scenes` | `b204a11d` | `869bb044` |
+| `c/ai-524-campaign-page` | `7ac139fb` | `38f77af9` |
+| `c/ai-535-rank2` | `925e6647` | `eaa271d1` |
+| `c/ai-515-room-hero` | `d5dc3638` | `c6b09a0d` |
+| Main batch 6 baseline | `2c340e65` | `54c44d52` |
+
+**Conflict resolutions**
+
+- AI-542 added Mission03 after Mission01 and Mission02, kept AI-526's script actions and retained the campaign start difficulty parameter. AI-542, AI-537, AI-524, AI-535 and AI-515 each added their fixture registration alongside the existing `Timed(...)` calls.
+- AI-537 kept AI-541's newer paired atlas and manifest, restored the cart prop identifier and combined scene drawing with CSS-scaled text. AI-524 kept both campaign navigation and the closing-talk hold before the result page.
+- AI-535 combined the skill row layout with the mission HUD and kept the scripted-enemy guard before the computer learns rank 2. AI-515 kept room version `b7-1`, the room roll reset, redacted room logging, and hero-picker priority alongside campaign navigation.
+- The local `main` ref pointed to `d2362d48`. The merge used the explicitly requested `2c340e65` and retained the existing team backlog and checkpoint files per the card.
+
+**Campaign joints**
+
+1. The campaign page launches the three real missions in order through `FirstMatchCampaign.Start`, which supplies prior hero XP and learned skills, selected kit and difficulty. The developer talk missions are registered separately and absent from the player list.
+2. The outcome tick calls `Save` and records the campaign result before the result screen can appear. `CampaignEndVisible` waits for closing dialogue. The mission 3 probe confirmed a stored victory while the closing talk was pending. The revised campaign page fixture covers this sequence for the Unity run.
+3. The campaign record stores both the learned skill ID and its rank 2 ID. A restricted mission kit or level cap preserves the carried entries in the record. The probe restored rank 2 and carried XP into mission 3 and verified rank 2 after reloading the victory record using a .NET JSON stand-in.
+4. The probe found the opening talk queued in missions 1, 2 and 3. All three have closing `Talk` triggers. The merge corrected the developer mission and talk fixture calls to pass difficulty by name.
+5. The 80×48 Millbrook map already contains 34 placements from the AI-541 atlas, including the bell, pen, shrine, cart and camps. The map is byte-identical to AI-526 after line-ending normalization. The old 56×36 patch supplied the placement reference.
+
+**Checks**
+
+- Every new merge passed the marker scan in `unity`, `src` and `docs`, and the `uncalled.py` scan reported only `VerifyAi095UnknownKindFallback`. Coordinator `qc.sh` passed with output redirected into the worktree and a compile-only projection for the stale `WKeep` and `WorldUnit.Seen` fields. The real generated schema still requires Unity. All 14 new metadata GUIDs are unique and 32 hexadecimal characters long.
+- Windows and .NET SDK 5.0.401. Determinism lint passed for 57 simulation files. The Ash & Iron runtime and focused campaign, talk, mission-three and room-hero fixture sources compiled across separate assemblies against Unity 6000.6.5f1 references. That fixture compile used stand-ins for the shared assertion and layout helpers.
+- MissionLab passed 12/12 for each mission on Easy, Normal and Hard with the good scripted player (108/108). Mission core, enemy and all three mission fixtures passed, including the mission-three save/resume check. All 96 offline replay summaries repeated byte-for-byte. The 90 existing summaries also matched the previous gather, with six new rank 2 scripts.
+
+**Coordinator Unity gates.** Regenerate the Quantum schema in Unity 6000.6.5f1, run `FirstMatchFixtureVerifier.RunOpeningEconomy` and compare the pins, then run Quantum parity and checksum checks. In a phone-sized WebGL build, start all three missions, close and reopen during a closing talk, verify progress and rank 2, inspect Millbrook scenery, and exercise two-client PvP ready, rematch and rejoin with `b7-1`. Human mission pacing and actual browser persistence remain unverified.
+
+**Exact next action.** Regenerate the Quantum schema for `codex/gathered` in Unity 6000.6.5f1.
 
 **2026-12-30 · Gathered on `codex/gathered`.** Codex owns this gather. The finished queue through AI-545 is integrated. The latest mission-one tip is `7d0c7c93`. Room version is `b7-1`.
 
