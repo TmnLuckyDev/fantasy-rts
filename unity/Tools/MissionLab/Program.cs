@@ -35,6 +35,8 @@ static class Program
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
+        else if (args.Length > 0 && args[0] == "--mission-six") FirstMatchFixtureVerifier.RunMissionSix(args);
+        else if (args.Length == 1 && args[0] == "--mission-six-fixture") FirstMatchFixtureVerifier.RunMissionSixFixture();
         else FirstMatchFixtureVerifier.RunMissionFixtures();
 #else
         throw new ArgumentException("Trace-only build requires --trace.");
@@ -98,6 +100,36 @@ public static partial class FirstMatchFixtureVerifier
         Console.WriteLine("MISSION_OK" + keys);
     }
 
+    public static void RunMissionSixFixture()
+    {
+        var keys = new StringBuilder();
+        VerifyMission06(keys);
+        Console.WriteLine("MISSION_OK" + keys);
+    }
+
+    public static void RunMissionSix(string[] args)
+    {
+        int variants = args.Length > 1 ? int.Parse(args[1]) : 7;
+        if (variants < 1) throw new ArgumentOutOfRangeException(nameof(variants));
+        foreach (int player in new[] { 0, 1, 2 })
+        foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
+        {
+            var runs = Enumerable.Range(0, variants).Select(v => PlayMission06(difficulty, player, v, reload: false)).ToArray();
+            int wins = runs.Count(r => r.state.outcome == "Victory");
+            int stalled = runs.Count(r => r.state.outcome == "");
+            string label = new[] { "New", "Average", "Good" }[player];
+            Console.WriteLine(FormattableString.Invariant(
+                $"{label} {difficulty} {wins}/{variants} ({stalled} stalled), {runs.Average(r => r.state.tick) / MissionScript.Second:F1}s, Nera {runs.Average(r => r.heroPercent):F1}%, soldiers lost {runs.Average(r => r.soldiersLost):F2}, villagers lost {runs.Average(r => r.villagersLost):F2}"));
+            if (stalled > 0)
+            {
+                var s = runs.First(r => r.state.outcome == "").state;
+                Console.WriteLine("  Goals " + string.Join(",", s.mission.goals) + " fired " + string.Join(",", s.mission.fired));
+                Console.WriteLine("  Party " + string.Join("; ", s.units.Where(u => u.team == 0).Select(u =>
+                    $"{u.kind} {u.x},{u.y} -> {u.targetX},{u.targetY} {u.order}")));
+            }
+        }
+    }
+
     public static void RunMissionFixtures()
     {
         var keys = new StringBuilder();
@@ -119,6 +151,7 @@ public static partial class FirstMatchFixtureVerifier
                         Mission03.Id => PlayMission03(difficulty, Mission03Player.Good(variant)).outcome,
                         "c1-04" => PlayLongNight(difficulty, variant),
                         "c1-05" => PlayEmptyCamp(difficulty, variant),
+                        Mission06.Id => PlayMission06(difficulty, 2, variant, reload: false).state.outcome,
                         "c1-07" => PlayNarrows(difficulty, 2, reload: false, trace: null).outcome,
                         "c1-08" => PlayIronbreak(difficulty, 2, reload: false).outcome,
                         _ => throw new InvalidOperationException("No scripted player for " + mission.id)
@@ -134,6 +167,7 @@ public static partial class FirstMatchFixtureVerifier
         VerifyMission03(keys);
         VerifyMission04(keys);
         VerifyMission05(keys);
+        VerifyMission06(keys);
         VerifyMission07(keys);
         VerifyMission08(keys);
         Console.WriteLine("MISSION_OK" + keys);
