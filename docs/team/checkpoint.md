@@ -22,6 +22,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-30 / Coordinator (Claude): on 1 January test what Codex made, then release
+
+- **User:** when it is 1 January, test what Codex has made and then deploy to Render. This is a new start for Claude on that day, for this task only.
+- Batch 7 still goes out by itself as soon as Render opens; batch 8 (Codex's later work) replaces it when it has passed the whole gate. If it fails, batch 7 stays.
+- Plan and progress: `.tmp/coordinator/jan1-plan.md`. Starts at 0:12, with later checks the same day that go on where it stopped.
+
 ### 2026-12-30 / Coordinator (Claude): batch 7 on main and ready for 1 January; Claude stops
 
 - **Batch 7 (the Human campaign) is on main:** aafc7929, tested tree d8a8271f. Whole run clean; recorded match hashes hold once the new `seen` field is left out, so normal play is unchanged apart from paths around walls nobody has seen (small shifts in the Easy lines). 93 parity equal. Six movement and combat references were written again because the frame checksum now covers `seen`. Build check 0 hits.
