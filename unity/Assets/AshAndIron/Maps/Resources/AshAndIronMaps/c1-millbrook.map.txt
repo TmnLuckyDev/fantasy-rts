@@ -4,30 +4,30 @@ name Millbrook Road
 size 80 48
 legend g=grass r=road f=forest w=water k=rock b=bridge m=mine q=quarry
 row 0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffffffffffwwwfffffffffffffff
-row 1 ffffffggffffffffwwffffffffffffggffffffffffffffffffffffffffffffwwwfffffffffffffff
-row 2 fffffggggffffffwwgggggffffffffggffffffffffffffffffffffffffffffwwffffffffffffffff
-row 3 ffgggggggggggffwwggggggffffffffggffwwwwwffffffffffffffffffffffwwffffffffffffffff
-row 4 fgggfffffggggggwwggggggggffffffggwwwwwwwwfffffffffffffffffffffwwffffffffffffffff
-row 5 fgggffffffggggggwwggggggggggffgggwwwwwwwwfffffffkkkkkkfffffffwwwffffffffffffffff
-row 6 ffffggffffggggggwwgggggggggggggggwwwwwwwwwfffffkkkkkkkfffkfffwwwffffffffffffffff
-row 7 fffggggggggggggwwwgggggggggggggggwwwwwwwffffffffkkkkkfffkkkffwwffffffgggffffffff
-row 8 ffggrrrrrrggggwwwwggfgggggggggggggggwgggfffffffggggggfffkkkkwwwfffffgggggffkffff
-row 9 ffggggggggggggwwwggfffffggggggggggggggggggggfgggggggggggkkkkwwwffffgggggggfkkkff
-row 10 ffggrrrrrrggggwwwggffgggggggffgggggggggggggggggrrrrrrrgggkffwwffffggggggggkkkkkf
-row 11 ffggggggggggggwwwgfffgggggfffffgggggggggggggggrrrggggrrgggfwwwffggggggfgggkkkkkf
-row 12 gggggggggggggwwggggfffgggggfffgggggggggggggggrrrggggggrrgggwwwfgggggggffggkkkkkf
-row 13 rrrrrrrrrrgggwwggggffffggggfffggggrrrgggggggrrrggggggggrrgggwwfgggggggffgggkkkkf
-row 14 rrrrrrrrrrrggwwggggfffgggggffgrrrrrrrrrrrggrrgggggggggggrrrrrrrrrrgggggfgggfkkff
-row 15 ggggggggrrrrrbbrrggggggggggggrrrrrrrrrrrrrrrggkggggggggggrrrrrrrrrrggggfgggfffff
-row 16 ffggggggggrrrbbrrrrggggggggrrrrrgrrrrrgrrrrrgkkgggggggggggrrrrrrrrrrrggggggfffff
-row 17 ffggggggggggwwwgrrrrrggggrrrrrrggrrrrggggrrrkkkgggggggggggggwwwgggggrrgggggfffff
-row 18 ffggggggggggwwwgggrrrrrrrrrrgggggrgggggggggrkkkgggggggggkkggfwwfgggggrrgggffffff
-row 19 ffgggggggggwwgggggggrrrrrrrggggggrggggggggggfkkggggggggkkkkffwwffgggggrrggffffff
-row 20 fffgggggfffwwggggggggggggggggggggrggggggggggffffffgggggkkkkffwwwfffffggrrgffffff
-row 21 ffffggggffffwwgggggggggggggggggggrgggggggffffffffffgggggkkkffwwwfffffgggrggfffff
-row 22 ffffggggffgggwwgggggggggggggfggggrggrggggfffffffffffggggkffffwwffffffggrrggfffff
-row 23 fffggggggggggwwggggggggggggfffggggrrgggggfffffffffffggggffffwwwffffgggrrgggfffff
-row 24 ffgggggffggggwwgggggggggggffffgggggrrgggggffffffffffggggffffwwwggggggrrgggffffff
+row 1 ffffffggffffffffwwffffffffffffggfffffffffffffffffgggffffffffffwwwfffffffffffffff
+row 2 fffffggggffffffwwgggggffffffffggfffffffffffffffggggggggggfffffwwffffffffffffffff
+row 3 ffgggggggggggffwwggggggffffffffggffwwwwwfffffggggrrrrrggggffffwwffffffffffffffff
+row 4 fgggfffffggggggwwggggggggffffffggwwwwwwwwfffgggrrrggrrrrggffffwwfffffffggggfffff
+row 5 fgggffffffggggggwwggggggggggffgggwwwwwwwwfffggrrgggggggrrgkkkwwwffffggggrrggffff
+row 6 ffffggffffggggggwwgggggggggggggggwwwwwwwwwffggrgggkkffgrrgkkkwwwfffgggrrrrrgffff
+row 7 fffggggggggggggwwwgggggggggggggggwwwwwwwffffgrrgkkkkkfgrrggkkwwfffggrrrggrrgffff
+row 8 ffggrrrrrrggggwwwwggfgggggggggggggggwgggffffgrrgkkkkkfggrggkwwwfffgrrggffgrrgfff
+row 9 ffggggggggggggwwwggfffffgggggggggggggggggggggrrgkkkkkggrrggfwwwfffrrggfffgrrgfff
+row 10 ffggrrrrrrggggwwwggffgggggggffgggggggggggggggrggfkkkfggrggffwwfffgrrggkkfggrgfff
+row 11 ffggggggggggggwwwgfffgggggfffffggggggggggggggrggffffggrrggfwwwfffgrggkkkkgrrgfff
+row 12 gggggggggggggwwggggfffgggggfffggggggggggggggrrggffffggrgggfwwwfgggrggkkkkgrrgfff
+row 13 rrrrrrrrrrgggwwggggffffggggfffggggrrrggggggrrggfffffggrrggggwwfggrrggkkkggrggfff
+row 14 rrrrrrrrrrrggwwggggfffgggggffgrrrrrrrrrrrgrrggffffffggrrggrrrrrrrrrggkkkgrrgffff
+row 15 ggggggggrrrrrbbrrggggggggggggrrrrrrrrrrrrrrggfffffgggggrrrrrrrrrrrgggfkkgrrgffff
+row 16 ffggggggggrrrbbrrrrggggggggrrrrrgrrrrrgrrrrrgkkkfgggggggggrrrrrrrrggffkggrggffff
+row 17 ffggggggggggwwwgrrrrrggggrrrrrrggrrrrggggrrrkkkkggggggggggggwwwffffffffggrgfffff
+row 18 ffggggggggggwwwgggrrrrrrrrrrgggggrgggggggggrkkkkgggggggggkggfwwffffffffgrrgfffff
+row 19 ffgggggggggwwgggggggrrrrrrrggggggrggggggggggkkkkgggggggggkkkfwwffffffffgrrgfffff
+row 20 fffgggggfffwwggggggggggggggggggggrggggggggggfkkkfgggggggkkkkfwwwfffffffgrrgfffff
+row 21 ffffggggffffwwgggggggggggggggggggrgggggggffffffffffgggggkkkkfwwwfffffffgrggfffff
+row 22 ffffggggffgggwwgggggggggggggfggggrggrggggfffffffffffggggkkkkfwwfffffffgrrggfffff
+row 23 fffggggggggggwwggggggggggggfffggggrrgggggfffffffffffggggfkffwwwffffffgrrrgffffff
+row 24 ffgggggffggggwwgggggggggggffffgggggrrgggggffffffffffggggffffwwwggggggrrrggffffff
 row 25 ffggggfffffgwwwgggggkkkgggfffffgggggrgggggffffffffffggggffffwwggggggrrrggggfffff
 row 26 fffggffffffgwwwggggggggggggffffgggggggggggggffffffffggggfffwwwgggggrrrggggggffff
 row 27 ffgggffffffggbbgggggggggggggggggggggggggggggfffffffggggggffwwwgggggrrgggggggffff
@@ -62,7 +62,7 @@ place village_back 37 8
 place bell 36 18
 place pen_foes 35 23
 place villagers 35 27
-place lookout_foes 51 16
+place lookout_foes 52 16
 place ford_foes 67 15
 place well 54 29
 place camp_foes 68 28
@@ -76,7 +76,7 @@ area road 31 13 5 4
 area bell 33 16 7 6
 area pen 34 23 5 6
 area valley 44 7 9 9
-area lookout 47 13 9 8
+area lookout 48 11 10 11
 area ford 52 10 8 10
 area westbank 54 13 5 5
 area well 50 27 8 6
@@ -157,21 +157,21 @@ prop pen_gate_open 35 25
 prop barrel 39 26
 prop crate 32 25
 prop stump_a 40 29
-prop campfire 49 18
-prop tent_small 52 19
-prop crate 48 17
-prop barrel 54 17
-prop stump_a 47 16
-prop stones 53 15
+prop campfire 50 19
+prop tent_small 52 20
+prop crate 49 18
+prop barrel 55 18
+prop stump_a 49 17
+prop stones 54 16
 prop well 54 30
 prop flower_cream 53 31
 prop flower_violet 55 31
 prop flower_yellow 52 29
 prop bush_a 51 30
 prop stones 58 18
-prop tuft_a 59 12
+prop tuft_a 58 12
 prop tuft_b 64 18
-prop stones 64 12
+prop stones 66 13
 prop stump_b 56 17
 prop campfire 65 29
 prop campfire 71 27
@@ -251,8 +251,6 @@ block 37 19
 block 39 19
 block 40 19
 block 41 19
-block 52 19
-block 53 19
 block 29 20
 block 30 20
 block 31 20
@@ -262,6 +260,8 @@ block 37 20
 block 39 20
 block 40 20
 block 41 20
+block 52 20
+block 53 20
 block 23 21
 block 24 21
 block 23 22
@@ -303,4 +303,4 @@ block 72 43
 block 65 44
 block 66 44
 block 67 44
-checksum fnv1a32 447ea0e9
+checksum fnv1a32 593d30b3

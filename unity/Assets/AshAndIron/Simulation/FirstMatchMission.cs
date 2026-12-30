@@ -44,8 +44,8 @@ namespace AshAndIron.Game.Rules
     }
 
     public enum MissionOrder { Hold, Patrol, Attack, Free }
-    public enum MissionWhen { Time, Reach, Stands, Dead, Lost }
-    public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop, Release, SendAttack }
+    public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit }
+    public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop, Release, SendAttack, Heal, LevelUp }
     public enum MissionPropState { Closed, Open, Lit }
     public enum MissionGoalState { Hidden, Active, Done, Failed }
 
@@ -145,6 +145,9 @@ namespace AshAndIron.Game.Rules
         public static MissionSpoken Tell(string speaker, string text, string look = null) => new MissionSpoken { speaker = speaker, text = text, look = look };
         public static MissionAction Talk(params MissionSpoken[] lines) => new MissionAction { act = MissionDo.Talk, lines = lines };
         public static MissionAction SetProp(string area, MissionPropState state) => new MissionAction { act = MissionDo.Prop, area = area, state = state };
+        public static MissionCondition Hit(string tag) => new MissionCondition { when = MissionWhen.Hit, who = tag }; // AI-526: one of them is hurt or gone
+        public static MissionAction Heal(string area) => new MissionAction { act = MissionDo.Heal, area = area };   // AI-526: the player's units in it, to full health
+        public static MissionAction LevelUp(int level) => new MissionAction { act = MissionDo.LevelUp, goal = level }; // AI-526: the player's hero is at least this level
         public static MissionAction Release(string tag) => new MissionAction { act = MissionDo.Release, tag = tag };
         public static MissionAction SendAttack(string tag, string area) => new MissionAction { act = MissionDo.SendAttack, tag = tag, area = area };
         public static MissionAction Say(string speaker, string text) => new MissionAction { act = MissionDo.Say, speaker = speaker, text = text };
@@ -397,7 +400,8 @@ namespace AshAndIron.Game.Rules
                         foreach (var l in a.lines)
                             if (l.look != null && l.look != MissionScript.Hero && d.Area(l.look) == null && !Tagged(d, l.look)) return at + "nothing to look at: " + l.look;
                     }
-                    if (a.act == MissionDo.Reveal && d.Area(a.area) == null) return at + "unknown area " + a.area;
+                    if ((a.act == MissionDo.Reveal || a.act == MissionDo.Heal) && d.Area(a.area) == null) return at + "unknown area " + a.area;
+                    if (a.act == MissionDo.LevelUp && (a.goal < 2 || a.goal > 5)) return at + "bad level " + a.goal;
                     if ((a.act == MissionDo.Release || a.act == MissionDo.SendAttack) && string.IsNullOrEmpty(a.tag)) return at + "order without a tag";
                     if (a.act == MissionDo.SendAttack && d.Area(a.area) == null) return at + "unknown area " + a.area;
                     if ((a.act == MissionDo.Show || a.act == MissionDo.Done || a.act == MissionDo.Fail) && (a.goal < 0 || a.goal >= d.goals.Length)) return at + "unknown goal " + a.goal;

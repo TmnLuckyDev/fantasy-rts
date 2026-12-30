@@ -60,6 +60,14 @@ namespace AshAndIron.Game.Rules
             h.xp[i] = after; int hp = (Level(after) - Level(before)) * HpPerLevel; hero.hp += hp; // match.ts:2008: the level's HP is added to max and to current
         }
 
+        // AI-526: a mission hands the hero a level (the level's HP comes with it, as after a kill).
+        public static void RaiseTo(MatchState s, MatchUnit hero, int level)
+        {
+            var h = Block(s); h.version = Version; int i = Slot(hero.team, hero.kind), before = Math.Clamp(h.xp[i], 0, MaxXp);
+            if (before >= XpFor(level)) return;
+            h.xp[i] = XpFor(level); hero.hp += (Level(h.xp[i]) - Level(before)) * HpPerLevel;
+        }
+
         // Damage() calls this after a hit: the hero that struck gains 3 XP; a hero that was struck or struck starts its 160-tick combat pause.
         public static void OnHit(MatchState s, int attackerTeam, string attackerKind, MatchUnit target)
         {
