@@ -535,6 +535,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyMissionRules, autoKeys); // AI-527, AI-528
         Timed(VerifyMission01, autoKeys); // AI-526
         Timed(VerifyMission02, autoKeys); // AI-545
+        Timed(VerifyMission03, autoKeys); // AI-542
 
         Timed(PracticeGoalsFollowAppliedState, autoKeys); // AI-107b
         Timed(PracticeExitAndEasyHandoff, autoKeys); // AI-107c
