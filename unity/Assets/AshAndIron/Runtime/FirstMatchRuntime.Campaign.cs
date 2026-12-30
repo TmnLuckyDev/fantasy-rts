@@ -197,6 +197,7 @@ namespace AshAndIron.Game
             if (flow == null || session != null || density || !FirstMatchMissions.Is(mission)) return false;
             ResetPracticeRuntime();
             state = mission;
+            talk.Follow(state); watch.Look(state); // AI-524: before the first tick, so a slow first frame skips no line
             AdoptPractice();
             ObserveIncome();
             CentreOnHome();
@@ -210,10 +211,12 @@ namespace AshAndIron.Game
         // A mission from its start, with the heroes the campaign record gives it.
         public bool StartMission(string id)
         {
-            var next = FirstMatchCampaign.Start(FirstMatchCampaign.Load(new PlayerPrefsSetupStore()), id);
+            // AI-524: a restart keeps the chosen difficulty and skills
+            var next = FirstMatchCampaign.Start(FirstMatchCampaign.Load(new PlayerPrefsSetupStore()), id, picks: flow?.CampaignPicks(id), difficulty: flow?.CampaignDifficulty);
             if (next == null) return false;
             CampaignSave.Clear(SavePath);
-            return ShowMission(next);
+            if (!ShowMission(next)) return false;
+            Save(); return true;
         }
 
         float restartUntil = -1f;
@@ -296,7 +299,7 @@ namespace AshAndIron.Game
         // Sizes in CSS px are N * h.UnitsPerCss; text follows the CSS size of a unit, so it is 14 CSS px on any screen.
         void MissionStyles(HudLayout h)
         {
-            int font = FirstMatchHud.FontUnits(h.Scale / Mathf.Max(1f, h.PxPerCss));
+            int font = FirstMatchHud.FontUnits(h.CssScale);
             if (missionGoalStyle == null)
             {
                 missionGoalStyle = new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true, richText = false, clipping = TextClipping.Overflow, padding = new RectOffset(), normal = { textColor = new Color(.98f, .86f, .5f) } };
@@ -331,7 +334,7 @@ namespace AshAndIron.Game
             else slot = FirstMatchGoal.Slot(h, BigMinimapShown(h), OnlineMatch, font * 1.35f + 8, lowChip.width > 0 ? lowChip.yMax + 2 : 0);
             var words = new GUIContent(line);
             missionGoalStyle.wordWrap = false; // a wrapping style measures narrower than its words
-            float width = Mathf.Min(slot.width, missionGoalStyle.CalcSize(words).x + 2 * pad);
+            float width = Mathf.Min(slot.width, missionGoalStyle.CalcSize(words).x * 1.1f + 2 * pad); // AI-524: slack, the line wrapped in the Web build
             missionGoalStyle.wordWrap = true;
             float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);

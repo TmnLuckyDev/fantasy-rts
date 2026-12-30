@@ -95,6 +95,7 @@ namespace AshAndIron.Game
             FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state,StartPractice); // AI-092 hook 2
+            if(flow!=null){flow.AttachCampaign(SavePath,CampaignAdopt);campaignPage=()=>flow.Show();} // AI-524
             else if (MatchSaveStore.HasAny(SavePath))
             {
                 if(LoadSave()){paused=true;notice=FirstMatchHud.LoadedNotice(state.outcome);}
@@ -143,6 +144,7 @@ namespace AshAndIron.Game
         {
             if(presentation==null)return;
             if(flow.CanReturn){presentation.PrepareMap(flow.MapId);return;}
+            if(flow.CampaignArtWanted(out var map,out var race0,out var race1)){if(presentation.PrepareMap(map,true))FirstMatchAtlasArt.PreloadStep(race0,race1);return;} // AI-524
             if(!presentation.PrepareMap(flow.MapId,true))return;
             var setup=flow.HasSave&&flow.Info.Setup!=null?flow.Info.Setup:flow.Choice;
             FirstMatchAtlasArt.PreloadStep(setup.playerRace,FirstMatchSetup.Opponent(setup));
@@ -1182,6 +1184,7 @@ namespace AshAndIron.Game
             if(state==null||session!=null||IsPractice)return; // AI-250b, AI-107c: session and practice states are never saved
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
             if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
+            if(FirstMatchMissions.Is(state)){try{flow?.CampaignAutosave(state);}catch(Exception e){notice="Save failed: "+e.Message;}return;} // AI-524: its own slot and record
             if(saveRecoveryRequired||density)return;
             try{MatchSaveStore.Save(SavePath,state,CacheIncome);WriteSession();}
             catch(Exception e){notice="Save failed: "+e.Message;}
@@ -2125,6 +2128,23 @@ namespace AshAndIron.Game
                     GUI.color = tint; numberAt.xMin += iconSize + 2;
                 }
                 GUI.Label(numberAt, amount, resourceStyle);
+                return;
+            }
+            // AI-524: where the longest word does not fit beside its icon (360 and 320 wide), all four tiles drop the words and look alike
+            if (painted != null && resourceStyle.CalcSize(new GUIContent(Cased("STONE"))).x + iconSize + 4 > rect.width)
+            {
+                iconSize += 3;
+                var tinted = GUI.color;
+                if (key == FirstMatchHudIcons.Pop) GUI.color = PopSwatch();
+                GUI.DrawTexture(new Rect(rect.x, rect.y + lineHeight - iconSize * .5f, iconSize, iconSize), painted);
+                GUI.color = tinted;
+                var beside = new Rect(rect.x + iconSize + 2, rect.y + lineHeight * .5f, rect.width - iconSize - 2, lineHeight);
+                if (limit >= 0 && amountWidth > beside.width + .5f)
+                {
+                    GUI.Label(new Rect(beside.x, rect.y, beside.width, lineHeight), value + "/", resourceStyle);
+                    GUI.Label(new Rect(beside.x, rect.y + lineHeight, beside.width, lineHeight), limit.ToString(), resourceStyle);
+                }
+                else GUI.Label(beside, amount, resourceStyle);
                 return;
             }
             if (painted != null) { iconSize = Mathf.Clamp(rect.width - Mathf.Max(titleWidth, amountWidth) - 1f, iconSize, 26f); iconColumn = iconSize + 1; }
