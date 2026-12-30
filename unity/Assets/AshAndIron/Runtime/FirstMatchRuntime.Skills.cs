@@ -182,7 +182,14 @@ namespace AshAndIron.Game
             // The level a locked skill waits for sits in the corner, so that the icon stays readable.
             var spot = b.Face == FirstMatchSkills.Face.Locked ? new Rect(r.xMax - 25f, r.y + 1f, 23f, nameH) : icon;
             if (note.Length > 0) Outlined(spot, note, b.Face == FirstMatchSkills.Face.Passive ? new Color(.65f, .95f, .55f) : Color.white);
-            if (b.Rank == 2) Outlined(new Rect(r.x + 3f, r.y + 1f, 16f, nameH), "II", new Color(1f, .82f, .3f)); // AI-535
+            if (b.Rank == 2) // AI-535: the rank as a number in the corner; a gold "II" read as a pause sign
+            {
+                var badge = new Rect(r.x + 3f, r.y + 3f, nameH, nameH);
+                var gold = new Color(1f, .82f, .3f);
+                GUI.color = gold * colour; GUI.DrawTexture(badge, Texture2D.whiteTexture);
+                GUI.color = new Color(.1f, .09f, .06f) * colour; GUI.DrawTexture(new Rect(badge.x + 1.5f, badge.y + 1.5f, badge.width - 3f, badge.height - 3f), Texture2D.whiteTexture);
+                GUI.color = colour; Outlined(badge, "2", gold);
+            }
         }
 
         void Outlined(Rect r, string text, Color colour)

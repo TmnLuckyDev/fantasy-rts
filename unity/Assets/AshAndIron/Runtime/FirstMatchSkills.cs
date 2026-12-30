@@ -176,7 +176,9 @@ namespace AshAndIron.Game
         public static bool SheetTakes(Button b) => b.Face == Face.Learn || b.CanRank;
         // What it does now; a learned skill that has a rank 2 to come shows the change instead.
         public static string SheetText(Button b) =>
-            b.Rank == 1 && FirstMatchKits.HasRank2(b.Skill) ? Change(b.Skill) + "." : Line(b.Skill, Math.Max(1, b.Rank));
+            KeepSeconds(b.Rank == 1 && FirstMatchKits.HasRank2(b.Skill) ? Change(b.Skill) + "." : Line(b.Skill, Math.Max(1, b.Rank)));
+        // "6 s" never breaks between the number and the unit.
+        static string KeepSeconds(string text) => text.Replace(" s.", "\u00a0s.").Replace(" s ", "\u00a0s ");
 
         // Why the button does nothing but explain itself; "" when a tap learns or casts.
         public static string Reason(Button b)
