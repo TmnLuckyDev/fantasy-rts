@@ -67,8 +67,8 @@ static class Program
                     slowest = Math.Max(slowest, r.Ticks);
                     maxGap = Math.Max(maxGap, r.MaxGap);
                 }
-                string time = wins == 0 ? "-" : $"{ticks / (double)(wins * MissionScript.Second):F1} [{fastest / (double)MissionScript.Second:F1}?{slowest / (double)MissionScript.Second:F1}]";
-                Console.WriteLine($"{player} {difficulty}: {wins}/{seeds} wins, {losses} losses; mean [range] {time} s; max gap {maxGap / (double)MissionScript.Second:F2} s wins, {maxGapAll / (double)MissionScript.Second:F2} s overall ({overGap} over 12 s)");
+                string time = wins == 0 ? "-" : FormattableString.Invariant($"{ticks / (double)(wins * MissionScript.Second):F1} [{fastest / (double)MissionScript.Second:F1}-{slowest / (double)MissionScript.Second:F1}]");
+                Console.WriteLine(FormattableString.Invariant($"{player} {difficulty}: {wins}/{seeds} wins, {losses} losses; mean [range] {time} s; max gap {maxGap / (double)MissionScript.Second:F2} s wins, {maxGapAll / (double)MissionScript.Second:F2} s overall ({overGap} over 12 s)"));
             }
         }
     }

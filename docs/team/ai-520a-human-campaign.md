@@ -88,64 +88,56 @@ Notation below: `T` is a trigger (fires once, in list order), `->` its actions, 
 
 ## Mission 1: The Silent Bell
 
-`c1-01`, map `c1-millbrook` (56x36). No computer player, no base, no resources. Aldren level 1, limit 2. Skills: `shoulder-charge`. Target 5:00. Dawn.
+`c1-01` on Millbrook Road (`c1-millbrook`, 80 × 48). Dawn. Aldren starts at level 1 and reaches level 2 at the ford, where Shoulder Charge becomes available to learn. The party starts with four Footmen, including Hob, and Oda by the cart. The three-star time is 6:00.
 
-**Play.** West to east along the road: a fight at the old standing stone, the empty village and its silent bell, the raiders' camp on the hill. Off the road: the reeve's cart (north bridge), the miller's boy (south), the pen (north of the village).
+**The road.** Clear the old standing stone and enter the village. Hitting the first group draws the raiders out from behind the southern houses. At the bell tower, Aldren finds the cut rope and reveals the villagers’ pen. Kill its guards and enter the pen to free two villagers. Two Footmen join, the party heals in the village and pen, and a returning patrol of two Grunts heads to the pen four seconds later.
 
-**Party.** Aldren 7,14. Footmen 8,15 / 8,13 / 6,15 / 6,13 (one is Hob). Oda 5,11 (a named Peasant who stays by the start).
+**The camp.** Pass the valley drovers and the lookout. At the crossing, two looters on Easy and three on Normal or Hard rush the west bank. Clearing them heals the party there. Meet the rearguard beyond the ford, clear the camp’s outer fires, and defeat Rukk Sackback in the hollow. With the pen freed and both camp groups defeated, the trail opens and Nera joins at (76, 42). The closing talk reveals the new iron on Rukk’s axe and Nera’s connection to the bell. Aldren’s death ends the mission in defeat.
 
-**Enemy (Hold).**
+**The finds.**
 
-| Tag | Where | Units E/N/H |
+| Find | Where | What happens |
 |---|---|---|
-| shrine | 26,18 | Grunt 1/2/3 |
-| village | 37,16 | Grunt 2/3/3 + Spearman 0/0/1 |
-| camp | 49,22 | Grunt 3/4/4 + Spearman 0/0/1 |
-| cart | 23,28 | Grunt 1/2/2 |
-| mill | 25,6 | Grunt 1/2/2 |
+| The reeve’s chest | Across the north bridge | Discovery reveals the optional goal “Save the reeve's chest”. Clearing the cart guards opens the chest, heals the party in the area and brings Jory out as a Footman. |
+| Wat | At the mill south of the road | Clearing the mill guards heals the party in the area and frees Wat, who joins as a Footman. |
+| The spring | Off the road behind the lookout | Reaching the spring heals the party and brings its guard into the clearing. Defeating the guard heals the party there again. |
 
-**Areas** (x, y, w, h): shrine 20,15,8,9; village 29,10,14,12; bell 33,16,7,6; pen 34,26,4,3; camp 45,18,9,9; trail 52,22,4,4; north 19,25,9,6; south 22,4,8,5.
+**Main goals, in order of discovery.** “Reach the bell tower”, “Free the villagers”, and “Rout the raiders' camp”. The camp goal can also appear on entering the camp early.
 
-**Goals.** 0 "Reach the bell tower". 1 "Rout the raiders' camp". 2 optional "Free the villagers". 3 optional "Save the reeve's chest".
+**Opening talk**
 
-**Opening talk** (camera: start)
-- Oda: "Millbrook's bell never rang this morning."
-- Aldren: "Then somebody stopped it."
-- Hob: "Before breakfast, too. Wicked folk."
-- Oda: "Go gently, Warden. I'll mind the cart."
+- **Oda** — “Millbrook's bell never rang this morning.”
+- **Aldren** — “Then somebody stopped it.”
+- **Hob** — “Before breakfast, too. Wicked folk.”
+- **Oda** — “Go gently, Warden. I'll mind the cart.”
 
-**Triggers**
-```
-T0  Time 0            -> Show 0. Opening talk.
-T1  Reach shrine,hero -> Hob: "Orcs sat on the old stone. No manners."
-T2  Dead shrine       -> Aldren: "Raiders this far west? In daylight?"
-T3  Reach north,hero  -> Show 3. Hob: "That's the reeve's cart. It has visitors."
-T4  Dead cart         -> Done 3. Spawn Footman "Jory" 22,27. Chest opens (add. 3, 4).
-                         Jory: "I hid under it. Tactically."
-T5  Reach south,hero  -> Wat: "Don't hit me! I only grind the flour!"
-T6  Dead mill         -> Spawn Footman "Wat" 27,6.
-                         Wat: "I've a spear now. Which end goes first?"
-T7  Reach village,hero-> Aldren: "Cold hearths. Every door left open."
-                         Hob: "Porridge still in the pot. Criminal."
-T8  Reach bell,hero   -> Done 0. Show 1, Show 2. Reveal pen.
-                         Aldren: "The rope is cut. Someone wanted quiet."
-                         Villager: "Up here! In the pen! Is that the Warden?"
-T9  Reach pen,hero    -> Done 2. Spawn 2 Peasants 35,27. Gate opens (add. 3).
-                         Villager: "They marched the rest off to the reeds."
-T10 Reach camp,hero   -> Hob: "Their supper's on. Smells better than ours."
-T11 Dead camp         -> Done 1. Reveal trail. Spawn Nera the Pathfinder 54,24.
-                         Closing talk.
-T12 After T11, 40 s   -> Win.
-```
+**Lines along the way**
 
-**Closing talk** (camera: trail)
-- Aldren: "Look at this axe. Not one notch in it."
-- Nera: "New iron. Odd thing for a raider to carry."
-- Aldren: "And who might you be?"
-- Nera: "Nera. My brother rang that bell."
-- Aldren: "Then we follow them. Together."
+- **Hob** — “Orcs sat on the old stone. No manners.”
+- **Aldren** — “Raiders this far west? In daylight?”
+- **Hob** — “That's the reeve's cart. It has visitors.”
+- **Jory** — “I hid under it. Tactically.”
+- **Wat** — “Don't hit me! I only grind the flour!”
+- **Wat** — “I've a spear now. Which end goes first?”
+- **Aldren** — “Cold hearths. Every door left open.”
+- **Aldren** — “The rope is cut. Someone wanted quiet.”
+- **Villager** — “Up here! In the pen! Is that the Warden?”
+- **Villager** — “The others went up the valley. Toward the reeds.”
+- **Hob** — “Uphill. With orcs it is always uphill.”
+- **Aldren** — “Pots and spoons. They loot like movers.”
+- **Hob** — “Their supper's on. Smells better than ours.”
+- **Rukk** — “More porters! Good. Sacks don't carry themselves.”
+- **Hob** — “Cold water. Even my feet are grateful.”
 
-**Loss.** Aldren falls. (Jory, Wat, Hob and the villagers may fall without loss.)
+Hob’s roadside lines are suppressed after he falls. The pen call is skipped if the villagers are already free. The first cart and mill lines are skipped after their guards have been cleared. Hob’s first line at the standing stone and his supper line are skipped after their respective encounters.
+
+**Closing talk**
+
+- **Aldren** — “Look at this axe. Not one notch in it.”
+- **Nera** — “New iron. Odd thing for a raider to carry.”
+- **Aldren** — “And who might you be?”
+- **Nera** — “Nera. My brother rang that bell.”
+- **Aldren** — “Then we follow them. Together.”
 
 ## Mission 2: Eyes in the Reeds
 
