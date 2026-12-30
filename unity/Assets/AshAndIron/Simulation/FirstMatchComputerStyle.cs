@@ -77,10 +77,11 @@ namespace AshAndIron.Game.Rules
         }
 
         // Counter strikes back: while the base is attacked, the next wave is brought forward to shortly after the last attacker is gone.
+        // AI-510: set again on every think of the attack, so the delay counts from the last one with an attacker still there.
         const int StrikeBackTicks = 200;
-        static void StrikeBack(MatchState s, MatchUnit hall, int due)
+        static void StrikeBack(MatchState s, MatchUnit hall)
         {
-            if (StyleOf(s) == ComputerStrategy.Counter && due > s.tick + StrikeBackTicks) hall.work = s.tick + StrikeBackTicks;
+            if (StyleOf(s) == ComputerStrategy.Counter) hall.work = s.tick + StrikeBackTicks;
         }
 
         static bool WatchesHeavies(MatchState s) => s.seats != null && (s.seats.difficulty == MatchSetup.Hard || StyleOf(s) == ComputerStrategy.Counter);

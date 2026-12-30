@@ -1,8 +1,9 @@
 using AshAndIron.Game.Rules;
+using AshAndIron.QuantumData;
 
 namespace AshAndIron.Game
 {
-    // AI-483: one short line per soldier that says what it can do, never what it beats (AI-052: today's rules have no counters).
+    // AI-483: one short line per soldier. Counter claims come from the combat table.
     // Words by hand, compared within the race's own soldiers; the reach in cells is read from the table (with Ranged Reach research).
     // The unit_lines fixture checks every phrase against the rule tables, so a changed number that breaks a claim fails there.
     public static class FirstMatchUnitLines
@@ -18,9 +19,19 @@ namespace AshAndIron.Game
 
         public static string Of(MatchState s, int team, string kind) => Of(kind, FirstMatchProgression.RangeBonus(s, team, kind));
 
+        static string CounterLine(string kind)
+        {
+            int race = FirstMatchRaces.RaceIndex(FirstMatchRaces.OwnerRace(kind));
+            int role = (int?)FirstMatchRaces.RoleOf(kind) ?? -1;
+            return SoldierCounters.Bonus(race, role, (int)Role.Blade) > 0 ? "Strong vs close troops" : "";
+        }
+
+
         // "" for heroes, workers, scouts, ships and buildings.
         public static string Of(string kind, int rangeBonus = 0)
         {
+            string counter = CounterLine(kind);
+            if (counter.Length > 0) return counter;
             if (FirstMatchRaces.IsSiege(kind)) return Wrecks;
             switch (kind)
             {

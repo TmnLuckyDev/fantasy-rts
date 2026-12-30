@@ -150,7 +150,7 @@ namespace AshAndIron.QuantumSim.Driver
                 if (RoomText(RoundProperty) != match.RoundId.ToString("N")) { GiveUp(Over, "other round"); return; }
                 if (c.CurrentRoom.CustomProperties.ContainsKey(ForfeitProperty)) { GiveUp(Over, "forfeited", true); return; }
                 if (peer == null) { GiveUp(Over, "nobody to sync from"); return; } // both away = no result
-                if (!RoomSetup.TryParse(RoomText("cfg"), out var joined, out var bad)) { GiveUp(bad, "setup"); return; }
+                if (!RoomSetup.TryParse(RoomText("cfg"), out var joined, out var bad, AshAndIron.QuantumData.SoldierCounters.Fingerprint)) { GiveUp(bad, "setup"); return; }
                 opponentActor = peer.ActorNumber;
                 setup = joined;
                 bool returningHost = c.LocalPlayer.ActorNumber == RoomHost.CreatorActor;

@@ -82,7 +82,7 @@ namespace AshAndIron.Game
 
         void Start()
         {
-            Application.targetFrameRate=30;FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
+            Application.targetFrameRate=30;FirstMatchStartCost.Reset();FirstMatchStartCost.ReadOption();FirstMatchStartCost.Watch=()=>StartCoroutine(WatchStart());FirstMatchStartCost.Begin("boot app_ms="+(Time.realtimeSinceStartup*1000f).ToString("F0"));
             Screen.orientation=ScreenOrientation.Portrait;
             touch=new FirstMatchTouch(FirstMatchGesture.TouchSlopFromDpi(Screen.dpi));
             StartWebCardTouch();
@@ -103,7 +103,7 @@ namespace AshAndIron.Game
             else NewMatch();
             telemetry?.Marker("LOAD_END");
             telemetry?.Marker("MATCH_READY");
-            FirstMatchStartCost.Mark("boot_done");StartCoroutine(WatchStart());
+            FirstMatchStartCost.Mark("boot_done");
         }
 
         // AI-489: the first frames of a start, as they are drawn.
@@ -198,7 +198,7 @@ namespace AshAndIron.Game
             if(state!=null&&session==null&&FirstMatchOrcShowcase.On)FirstMatchOrcShowcase.Add(state); // AI-313e: ?oshow=1 developer showcase (Orc atlas units)
             ResetNewMatchInput();
             if(state!=null)ObserveIncome();
-            var lead=HeroNotice(state);if(lead.Length>0)ShowNotice(lead,Time.unscaledTime+HeroNoticeSeconds); // AI-459
+            var lead=ColourNews()+HeroNotice(state);if(lead.Length>0)ShowNotice(lead,Time.unscaledTime+HeroNoticeSeconds); // AI-459
             CentreOnHome(); // AI-392: PLAY AGAIN and every new match
             if(state!=null&&session==null&&FirstMatchFxShowcase.On&&gameCamera!=null){var v=FirstMatchFxShowcase.View(state);gameCamera.transform.position=new Vector3(v.x,gameCamera.transform.position.y,v.y-CameraGroundForward);} // AI-400f: captures look at the stage
         }
@@ -273,6 +273,7 @@ namespace AshAndIron.Game
             if(paused)accumulator=0;
             if(armed.Length>0&&(paused||state.outcome.Length>0))Disarm();
             RefreshCard();
+            LossFrame(); // AI-514
             if(placing.Active&&GhostShown){presentation?.ShowGhost(placing.Kind,wallDragPreview?.x??placing.X,wallDragPreview?.y??placing.Y,ghostReason.Length==0);if(FirstMatchWalls.IsWall(placing.Kind)&&wallCells!=null&&wallCells.Length>1)presentation?.ShowWallLine(wallCells,placing.Kind);else presentation?.ShowWallLine(null);}else{wallCells=null;presentation?.HideGhost();}
             ZoomDevHooks();ClampCamera();RenderUnits();FirstMatchStartCost.Mark("accepts_orders");presentation?.UpdateTransient();
             GoalFrame(); // AI-419
@@ -533,7 +534,7 @@ namespace AshAndIron.Game
         // A clean tap (touch) or left click (mouse). The touch tap selects or orders (AI-110); the PC left click only selects (AI-127).
         void TryWorldTap(Vector2 point,bool append=false,bool mouse=false)
         {
-            if(IsHud(point))return;
+            if(IsHud(point)||VanishedSkillHit(point,Time.unscaledTime))return; // AI-514
             if(Rejoining){menuOpen=false;return;} // AI-482
             bool ownTap=OwnUnitAtPoint(point);tapOnOwnUnit=ownTap; // AI-370: a tap on an own unit selects it even with a building menu or sheet open
             if(SheetTap())return;
@@ -688,7 +689,7 @@ namespace AshAndIron.Game
         // AI-127 right click (release without a drag). The menu sheet and the placement ghost take it first, as a tap does.
         void TryMouseOrder(Vector2 point)
         {if(Rejoining)return;
-            if(IsHud(point))return;
+            if(IsHud(point)||VanishedSkillHit(point,Time.unscaledTime))return; // AI-514
             if(SheetTap())return;
             if(menuOpen){menuOpen=false;newUntil=-1f;return;}
             if(placing.Active){CancelPlacement();return;} // Phaser orderAt: a right click drops the ghost
@@ -990,7 +991,7 @@ namespace AshAndIron.Game
             {
                 Debug.Log("AI171_DISMISS units="+ids.Count+" reason="+(reason.Length>0?reason:"ok")+" tick="+state.tick);
                 if(text.Length>0){Reject(text,0,0,false);toast.Show(text,Time.unscaledTime);return;}
-                confirm="";Deselect();notice="Dismissed "+ids.Count+(ids.Count==1?" unit.":" units.");orderSeq++;telemetry?.Intent("hud",true,"order=Dismiss units="+ids.Count);Save();
+                heroLoss.Silence(ids);confirm="";Deselect();notice="Dismissed "+ids.Count+(ids.Count==1?" unit.":" units.");orderSeq++;telemetry?.Intent("hud",true,"order=Dismiss units="+ids.Count);Save();
             });
         }
 
@@ -1287,7 +1288,7 @@ namespace AshAndIron.Game
             if(flow!=null&&flow.Draw(Hud(),state,Time.unscaledTime))return; // AI-092 hook 4
             if(state==null)return;
             EnsureHudStyles();
-            var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.Scale);
+            var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.CssScale);
             // A hint press can arrive at IMGUI before or after Update has dismissed it.
             if(Event.current.type==EventType.MouseDown&&HoldHintGuiHit(h,Event.current.mousePosition))Event.current.Use();
             GuardEconomyGui(h);
@@ -1314,7 +1315,7 @@ namespace AshAndIron.Game
             if(h.Idle.width>0){ // AI-460: the IDLE chip is in the order row while nothing is selected
             if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
             DrawIdleChip(h.Idle,idleCount);}
-            if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.Scale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
+            if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.CssScale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
             if(!h.Short)DrawSelection(h);
             Locked(false);
             DrawMinimap(h);
@@ -1767,7 +1768,7 @@ namespace AshAndIron.Game
                 if(buildInfoKind.Length==0)GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),FirstMatchSheet.InfoHint,st);
                 else
                 {
-                    var info=FirstMatchSheet.PickInfo(state,buildInfoKind);int size=st.fontSize;if(FirstMatchComfort.LargeText){var c=new GUIContent(info);while(st.fontSize>FirstMatchHud.NormalFont(h.Scale)&&st.CalcHeight(c,l.InfoText.width)>l.InfoText.height)st.fontSize--;}
+                    var info=FirstMatchSheet.PickInfo(state,buildInfoKind);int size=st.fontSize;if(FirstMatchComfort.LargeText){var c=new GUIContent(info);while(st.fontSize>FirstMatchHud.NormalFont(h.CssScale)&&st.CalcHeight(c,l.InfoText.width)>l.InfoText.height)st.fontSize--;}
                     GUI.Label(l.InfoText,info,st);st.fontSize=size;
                     bool can=!paused&&FirstMatchSheet.TileReason(state,buildInfoKind).Length==0;
                     if(Btn(l.Build,FirstMatchSheet.BuildLabel,can?modeOnStyle:systemButtonStyle)&&can)BuildButtonTap(); // AI-432
@@ -2061,7 +2062,7 @@ namespace AshAndIron.Game
             if(FirstMatchCommandCard.IsTrainId(id))
             {
                 var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
-                string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().Scale),out trainFit); // AI-125
+                string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().CssScale),out trainFit); // AI-125
                 if(FirstMatchRaces.IsHero(kind)&&HeroTaken())return name+"\n<color=#D4C7AF>One hero</color>\n<color=#D4C7AF>at a time</color>"; // AI-475: why, not a price
                 string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
                 return name+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
@@ -2137,7 +2138,7 @@ namespace AshAndIron.Game
             }
 
             GUI.Label(new Rect(rect.x, rect.y, rect.width, lineHeight), title, resourceStyle);
-            if (limit >= 0 && amountWidth > rect.width)
+            if (limit >= 0 && amountWidth > rect.width + .5f) // AI-511: the tile is often cut to the amount's exact width; rounding must not split it
             {
                 GUI.Label(new Rect(rect.x, rect.y + lineHeight, rect.width, lineHeight), value + "/", resourceStyle);
                 GUI.Label(new Rect(rect.x, rect.y + 2 * lineHeight, rect.width, lineHeight), limit.ToString(), resourceStyle);

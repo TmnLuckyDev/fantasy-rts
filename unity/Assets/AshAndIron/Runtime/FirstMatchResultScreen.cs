@@ -9,7 +9,7 @@ namespace AshAndIron.Game
 
     public struct ResultLayout
     {
-        public Rect Title, Detail, Time, Header, Note, PlayAgain, Menu, Easier, Rematch, RematchNote, CancelRematch;
+        public Rect Title, Detail, Time, Header, Note, PlayAgain, Menu, Easier, Rematch, RematchNote, CancelRematch, RematchDead;
         public Rect[] Rows;
         public Rect Medal0, Medal1, Medal2, GoalLine, Art, Verdict; // AI-472
         public Rect Panel; // AI-488: the offline end screen's frame
@@ -122,7 +122,7 @@ namespace AshAndIron.Game
         {
             if (!online) return Ending(h, easier, medals, goalLine, note); // AI-472
             var l = new ResultLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), rowH = Mathf.Max(28f, fu * 1.9f);
+            float fu = FirstMatchHud.FontUnits(h.CssScale), rowH = Mathf.Max(28f, fu * 1.9f);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(460)), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
             l.Title = new Rect(x, y, w, fu * 2.6f); y = l.Title.yMax;
             l.Detail = new Rect(x, y, w, fu * 3.2f); y = l.Detail.yMax; // AI-093 step 4: two lines (matchup and difficulty, then the fallen hall)
@@ -130,24 +130,24 @@ namespace AshAndIron.Game
             l.Header = new Rect(x, y, w, rowH); y = l.Header.yMax;
             l.Rows = new Rect[8];
             for (int i = 0; i < 8; i++) { l.Rows[i] = new Rect(x, y, w, rowH); y = l.Rows[i].yMax; }
-            float bw = (w - 8) / 2f;
-            float control = Mathf.Max(h.ControlH, 48f / h.Scale);
+            float control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss);
             bool waiting = rematch == RematchStatus.Waiting;
-            bool offer = OffersRematch(rematch);
-            bool showNote = RematchText(rematch).Length > 0;
+            bool dead = waiting || rematch == RematchStatus.Starting;
             y = l.Rows[7].yMax + 12;
-            float controlsHeight = control + (showNote ? 4 + control : 0) + (waiting ? control : 0);
+            // AI-514: three slots that are the same in every state, so nothing moves under a second tap: REMATCH (dead while waiting),
+            // then CANCEL or the note, then BACK TO MENU.
+            float controlsHeight = 3 * control + 8;
             if (y + controlsHeight + 12 > h.Height - h.InsetB)
             {
                 l.Header = Rect.zero;
                 l.Rows = System.Array.Empty<Rect>();
                 y = l.Time.yMax + 8;
             }
-            if (offer) l.Rematch = new Rect(x, y, bw, control);
-            l.Menu = offer ? new Rect(x + bw + 8, y, bw, control) : new Rect(x, y, w, control);
-            if (showNote) l.RematchNote = new Rect(x, l.Menu.yMax + 4, w, control - 4);
-            if (waiting) l.CancelRematch = new Rect(x, l.RematchNote.yMax + 4, w, control);
-            l.Bottom = Mathf.Max(l.Menu.yMax, l.RematchNote.yMax, l.CancelRematch.yMax) + 12;
+            var action = new Rect(x, y, w, control); var middle = new Rect(x, action.yMax + 4, w, control);
+            if (OffersRematch(rematch)) l.Rematch = action; else if (dead) l.RematchDead = action;
+            if (waiting) l.CancelRematch = middle; else if (!dead && RematchText(rematch).Length > 0) l.RematchNote = middle;
+            l.Menu = new Rect(x, middle.yMax + 4, w, control);
+            l.Bottom = l.Menu.yMax + 12;
             return l;
         }
 
@@ -156,9 +156,9 @@ namespace AshAndIron.Game
         static ResultLayout Ending(HudLayout h, bool third, int medals, bool goalLine, bool note)
         {
             var l = new ResultLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale);
+            float fu = FirstMatchHud.FontUnits(h.CssScale), control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(420)), x = h.InsetL + (inner - w) * .5f, room = h.Height - h.InsetT - h.InsetB - 20;
-            float titleH = fu * 2.55f, verdictH = fu * 2.6f, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
+            float titleH = fu * 2.55f, verdictH = fu * 2.6f + 1, smallH = fu * 1.45f, medalH = medals > 0 ? fu * 5f + 6 : 0, lineH = goalLine ? fu * 1.5f : 0;
             float buttonsH = 8 + control + (third ? 8 + control : 0), noteH = note ? fu * 2.6f : 0, rowFull = fu * 1.45f, rowLeast = fu * 1.15f, artLeast = 48, artMost = 150;
             float fixedH = titleH + verdictH + 2 * smallH + medalH + lineH + buttonsH + noteH + 10;
             float row = Mathf.Clamp((room - fixedH - artLeast) / 9f, rowLeast, rowFull), art = Mathf.Clamp(room - fixedH - 9 * row, artLeast, artMost);
@@ -194,10 +194,10 @@ namespace AshAndIron.Game
         static ResultLayout WideEnding(HudLayout h, bool third, int medals, bool goalLine, bool note)
         {
             var l = new ResultLayout();
-            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), control = Mathf.Max(h.ControlH, 48f / h.Scale), inner = h.Width - h.InsetL - h.InsetR;
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.CssScale), control = Mathf.Max(h.ControlH, 48f * h.UnitsPerCss), inner = h.Width - h.InsetL - h.InsetR;
             float pw = Mathf.Min(inner - 36 * u, 700 * u), x = h.InsetL + (inner - pw) * .5f, g = 16 * u, col = (pw - g) * .5f, rx = x + col + g;
             float top = h.InsetT + 8 * u, bottom = h.Height - h.InsetB - 8 * u, room = bottom - top;
-            float titleH = fu * 2.3f, verdictH = fu * 2.6f, smallH = fu * 1.3f, buttonsH = control + (third ? vgap(u) + control : 0);
+            float titleH = fu * 2.3f, verdictH = fu * 2.6f + 1, smallH = fu * 1.3f, buttonsH = control + (third ? vgap(u) + control : 0);
             float art = Mathf.Clamp(room - titleH - verdictH - 2 * smallH - buttonsH - vgap(u), 0, 90 * u);
             float y = top + Mathf.Max(0, (room - (titleH + art + verdictH + 2 * smallH + vgap(u) + buttonsH)) * .5f);
             l.Title = new Rect(x, y, col, titleH); y += titleH;

@@ -129,7 +129,7 @@ namespace AshAndIron.Game
         {
             float now = Time.unscaledTime;
             damageHudStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, padding = new RectOffset(), clipping = TextClipping.Overflow };
-            int font = FirstMatchHud.FontUnits(h.Scale);
+            int font = FirstMatchHud.FontUnits(h.CssScale);
             var before = GUI.color;
             for (int i = 0; i < combatHud.Numbers.Length; i++)
             {
@@ -156,7 +156,7 @@ namespace AshAndIron.Game
             var left = fx.CastNameUntil - FirstMatchCombatFx.Clock(Time.unscaledTime);
             if (left <= 0f || !views.TryGetValue(fx.CastUnit, out var view) || view == null || !view.activeSelf) return;
             castStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, padding = new RectOffset(), clipping = TextClipping.Overflow, wordWrap = false };
-            castStyle.fontSize = Mathf.RoundToInt(FirstMatchHud.FontUnits(h.Scale) * 1.2f);
+            castStyle.fontSize = Mathf.RoundToInt(FirstMatchHud.FontUnits(h.CssScale) * 1.2f);
             var at = CombatPoint(h, view.transform.position.x, view.transform.position.z, view.transform.position.y);
             float w = castStyle.fontSize * 12f, height = castStyle.fontSize * 1.4f;
             var box = new Rect(Mathf.Clamp(at.x - w / 2f, land.xMin, Mathf.Max(land.xMin, land.xMax - w)), at.y + .9f * UnitsPerWorld(h), w, height); // under the feet and clear of the fighters: the sign has the air above

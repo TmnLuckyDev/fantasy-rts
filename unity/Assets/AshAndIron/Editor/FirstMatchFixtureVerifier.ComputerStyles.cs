@@ -104,6 +104,10 @@ public static partial class FirstMatchFixtureVerifier
         True(FirstMatchComputer.NextAssault(counter) > counter.tick + 1000, "AI-136: Counter's first wave is far off");
         soldier.x = hall.x - 3; soldier.y = hall.y; FirstMatchSimulation.ThinkComputer(counter);
         Equal(counter.tick + 200, FirstMatchComputer.NextAssault(counter), "AI-136: an attack on a Counter base brings its wave forward");
+        counter.tick += 400; FirstMatchSimulation.ThinkComputer(counter);
+        Equal(counter.tick + 200, FirstMatchComputer.NextAssault(counter), "AI-510: while the attacker stays, the delay has not begun");
+        soldier.x = 2; soldier.y = 2; int due = FirstMatchComputer.NextAssault(counter); counter.tick += 100; FirstMatchSimulation.ThinkComputer(counter);
+        Equal(due, FirstMatchComputer.NextAssault(counter), "AI-510: once it has left, the delay runs out");
         Debug.Log("AI136_STYLES first/waves/army/workers/towers " + string.Join(" ", rows));
         keys.Append(" computer_styles=1");
     }
@@ -139,7 +143,7 @@ public static partial class FirstMatchFixtureVerifier
                 foreach (var count in new[] { 2, 5 })
                 {
                     var h = FirstMatchHud.Compute(size.x * ratio, size.y * ratio, new Rect(0, 0, size.x * ratio, size.y * ratio), ratio);
-                    var l = FirstMatchPick.Compute(h, PickKind.Opponent, 5, false, count); float fu = FirstMatchHud.FontUnits(h.Scale), css = h.Scale / ratio;
+                    var l = FirstMatchPick.Compute(h, PickKind.Opponent, 5, false, count); float fu = FirstMatchHud.FontUnits(h.CssScale), css = h.Scale / ratio;
                     string at = "AI-136: " + size + " @" + ratio + " styles " + count + (big ? " large " : " ");
                     True(l.Panel.y >= -.01f && l.Panel.yMax <= h.Height + .01f, at + "the sheet is on the screen");
                     foreach (var r in l.Rows) True(r.height * css >= 47.9f && r.yMax <= l.Styles[0].y + .01f, at + "a race row is 48 dp and above the styles, " + r.size * css);

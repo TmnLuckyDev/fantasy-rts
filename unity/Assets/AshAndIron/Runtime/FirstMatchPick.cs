@@ -112,7 +112,7 @@ namespace AshAndIron.Game
         public static PickLayout Compute(HudLayout h, PickKind kind, int count, bool note, int styles = 0)
         {
             var l = new PickLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, pad = 12, g = 6;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, pad = 12, g = 6;
             bool landscape = h.Width > h.Height;
             l.Columns = landscape ? 2 : 1;
             float pw = Mathf.Min(inner - 16, landscape ? 1200 : 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad;

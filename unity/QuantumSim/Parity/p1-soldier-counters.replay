@@ -1,0 +1,13 @@
+AIREPLAY 1
+setup human orc normal nocomputer
+settings first-land 500 180,110,60 0,0,0 0,0,0 0
+ticks 200
+every 5
+spawn 0 Polearm 16 4
+spawn 1 Blade 17 4
+spawn 0 Ranged 16 12
+spawn 1 Polearm 19 12
+spawn 0 Blade 16 20
+spawn 1 Ranged 17 20
+spawn 0 Heavy 19 5
+spawn 1 Siege 20 5

@@ -230,7 +230,7 @@ public static partial class FirstMatchFixtureVerifier
             {
                 FirstMatchComfort.LargeText = on;
                 var h = FirstMatchHud.WithMapShape(FirstMatchHud.Compute(w, ht, new Rect(0, 0, w, ht)), mapW, mapH);
-                int size = FirstMatchHud.FontUnits(h.Scale);
+                int size = FirstMatchHud.FontUnits(h.CssScale);
                 float Width(string text)
                 {
                     font.RequestCharactersInTexture(text, size, FontStyle.Bold); float sum = 0f;

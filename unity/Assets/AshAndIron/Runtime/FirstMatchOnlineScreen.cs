@@ -22,11 +22,15 @@ namespace AshAndIron.Game
         public const string FirstLandInfo = "Create a room and send its code, or join with a code. First Land is offline only, so your room uses Ashford Classic.";
         public static string Info(string map) => map == AshAndIron.Game.Rules.FirstMatchSettings.FirstLand ? FirstLandInfo : MenuInfo;
 
-        public static OnlineLayout Compute(HudLayout h, OnlineStep step)
+        public const string LinkTitle = "Join your friend", LinkText = "Tap JOIN to enter your friend's room.";
+
+        // AI-509: `link` is the join page an invite link opens: the code, one line, JOIN and MAIN MENU, no keypad (Keys stays null).
+        public static OnlineLayout Compute(HudLayout h, OnlineStep step, bool link = false)
         {
+            link &= step == OnlineStep.Join;
             var l = new OnlineLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16, prim = Mathf.Max(56, ctl + 8);
-            float pw = Mathf.Min(inner - 32, h.Wide(step == OnlineStep.Join ? 760 : 420)), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, x0 = x + pad, titleH = fu * 2.2f;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16, prim = Mathf.Max(56, ctl + 8);
+            float pw = Mathf.Min(inner - 32, h.Wide(step == OnlineStep.Join && !link ? 760 : 420)), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, x0 = x + pad, titleH = fu * 2.2f;
             float y = pad; // relative to the panel top
             l.Title = new Rect(x0, y, w0, titleH); y += titleH + 6;
             if (step == OnlineStep.Menu)
@@ -35,6 +39,14 @@ namespace AshAndIron.Game
                 l.Primary = new Rect(x0, y, w0, prim); y += prim + g;
                 l.Secondary = new Rect(x0, y, w0, ctl); y += ctl + g;
                 float mapW = (w0 - g) * .66f; l.Map = new Rect(x0, y, mapW, ctl); l.Tertiary = new Rect(x0 + mapW + g, y, w0 - mapW - g, ctl); y += ctl;
+            }
+            else if (link)
+            {
+                l.Code = new Rect(x0, y, w0, Mathf.Max(72, fu * 4.6f)); y += l.Code.height + g;
+                l.Info = new Rect(x0, y, w0, fu * 2.6f); y += fu * 2.6f + g;
+                float touch = Mathf.Max(ctl, 48f * Mathf.Max(1f, h.PxPerCss) / h.Scale); // 48 CSS px on the narrowest phones too
+                l.Go = new Rect(x0, y, w0, Mathf.Max(prim, touch)); y += l.Go.height + g;
+                l.Cancel = new Rect(x0, y, w0, touch); y += touch;
             }
             else if (step == OnlineStep.Join)
             {
@@ -78,7 +90,7 @@ namespace AshAndIron.Game
             {
                 case AshAndIron.Game.View.RoomPhase.Connecting: return "Connecting to the game servers...";
                 case AshAndIron.Game.View.RoomPhase.Failed: return error.Length > 0 ? error : "Something went wrong.";
-                case AshAndIron.Game.View.RoomPhase.Waiting: return host ? "Waiting for your opponent. Send them the code above." : players < 2 ? AshAndIron.Game.View.RoomHost.Left : "Checking the room...";
+                case AshAndIron.Game.View.RoomPhase.Waiting: return host ? "Waiting for your opponent. Send them the link or the code." : players < 2 ? AshAndIron.Game.View.RoomHost.Left : "Checking the room...";
                 case AshAndIron.Game.View.RoomPhase.Lobby: return localReady ? "You are ready. Waiting for your opponent to be ready." : opponentReady ? "Your opponent is ready. Tap READY to start." : "Your opponent joined. Tap READY when you are.";
                 case AshAndIron.Game.View.RoomPhase.Starting: return "Both ready. Starting the match...";
                 case AshAndIron.Game.View.RoomPhase.Running: return "Starting the match...";

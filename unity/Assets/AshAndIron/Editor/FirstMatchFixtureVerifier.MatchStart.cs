@@ -29,7 +29,27 @@ public static partial class FirstMatchFixtureVerifier
             var world = GameObject.Find("world"); if (world != null) UnityEngine.Object.DestroyImmediate(world);
             UnityEngine.Object.DestroyImmediate(camera.gameObject); FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged;
         }
+        MatchStartLogEnds();
         keys.Append(" match_start=1");
+    }
+
+    // AI-510: the start log is off unless the developer option asks for it, and it ends a few frames after the start, not with the match.
+    static void MatchStartLogEnds()
+    {
+        var watch = FirstMatchStartCost.Watch; bool asked = FirstMatchStartCost.Asked;
+        try
+        {
+            int started = 0; FirstMatchStartCost.Reset(); FirstMatchStartCost.Watch = () => started++;
+            FirstMatchStartCost.Asked = false; FirstMatchStartCost.Begin("launch"); True(!FirstMatchStartCost.Active && started == 0, "match_start: without the developer option nothing is watched");
+            FirstMatchStartCost.Asked = true; FirstMatchStartCost.Begin("launch"); True(FirstMatchStartCost.Active && started == 1, "match_start: a launch is watched");
+            for (int i = 0; i < 20; i++) True(FirstMatchStartCost.Drawn(), "match_start: the frames of the tap lock are not counted");
+            FirstMatchStartCost.Mark("accepts_orders"); int after = 0; while (after < 100 && FirstMatchStartCost.Drawn()) after++;
+            True(after == 5 && !FirstMatchStartCost.Active, "match_start: the log ends six frames after the first order can be given, got " + (after + 1));
+            FirstMatchStartCost.Begin("launch"); True(started == 2, "match_start: the next launch is watched again");
+            int drawn = 0; while (drawn < 10000 && FirstMatchStartCost.Drawn()) drawn++;
+            True(drawn < 600 && !FirstMatchStartCost.Active, "match_start: a launch that never takes orders ends too");
+        }
+        finally { FirstMatchStartCost.Reset(); FirstMatchStartCost.Watch = watch; FirstMatchStartCost.Asked = asked; }
     }
 
     static List<string> MatchStartScene() => GameObject.Find("world").GetComponentsInChildren<Transform>(true)

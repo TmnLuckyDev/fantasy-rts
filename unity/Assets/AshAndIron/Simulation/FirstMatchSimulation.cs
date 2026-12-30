@@ -1544,8 +1544,8 @@ namespace AshAndIron.Game.Rules
         }
 
         // What the arrow `m` would do to `b` if it landed now (same terms as Hit).
-        public static int ArrowDamage(MatchState s, MatchMissile m, MatchUnit b)
-        { int hp = b.hp; return FirstMatchKits.MarkDamage(s, m.team, m.kind, b, FirstMatchCombat.ApplyHit(m.kind, b.kind, ref hp, HitBonusSum(s, m.team, m.kind, b, MissilePower(s, m), m.attacker), FirstMatchAbilities.IncomingPercent(s, b))); }
+        public static int ArrowDamage(MatchState s, MatchMissile m, MatchUnit b) =>
+            CounterDamage(m.kind, b.kind, HitDamage(s, m.team, m.kind, b, MissilePower(s, m), m.attacker));
 
         public static bool Covered(MatchState s, MatchUnit b) => b.hp > 0 && PendingDamage(s, b) >= b.hp;
 
@@ -1637,7 +1637,7 @@ namespace AshAndIron.Game.Rules
             foreach (var (a, b, damage) in strikes)
             {
                 if (b.hp <= 0) continue;
-                ApplyDamage(s, a.team, a.kind, b, damage, a.id);
+                ApplyDamage(s, a.team, a.kind, b, CounterDamage(a.kind, b.kind, damage), a.id);
                 int splash = FirstMatchKits.CleaveDamage(s, a.team, a.kind, damage); // AI-301d
                 bool ogre = a.kind == FirstMatchRaces.Ogre;
                 if (ogre) splash = FirstMatchCombat.Scaled(damage, FirstMatchRaces.OgreCleavePercent);
@@ -1698,7 +1698,10 @@ namespace AshAndIron.Game.Rules
         }
 
         static void Damage(MatchState s, int team, string kind, MatchUnit b, int extra = 0, int attacker = 0) =>
-            ApplyDamage(s, team, kind, b, HitDamage(s, team, kind, b, extra, attacker), attacker);
+            ApplyDamage(s, team, kind, b, CounterDamage(kind, b.kind, HitDamage(s, team, kind, b, extra, attacker)), attacker);
+
+        public static int CounterDamage(string attacker, string target, int damage) =>
+            AshAndIron.QuantumData.SoldierCounters.Adjust(FirstMatchRaces.RaceIndex(FirstMatchRaces.OwnerRace(attacker)), (int?)FirstMatchRaces.RoleOf(attacker) ?? -1, (int?)FirstMatchRaces.RoleOf(target) ?? -1, damage);
 
         static void ApplyDamage(MatchState s, int team, string kind, MatchUnit b, int damage, int attacker)
         {
