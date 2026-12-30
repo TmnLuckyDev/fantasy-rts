@@ -37,14 +37,17 @@ public static partial class FirstMatchFixtureVerifier
         return run;
     }
 
+    const int NaturalScoutWindow = 9600;
+
     static int NaturalFirstScout(string difficulty)
     {
         var s = DeterminismStart(difficulty);
-        while (s.tick < 9600) { DeterminismStep(s); if (s.computerMemory.scoutId != 0) return s.tick; }
+        var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        while (s.tick < NaturalScoutWindow && s.outcome.Length == 0) { StepWithRaidsRepelled(s, home); if (s.computerMemory.scoutId != 0) return s.tick; }
         return -1;
     }
 
-    static void VerifyComputerTuning(System.Text.StringBuilder keys)
+    static void VerifyComputerTuning(System.Text.StringBuilder keys, IReadOnlyDictionary<string, int> naturalScoutTicks = null)
     {
         var fall = new Dictionary<string, TuneRun>(); var held = new Dictionary<string, TuneRun>();
         foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
@@ -62,8 +65,13 @@ public static partial class FirstMatchFixtureVerifier
         True(he.Army5 < hn.Army5 && hn.Army5 < hh.Army5, "AI-353f: a bigger army at minute 5 on a harder level (" + he.Army5 + ", " + hn.Army5 + ", " + hh.Army5 + ")");
         True(he.Army8 < hn.Army8 && hn.Army8 < hh.Army8, "AI-353f: a bigger army at minute 8 on a harder level (" + he.Army8 + ", " + hn.Army8 + ", " + hh.Army8 + ")");
         // AI-353g: the scout now needs only one idle unit above Guard. Natural passive run on the AI-373 setup (invulnerable Hall, raiders beaten at its door, so no wave stays live): Easy never scouts, Normal and Hard send one.
-        var nat = new Dictionary<string, int>();
-        foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard }) nat[d] = NaturalFirstScout(d);
+        // The current-plan escalation matches already cover the same opening and scout window.
+        var nat = naturalScoutTicks ?? new Dictionary<string, int>
+        {
+            [MatchSetup.Easy] = NaturalFirstScout(MatchSetup.Easy),
+            [MatchSetup.Normal] = NaturalFirstScout(MatchSetup.Normal),
+            [MatchSetup.Hard] = NaturalFirstScout(MatchSetup.Hard)
+        };
         Debug.Log("AI353G_NATURAL_SCOUT natural_first easy=" + nat[MatchSetup.Easy] + " normal=" + nat[MatchSetup.Normal] + " hard=" + nat[MatchSetup.Hard]);
         True(nat[MatchSetup.Easy] < 0, "AI-353g: Easy never scouts (" + nat[MatchSetup.Easy] + ")");
         True(nat[MatchSetup.Normal] > 0 && nat[MatchSetup.Normal] < 9600, "AI-353g: a natural Normal scout leaves within 9600 ticks (natural_first=" + nat[MatchSetup.Normal] + ")");
@@ -74,9 +82,9 @@ public static partial class FirstMatchFixtureVerifier
     // One passive-vs-computer run on an invulnerable Hall, raiders beaten at its door (the AI-373 setup, so waves keep coming and scouts can leave).
     static MatchState DeterminismStart(string difficulty) => Ai135Passive(MatchSetup.Human, difficulty);
 
-    static void DeterminismStep(MatchState s)
+    static void StepWithRaidsRepelled(MatchState s, MatchUnit home)
     {
-        const int c = FirstMatchRaces.ComputerTeam; var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        const int c = FirstMatchRaces.ComputerTeam;
         FirstMatchSimulation.Step(s); home.hp = FirstMatchProgression.MaxHp(s, home);
         s.units.RemoveAll(u => u.team == c && u.hp > 0 && u.order == "Raid" && (u.x - home.x) * (u.x - home.x) + (u.y - home.y) * (u.y - home.y) < 64);
     }
@@ -90,35 +98,50 @@ public static partial class FirstMatchFixtureVerifier
         if (FirstMatchSimulation.Issue(s, c, pick.id, "Move", x0, y0, 0) != "") return; var m = FirstMatchComputerMemory.Writable(s); m.scoutId = pick.id; m.scoutAt = s.tick;
     }
 
-    static ulong DeterminismRun(string difficulty, int ticks, int saveAt, out string note)
+    const int ScriptedScoutTick = 2500;
+
+    static ulong DeterminismRun(MatchState s, int ticks, int saveAt, out string save, out string note)
     {
-        var s = DeterminismStart(difficulty); note = "";
+        save = null; note = "";
+        var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        // A save taken at the scout tick already contains the order.
+        bool scoutPending = s.tick < ScriptedScoutTick;
         while (s.tick < ticks)
         {
-            if (s.tick == 2500) SendScout(s);
+            if (scoutPending && s.tick == ScriptedScoutTick) SendScout(s);
             if (s.tick == saveAt)
             {
                 note = "scout=" + s.computerMemory.scoutId + " scoutAt=" + s.computerMemory.scoutAt + " memory=" + s.computerMemory.version;
-                var loaded = JsonUtility.FromJson<MatchState>(JsonUtility.ToJson(s)); True(MatchSaveStore.IsValid(loaded), "AI-353f: the " + difficulty + " mid-run save is valid"); s = loaded;
+                save = JsonUtility.ToJson(s);
             }
-            DeterminismStep(s);
+            StepWithRaidsRepelled(s, home);
         }
         return MatchHash.Compute(s);
     }
 
+    static ulong DeterminismResume(string difficulty, int ticks, string save)
+    {
+        var loaded = JsonUtility.FromJson<MatchState>(save);
+        True(MatchSaveStore.IsValid(loaded), "AI-353f: the " + difficulty + " mid-run save is valid");
+        return DeterminismRun(loaded, ticks, -1, out _, out _);
+    }
+
     static void VerifyComputerDeterminism(System.Text.StringBuilder keys)
     {
-        string note, ignore; ulong a = DeterminismRun(MatchSetup.Normal, 6000, -1, out ignore), b = DeterminismRun(MatchSetup.Normal, 6000, -1, out ignore);
-        Equal(a, b, "AI-353f: two Normal runs of 6000 ticks end on one hash");
         // Measured (AI-353f): in a passive run the computer never has a surplus unit while a wave is near due, so its scout never leaves by itself. At tick 2500 the fixture sends the lowest-id idle fighter
         // on the computer's own scout order (a plain Move to the stalest approach sector, scoutId and scoutAt written), identically in every run; the save is taken right after.
-        const int saveAt = 2500;
-        ulong c = DeterminismRun(MatchSetup.Normal, 6000, saveAt, out note); Equal(a, c, "AI-353f: a save and load at tick " + saveAt + " ends on the uninterrupted hash (" + note + ")");
+        const int saveAt = ScriptedScoutTick;
+        ulong a = DeterminismRun(DeterminismStart(MatchSetup.Normal), 6000, saveAt, out string save, out string note);
+        ulong b = DeterminismRun(DeterminismStart(MatchSetup.Normal), 6000, -1, out _, out _);
+        Equal(a, b, "AI-353f: two Normal runs of 6000 ticks end on one hash");
+        ulong c = DeterminismResume(MatchSetup.Normal, 6000, save); Equal(a, c, "AI-353f: a save and load at tick " + saveAt + " ends on the uninterrupted hash (" + note + ")");
         True(note.Contains("memory=1") && !note.Contains("scout=0 "), "AI-353f: the save carried a scout and written memory (" + note + ")");
         string line = "AI353F_DETERMINISM normal=" + a.ToString("x16") + " resumed=" + c.ToString("x16") + " save_at=" + saveAt + " " + note;
         foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Hard })
         {
-            int ticks = d == MatchSetup.Hard ? 3000 : 3600; ulong x = DeterminismRun(d, ticks, -1, out ignore), y = DeterminismRun(d, ticks, ticks / 2, out note);
+            int ticks = d == MatchSetup.Hard ? 3000 : 3600;
+            ulong x = DeterminismRun(DeterminismStart(d), ticks, ticks / 2, out save, out _);
+            ulong y = DeterminismResume(d, ticks, save);
             Equal(x, y, "AI-353f: a " + d + " save and load at tick " + ticks / 2 + " ends on the uninterrupted hash"); line += " " + d + "=" + x.ToString("x16");
         }
         Debug.Log(line);

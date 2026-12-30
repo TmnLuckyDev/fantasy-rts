@@ -106,7 +106,9 @@ namespace AshAndIron.Game.Rules
         {
             var block = s.abilities; if (block == null || block.version == 0 || block.timers == null || block.timers.Count == 0) return;
             var flying = s.missiles?.list;
-            block.timers.RemoveAll(t => t == null || !s.units.Exists(u => u.id == t.unit && u.hp > 0) && (flying == null || !flying.Exists(m => m != null && m.attacker == t.unit)));
+            block.timers.RemoveAll(t => t == null || !s.units.Exists(u => u.id == t.unit && u.hp > 0)
+                && !(s.ferry?.cargo?.Exists(u => u.id == t.unit && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) ?? false)
+                && (flying == null || !flying.Exists(m => m != null && m.attacker == t.unit)));
         }
 
         // ---- AI-161b: the lasting-effect hooks (Phaser match.ts activeSkill(unit) = tick < abilityActiveUntil, read at the rule) ----

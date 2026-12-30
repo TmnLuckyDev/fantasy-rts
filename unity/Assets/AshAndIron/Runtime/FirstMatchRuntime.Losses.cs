@@ -23,21 +23,13 @@ namespace AshAndIron.Game
         {
             if (s != match) { Reset(); match = s; }
             if (s == null || s.tick <= 0 || s.outcome.Length > 0) return "";
-            var alive = OwnHero(s);
+            var alive = FirstMatchHeroes.LivingHero(s, FirstMatchRaces.PlayerTeam);
             if (alive != null) { hero = alive.id; kind = alive.kind; goneAt = -1; return ""; }
             if (hero == 0) return "";
             if (goneAt < 0 || s.tick < goneAt) goneAt = s.tick;
             if (s.tick - goneAt < ConfirmTicks) return "";
             bool dismissed = silent.Contains(hero); hero = 0; goneAt = -1;
             return dismissed ? "" : Message(s, kind);
-        }
-
-        // On the land or aboard a Transport.
-        static MatchUnit OwnHero(MatchState s)
-        {
-            foreach (var u in s.units) if (u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) return u;
-            if (s.ferry?.cargo != null) foreach (var u in s.ferry.cargo) if (u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) return u;
-            return null;
         }
 
         // FirstMatchTroops.Train's own conditions: the headquarters recruits it, at Hall level 3, for its gold and wood.

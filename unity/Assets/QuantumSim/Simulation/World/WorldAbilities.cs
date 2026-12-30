@@ -244,6 +244,8 @@ namespace Quantum
                 if (id < 0) continue; // AI-301c: the kit rows
                 var actor = Find(a, id);
                 if (actor != null && actor->Hp > 0) continue;
+                if ((id == f.Global->WLiveHeroId[0] && EmbarkedHero(f, a, 0) != null)
+                    || (id == f.Global->WLiveHeroId[1] && EmbarkedHero(f, a, 1) != null)) continue;
                 bool flying = false;
                 for (int j = 0; j < missiles.Count && !flying; j++) flying = missiles[j].Attacker == id;
                 if (!flying) timers.RemoveAt(i);

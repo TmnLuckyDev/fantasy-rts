@@ -37,7 +37,7 @@ namespace AshAndIron.Game.Rules
         // AI-186 (match.ts:1177): one active or queued hero per team.
         public static bool HasHero(MatchState s, int team)
         {
-            if (s.units.Exists(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind))) return true;
+            if (FirstMatchHeroes.LivingHero(s, team) != null) return true;
             return s.units.Exists(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHeadquarters(u.kind) && HeroSlot(u) > 0 && HeroSlot(u) <= u.queued);
         }
 

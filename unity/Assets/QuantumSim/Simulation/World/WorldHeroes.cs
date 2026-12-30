@@ -38,12 +38,29 @@ namespace Quantum
             return 0;
         }
 
-        internal static WorldUnit* LiveHero(Frame f, Actors* a, int team)
+        static WorldUnit* LiveHero(Frame f, Actors* a, int team)
         {
             int id = f.Global->WLiveHeroId[team];
             var unit = id == 0 ? null : Find(a, id);
             return unit != null && unit->Hp > 0 ? unit : null;
         }
+
+        static WorldUnit* EmbarkedHero(Frame f, Actors* a, int team)
+        {
+            int id = f.Global->WLiveHeroId[team];
+            if (id == 0 || f.Global->WFerrySequence == 0) return null;
+            var units = f.Filter<WorldUnit>();
+            while (units.NextUnsafe(out _, out var unit))
+            {
+                if (unit->Id != id || unit->FerryShip == 0 || unit->FerryHp <= 0) continue;
+                var ship = Find(a, unit->FerryShip);
+                return ship != null && ship->Hp > 0 ? unit : null;
+            }
+            return null;
+        }
+
+        public static bool HasLivingHero(Frame f, Actors* a, int team) =>
+            LiveHero(f, a, team) != null || EmbarkedHero(f, a, team) != null;
 
         static int HeroSlot(int team, int role) => team * 2 + role - WorldRules.Vanguard;
 
@@ -77,7 +94,9 @@ namespace Quantum
             int slot = HeroSlot(hero->Team, hero->Role), before = f.Global->WHeroXp[slot];
             int after = Math.Min(RulesTables.Heroes.MaxXp, before + amount);
             f.Global->WHeroXp[slot] = after;
-            hero->Hp += (HeroLevel(after) - HeroLevel(before)) * RulesTables.Heroes.HpPerLevel;
+            int hp = (HeroLevel(after) - HeroLevel(before)) * RulesTables.Heroes.HpPerLevel;
+            if (hero->FerryShip != 0) hero->FerryHp += hp;
+            else hero->Hp += hp;
         }
 
         static void NoteHeroHit(Frame f, Actors* a, int team, int role, WorldUnit* target)
@@ -87,7 +106,8 @@ namespace Quantum
             if (!WorldRules.IsHero(role)) return;
             f.Global->WHeroRecoverAt[team] = f.Global->Tick + RulesTables.Heroes.RecoverTicks;
             var hero = LiveHero(f, a, team);
-            // The oracle credits an in-flight shot to the live hero of the same kind at impact.
+            // An in-flight shot can land after its hero boards.
+            if (hero == null) hero = EmbarkedHero(f, a, team);
             if (hero != null && hero->Role == role) GainHeroXp(f, hero, RulesTables.Heroes.HitXp);
         }
 
@@ -105,9 +125,15 @@ namespace Quantum
             for (int team = 0; team < 2; team++)
             {
                 int recoverAt = f.Global->WHeroRecoverAt[team];
-                if (recoverAt == 0 || tick < recoverAt) continue;
                 var hero = LiveHero(f, a, team);
-                if (hero == null) continue;
+                if (hero == null)
+                {
+                    if ((f.Global->WHeroAbilityReady[team] != 0 || f.Global->WWarCryUntil[team] != 0)
+                        && EmbarkedHero(f, a, team) == null)
+                        f.Global->WHeroAbilityReady[team] = f.Global->WWarCryUntil[team] = 0;
+                    continue;
+                }
+                if (recoverAt == 0 || tick < recoverAt) continue;
                 int max = UnitMaxHp(f, team, hero->Role);
                 if (hero->Hp < max) hero->Hp = Math.Min(max, hero->Hp + Math.Max(1, (max * 15 + 500) / 1000));
             }

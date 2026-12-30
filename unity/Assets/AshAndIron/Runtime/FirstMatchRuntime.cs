@@ -2077,12 +2077,16 @@ namespace AshAndIron.Game
             if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8-(NarrowStop(id)?StopIconColumn:0))return one;}
             return t;
         }
-        // AI-475: the seat has a living hero, or one in this hall's queue.
+        // The online shadow takes training queues from the view.
         bool HeroTaken()
         {
-            foreach(var u in state.units)if(u.team==FirstMatchRaces.PlayerTeam&&u.hp>0&&FirstMatchRaces.IsHero(u.kind))return true;
-            var hall=card!=null&&card.Producer>0?RecruitProducer(card.Producer):null;
-            if(hall!=null)foreach(var k in QueueOf(hall,out _))if(FirstMatchRaces.IsHero(k))return true;
+            int team = FirstMatchRaces.PlayerTeam;
+            if (session == null) return FirstMatchTroops.HasHero(state, team);
+            if (FirstMatchHeroes.LivingHero(state, team) != null) return true;
+            foreach (var hall in state.units)
+                if (hall.team == team && hall.hp > 0 && FirstMatchSimulation.IsHeadquarters(hall))
+                    foreach (var kind in QueueOf(hall, out _))
+                        if (FirstMatchRaces.IsHero(kind)) return true;
             return false;
         }
         // AI-125: the lines of a button drawn closer together than the font's own spacing, so all three stay inside the 48 dp button.

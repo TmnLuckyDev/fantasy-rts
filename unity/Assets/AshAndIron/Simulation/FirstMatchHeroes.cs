@@ -45,7 +45,13 @@ namespace AshAndIron.Game.Rules
         public static int HpBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * HpPerLevel;
         public static int DamageBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * DamagePerLevel;
 
-        static MatchUnit HeroOf(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+        static MatchUnit FieldHero(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+
+        internal static MatchUnit EmbarkedHero(MatchState s, int team) =>
+            s.ferry?.cargo?.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+
+        // Ownership includes cargo. Field effects still use the hero's on-map presence.
+        public static MatchUnit LivingHero(MatchState s, int team) => FieldHero(s, team) ?? EmbarkedHero(s, team);
 
         static void Gain(MatchState s, MatchUnit hero, int amount)
         {
@@ -65,14 +71,16 @@ namespace AshAndIron.Game.Rules
             {
                 h.recover[attackerTeam] = s.tick + RecoverTicks;
                 var hero = s.units.Find(u => u.team == attackerTeam && u.hp > 0 && u.kind == attackerKind);
-                if (hero != null) Gain(s, hero, HitXp);
+                // A shot can land after its hero boards.
+                hero = hero ?? EmbarkedHero(s, attackerTeam);
+                if (hero != null && hero.kind == attackerKind) Gain(s, hero, HitXp);
             }
         }
 
         // Called when a hit kills `victim`: the team's live hero within 7 cells gains the reward.
         public static void OnKill(MatchState s, int team, MatchUnit victim)
         {
-            var hero = HeroOf(s, team); if (hero == null) return;
+            var hero = FieldHero(s, team); if (hero == null) return;
             int dx = hero.x - victim.x, dy = hero.y - victim.y; if (dx * dx + dy * dy > KillRadiusCells2) return;
             Gain(s, hero, FirstMatchRaces.IsWorker(victim.kind) ? 10 : FirstMatchRaces.Of(victim.kind).IsUnit ? 24 : 36);
         }
@@ -82,7 +90,7 @@ namespace AshAndIron.Game.Rules
         {
             if (s.heroes == null || s.heroes.version == 0 || s.tick % RegenEvery != 0) return;
             var h = Block(s);
-            for (int t = 0; t < 2; t++) if ((h.ready[t] != 0 || h.cry[t] != 0) && HeroOf(s, t) == null) { h.ready[t] = 0; h.cry[t] = 0; } // match.ts keeps the timers on the unit: a replacement starts fresh
+            for (int t = 0; t < 2; t++) if ((h.ready[t] != 0 || h.cry[t] != 0) && LivingHero(s, t) == null) { h.ready[t] = 0; h.cry[t] = 0; } // match.ts keeps the timers on the unit: a replacement starts fresh
             foreach (var u in s.units)
             {
                 if (u.hp <= 0 || !FirstMatchRaces.IsHero(u.kind) || s.tick < h.recover[u.team]) continue;

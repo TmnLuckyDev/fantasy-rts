@@ -397,9 +397,11 @@ namespace AshAndIron.Game.Rules
             if (!Any(s)) return;
             for (int team = 0; team < 2; team++)
             {
-                if (HeroOfSeat(s, team) == null) continue;
+                var kit = HeroOfSeat(s, team);
+                if (kit == null) continue;
                 var u = LiveKitHero(s, team);
                 if (u != null) { StepLastStand(s, team, u); continue; }
+                if (FirstMatchHeroes.EmbarkedHero(s, team)?.kind == kit.Kind) continue;
                 for (int i = 0; i < Slots; i++) { s.kits.ready[team * Slots + i] = 0; s.kits.until[team * Slots + i] = 0; }
             }
         }
