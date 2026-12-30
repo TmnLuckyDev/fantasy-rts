@@ -7,14 +7,6 @@ using static AshAndIron.Game.Rules.MissionScript;
 
 public static partial class FirstMatchFixtureVerifier
 {
-    // This branch predates the shared verifier timer. This overload is local to this registration.
-    static void Timed(Action<StringBuilder> verify, StringBuilder keys, string name)
-    {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        try { verify(keys); }
-        finally { Console.WriteLine($"{name} {watch.ElapsedMilliseconds} ms"); }
-    }
-
     static void VerifyMission04(StringBuilder keys)
     {
         FirstMatchMapSource.Install();

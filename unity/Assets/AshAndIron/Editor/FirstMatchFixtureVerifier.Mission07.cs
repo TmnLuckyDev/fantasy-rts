@@ -8,13 +8,6 @@ using static AshAndIron.Game.Rules.MissionScript;
 
 public static partial class FirstMatchFixtureVerifier
 {
-    static void Timed(string name, Action run)
-    {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        run();
-        UnityEngine.Debug.Log($"{name} took {watch.ElapsedMilliseconds} ms");
-    }
-
     static readonly string[] NarrowsDifficulties = { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard };
 
     public static void VerifyMission07(StringBuilder keys)

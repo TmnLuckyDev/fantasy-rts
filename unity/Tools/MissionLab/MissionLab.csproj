@@ -18,10 +18,15 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TraceOnly)' != 'true'">
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/MatchSaveStore*.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/FirstMatchTalkScenes.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionEnemy.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionCore.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission01.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission02.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission03.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission04.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission05.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission07.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission08.cs" />
   </ItemGroup>
 </Project>

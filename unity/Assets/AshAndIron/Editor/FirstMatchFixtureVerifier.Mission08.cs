@@ -8,14 +8,6 @@ using static AshAndIron.Game.Rules.MissionScript;
 
 public static partial class FirstMatchFixtureVerifier
 {
-    // This branch predates timed registrations. Keep the timing scoped to this fixture.
-    static void Timed(string name, Action<StringBuilder> run, StringBuilder keys)
-    {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        run(keys);
-        UnityEngine.Debug.Log($"{name} took {watch.ElapsedMilliseconds} ms");
-    }
-
     public static void VerifyMission08(StringBuilder keys)
     {
         FirstMatchMapSource.Install();
