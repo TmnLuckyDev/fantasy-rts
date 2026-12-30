@@ -20,7 +20,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             camera.transform.rotation = Quaternion.Euler(68, 0, 0);
             FirstMatchAtlasArt.Force(true);
-            MatchStartWorld(camera);
+            CampaignGroundTint(MatchStartWorld(camera));
             MatchStartArt();
             MatchStartLock();
         }
@@ -30,7 +30,7 @@ public static partial class FirstMatchFixtureVerifier
             UnityEngine.Object.DestroyImmediate(camera.gameObject); FirstMatchAtlasArt.Force(was); Debug.unityLogger.logEnabled = logged;
         }
         MatchStartLogEnds();
-        keys.Append(" match_start=1");
+        keys.Append(" match_start=1 campaign_ground_tint=1");
     }
 
     // AI-510: the start log is off unless the developer option asks for it, and it ends a few frames after the start, not with the match.
@@ -55,7 +55,7 @@ public static partial class FirstMatchFixtureVerifier
     static List<string> MatchStartScene() => GameObject.Find("world").GetComponentsInChildren<Transform>(true)
         .Select(t => { var s = t.GetComponent<SpriteRenderer>(); return t.name + " " + t.position.ToString("F3") + " " + t.localScale.ToString("F3") + (s != null && s.sprite != null ? " " + s.sprite.name + " " + s.enabled : ""); }).ToList();
 
-    static void MatchStartWorld(Camera camera)
+    static AshAndIronPresentation MatchStartWorld(Camera camera)
     {
         var id = FirstMatchSettings.AshfordOriginal;
         var direct = new AshAndIronPresentation(camera, new Dictionary<string, Material>()); direct.BuildWorld(id);
@@ -69,6 +69,41 @@ public static partial class FirstMatchFixtureVerifier
         var made = MatchStartScene();
         True(made.SequenceEqual(expected), "match_start: and it is the world a start builds itself (" + made.Count + "/" + expected.Count + ")");
         True(menu.TakeUnused() && !menu.TakeUnused(), "match_start: its first match is framed as a newly built world, once");
+        return menu;
+    }
+
+    static void CampaignGroundTint(AshAndIronPresentation presentation)
+    {
+        var state = new MatchState();
+        presentation.SetCampaignGroundTint(state);
+        True(GameObject.Find("campaign ground tint") == null, "campaign_ground_tint: a normal match starts without the overlay");
+        state.mission = new MatchMission { version = 1, id = "c1-04" };
+        try
+        {
+            presentation.SetCampaignGroundTint(state);
+            var plane = GameObject.Find("campaign ground tint");
+            True(plane != null, "campaign_ground_tint: The Long Night tints a prepared world");
+            var tint = plane.GetComponent<MeshRenderer>();
+            var fog = plane.transform.parent.GetComponent<MeshRenderer>();
+            var color = (Color32)tint.sharedMaterial.color;
+            True(color.b > color.r && color.a > 0, "campaign_ground_tint: the night ground is cool");
+            True(tint.sharedMaterial.renderQueue > 1991 && tint.sharedMaterial.renderQueue < fog.sharedMaterial.renderQueue
+                && tint.sharedMaterial.passCount == 1
+                && tint.sharedMaterial.mainTexture == Texture2D.whiteTexture
+                && plane.GetComponent<MeshFilter>().sharedMesh == fog.GetComponent<MeshFilter>().sharedMesh,
+                "campaign_ground_tint: one renderer shares the fog mesh, above ground detail and below fog");
+
+            state.mission.id = "c1-06";
+            presentation.SetCampaignGroundTint(state);
+            True(GameObject.Find("campaign ground tint") == plane && !color.Equals((Color32)tint.sharedMaterial.color),
+                "campaign_ground_tint: Under the Hill changes the palette on the same renderer");
+
+            state.mission = null;
+            presentation.SetCampaignGroundTint(state);
+            True(GameObject.Find("campaign ground tint") == null,
+                "campaign_ground_tint: switching to a normal match on the same world removes the overlay");
+        }
+        finally { presentation.SetCampaignGroundTint(null); }
     }
 
     static void MatchStartArt()

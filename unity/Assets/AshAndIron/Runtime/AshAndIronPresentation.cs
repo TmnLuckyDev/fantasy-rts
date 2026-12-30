@@ -26,6 +26,8 @@ namespace AshAndIron.Game
         Material fogMaterial;
         Renderer fogRenderer;
         Mesh groundMesh, fogMesh; // AI-513
+        MeshRenderer campaignGroundTint;
+        string groundTintMission;
         static readonly Sprite[] commandGlyphs = new Sprite[(int)MarkerKind.Cast + 1];
         SpriteRenderer orderMarker;
         float orderMarkerUntil, markerStart, markerBase;
@@ -44,6 +46,7 @@ namespace AshAndIron.Game
         // match must not keep the old one's seats), and both races' painted atlases are ready before anything is drawn.
         public void BeginViews(MatchState state)
         {
+            SetCampaignGroundTint(state);
             seats = state; FirstMatchSeatColour.Observe(state);
             FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1));
             FirstMatchAtlasArt.Demand(state); // AI-400d: harbours, ships and the Orc siege engine, once the match has them
@@ -108,6 +111,8 @@ namespace AshAndIron.Game
         public void BuildWorld(string mapId)
         {
             var terrain = mapId == null || mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
+            ClearCampaignGroundTint();
+            groundTintMission = null;
             if (worldRoot != null) { FirstMatchGroundDetail.Free(worldRoot); Kill(worldRoot); }
             if (fogTexture != null) Kill(fogTexture);
             if (fogMaterial != null) Kill(fogMaterial);
@@ -154,6 +159,43 @@ namespace AshAndIron.Game
             if (env != null) { ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null); env.AddLandmark(FirstMatchLandmarks.Of(FirstMatchSettings.FirstLand)); } // AI-465
             BuildFog();
             DropPrepared();
+        }
+
+        // AI-540: the same plane and apron as the fog. It draws over ground detail (1991)
+        // and under fog (2995), props and sprites. The built-in white texture adds no allocation.
+        public void SetCampaignGroundTint(MatchState state)
+        {
+            var missionId = FirstMatchMissions.Is(state) ? state.mission.id : null;
+            if (groundTintMission == missionId || fogRenderer == null) return;
+            groundTintMission = missionId;
+            var tint = CampaignPageText.GroundTint(missionId);
+            if (tint.a == 0) { ClearCampaignGroundTint(); return; }
+
+            if (campaignGroundTint == null)
+            {
+                var plane = new GameObject("campaign ground tint");
+                plane.transform.SetParent(fogRenderer.transform, false);
+                plane.AddComponent<MeshFilter>().sharedMesh = fogMesh;
+                campaignGroundTint = plane.AddComponent<MeshRenderer>();
+                campaignGroundTint.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                campaignGroundTint.receiveShadows = false;
+                campaignGroundTint.sharedMaterial = new Material(Shader.Find("Sprites/Default"))
+                {
+                    name = "Ash & Iron campaign ground tint",
+                    renderQueue = 1992,
+                    mainTexture = Texture2D.whiteTexture,
+                };
+            }
+            campaignGroundTint.sharedMaterial.color = tint;
+        }
+
+        void ClearCampaignGroundTint()
+        {
+            if (campaignGroundTint == null) return;
+            campaignGroundTint.enabled = false;
+            Kill(campaignGroundTint.sharedMaterial);
+            Kill(campaignGroundTint.gameObject);
+            campaignGroundTint = null;
         }
 
         // AI-312d: sparse deterministic decor on empty grass (about 1 cell in 16): never beside a road, water, rock, forest or deposit, and not on the First Land track.
