@@ -21,7 +21,7 @@ namespace AshAndIron.Game.Rules
         public static readonly MissionDef Def = new MissionDef
         {
             id = "c1-01", map = "c1-millbrook", revision = 3,
-            heroLevel = new[] { 1, 1 }, heroLimit = new[] { 1, 0 }, targetTicks = 360 * Second, easyHealth = 48,
+            heroLevel = new[] { 1, 1 }, heroLimit = new[] { 1, 0 }, targetTicks = 360 * Second, easyHealth = 42,
             buildings = new string[0], units = new string[0], research = new string[0], skills = new[] { "shoulder-charge" },
             place = new[]
             {
@@ -46,7 +46,7 @@ namespace AshAndIron.Game.Rules
                 Foe(Grunt, 70, 25, "camp", health: 210), Foe(Grunt, 68, 27, "camp", health: 150), Foe(Grunt, 67, 29, "camp", health: 70), Foe(Spearman, 69, 29, "camp", MatchSetup.Normal),
                 // the leader and his two guards
                 Foe(Cleaver, 70, 40, "chief").Named(Leader, health: 205), Foe(Grunt, 68, 36, "chief", health: 140), Foe(Grunt, 71, 39, "chief"),
-                Foe(Spearman, 71, 41, "chief", MatchSetup.Hard),
+                Foe(Spearman, 71, 41, "chief", MatchSetup.Hard, health: 220),
                 // cart and mill
                 Foe(Grunt, 23, 28, "cart", health: 575), Foe(Grunt, 24, 28, "cart", MatchSetup.Normal),
                 Foe(Grunt, 25, 8, "mill", health: 575), Foe(Grunt, 26, 6, "mill", MatchSetup.Normal),
