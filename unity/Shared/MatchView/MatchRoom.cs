@@ -86,6 +86,14 @@ namespace AshAndIron.Game.View
         public RoomSetup SwapSeats() => new RoomSetup { Map = Map, Race0 = Race1, Race1 = Race0, Cap = Cap, Gold = Gold, Wood = Wood, Stone = Stone };
     }
 
+    // AI-515: each player chooses their own race in the room, until they are ready. The setup's two races are only the ones both were ready with.
+    public interface IRoomChoice
+    {
+        string LocalRace { get; }     // null = not known yet
+        string OpponentRace { get; }  // null = nobody else is here
+        void SetRace(string race);    // ignored while ready, starting or running
+    }
+
     // A session that lives in a room. The Quantum driver implements it next to IMatchSession; the lobby drives it before the match and the Runtime adopts it when Phase is Running.
     public interface IRoomSession : IMatchSession
     {

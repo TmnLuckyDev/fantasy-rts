@@ -40,7 +40,7 @@ namespace AshAndIron.Game
         {
             if (!Accept(now)) return;
             rejoinOffer = false;
-            if (OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, Rejoin = RejoinStore.Text, HeroFor = ResolveHero })) rejoining = OnlineVisible = true;
+            if (OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, Rejoin = RejoinStore.Text, HeroFor = RoomHero })) rejoining = OnlineVisible = true;
             else Toast("That match is over or no longer open.");
         }
 

@@ -229,7 +229,7 @@ namespace AshAndIron.Game
         public bool Back(float now)
         {
             if (PickVisible) { ClosePick(now); return true; } // AI-479: over the lobby or the online menu
-            if (OnlineVisible) { OnlineBack(); return true; } // AI-253a
+            if (OnlineVisible && !HeroVisible) { OnlineBack(); return true; } // AI-253a; AI-515: the hero page over the room closes first
             if (ComfortVisible) { CloseComfort(now); return true; } // AI-473
             if (MatchHowVisible) { CloseMatchHow(now); return true; }
             if (ConfirmVisible) { CancelConfirm(); return true; }
@@ -309,7 +309,7 @@ namespace AshAndIron.Game
             if (!(SetupVisible || ResultVisible || CampaignEndVisible || MatchHowVisible || ComfortVisible)) return false;
             var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(h.Scale, h.Scale, 1)); EnsureStyles(h.CssScale);
             if (SetupVisible && OnlineAvailable) TakeInvite(); // AI-509
-            if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && RejoinShown) DrawRejoin(h, now); else if (SetupVisible && PickVisible) DrawPick(h, now); else if (SetupVisible && OnlineVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible && CampaignPage != CampaignPageKind.None) DrawCampaign(h, now); else if (SetupVisible) DrawSetup(h, now); else if (CampaignEndVisible) DrawCampaignEnd(h, state, now); else DrawResult(h, state, now);
+            if (ComfortVisible) DrawComfort(h, now); else if (MatchHowVisible && !SetupVisible) DrawHow(h, now); else if (SettingsVisible && SetupVisible) DrawSettings(h, now); else if (SetupVisible && RejoinShown) DrawRejoin(h, now); else if (SetupVisible && PickVisible) DrawPick(h, now); else if (SetupVisible && OnlineVisible && !HeroVisible) DrawOnline(h, now); else if (SetupVisible && HowVisible) DrawHow(h, now); else if (SetupVisible && HeroVisible) DrawHeroPick(h, now); else if (SetupVisible && MedalsVisible) DrawMedals(h, now); else if (SetupVisible && CampaignPage != CampaignPageKind.None) DrawCampaign(h, now); else if (SetupVisible) DrawSetup(h, now); else if (CampaignEndVisible) DrawCampaignEnd(h, state, now); else DrawResult(h, state, now);
             GUI.matrix = saved; return true;
         }
 
