@@ -32,11 +32,47 @@ static class Program
             return;
         }
 #if MISSION_FIXTURE
-        FirstMatchFixtureVerifier.RunMissionFixtures();
+        if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
+        else FirstMatchFixtureVerifier.RunMissionFixtures();
 #else
         throw new ArgumentException("Trace-only build requires --trace.");
 #endif
     }
+#if MISSION_FIXTURE
+    // Uses the same players as the editor fixture. Times and gaps are simulation seconds.
+    static void RunMissionOne(string[] args)
+    {
+        int seeds = args.Length > 1 ? int.Parse(args[1]) : 100;
+        if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
+        var players = args.Length > 2 ? args[2..] : new[] { "road", "finds", "careless" };
+        foreach (string player in players)
+        {
+            if (player != "road" && player != "finds" && player != "careless")
+                throw new ArgumentException("Unknown Mission 1 player: " + player);
+            foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
+            {
+                var route = player == "finds" ? FirstMatchFixtureVerifier.Mission01Player.Finds : FirstMatchFixtureVerifier.Mission01Player.Road;
+                int wins = 0, losses = 0, ticks = 0, maxGap = 0, slowest = 0, fastest = int.MaxValue;
+                int maxGapAll = 0, overGap = 0;
+                for (int seed = 1; seed <= seeds; seed++)
+                {
+                    var r = FirstMatchFixtureVerifier.PlayMission01(difficulty, seed, player == "careless", route, plain: player == "road");
+                    maxGapAll = Math.Max(maxGapAll, r.MaxGap);
+                    if (r.MaxGap > 12 * MissionScript.Second) overGap++;
+                    if (r.Outcome == "Defeat") losses++;
+                    if (r.Outcome != "Victory") continue;
+                    wins++;
+                    ticks += r.Ticks;
+                    fastest = Math.Min(fastest, r.Ticks);
+                    slowest = Math.Max(slowest, r.Ticks);
+                    maxGap = Math.Max(maxGap, r.MaxGap);
+                }
+                string time = wins == 0 ? "-" : $"{ticks / (double)(wins * MissionScript.Second):F1} [{fastest / (double)MissionScript.Second:F1}?{slowest / (double)MissionScript.Second:F1}]";
+                Console.WriteLine($"{player} {difficulty}: {wins}/{seeds} wins, {losses} losses; mean [range] {time} s; max gap {maxGap / (double)MissionScript.Second:F2} s wins, {maxGapAll / (double)MissionScript.Second:F2} s overall ({overGap} over 12 s)");
+            }
+        }
+    }
+#endif
 }
 
 #if MISSION_FIXTURE
