@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-30 / Coordinator (Claude): batch 7 on main and ready for 1 January; Claude stops
+
+- **Batch 7 (the Human campaign) is on main:** aafc7929, tested tree d8a8271f. Whole run clean; recorded match hashes hold once the new `seen` field is left out, so normal play is unchanged apart from paths around walls nobody has seen (small shifts in the Easy lines). 93 parity equal. Six movement and combat references were written again because the frame checksum now covers `seen`. Build check 0 hits.
+- **Seen in the browser:** mission 1 from the menu to victory on Easy at 360x640, closing talk, one star, kept after a reload; mission 2 opens and can be resumed; menu, list and briefing at 320 and 360. Online: start and rematch, reload, 20 s cut, guest replaced, reload after rematch.
+- **Not verified:** missions 2 and 3 played to the end on a screen, missions 5, 7 and 8 on a screen (locked until mission 4 exists), rank 2 by hand, a real phone.
+- **Release:** `.tmp/deploy-ready` holds batch 7 (`sha.txt` d8a8271f), rehearsed; batch 6 is kept in `.tmp/deploy-ready-batch6`. It goes out by itself on 1 January when Render opens.
+- **Codex** goes on alone from 15:50 with 30 cards. Its later work is not released without the coordinator's Unity gate.
+- **Exact next action:** when the user starts Claude again: read `docs/team/codex-gathered.md` on `codex/gathered`, join as batch 8, regenerate the Quantum code if `World.qtn` changed, and run the gate.
+
 ### 2026-12-30 12:15 / Coordinator (Claude): the user is away until 1 January
 
 - **User:** many cards for Codex, join what is made and release it; Codex runs alone; close the error box if it comes; Claude releases to Render on 1 January.

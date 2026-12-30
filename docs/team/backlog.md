@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 52 | 34 | 18 | 0 |
+| Next | 33 | 22 | 11 | 0 |
 | Later | 11 | 2 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
-| Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **78** | 41 | 31 | 6 |
+| Parked | 8 | 2 | 5 | 1 |
+| **Total open** | **58** | 28 | 24 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -181,52 +181,16 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Queued for Codex, lane B.
 - Depends on: AI-556, AI-551
 
-### AI-554 Mission 1: last tuning (S)
-
-- Player: the first mission suits new and good players
-- Left: Queued for Codex, lane A after AI-553.
-- Depends on: AI-553
-
-### AI-553 Join the campaign into the next version (batch7) (M)
-
-- Player: the campaign can be started from the menu
-- Left: Queued for Codex, first in lane A: all finished Claude branches into codex/gathered. Then the coordinator runs Unity: generated code, whole run, parity, build, pictures, mission 1 played from the menu.
-- Depends on: AI-526
-
-### AI-545 Campaign mission 2 (S)
-
-- Player: mission 2 can be played
-- Left: Codex done (96951ec1); not run in Unity. Joins with AI-553.
-- Depends on: AI-526
-
 ### AI-546 Campaign mission 4: The Long Night (S)
 
 - Player: mission 4 can be played
 - Left: Queued for Codex, lane A.
 - Depends on: AI-526
 
-### AI-547 Campaign mission 5: The Empty Camp (S)
-
-- Player: mission 5 can be played
-- Left: Queued for Codex, lane B, running since 11:07.
-- Depends on: AI-526
-
 ### AI-548 Campaign mission 6: Under the Hill (S)
 
 - Player: mission 6 can be played
 - Left: Queued for Codex, lane A.
-- Depends on: AI-526
-
-### AI-549 Campaign mission 7: The Iron Ships (S)
-
-- Player: mission 7 can be played
-- Left: Queued for Codex, lane B.
-- Depends on: AI-526
-
-### AI-550 Campaign mission 8: Ring the Bells (S)
-
-- Player: mission 8 can be played
-- Left: Queued for Codex, lane B.
 - Depends on: AI-526
 
 ### AI-551 Review of the campaign rules and missions (S)
@@ -241,89 +205,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Queued for Codex, lane B.
 - Depends on: AI-545 to AI-550
 
-### AI-543 Map for campaign mission 6 (S)
-
-- Player: A secret mine under the hill.
-- Left: Codex queue.
-- Depends on: AI-521
-
-### AI-544 Map for campaign mission 7 (S)
-
-- Player: A strait with islands, ships and a beacon.
-- Left: Codex queue.
-- Depends on: AI-521
-
-### AI-542 Campaign mission 3: Smoke at Ashford (M)
-
-- Player: Your first base in the campaign.
-- Left: Done on c/ai-542-mission-three (640440ab), one Unity run ok; joins with AI-553. Good players finish in under 5 minutes, target 8.
-- Depends on: AI-527
-
-### AI-541 Scenery for the campaign maps (M)
-
-- Player: The village has a real bell tower, the raiders a camp with fire and tents.
-- Left: Done on c/ai-541-campaign-props (1bde14e9); four pieces and the new campfire not seen in the game; joins with AI-553.
-- Depends on: AI-521
-
-### AI-532 Map for campaign mission 2 (S)
-
-- Player: A marsh with reeds, causeways and three camps.
-- Left: Codex queue.
-- Depends on: AI-521
-
-### AI-535 Rank 2 of the hero skills (M)
-
-- Player: A hero can make a learned skill better.
-- Left: Twelve numbers approved 2026-12-29. Claude agent running (c/ai-535-rank2).
-- Depends on: AI-518
-
-### AI-536 Faults from code review 30 (S)
-
-- Player: A way out of the result page in low windows, invite links in an open page, quiet logs, unseen walls stay unseen.
-- Left: Codex queue.
-- Depends on: AI-517
-
-### AI-537 Talk scenes, named people and finds (M)
-
-- Player: Each mission opens and closes with people talking, with camera and portraits.
-- Left: Done on c/ai-537-talk-scenes (b204a11d); the last commit is not compiled; joins with AI-553.
-- Depends on: AI-525
-
-### AI-526 Mission 1 playable from the menu (S)
-
-- Player: The first mission from start to end.
-- Left: Milestone 1.
-- Depends on: AI-521, AI-523, AI-524, AI-525
-
-### AI-524 Campaign page in the menu (M)
-
-- Player: CAMPAIGN opens a page with the missions.
-- Left: Button, 2x4 mission grid, briefing, start and end card, at 320 px too.
-- Depends on: AI-522
-
-### AI-518 One hero at a time, also at sea (S)
-
-- Player: Nobody gets two heroes by hiding one in a ship.
-- Left: HasHero does not count a hero aboard a Transport (found by AI-514, not tried). Confirm in a test, then count it in both simulations.
-- Depends on: None
-
-### AI-517 Workers do not know about walls you have not seen (S)
-
-- Player: Your workers' path no longer gives away an enemy wall in the dark.
-- Left: Found by AI-510: a player's units route around enemy walls they have not seen (old pathing). Measure the cost first; the same rule in both simulations.
-- Depends on: None
-
 ### AI-516 The next version checked where nobody has looked (S)
 
 - Player: A learned hero skill is still there when you come back after a cut.
 - Left: On the joined build after batch6: learn a skill online, reload, come back and cast it; a damaged Barracks with AUTO on at 320 px with large text; the four soldier strengths' text in RECRUIT; the invite link.
 - Depends on: None
-
-### AI-515 Choose your hero in the room (M)
-
-- Player: The friend who joins sees which race and hero they get, and can choose.
-- Left: The room page shows your own race, hero card and HERO SKILLS for that race, locked by READY (AI-507, improvement 2). Starts when AI-511 has let go of the online page.
-- Depends on: AI-511
 
 ### AI-449 The computer withstands an early rush (M)
 
@@ -485,12 +371,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: Archers a bit slower than Footmen, as in the reference.
 - Left: Both take 9 ticks per cell today; needs sub-cell movement.
-- Depends on: None
-
-### AI-142 Edge scrolling on PC (S)
-
-- Player: Move the camera by pushing the mouse to the edge.
-- Left: Only this part is missing.
 - Depends on: None
 
 ### AI-167e Find an opponent online (M)

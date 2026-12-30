@@ -4,6 +4,26 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-142 Edge scrolling on PC:** DONE. On main with batch 7; not tried by hand.
+- **AI-515 Choose your hero in the room:** DONE. On main with batch 7; room version b7-1.
+- **AI-517 Workers do not know about walls you have not seen:** DONE. On main with batch 7, both simulations.
+- **AI-518 One hero at a time, also at sea:** DONE. On main with batch 7.
+- **AI-524 Campaign page in the menu:** DONE. On main with batch 7; a briefing that hung at some sharpnesses was found and repaired before release.
+- **AI-526 Mission 1 playable from the menu:** DONE. On main with batch 7.
+- **AI-537 Talk scenes, named people and finds:** DONE. On main with batch 7.
+- **AI-536 Faults from code review 30:** DONE. Five of six on main with batch 7; the last one is AI-555.
+- **AI-535 Rank 2 of the hero skills:** DONE. On main with batch 7, offline and online; not tried by hand on a phone.
+- **AI-532 Map for mission 2:** DONE. On main with batch 7.
+- **AI-541 Scenery for the campaign maps:** DONE. On main with batch 7; tents and campfire seen in mission 1.
+- **AI-542 Campaign mission 3:** DONE. On main with batch 7; pace follows in AI-564; not seen on a screen.
+- **AI-544 Map for mission 7:** DONE. On main with batch 7.
+- **AI-543 Map for mission 6:** DONE. On main with batch 7.
+- **AI-550 Campaign mission 8:** DONE. On main with batch 7; the ending follows in AI-559.
+- **AI-549 Campaign mission 7:** DONE. On main with batch 7; the ships follow in AI-558.
+- **AI-547 Campaign mission 5:** DONE. On main with batch 7; reachable when mission 4 exists.
+- **AI-545 Campaign mission 2:** DONE. On main with batch 7; opened from the menu, not played to its end on a screen.
+- **AI-554 Mission 1, last tuning:** DONE. On main with batch 7; some pacing targets stay open (ai-526-mission-one.md).
+- **AI-553 Join the campaign into the next version:** DONE. Batch 7 on main (aafc7929, tested d8a8271f): whole run clean, 93 parity equal, build check 0 hits, online start, rematch and four coming-back cases ok, mission 1 played from the menu to a win, star kept after a reload.
 - **AI-504 Matches with a second half:** DONE 2026-12-29. None of four ideas made matches longer; nothing applied, see ai-504-second-half.md.
 - **AI-529 The enemy inside a mission:** DONE 2026-12-29 (d2c05db1), joins main with batch7.
 - **AI-528 The hero grows through the campaign:** DONE 2026-12-29 (58c63d67), joins main with batch7.
