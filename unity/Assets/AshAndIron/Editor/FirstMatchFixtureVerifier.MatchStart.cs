@@ -88,6 +88,7 @@ public static partial class FirstMatchFixtureVerifier
             var color = (Color32)tint.sharedMaterial.color;
             True(color.b > color.r && color.a > 0, "campaign_ground_tint: the night ground is cool");
             True(tint.sharedMaterial.renderQueue > 1991 && tint.sharedMaterial.renderQueue < fog.sharedMaterial.renderQueue
+                && tint.sharedMaterial.passCount == 1
                 && tint.sharedMaterial.mainTexture == Texture2D.whiteTexture
                 && plane.GetComponent<MeshFilter>().sharedMesh == fog.GetComponent<MeshFilter>().sharedMesh,
                 "campaign_ground_tint: one renderer shares the fog mesh, above ground detail and below fog");
@@ -96,9 +97,13 @@ public static partial class FirstMatchFixtureVerifier
             presentation.SetCampaignGroundTint(state);
             True(GameObject.Find("campaign ground tint") == plane && !color.Equals((Color32)tint.sharedMaterial.color),
                 "campaign_ground_tint: Under the Hill changes the palette on the same renderer");
+
+            state.mission = null;
+            presentation.SetCampaignGroundTint(state);
+            True(GameObject.Find("campaign ground tint") == null,
+                "campaign_ground_tint: switching to a normal match on the same world removes the overlay");
         }
         finally { presentation.SetCampaignGroundTint(null); }
-        True(GameObject.Find("campaign ground tint") == null, "campaign_ground_tint: switching to a normal match on the same world removes the overlay");
     }
 
     static void MatchStartArt()
