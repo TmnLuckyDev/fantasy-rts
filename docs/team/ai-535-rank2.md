@@ -17,7 +17,7 @@ The first version took rank 2 by holding a skill button. It was replaced (too ea
 - With the hero selected and a point that can be used, a gold "SKILL +" button with the number of points stands in the skill row, where the first unlearned skill stood. Learned buttons stay in their places. With all three learned it is a fourth place; ARMY steps aside for it and DESELECT narrows.
 - It opens the SKILLS sheet: picture, name and words per skill, with LEARN, or RANK 2 with "now -> then", or "Level 3". One tap takes one; the sheet closes when no point can be used. A tap on the land or CLOSE closes it. The match goes on.
 - Skill buttons only cast or explain. Learning by a tap on an unlearned skill button is gone: learning is in the sheet only.
-- At rank 2 the button has a gold "II".
+- At rank 2 the button has a gold "2" badge (a gold "II" read as a pause sign).
 - The HERO SKILLS menu page adds the Rank 2 line to the rows that have one.
 
 ## Shared files (for the AI-527 merge)
@@ -28,18 +28,18 @@ Merged in: `c/ai-527-mission-rules` (58c63d67) and `int/batch6` (dcf5f3e3).
 
 ## Checks
 
-- `VerifyAi535Rank2` (`hero_rank2=1`): passed alone (`ONE_TEST_OK hero_rank2=1`).
-- Determinism lint: passed, 51 files.
-- Parity: six new `p1-rank2-*` scripts (`gen-p1-rank2.mjs`); together every one of the twelve skills reaches rank 2. `WORLD_PARITY_OK scripts=92 areas=match,units,bank,buildings`.
-- Pins: only the fixture marker should gain `hero_rank2=1` (no table or balance number changed); not verified, the whole fixture was not run.
+- Fixture after the screen rework: `ONE_TEST_OK hero_rank2=1 kit_standard=1 kit_buttons=1 kit_aim=1 kit_save=1 kit_layout=1 campaign_save=1 mission_rules=1`. After the badge and wrap polish only compile and build were run.
+- Before the merges: determinism lint passed (51 files), `WORLD_PARITY_OK scripts=92` with six `p1-rank2-*` scripts. Neither was rerun after the merges.
+- Pins: only the fixture marker should gain `hero_rank2=1` from this card; not verified.
+- Development web build succeeded; pictures in `.tmp/ai-535-shots` (320x568, normal and large text: button, sheet, badge, HERO SKILLS). Pictures 01-06 predate the polish. Experience was set by a temporary, uncommitted URL hook.
 
 ## Not verified, weak
 
-- Nothing was seen on screen (no development build): the plus, the "II", the hold by touch, the line lengths and the HERO SKILLS rows at 320 px with large text. Those rows shrink their text to fit, so they may become small.
-- The hold is discoverable only through the plus and the two lines.
-- The whole fixture, the skirmish goldens, two-client online and a real phone were not run. The room version string (`b6-1`) is not bumped; the release must do it, or an old and a new build can meet in a room. `RoomHeroKits.RuleVersion` is also not bumped: its comment asks for that when effects change, but it would reset players' saved hero skill picks to Standard.
-- Strength was not measured again; the proposal's lab is the only measure.
+- 360x640 and 412x915 were not looked at in a match; layout there is covered by the fixture only.
+- HERO SKILLS does not get larger with large text, and has no row for Quickdraw (Standard kit only), so its rank 2 is read in the match sheet.
+- Whole fixture, skirmish goldens, two-client online and a real phone were not run. `RoomHeroKits.RuleVersion` is unchanged on purpose; the room version bump is AI-536's.
+- The older build in `unity/Builds/Web` was kept as `unity/Builds/Web-before-ai535`.
 
 ## Next
 
-Coordinator: run the whole fixture and merge (after AI-527, or resolve `FirstMatchKits.cs`), then look at the buttons and the HERO SKILLS page at 320 px.
+Coordinator: run the whole fixture and world parity on the merged branch, then merge.
