@@ -6527,11 +6527,19 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
             return (TV)(field != null ? field.GetValue(rt) : T.GetProperty(member, F).GetValue(rt));
         }
         public void Call(string method, params object[] args) { CallBeforeTick(method, args); Flush(); }
-        static System.Reflection.MethodInfo Method(string name, int count) => Array.Find(T.GetMethods(F), m => m.Name == name && m.GetParameters().Length == count) ?? T.GetMethod(name, F); // IsHud has two versions (AI-142)
-        public void CallBeforeTick(string method, params object[] args) => Method(method, args.Length).Invoke(rt, args);
+        static System.Reflection.MethodInfo Method(string name, object[] args)
+        {
+            if (name == "IsHud")
+            {
+                var types = args.Length == 1 ? new[] { typeof(Vector2) } : new[] { typeof(Vector2), typeof(bool) };
+                return T.GetMethod(name, F, null, types, null);
+            }
+            return T.GetMethod(name, F);
+        }
+        public void CallBeforeTick(string method, params object[] args) => Method(method, args).Invoke(rt, args);
         public AshAndIron.Game.FirstMatchRuntime Runtime => rt;
         public object Prop(string name) => T.GetProperty(name, F).GetValue(rt);
-        public object Ret(string method, params object[] args) { var r = Method(method, args.Length).Invoke(rt, args); Flush(); return r; } // AI-106
+        public object Ret(string method, params object[] args) { var r = Method(method, args).Invoke(rt, args); Flush(); return r; } // AI-106
         public void Flush() { var q = Get<AshAndIron.Game.FirstMatchCommandQueue>("queue"); q.Drain(Get<AshAndIron.Game.MatchState>("state")); } // AI-223: the queued order applies at the start of the next tick
         public float Clock;
         // Each tap advances the tap clock by 1 s unless a test sets Clock, so two calls are never a double-tap by accident (AI-110).
