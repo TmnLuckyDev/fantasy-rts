@@ -58,6 +58,30 @@ public static partial class FirstMatchFixtureVerifier
         var keys = new StringBuilder();
         VerifyMissionCore(keys);
         VerifyMissionEnemy(keys);
+        const int variants = 12;
+        foreach (var mission in FirstMatchMissions.All)
+        {
+            foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
+            {
+                int wins = 0;
+                for (int variant = 0; variant < variants; variant++)
+                {
+                    string result = mission.id switch
+                    {
+                        "c1-01" => PlayMission01(difficulty, variant + 1, false, Mission01Player.Road).Outcome,
+                        "c1-02" => PlayMission02(difficulty, 2, variant + 1).Outcome,
+                        Mission03.Id => PlayMission03(difficulty, Mission03Player.Good(variant)).outcome,
+                        _ => throw new InvalidOperationException("No scripted player for " + mission.id)
+                    };
+                    if (result == "Victory") wins++;
+                }
+                Console.WriteLine($"{mission.id} {difficulty} Good {wins}/{variants} victories");
+                True(wins > 0, mission.id + " " + difficulty);
+            }
+        }
+        VerifyMission01(keys);
+        VerifyMission02(keys);
+        VerifyMission03(keys);
         Console.WriteLine("MISSION_OK" + keys);
     }
 }
