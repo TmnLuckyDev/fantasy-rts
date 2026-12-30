@@ -26,6 +26,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 
 - **User:** when it is 1 January, test what Codex has made and then deploy to Render. This is a new start for Claude on that day, for this task only.
 - Batch 7 still goes out by itself as soon as Render opens; batch 8 (Codex's later work) replaces it when it has passed the whole gate. If it fails, batch 7 stays.
+- **User:** the Human campaign shall be finished and polished by 1 January. Campaign cards moved to the front of both Codex lanes; new: AI-581 to AI-585 and AI-540. AI-585 is the acceptance list per mission.
 - Plan and progress: `.tmp/coordinator/jan1-plan.md`. Starts at 0:12, with later checks the same day that go on where it stopped.
 
 ### 2026-12-30 / Coordinator (Claude): batch 7 on main and ready for 1 January; Claude stops

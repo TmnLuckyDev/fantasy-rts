@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-581**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-586**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 33 | 22 | 11 | 0 |
+| Next | 38 | 22 | 16 | 0 |
 | Later | 11 | 2 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 8 | 2 | 5 | 1 |
-| **Total open** | **58** | 28 | 24 | 6 |
+| **Total open** | **63** | 28 | 29 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,6 +24,36 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-585 The whole campaign, approved or not (M)
+
+- Player: a campaign ready to play on 1 January
+- Left: Queued for Codex, lane A; the campaign goes first (user 2026-12-30).
+- Depends on: AI-546, AI-548
+
+### AI-584 Finishing touches on missions 7 and 8 (M)
+
+- Player: the story ends with a bang
+- Left: Queued for Codex, lane B; the campaign goes first (user 2026-12-30).
+- Depends on: AI-546, AI-548
+
+### AI-583 Finishing touches on missions 4 to 6 (M)
+
+- Player: the middle of the story carries on
+- Left: Queued for Codex, lane A; the campaign goes first (user 2026-12-30).
+- Depends on: AI-546, AI-548
+
+### AI-582 Finishing touches on missions 1 to 3 (M)
+
+- Player: the first missions feel made with care
+- Left: Queued for Codex, lane A; the campaign goes first (user 2026-12-30).
+- Depends on: AI-546, AI-548
+
+### AI-581 Scenery on every campaign map (M)
+
+- Player: places that look lived in
+- Left: Queued for Codex, lane B; the campaign goes first (user 2026-12-30).
+- Depends on: AI-546, AI-548
 
 ### AI-558 Mission 7 with real ships (S)
 
