@@ -3,7 +3,7 @@ using static AshAndIron.Game.Rules.MissionScript;
 
 namespace AshAndIron.Game.Rules
 {
-    // AI-547: the two outposts lead through Pinewatch Vale to the Crown's real business.
+    // AI-547: The Empty Camp, campaign mission 5 on Pinewatch Vale.
     public static class Mission05
     {
         const string Aldren = "Aldren", Corven = "Corven", Nera = "Nera", Hob = "Hob";
