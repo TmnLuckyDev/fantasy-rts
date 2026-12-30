@@ -13,8 +13,8 @@ public static partial class FirstMatchFixtureVerifier
         string setup = new RoomSetup().Encode(fingerprint);
         True(setup.StartsWith("b7-2|", StringComparison.Ordinal) &&
             RoomSetup.TryParse(setup, out _, out _, fingerprint), "review30: current rooms work");
-        False(RoomSetup.TryParse("b6-1" + setup.Substring(setup.IndexOf('|')), out _, out string error, fingerprint),
-            "review30: older rooms are refused");
+        False(RoomSetup.TryParse("b7-1" + setup.Substring(setup.IndexOf('|')), out _, out string error, fingerprint),
+            "review30: the immediately previous room version is refused");
         Equal("This room was made by a different version of the game.", error, "review30: existing version message");
 
         foreach (var (w, height, inset, ratio) in new[] { (568, 200, 0, 1), (568, 148, 8, 2), (320, 92, 5, 1), (568, 60, 8, 1) })

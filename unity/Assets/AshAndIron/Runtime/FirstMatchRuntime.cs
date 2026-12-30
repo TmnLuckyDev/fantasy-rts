@@ -2098,6 +2098,7 @@ namespace AshAndIron.Game
                         _ => ""
                     };
                     if(why.Length>0)return name+"\n<color=#FFA78C>"+why+"</color>";
+                    if(FirstMatchHeroes.Fallen(state,FirstMatchRaces.PlayerTeam,kind))name+="\nBuy back";
                 }
                 string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
                 return name+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
