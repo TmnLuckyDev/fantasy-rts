@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-555**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-558**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 26 | 17 | 9 | 0 |
+| Next | 29 | 20 | 9 | 0 |
 | Later | 11 | 2 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **52** | 24 | 22 | 6 |
+| **Total open** | **55** | 27 | 22 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,6 +24,24 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-555 A remembered wall blocks until it is seen gone (S)
+
+- Player: units plan around walls they remember
+- Left: Queued for Codex, lane B. If World.qtn changes the coordinator regenerates the code.
+- Depends on: AI-553
+
+### AI-556 Independent review of batch 7 (S)
+
+- Player: fewer faults in the next version
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-557 Repair what the campaign reviews found (S)
+
+- Player: fewer faults in the campaign
+- Left: Queued for Codex, lane B.
+- Depends on: AI-556, AI-551
 
 ### AI-554 Mission 1: last tuning (S)
 

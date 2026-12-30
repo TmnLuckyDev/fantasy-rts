@@ -22,6 +22,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2026-12-30 12:00 / Coordinator (Claude): stopped by the user, Codex goes on
+
+- **User, 11:48:** Claude works no more now, Codex goes on. Claude resumes only when the user starts it.
+- **Batch 7 is joined, not tested:** `int/batch7` 53fa9bd3 = `codex/gathered` 72debab6 plus `c/ai-524-campaign-page` 9579c018 (the briefing hung for ever at some sharpnesses; PLAY moved when the practice offer went away) and two source checks. Nine campaign and menu checks passed on 9579c018 alone. The whole run on batch 7 was started and stopped before it ended: no result. No parity, no build, no pictures.
+- **Quantum code regenerated** for the new `World.qtn` (`WorldUnit.Seen`), kept in `.tmp/gen-current` and in the worktrees `ai-270` and `ai-419`.
+- **Finished by Codex since 11:12:** AI-553, and missions 5, 7 and 8 (AI-547, AI-549, AI-550) on their own branches, not joined, not read by the coordinator.
+- **Windows error boxes:** the first fix did not reach programs inside Codex's sandbox (measured). New guard `codex/nobox/nobox.dll`, loaded by every .NET program through DOTNET_STARTUP_HOOKS; two crashes on purpose inside the sandbox ended by themselves after 2 s. It works from each lane's next card (new lane programs wait for the old ones; the stop file is now `lanes2.stop`).
+- **Release on 1 January** is unchanged: `.tmp/deploy-ready` holds the tested batch 6.
+- **Exact next action:** in `.tmp/ai-270` (already at `int/batch7`) run `ASH_PRIO=1 bash ../coordinator/softfix.sh ai-270 batch7`, explain every moved line, then `gate-full.sh batch7`, build, pictures and mission 1 played from the menu.
+
 ### 2026-12-30 11:12 / Coordinator (Claude): Claude winds down, Codex goes on
 
 - **Claude's weekly usage was 89 % at about 11:00** (resets Sunday 3 January 05:00). No new Claude agents; at 95 % everything stops. AI-526 (mission 1) ended last at 7d0c7c93: one Unity run ok, not seen on screen; its tuning goes on as AI-554 with Codex.
