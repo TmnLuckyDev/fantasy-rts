@@ -28,6 +28,30 @@ Aldren the Warden vogter grænselandet, hvor hver landsby har en jernklokke. En 
 
 Missionerne 1 til 3 er skrevet færdige med alle replikker og kan bygges nu.
 
+## Mission 1 – The Silent Bell
+
+`c1-01` på Millbrook Road (`c1-millbrook`, 80 × 48). Daggry. Aldren starter på niveau 1 med fire Footmen, blandt dem Hob. Oda bliver ved vognen. Ved vadestedet når Aldren niveau 2 og kan lære Shoulder Charge. Tidsmålet for tre stjerner er 6:00.
+
+**Vejen.** Ryd den gamle bautasten, og gå ind i landsbyen. Når den første gruppe bliver ramt, kommer røverne frem bag husene mod syd. Ved klokketårnet opdager Aldren, at rebet er skåret over. Herfra bliver indhegningen synlig. Ryd vagterne og gå ind for at befri to landsbyboere. To Footmen slutter sig til holdet, som bliver helbredt i landsbyen og indhegningen. Syv sekunder senere vender en patrulje på to Grunts tilbage mod indhegningen.
+
+**Lejren.** Bag dalens drivere og udkigspost ligger vadestedet. På Easy kommer to plyndrere til vestbredden, på Normal og Hard kommer tre. Når de er slået, bliver holdet helbredt dér. Fortsæt forbi bagtroppen, ryd lejrens ydre bålpladser, og slå Rukk Sackback i lavningen. Når landsbyboerne er fri, og begge lejrgrupper er slået, åbner stien. Nera slutter sig til holdet ved (76, 42). Falder Aldren, er missionen tabt.
+
+**Fundene.**
+
+| Fund | Hvor | Hvad der sker |
+|---|---|---|
+| Fogedens kiste | Over den nordlige bro | Fundet viser det valgfrie mål “Save the reeve's chest”. Når vognens vagter er slået, åbner kisten, holdet bliver helbredt i området, og Jory slutter sig til som Footman. |
+| Wat | Ved møllen syd for vejen | Når møllens vagter er slået, bliver holdet helbredt i området, og Wat slutter sig til som Footman. |
+| Kilden | Væk fra vejen bag udkigsposten | Ved ankomsten bliver holdet helbredt, og vagten rykker mod kilden. Når vagten er slået, bliver holdet helbredt dér igen. |
+
+Hovedmålene er “Reach the bell tower”, “Free the villagers” og “Rout the raiders' camp”. Det sidste mål kan også vises, hvis Aldren går tidligt ind i lejren.
+
+**Åbningsscenen.** Oda fortæller, at klokken i Millbrook ikke ringede om morgenen. Aldren mener, at nogen standsede den. Hob beklager, at det skete før morgenmaden, og Oda bliver ved vognen.
+
+**Replikker på vejen.** Hob kommenterer orkerne på bautastenen, gæsterne ved fogedens vogn, bakken, maden ved lejrens bål og det kolde kildevand. Aldren undrer sig over røverne så langt vestpå i dagslys, de kolde ildsteder, det overskårne klokkereb og plyndrernes gryder og skeer. Jory har gemt sig under vognen, og Wat har fået et spyd. En landsbyboer kalder fra indhegningen og fortæller efter befrielsen, at de andre blev ført op gennem dalen mod sivene. Rukk vil have flere til at bære sine sække.
+
+**Slutscenen.** Aldren viser øksen frem. Nera undrer sig over, at en røver bærer nyt jern, og fortæller, at det var hendes bror, der ringede med klokken. Aldren siger, at de følger efter sammen. De ordrette replikker i spillet står i [den engelske missionsbeskrivelse](ai-520a-human-campaign.md#mission-1-the-silent-bell).
+
 ## Dine beslutninger
 
 Erfaring og evner følger med, med et loft i hver mission. Kampagnen vælger helten. Falder helten i en mission uden base, er den tabt. Med base kan han købes tilbage (460 guld, 80 træ).
