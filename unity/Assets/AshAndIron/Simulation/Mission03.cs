@@ -28,11 +28,11 @@ namespace AshAndIron.Game.Rules
             Group(place, "cart", 37, 34, Grunt, 3, 6, 10);
             Group(place, "toll", 36, 5, Grunt, 2, 4, 7);
             Group(place, "toll", 36, 5, Spearman, 1, 2, 4);
-            Group(place, "gate", 66, 28, Grunt, 4, 10, 18);
-            Group(place, "gate", 66, 28, Spearman, 2, 5, 9);
+            Group(place, "gate", 66, 28, Grunt, 4, 10, 15);
+            Group(place, "gate", 66, 28, Spearman, 2, 5, 7);
             Group(place, "pens", 74, 24, Grunt, 6, 14, 24);
             Group(place, "guard", 79, 27, Grunt, 6, 14, 20);
-            Group(place, "guard", 79, 27, Cleaver, 1, 5, 12);
+            Group(place, "guard", 79, 27, Cleaver, 1, 5, 9);
 
             var triggers = new List<MissionTrigger>
             {
@@ -47,7 +47,7 @@ namespace AshAndIron.Game.Rules
                 On(Stands("Barracks"), Spawn(0, "pikes", 12, 15, MissionOrder.Hold, null, Pikeman, Pikeman),
                     Say("Hob", "Ashford's old guard. Older than the pikes."), Say("Pikeman", "We heard you had a roof.")),
                 On(Reach("cart", Hero), Show(1), Say("Bess", "Off my cart! Oh. It's you, Warden.")),
-                After(4, Dead("cart"), Done(1), Give(120), SetProp("cart", MissionPropState.Open),
+                After(4, Dead("cart"), Done(1), Give(180), SetProp("cart", MissionPropState.Open),
                     Spawn(0, "bess", 37, 34, MissionOrder.Hold, null, Peasant).Named("Bess"), Say("Bess", "Bread for the hall. Not for thieves.")),
                 On(Reach("toll", Hero), Show(2), Say("Hob", "Toll shed. I still owe them a penny.")),
                 After(6, Dead("toll"), Done(2), Give(0, 0, 120), SetProp("toll", MissionPropState.Open), Say("Oda", "Good dressed stone. I'll have that.")),
@@ -65,7 +65,7 @@ namespace AshAndIron.Game.Rules
             };
             // Hard only: one raid more, at 3:00. Then everyone at 4:00 and every second minute. The raids go on so that a
             // match nobody presses still ends.
-            triggers.Add(RaidAt(3, "raid0", 0, 0, 4));
+            triggers.Add(RaidAt(3, "raid0", 0, 0, 2));
             for (int minute = 4; minute <= 120; minute += 2)
             {
                 // Every raid is one stronger, up to three more. From minute 18 they grow again: a camp nobody commands falls.
@@ -75,8 +75,8 @@ namespace AshAndIron.Game.Rules
 
             return new MissionDef
             {
-                id = Id, map = FirstMatchSettings.AshfordOriginal,
-                bank0 = new[] { 250, 150, 60 }, heroLevel = new[] { 2, 1 }, heroLimit = new[] { 3, 0 }, heroMayReturn = true,
+                id = Id, map = FirstMatchSettings.AshfordOriginal, revision = 2,
+                bank0 = new[] { 275, 150, 60 }, heroLevel = new[] { 2, 1 }, heroLimit = new[] { 3, 0 }, heroMayReturn = true,
                 targetTicks = 10 * Minute,
                 buildings = new[] { "Town Hall", "Farm" }, units = new[] { Peasant, Footman }, research = new string[0],
                 skills = new[] { "shoulder-charge", "rallying-horn" },

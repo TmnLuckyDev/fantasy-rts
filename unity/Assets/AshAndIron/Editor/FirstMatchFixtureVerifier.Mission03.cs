@@ -315,11 +315,11 @@ public static partial class FirstMatchFixtureVerifier
         // The places taken before the hero has seen them: nothing is paid until he walks in, then both lines and the reward.
         var early = FirstMatchSimulation.NewMission(Mission03.Id);
         MissionKill(early, "cart"); MissionKill(early, "toll"); MissionSteps(early, 2);
-        Equal(250, early.bank[0], "not before the hero is there");
+        Equal(275, early.bank[0], "not before the hero is there");
         var aldren = MissionHero(early);
         aldren.x = 37; aldren.y = 33; MissionSteps(early, 2);
         aldren.x = 36; aldren.y = 6; MissionSteps(early, 2);
-        True(early.bank[0] == 370 && early.bank[2] == 180, "cart and toll paid");
+        True(early.bank[0] == 455 && early.bank[2] == 180, "cart and toll paid");
         True(FirstMatchMissions.Goals(early).FindAll(g => g.Optional && g.State == MissionGoalState.Done).Count == 2, "both optional goals done");
 
         // The hall first, everything else untouched.
