@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-586**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-589**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 38 | 22 | 16 | 0 |
-| Later | 11 | 2 | 5 | 4 |
+| Next | 41 | 24 | 17 | 0 |
+| Later | 10 | 1 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 8 | 2 | 5 | 1 |
-| **Total open** | **63** | 28 | 29 | 6 |
+| **Total open** | **65** | 29 | 30 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,6 +24,24 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
+
+### AI-588 Keepsakes built, switched off (M)
+
+- Player: finds in the campaign that last
+- Left: Queued for Codex, lane B; the coordinator judges the proposal (user 2026-12-30).
+- Depends on: None
+
+### AI-587 All skills of the standard kits can be chosen (S)
+
+- Player: every hero has a real choice on the HERO SKILLS page
+- Left: Queued for Codex, lane B. Decided by the user 2026-12-30.
+- Depends on: None
+
+### AI-586 A fallen hero can always be bought back (S)
+
+- Player: a fallen hero comes back at the level he had, at any hall level
+- Left: Queued for Codex, lane B. Decided by the user 2026-12-30.
+- Depends on: None
 
 ### AI-585 The whole campaign, approved or not (M)
 
@@ -278,12 +296,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: The whole Human campaign.
 - Left: One small card per mission when milestone 1 is played.
 - Depends on: AI-527, AI-528, AI-529
-
-### AI-508 More skills to choose from (S)
-
-- Player: Every hero has a real choice on the HERO SKILLS page.
-- Left: Only eight skills have approved numbers for free choice, so seven of ten heroes have no choice and the Warden has one. The other skills are already played in the Standard kits. Needs the user's yes to offer them in own picks too.
-- Depends on: AI-301g
 
 ### AI-430 One order across water (M)
 

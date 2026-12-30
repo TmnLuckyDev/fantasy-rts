@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-508 More skills to choose from:** APPROVED by the user 2026-12-30; built as AI-587.
 - **AI-142 Edge scrolling on PC:** DONE. On main with batch 7; not tried by hand.
 - **AI-515 Choose your hero in the room:** DONE. On main with batch 7; room version b7-1.
 - **AI-517 Workers do not know about walls you have not seen:** DONE. On main with batch 7, both simulations.

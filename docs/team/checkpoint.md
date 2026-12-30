@@ -27,6 +27,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **User:** when it is 1 January, test what Codex has made and then deploy to Render. This is a new start for Claude on that day, for this task only.
 - Batch 7 still goes out by itself as soon as Render opens; batch 8 (Codex's later work) replaces it when it has passed the whole gate. If it fails, batch 7 stays.
 - **User:** the Human campaign shall be finished and polished by 1 January. Campaign cards moved to the front of both Codex lanes; new: AI-581 to AI-585 and AI-540. AI-585 is the acceptance list per mission.
+- **User decisions:** a fallen hero can be bought back at any hall level in normal matches too and returns at the level he had (AI-586); the skills of the Standard kits may be chosen freely (AI-508, built as AI-587); the coordinator judges Codex's proposals and accepts or rejects them (AI-572, AI-573 with AI-588, AI-578).
 - Plan and progress: `.tmp/coordinator/jan1-plan.md`. Starts at 0:12, with later checks the same day that go on where it stopped.
 
 ### 2026-12-30 / Coordinator (Claude): batch 7 on main and ready for 1 January; Claude stops
