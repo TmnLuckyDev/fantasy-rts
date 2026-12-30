@@ -12,7 +12,7 @@
  "team_colour": false,
  "atlas": {
   "w": 1024,
-  "h": 416,
+  "h": 544,
   "colour": "campaign_atlas.png"
  },
  "shadow": {
@@ -76,8 +76,8 @@
    "name": "pen_front",
    "frames": [
     {
-     "x": 952,
-     "y": 291,
+     "x": 631,
+     "y": 457,
      "w": 66,
      "h": 45,
      "ox": 159,
@@ -101,7 +101,7 @@
    "name": "pen_side",
    "frames": [
     {
-     "x": 245,
+     "x": 652,
      "y": 291,
      "w": 26,
      "h": 101,
@@ -126,8 +126,8 @@
    "name": "pen_gate_closed",
    "frames": [
     {
-     "x": 704,
-     "y": 291,
+     "x": 383,
+     "y": 457,
      "w": 130,
      "h": 63,
      "ox": 127,
@@ -151,8 +151,8 @@
    "name": "pen_gate_open",
    "frames": [
     {
-     "x": 572,
-     "y": 291,
+     "x": 1,
+     "y": 457,
      "w": 130,
      "h": 86,
      "ox": 127,
@@ -176,10 +176,10 @@
    "name": "campfire",
    "frames": [
     {
-     "x": 349,
+     "x": 680,
      "y": 291,
-     "w": 87,
-     "h": 94,
+     "w": 101,
+     "h": 101,
      "ox": 147,
      "oy": 283
     }
@@ -201,7 +201,7 @@
    "name": "tent_large",
    "frames": [
     {
-     "x": 442,
+     "x": 791,
      "y": 1,
      "w": 174,
      "h": 167,
@@ -226,7 +226,7 @@
    "name": "tent_small",
    "frames": [
     {
-     "x": 1,
+     "x": 408,
      "y": 291,
      "w": 108,
      "h": 122,
@@ -251,8 +251,8 @@
    "name": "loot",
    "frames": [
     {
-     "x": 836,
-     "y": 291,
+     "x": 515,
+     "y": 457,
      "w": 114,
      "h": 61,
      "ox": 139,
@@ -276,7 +276,7 @@
    "name": "cart_closed",
    "frames": [
     {
-     "x": 438,
+     "x": 859,
      "y": 291,
      "w": 132,
      "h": 92,
@@ -301,7 +301,7 @@
    "name": "cart_open",
    "frames": [
     {
-     "x": 111,
+     "x": 518,
      "y": 291,
      "w": 132,
      "h": 116,
@@ -326,7 +326,7 @@
    "name": "house_b",
    "frames": [
     {
-     "x": 266,
+     "x": 615,
      "y": 1,
      "w": 174,
      "h": 176,
@@ -351,8 +351,8 @@
    "name": "house_c",
    "frames": [
     {
-     "x": 618,
-     "y": 1,
+     "x": 1,
+     "y": 291,
      "w": 193,
      "h": 164,
      "ox": 96,
@@ -376,7 +376,7 @@
    "name": "well",
    "frames": [
     {
-     "x": 273,
+     "x": 783,
      "y": 291,
      "w": 74,
      "h": 98,
@@ -401,8 +401,8 @@
    "name": "shrine_stone",
    "frames": [
     {
-     "x": 813,
-     "y": 1,
+     "x": 196,
+     "y": 291,
      "w": 104,
      "h": 146,
      "ox": 141,
@@ -426,8 +426,8 @@
    "name": "shrine_stone_lit",
    "frames": [
     {
-     "x": 919,
-     "y": 1,
+     "x": 302,
+     "y": 291,
      "w": 104,
      "h": 146,
      "ox": 141,
@@ -444,6 +444,106 @@
     "dy_px": 0
    },
    "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "tent_leader",
+   "frames": [
+    {
+     "x": 380,
+     "y": 1,
+     "w": 233,
+     "h": 203,
+     "ox": 80,
+     "oy": 204
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 118,
+    "ry_px": 36,
+    "dy_px": 0
+   },
+   "target_lum": 0.39,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "lookout",
+   "frames": [
+    {
+     "x": 266,
+     "y": 1,
+     "w": 112,
+     "h": 216,
+     "ox": 136,
+     "oy": 180
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 56,
+    "ry_px": 24,
+    "dy_px": 0
+   },
+   "target_lum": 0.44,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "spring_calm",
+   "frames": [
+    {
+     "x": 133,
+     "y": 457,
+     "w": 123,
+     "h": 83,
+     "ox": 129,
+     "oy": 302
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 60,
+    "ry_px": 24,
+    "dy_px": 0
+   },
+   "target_lum": 0.45,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "spring_glow",
+   "frames": [
+    {
+     "x": 258,
+     "y": 457,
+     "w": 123,
+     "h": 83,
+     "ox": 129,
+     "oy": 302
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 60,
+    "ry_px": 24,
+    "dy_px": 0
+   },
+   "target_lum": 0.46,
    "outline_px": 1,
    "default_set": true
   }

@@ -69,7 +69,8 @@ namespace AshAndIron.Game.Rules
             new Kind("belfry_silent", 3, 2, true), new Kind("belfry_restored", 3, 2, true), new Kind("house_b", 3, 2, true), new Kind("house_c", 3, 2, true), new Kind("well", 1, 1, true),
             new Kind("pen_front", 1, 1, true), new Kind("pen_side", 1, 1, true), new Kind("pen_gate_closed", 2, 1, false), new Kind("pen_gate_open", 2, 1, false),
             new Kind("campfire", 1, 1, false), new Kind("tent_large", 3, 2, true), new Kind("tent_small", 2, 1, true), new Kind("loot", 2, 1, false),
-            new Kind("cart_closed", 2, 1, true), new Kind("cart_open", 2, 1, true), new Kind("shrine_stone", 2, 2, true), new Kind("shrine_stone_lit", 2, 2, true)
+            new Kind("cart_closed", 2, 1, true), new Kind("cart_open", 2, 1, true), new Kind("shrine_stone", 2, 2, true), new Kind("shrine_stone_lit", 2, 2, true),
+            new Kind("tent_leader", 4, 2, true), new Kind("lookout", 2, 2, true), new Kind("spring_calm", 2, 2, true), new Kind("spring_glow", 2, 2, true)
         };
         public static bool TryGet(string art, out Kind kind)
         {
