@@ -18,6 +18,7 @@ namespace AshAndIron.Game
         MatchState sceneMatch;
         float sceneHomeSize, sceneClose, sceneBars, sceneShown, sceneQuietUntil, sceneGlide = 1f, sceneGlideSeconds = 1f;
         int sceneKey = -1, scenePage;
+        string sceneLook; // what was last looked at: a line without a look keeps it
         Vector3 sceneHome, sceneFrom, sceneTo;
         List<string> scenePages; float scenePagesWidth; int scenePagesKey = -1;
         GUIStyle sceneNameStyle, sceneTextStyle, sceneHintStyle, unitNameStyle;
@@ -38,6 +39,7 @@ namespace AshAndIron.Game
                 if (sceneKey != Scenes.Key)
                 {
                     sceneKey = Scenes.Key; sceneShown = 0; scenePage = 0;
+                    sceneLook = Scenes.Current.look ?? sceneLook;
                     Debug.Log("AI537_TALK line=" + sceneKey + " speaker=" + Scenes.Current.speaker + " tick=" + state.tick);
                     if (LookAt(Scenes.Current.look) is { } cell) Aim(FramedAt(cell));
                 }
@@ -66,7 +68,7 @@ namespace AshAndIron.Game
         void BeginScene()
         {
             SyncWorld();
-            sceneUp = true; sceneReturning = false; sceneMatch = state; sceneKey = scenePagesKey = -1;
+            sceneUp = true; sceneReturning = false; sceneMatch = state; sceneKey = scenePagesKey = -1; sceneLook = null;
             sceneBars = FirstMatchComfort.Calm ? 1f : 0f;
             sceneHome = sceneFrom = sceneTo = gameCamera.transform.position; sceneGlide = 1f;
             sceneHomeSize = gameCamera.orthographicSize; sceneClose = 0f;
@@ -82,7 +84,7 @@ namespace AshAndIron.Game
         bool SceneShows(MatchUnit u)
         {
             if (!sceneUp || sceneMatch != state || !Scenes.Pending(state)) return false;
-            var look = Scenes.Current.look;
+            var look = sceneLook;
             if (string.IsNullOrEmpty(look) || FirstMatchTerrain.Fog(state, u.x, u.y) == 0) return false;
             var area = FirstMatchMissions.Of(state).Area(look);
             if (area != null) return area.Contains(u.x, u.y);
@@ -254,9 +256,9 @@ namespace AshAndIron.Game
             if (picture != null)
             {
                 // head and shoulders: the unit's picture is drawn larger than the frame and cut by it
-                float wide = inside.width * 1.45f;
+                float wide = inside.width * 1.35f;
                 GUI.BeginGroup(inside);
-                GUI.DrawTexture(new Rect((inside.width - wide) * .5f, -wide * .1f, wide, wide), picture, ScaleMode.ScaleToFit, true);
+                GUI.DrawTexture(new Rect((inside.width - wide) * .5f, 0f, wide, wide), picture, ScaleMode.ScaleToFit, true);
                 GUI.EndGroup();
             }
             else if (unit == null) GUI.Label(inside, speaker.Length > 0 ? speaker.Substring(0, 1) : "", missionGoalStyle);

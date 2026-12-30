@@ -30,3 +30,19 @@ triggers = new[] {
 - `NewMission(id, xp, difficulty)` and `FirstMatchCampaign.Start(record, id, null, difficulty)`: null keeps the mission's own.
 - Lines: at most 60 characters fit two rows at 320 px; longer ones take a second tap.
 - Portraits: by speaker name (table in `Runtime/FirstMatchPortraits.cs`); `portrait:` in `Named` picks another key. A PNG at `Resources/portraits/<key>.png` replaces the stand-in.
+
+## Status 2026-12-30: built, one fix not built
+
+On screen: a `Talk` holds the match, the camera glides and stands closer, two bars, portrait in the person's colour, gold mark over the speaker, MENU and SKIP, then the HUD returns; the end page waits for the closing talk. Named people have names over their heads. A scene draws those standing where it looks, once that land is revealed.
+
+Passed: `ONE_TEST_OK mission_talk=1 mission_core=1 mission_hud=1 campaign_save=1 determinism_lint=1`; plain 12000-tick matches on three maps hash as at 2615f379; development Web build; pictures at DSF 2 (320, 360, 412) in `.tmp/ai-537-shots` (`b-*`).
+
+**Not built or seen:** the last commit (a line without `look` keeps the last one, so those shown no longer vanish; portraits no longer cut at the top).
+
+Not verified: reduced motion, reload in the browser mid-talk (needs AI-524's mission save routing; the fixture covers it), a real phone, full fixture run and pins.
+
+Weak: stand-in portraits are unit sprites; the pictures show "Save failed" and a skirmish end page in the dev mission (AI-524's routing). AI-524 must record progress when `outcome` is set, not when the end page shows.
+
+Shared lines touched: `FirstMatchRuntime.cs` (Update, tick loop, DrawGui, RenderUnits, portrait, selection name), `FirstMatchFlow.cs` (`ResultVisible`), `FirstMatchRuntime.Campaign.cs`, `FirstMatchProgression.MaxHp`, `MatchHash`, `CampaignStore.Start`, `FirstMatchEnvArt.Still`. AI-541's `campaign_atlas` files are copied from f894653e.
+
+Next action: one development build, open `?mission537=2` and look at Nera's closing line (the orcs must still be drawn) and Oda's portrait.
