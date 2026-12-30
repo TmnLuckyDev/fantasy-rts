@@ -1,30 +1,45 @@
-# AI-521, campaign mission 1 "The Silent Bell": Millbrook Road. North is up, x counts from the left, y from the bottom.
+# AI-521, AI-526: campaign mission 1 "The Silent Bell": Millbrook Road. North is up, x counts from the left, y from the bottom.
 # Letters: . grass  r road or bare earth  f forest  w water  b bridge  k rock  x closed grass. See ../README.md.
 id c1-millbrook
 name Millbrook Road
 ships no
 
-# starts: the player at the west end, the raiders' last camp on the hill in the east
+# starts: the player at the west end, the raiders' leader in his hollow in the north east
 start human 7 14
-start orc 49 21
+start orc 69 40
 
 # places for units
 place shrine_foes 26 18
-place village_foes 37 16
+place village_foes 33 15
+place village_back 37 8
 place bell 36 18
+place pen_foes 35 23
 place villagers 35 27
-place camp_foes 49 22
-place exit 54 24
+place lookout_foes 51 16
+place ford_foes 67 15
+place well 54 29
+place camp_foes 68 28
+place chief_foes 70 40
+place exit 76 42
 
 # areas for triggers: x y width height (lower left corner)
 area start 4 12 7 6
 area shrine 20 15 8 9
 area crossing 11 14 7 4
 area village 29 10 14 12
+area road 31 13 5 4
 area bell 33 16 7 6
-area pen 34 26 4 3
-area camp 45 18 9 9
-area trail 52 22 4 4
+area pen 34 23 5 6
+area valley 44 7 9 9
+area lookout 47 13 9 8
+area ford 52 10 8 10
+area westbank 54 13 5 5
+area well 50 27 8 6
+area camp 61 22 15 12
+area chief 62 35 15 11
+area trail 73 40 4 4
+area north 19 25 9 6
+area south 22 4 8 5
 
 # the field by the start
 prop fence_a 3 12
@@ -106,21 +121,51 @@ prop barrel 39 26
 prop crate 32 25
 prop stump_a 40 29
 
-# the raiders' camp: the dead tree, their tents, the fire with seats round it, what they took
-prop pine 49 25
-prop tent_large 44 23
-prop tent_small 51 22
-prop campfire 49 19
-prop loot 47 25
-prop crate 52 23
-prop crate 51 18
-prop stump_a 48 21
-prop stump_b 50 21
-prop stump_a 48 19
-prop stump_b 50 19
-prop stones 46 22
-prop fence_b 45 18
-prop fence_b 46 17
+# the lookout on the rise
+prop campfire 49 18
+prop tent_small 52 19
+prop crate 48 17
+prop barrel 54 17
+prop stump_a 47 16
+prop stones 53 15
+
+# the old well in its glade
+prop well 54 30
+prop flower_cream 53 31
+prop flower_violet 55 31
+prop flower_yellow 52 29
+prop bush_a 51 30
+
+# the ford
+prop stones 58 18
+prop tuft_a 59 12
+prop tuft_b 64 18
+prop stones 64 12
+prop stump_b 56 17
+
+# the outer fires
+prop campfire 65 29
+prop campfire 71 27
+prop tent_small 66 31
+prop tent_small 72 30
+prop barrel 63 27
+prop crate 73 26
+prop stump_a 66 30
+prop stump_b 70 28
+prop fence_b 64 25
+prop fence_b 74 29
+
+# the leader's hollow: the dead tree, his tent, the fire, what they took
+prop pine 65 43
+prop tent_large 70 42
+prop tent_small 68 43
+prop campfire 68 41
+prop loot 73 38
+prop barrel 74 39
+prop crate 72 37
+prop stump_a 66 41
+prop stump_b 66 39
+prop stones 71 38
 
 # the reeve's cart, stopped on the way to the north bridge
 prop cart_closed 23 27
@@ -148,40 +193,52 @@ prop bush_a 8 23
 prop flower_violet 6 21
 
 map
-35 ffffffffffffffwwwfffffffffffffffffffffffffffffffffffffff
-34 fffffffffff....wwwffffffffffffffffffffffffffffffffffffff
-33 ffffffffff.....wwwffffffffffffffffkkkfffffffffffffffffff
-32 ffff....ff....ww..fffffffffffffffkk......fffffffffffffff
-31 ffff.........ww....ffffffffffff..........fffffffffffffff
-30 fff....ff....ww....ffff...fffff............f..ffffkfffff
-29 f....ffffff..ww....f..........................kkkkkkfkff
-28 f....ffffff..bbb.................x....x........kkkkkkkkf
-27 ff...ffffff..bb..................x....x.........kkkkkkkf
-26 fff..ffffff.www............ffff..x....x............kkkkf
-25 ff....fffff.www.....kkk...fffff...........ff............
-24 ff.....ff....ww...........ffff.....r......fff..........r
-23 fff..........ww............fff....r......ffff......rrrr.
-22 ffff....ff...ww.............f....r.......fff.....rr...ff
-21 ffff....ffffww...................r.......fff...rrr....ff
-20 fff.....fffww....................r............rrr....kkf
-19 ff.........ww.......rrrrrrr......r...........rrr.....kkf
-18 ff..........www...rrrrrrrrrr.....r.........rrrr.....kkkf
-17 ff..........www.rrrrr....rrrrrr..rrrr....rrrrr....kkkkff
-16 ff........rrrbbrrrr........rrrrr.rrrrr.rrrrr......kkkkff
-15 ........rrrrrbbrr............rrrrrrrrrrrrr........kkkfff
-14 rrrrrrrrrrr..ww....fff.....ff.rrrrrrrrrrr...fff.......ff
-13 rrrrrrrrrr...ww....ffff....fff....rrr......ff.....k...ff
-12 .............ww....fff.....fff............ff......kfffff
-11 ff............www.fff.....fffff...................ffffff
-10 ff..rrrrrr....www..ff.......ff....................ffffff
- 9 ff............www..fffff..........................ffffff
- 8 ff..rrrrrr....wwww..f...............w...ffff......ffffff
- 7 fff............www...............wwwwwwwfffff.....ffffff
- 6 ffff..ffff......ww...............wwwwwwwwwfff....fffffff
- 5 f...ffffff......ww..........ff...wwwwwwwwfffff....ffffff
- 4 f...fffff......ww........ffffff..wwwwwwwwfffff.....fffff
- 3 ff...........ffww......ffffffff..ffwwwwwffffff.......fff
- 2 fffff....ffffffww.....ffffffff..ffffffffffffffffff...fff
- 1 ffffff..ffffffffwwffffffffffff..ffffffffffffffffffffffff
- 0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffff
+47 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwwfffkkkkkkkkkkkffff
+46 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwwffkkkkkkkkkkkkkfff
+45 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwwffffff....kkffffff
+44 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwkkff.........ffffff
+43 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwkk.................
+42 ffffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwk..............rrrr
+41 ffffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwk.........rrrrrrr..
+40 ffffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwk.......rrrrr...fff
+39 ffffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffwwwf......rrr......fff
+38 fffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwwff.....rr......ffff
+37 fffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwwfff...rr......fffff
+36 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwfff..rr......fffkff
+35 ffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffffwwwff..r..fffffffkkkf
+34 fffffffffff....wwwfffffffffffffffffffffffffffffffffffffffffwwwfff.rr..fffffkkkkk
+33 ffffffffff.....wwwffffffffffffffffkkkfffffffffffffffffffffffwwfff..rr...fffkkkkk
+32 ffff....ff....ww..fffffffffffffffkk......fffffffffff...fffffwwwf....r.....fkkkkk
+31 ffff.........ww....ffffffffffff..........fffffffff.......fffwww.....r.......kkkf
+30 fff....ff....ww....ffff...fffff............ffffff........fffww.....rr.......fkkf
+29 f....ffffff..ww....f........................fffff........fffww.....rr.......ffff
+28 f....ffffff..bbb.................x....x.....ffffff.......fffww.....r........ffff
+27 ff...ffffff..bb..................x....x.....fffffff......ffwww.....rr.......ffff
+26 fff..ffffff.www............ffff..x....x.....ffffffff....fffwww.....rrr......ffff
+25 ff....fffff.www.....kkk...fffff.....r.....ffffffffff....ffffww......rrr....fffff
+24 ff.....ff....ww...........ffff.....rr.....ffffffffff....ffffwww......rr...ffffff
+23 fff..........ww............fff....rr.....fffffffffff....ffffwwwffff...rr...fffff
+22 ffff....ff...ww.............f....r..r....fffffffffff....kffffwwffffff..rr..fffff
+21 ffff....ffffww...................r.......ffffffffff.....kkkffwwwfffff...r..fffff
+20 fff.....fffww....................r..........ffffff.....kkkkffwwwfffff..rr.ffffff
+19 ff.........ww.......rrrrrrr......r..........fkk........kkkkffwwff.....rr..ffffff
+18 ff..........www...rrrrrrrrrr.....r.........rkkk.........kk..fwwf.....rr...ffffff
+17 ff..........www.rrrrr....rrrrrr..rrrr....rrrkkk.............www.....rr.....fffff
+16 ff........rrrbbrrrr........rrrrr.rrrrr.rrrrr.kk...........rrrrrrrrrrr......fffff
+15 ........rrrrrbbrr............rrrrrrrrrrrrrrr..k..........rrrrrrrrrr....f...fffff
+14 rrrrrrrrrrr..ww....fff.....ff.rrrrrrrrrrr..rr...........rrrrrrrrrr.....f...fkkff
+13 rrrrrrrrrr...ww....ffff....fff....rrr.......rrr........rr...wwf.......ff...kkkkf
+12 .............ww....fff.....fff...............rrr......rr...wwwf.......ff..kkkkkf
+11 ff............www.fff.....fffff...............rrr....rr...fwwwff......f...kkkkkf
+10 ff..rrrrrr....www..ff.......ff.................rrrrrrr...kffwwffff........kkkkkf
+9 ff............www..fffff....................f...........kkkkwwwffff.......fkkkff
+8 ff..rrrrrr....wwww..f...............w...fffffff......fffkkkkwwwfffff.....ffkffff
+7 fff............www...............wwwwwwwffffffffkkkkkfffkkkffwwffffff...ffffffff
+6 ffff..ffff......ww...............wwwwwwwwwfffffkkkkkkkfffkfffwwwffffffffffffffff
+5 f...ffffff......ww..........ff...wwwwwwwwfffffffkkkkkkfffffffwwwffffffffffffffff
+4 f...fffff......ww........ffffff..wwwwwwwwfffffffffffffffffffffwwffffffffffffffff
+3 ff...........ffww......ffffffff..ffwwwwwffffffffffffffffffffffwwffffffffffffffff
+2 fffff....ffffffww.....ffffffff..ffffffffffffffffffffffffffffffwwffffffffffffffff
+1 ffffff..ffffffffwwffffffffffff..ffffffffffffffffffffffffffffffwwwfffffffffffffff
+0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffffffffffwwwfffffffffffffff
 end

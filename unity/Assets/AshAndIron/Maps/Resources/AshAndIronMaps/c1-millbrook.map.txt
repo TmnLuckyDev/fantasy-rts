@@ -1,63 +1,90 @@
 ashiron-map 1
 id c1-millbrook
 name Millbrook Road
-size 56 36
+size 80 48
 legend g=grass r=road f=forest w=water k=rock b=bridge m=mine q=quarry
-row 0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffff
-row 1 ffffffggffffffffwwffffffffffffggffffffffffffffffffffffff
-row 2 fffffggggffffffwwgggggffffffffggffffffffffffffffffgggfff
-row 3 ffgggggggggggffwwggggggffffffffggffwwwwwffffffgggggggfff
-row 4 fgggfffffggggggwwggggggggffffffggwwwwwwwwfffffgggggfffff
-row 5 fgggffffffggggggwwggggggggggffgggwwwwwwwwfffffggggffffff
-row 6 ffffggffffggggggwwgggggggggggggggwwwwwwwwwfffggggfffffff
-row 7 fffggggggggggggwwwgggggggggggggggwwwwwwwfffffgggggffffff
-row 8 ffggrrrrrrggggwwwwggfgggggggggggggggwgggffffggggggffffff
-row 9 ffggggggggggggwwwggfffffggggggggggggggggggggggggggffffff
-row 10 ffggrrrrrrggggwwwggffgggggggffggggggggggggggggggggffffff
-row 11 ffggggggggggggwwwgfffgggggfffffgggggggggggggggggggffffff
-row 12 gggggggggggggwwggggfffgggggfffggggggggggggffggggggkfffff
-row 13 rrrrrrrrrrgggwwggggffffggggfffggggrrrggggggffgggggkgggff
-row 14 rrrrrrrrrrrggwwggggfffgggggffgrrrrrrrrrrrgggfffgggggggff
-row 15 ggggggggrrrrrbbrrggggggggggggrrrrrrrrrrrrrggggggggkkkfff
-row 16 ffggggggggrrrbbrrrrggggggggrrrrrgrrrrrgrrrrrggggggkkkkff
-row 17 ffggggggggggwwwgrrrrrggggrrrrrrggrrrrggggrrrrrggggkkkkff
-row 18 ffggggggggggwwwgggrrrrrrrrrrgggggrgggggggggrrrrgggggkkkf
-row 19 ffgggggggggwwgggggggrrrrrrrggggggrgggggggggggrrrgggggkkf
-row 20 fffgggggfffwwggggggggggggggggggggrggggggggggggrrrggggkkf
-row 21 ffffggggffffwwgggggggggggggggggggrgggggggfffgggrrrggggff
-row 22 ffffggggffgggwwgggggggggggggfggggrgggggggfffgggggrrgggff
-row 23 fffggggggggggwwggggggggggggfffggggrggggggffffggggggrrrrg
-row 24 ffgggggffggggwwgggggggggggffffgggggrggggggfffggggggggggr
-row 25 ffggggfffffgwwwgggggkkkgggfffffgggggggggggffgggggggggggg
-row 26 fffggffffffgwwwggggggggggggffffggggggggggggggggggggkkkkf
-row 27 ffgggffffffggbbgggggggggggggggggggggggggggggggggkkkkkkkf
-row 28 fggggffffffggbbbgggggggggggggggggggggggggggggggkkkkkkkkf
-row 29 fggggffffffggwwggggfggggggggggggggggggggggggggkkkkkkfkff
-row 30 fffggggffggggwwggggffffgggfffffggggggggggggfggffffkfffff
-row 31 ffffgggggggggwwggggffffffffffffggggggggggfffffffffffffff
-row 32 ffffggggffggggwwggfffffffffffffffkkggggggfffffffffffffff
-row 33 ffffffffffgggggwwwffffffffffffffffkkkfffffffffffffffffff
-row 34 fffffffffffggggwwwffffffffffffffffffffffffffffffffffffff
-row 35 ffffffffffffffwwwfffffffffffffffffffffffffffffffffffffff
+row 0 ffffffffffffffffwwffffffffffffffffffffffffffffffffffffffffffffwwwfffffffffffffff
+row 1 ffffffggffffffffwwffffffffffffggffffffffffffffffffffffffffffffwwwfffffffffffffff
+row 2 fffffggggffffffwwgggggffffffffggffffffffffffffffffffffffffffffwwffffffffffffffff
+row 3 ffgggggggggggffwwggggggffffffffggffwwwwwffffffffffffffffffffffwwffffffffffffffff
+row 4 fgggfffffggggggwwggggggggffffffggwwwwwwwwfffffffffffffffffffffwwffffffffffffffff
+row 5 fgggffffffggggggwwggggggggggffgggwwwwwwwwfffffffkkkkkkfffffffwwwffffffffffffffff
+row 6 ffffggffffggggggwwgggggggggggggggwwwwwwwwwfffffkkkkkkkfffkfffwwwffffffffffffffff
+row 7 fffggggggggggggwwwgggggggggggggggwwwwwwwffffffffkkkkkfffkkkffwwffffffgggffffffff
+row 8 ffggrrrrrrggggwwwwggfgggggggggggggggwgggfffffffggggggfffkkkkwwwfffffgggggffkffff
+row 9 ffggggggggggggwwwggfffffggggggggggggggggggggfgggggggggggkkkkwwwffffgggggggfkkkff
+row 10 ffggrrrrrrggggwwwggffgggggggffgggggggggggggggggrrrrrrrgggkffwwffffggggggggkkkkkf
+row 11 ffggggggggggggwwwgfffgggggfffffgggggggggggggggrrrggggrrgggfwwwffggggggfgggkkkkkf
+row 12 gggggggggggggwwggggfffgggggfffgggggggggggggggrrrggggggrrgggwwwfgggggggffggkkkkkf
+row 13 rrrrrrrrrrgggwwggggffffggggfffggggrrrgggggggrrrggggggggrrgggwwfgggggggffgggkkkkf
+row 14 rrrrrrrrrrrggwwggggfffgggggffgrrrrrrrrrrrggrrgggggggggggrrrrrrrrrrgggggfgggfkkff
+row 15 ggggggggrrrrrbbrrggggggggggggrrrrrrrrrrrrrrrggkggggggggggrrrrrrrrrrggggfgggfffff
+row 16 ffggggggggrrrbbrrrrggggggggrrrrrgrrrrrgrrrrrgkkgggggggggggrrrrrrrrrrrggggggfffff
+row 17 ffggggggggggwwwgrrrrrggggrrrrrrggrrrrggggrrrkkkgggggggggggggwwwgggggrrgggggfffff
+row 18 ffggggggggggwwwgggrrrrrrrrrrgggggrgggggggggrkkkgggggggggkkggfwwfgggggrrgggffffff
+row 19 ffgggggggggwwgggggggrrrrrrrggggggrggggggggggfkkggggggggkkkkffwwffgggggrrggffffff
+row 20 fffgggggfffwwggggggggggggggggggggrggggggggggffffffgggggkkkkffwwwfffffggrrgffffff
+row 21 ffffggggffffwwgggggggggggggggggggrgggggggffffffffffgggggkkkffwwwfffffgggrggfffff
+row 22 ffffggggffgggwwgggggggggggggfggggrggrggggfffffffffffggggkffffwwffffffggrrggfffff
+row 23 fffggggggggggwwggggggggggggfffggggrrgggggfffffffffffggggffffwwwffffgggrrgggfffff
+row 24 ffgggggffggggwwgggggggggggffffgggggrrgggggffffffffffggggffffwwwggggggrrgggffffff
+row 25 ffggggfffffgwwwgggggkkkgggfffffgggggrgggggffffffffffggggffffwwggggggrrrggggfffff
+row 26 fffggffffffgwwwggggggggggggffffgggggggggggggffffffffggggfffwwwgggggrrrggggggffff
+row 27 ffgggffffffggbbgggggggggggggggggggggggggggggfffffffggggggffwwwgggggrrgggggggffff
+row 28 fggggffffffggbbbggggggggggggggggggggggggggggffffffgggggggfffwwgggggrggggggggffff
+row 29 fggggffffffggwwggggfggggggggggggggggggggggggfffffggggggggfffwwgggggrrgggggggffff
+row 30 fffggggffggggwwggggffffgggfffffggggggggggggffffffggggggggfffwwgggggrrgggggggfkkf
+row 31 ffffgggggggggwwggggffffffffffffggggggggggfffffffffgggggggfffwwwgggggrgggggggkkkf
+row 32 ffffggggffggggwwggfffffffffffffffkkggggggfffffffffffgggfffffwwwfggggrgggggfkkkkk
+row 33 ffffffffffgggggwwwffffffffffffffffkkkfffffffffffffffffffffffwwfffggrrgggfffkkkkk
+row 34 fffffffffffggggwwwfffffffffffffffffffffffffffffffffffffffffwwwfffgrrggfffffkkkkk
+row 35 ffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffffwwwffggrggfffffffkkkf
+row 36 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwfffggrrggggggfffkff
+row 37 fffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwwfffgggrrggggggfffff
+row 38 fffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwwffgggggrrggggggffff
+row 39 ffffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffwwwfggggggrrrggggggfff
+row 40 ffffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwkgggggggrrrrrgggfff
+row 41 ffffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwkgggggggggrrrrrrrgg
+row 42 ffffffffffffffffwwwffffffffffffffffffffffffffffffffffffffffwwkggggggggggggggrrrr
+row 43 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwkkggggggggggggggggg
+row 44 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwkkffgggggggggffffff
+row 45 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwwffffffggggkkffffff
+row 46 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwwffkkkkkkkkkkkkkfff
+row 47 fffffffffffffffwwwfffffffffffffffffffffffffffffffffffffffffwwwfffkkkkkkkkkkkffff
 base human 7 14
-base orc 49 21
+base orc 69 40
 source gold mine perhalf=1 stock=-1 workers=5
 source stone quarry perhalf=1 stock=-1 workers=5
 source wood forest perhalf=1 stock=-1 workers=-1
 place shrine_foes 26 18
-place village_foes 37 16
+place village_foes 33 15
+place village_back 37 8
 place bell 36 18
+place pen_foes 35 23
 place villagers 35 27
-place camp_foes 49 22
-place exit 54 24
+place lookout_foes 51 16
+place ford_foes 67 15
+place well 54 29
+place camp_foes 68 28
+place chief_foes 70 40
+place exit 76 42
 area start 4 12 7 6
 area shrine 20 15 8 9
 area crossing 11 14 7 4
 area village 29 10 14 12
+area road 31 13 5 4
 area bell 33 16 7 6
-area pen 34 26 4 3
-area camp 45 18 9 9
-area trail 52 22 4 4
+area pen 34 23 5 6
+area valley 44 7 9 9
+area lookout 47 13 9 8
+area ford 52 10 8 10
+area westbank 54 13 5 5
+area well 50 27 8 6
+area camp 61 22 15 12
+area chief 62 35 15 11
+area trail 73 40 4 4
+area north 19 25 9 6
+area south 22 4 8 5
 prop fence_a 3 12
 prop fence_a 4 12
 prop fence_a 5 12
@@ -130,20 +157,42 @@ prop pen_gate_open 35 25
 prop barrel 39 26
 prop crate 32 25
 prop stump_a 40 29
-prop pine 49 25
-prop tent_large 44 23
-prop tent_small 51 22
-prop campfire 49 19
-prop loot 47 25
-prop crate 52 23
-prop crate 51 18
-prop stump_a 48 21
-prop stump_b 50 21
-prop stump_a 48 19
-prop stump_b 50 19
-prop stones 46 22
-prop fence_b 45 18
-prop fence_b 46 17
+prop campfire 49 18
+prop tent_small 52 19
+prop crate 48 17
+prop barrel 54 17
+prop stump_a 47 16
+prop stones 53 15
+prop well 54 30
+prop flower_cream 53 31
+prop flower_violet 55 31
+prop flower_yellow 52 29
+prop bush_a 51 30
+prop stones 58 18
+prop tuft_a 59 12
+prop tuft_b 64 18
+prop stones 64 12
+prop stump_b 56 17
+prop campfire 65 29
+prop campfire 71 27
+prop tent_small 66 31
+prop tent_small 72 30
+prop barrel 63 27
+prop crate 73 26
+prop stump_a 66 30
+prop stump_b 70 28
+prop fence_b 64 25
+prop fence_b 74 29
+prop pine 65 43
+prop tent_large 70 42
+prop tent_small 68 43
+prop campfire 68 41
+prop loot 73 38
+prop barrel 74 39
+prop crate 72 37
+prop stump_a 66 41
+prop stump_b 66 39
+prop stones 71 38
 prop cart_closed 23 27
 prop bush_a 8 18
 prop tuft_a 10 17
@@ -202,6 +251,8 @@ block 37 19
 block 39 19
 block 40 19
 block 41 19
+block 52 19
+block 53 19
 block 29 20
 block 30 20
 block 31 20
@@ -215,23 +266,12 @@ block 23 21
 block 24 21
 block 23 22
 block 24 22
-block 51 22
-block 52 22
-block 45 23
-block 46 23
-block 45 24
-block 46 24
 block 33 25
 block 34 25
 block 37 25
 block 38 25
-block 49 25
-block 50 25
-block 51 25
 block 33 26
 block 38 26
-block 49 26
-block 50 26
 block 23 27
 block 24 27
 block 33 27
@@ -244,4 +284,23 @@ block 35 29
 block 36 29
 block 37 29
 block 38 29
-checksum fnv1a32 86ba08b8
+block 54 30
+block 72 30
+block 73 30
+block 66 31
+block 67 31
+block 70 42
+block 71 42
+block 72 42
+block 65 43
+block 66 43
+block 67 43
+block 68 43
+block 69 43
+block 70 43
+block 71 43
+block 72 43
+block 65 44
+block 66 44
+block 67 44
+checksum fnv1a32 447ea0e9
