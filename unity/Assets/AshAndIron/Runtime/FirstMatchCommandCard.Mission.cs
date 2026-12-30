@@ -28,7 +28,22 @@ namespace AshAndIron.Game
             return k;
         }
 
-        // The fallen mission hero on the hall card, where a normal match has the heroes only from hall level 3. CANCEL moves up.
+        static void AddFallenHeroButtons(MatchState s, CommandCard k, string race, bool upgrade)
+        {
+            const int team = FirstMatchRaces.PlayerTeam;
+            bool vanguard = FirstMatchHeroes.Fallen(s, team, FirstMatchRaces.Kind(race, Role.Vanguard));
+            bool pathfinder = FirstMatchHeroes.Fallen(s, team, FirstMatchRaces.Kind(race, Role.Pathfinder));
+            if (!vanguard && !pathfinder) return;
+
+            k.LowerCols = 4;
+            k.Slots[2] = Cancel;
+            k.Slots[6] = upgrade ? Upgrade : "";
+            k.Slots[7] = TrainId(race, pathfinder ? Role.Pathfinder : Role.Vanguard);
+            if (vanguard && pathfinder) k.Slots[upgrade ? 1 : 6] = TrainId(race, Role.Vanguard);
+            k.HintSlots = vanguard && pathfinder && upgrade ? 1 : 2;
+        }
+
+        // The campaign selects its own hero and sets its own buyback rule.
         static bool AddHeroBuyBack(MatchState s, CommandCard k)
         {
             const int team = FirstMatchRaces.PlayerTeam;

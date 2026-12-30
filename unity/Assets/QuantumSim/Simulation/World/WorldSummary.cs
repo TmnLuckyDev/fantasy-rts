@@ -81,13 +81,13 @@ namespace Quantum
             for (int i = 0; i < 4; i++)
             {
                 if (i != 0) text.Append(',');
-                text.Append(g->WHeroXp[i]);
+                text.Append(WorldSim.HeroXpAt(f, i));
             }
             text.Append("],\"levels\":[");
             for (int i = 0; i < 4; i++)
             {
                 if (i != 0) text.Append(',');
-                text.Append(WorldSim.HeroLevel(g->WHeroXp[i]));
+                text.Append(WorldSim.HeroLevel(WorldSim.HeroXpAt(f, i)));
             }
             text.Append("],\"recover\":[").Append(g->WHeroRecoverAt[0]).Append(',').Append(g->WHeroRecoverAt[1]).Append(']');
             WorldSim.AppendKits(text, f); // AI-301d

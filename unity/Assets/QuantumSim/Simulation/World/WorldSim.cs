@@ -54,7 +54,12 @@ namespace Quantum
         {
             var e = f.Create();
             f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = UnitMaxHp(f, team, role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
-            if (WorldRules.IsHero(role)) f.Global->WLiveHeroId[team] = id;
+            if (WorldRules.IsHero(role))
+            {
+                f.Global->WLiveHeroId[team] = id;
+                int slot = HeroSlot(team, role);
+                f.Global->WHeroXp[slot] = HeroXpAt(f, slot);
+            }
             if (!WorldRules.IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = IsShip(role) ? NavWorld.Water : NavWorld.Land });
             return e;
         }
@@ -729,7 +734,13 @@ namespace Quantum
             // AI-296: Destroy may invalidate the component pointers in a->A, so nothing reads them after the first removal.
             EntityRef* dead = stackalloc EntityRef[a->N];
             int deadCount = 0;
-            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0 && a->A[i]->FerryShip == 0) dead[deadCount++] = a->E[i];
+            for (int i = 0; i < a->N; i++)
+            {
+                var unit = a->A[i];
+                if (unit->Hp > 0 || unit->FerryShip != 0) continue;
+                RecordHeroFall(f, unit);
+                dead[deadCount++] = a->E[i];
+            }
             for (int i = 0; i < deadCount; i++) f.Destroy(dead[i]);
             WorldFog.Recompute(f); // AI-240: commands and the next step read the final sight of this tick.
         }

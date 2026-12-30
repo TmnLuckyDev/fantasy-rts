@@ -1658,6 +1658,15 @@ namespace AshAndIron.Game
             var p=CardProducer();int id=p!=null?p.id:-1;
             if(FirstMatchRaces.IsScout(kind))kind=FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam),Role.Scout); // AI-161c: TRAIN SCOUT trains the seat's own Scout kind
             int amount=FirstMatchTraining.Amount(kind,trainBatch);
+            if(FirstMatchRaces.IsHero(kind))
+            {
+                string block=HeroTrainingBlock(kind);
+                if(block.Length>0)
+                {
+                    RefuseTraining(FirstMatchTraining.Refusal(block,kind,state.bank[0],state.bank[1],FirstMatchTroops.TrainNotice(block,kind)));
+                    return;
+                }
+            }
             if(!BuyConfirmed(kind,amount)){Debug.Log("AI370_BUY_CONFIRM kind="+kind.Replace(' ','_')+" tick="+state.tick);return;} // AI-370: 300 g or more needs a second tap within 2 s
             SubmitTraining(p,id,kind,amount);
         }
@@ -2076,7 +2085,20 @@ namespace AshAndIron.Game
             {
                 var kind=FirstMatchCommandCard.TrainKind(id);int g=FirstMatchTroops.GoldCost(kind),w=FirstMatchTroops.UnitWood(kind);
                 string name=FirstMatchUnitNames.Fit(FirstMatchUnitNames.ButtonName(kind),r.width,style,FirstMatchHud.FontUnits(Hud().CssScale),out trainFit); // AI-125
-                if(FirstMatchRaces.IsHero(kind)&&HeroTaken())return name+"\n<color=#D4C7AF>One hero</color>\n<color=#D4C7AF>at a time</color>"; // AI-475: why, not a price
+                if(FirstMatchRaces.IsHero(kind))
+                {
+                    string why=HeroTrainingBlock(kind) switch
+                    {
+                        FirstMatchTroops.TrainHeroLimit => "One hero\nat a time",
+                        FirstMatchTroops.TrainTier => "Needs Hall 3",
+                        FirstMatchTroops.TrainGold => "Need "+(g-state.bank[0])+"g",
+                        FirstMatchTroops.TrainWood => "Need "+(w-state.bank[1])+"w",
+                        FirstMatchTroops.TrainPopulation => "Population full",
+                        FirstMatchTroops.TrainQueueFull => "Queue full",
+                        _ => ""
+                    };
+                    if(why.Length>0)return name+"\n<color=#FFA78C>"+why+"</color>";
+                }
                 string cost=g+"g"+(w>0?" "+w+"w":"");bool short1=MatchView.Bank(0,0)<g||MatchView.Bank(0,1)<w;
                 return name+"\n"+(short1?"<color=#FFA78C>"+cost+"</color>":"<color=#D4C7AF>"+cost+"</color>");
             }
@@ -2084,6 +2106,14 @@ namespace AshAndIron.Game
             if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8-(NarrowStop(id)?StopIconColumn:0))return one;}
             return t;
         }
+        string HeroTrainingBlock(string kind)
+        {
+            const int team = FirstMatchRaces.PlayerTeam;
+            string reason = FirstMatchTroops.TrainingBlock(state, team, card.Producer, kind);
+            if (reason == FirstMatchTroops.TrainTier || reason == FirstMatchTroops.TrainQueueFull) return reason;
+            return HeroTaken() ? FirstMatchTroops.TrainHeroLimit : reason;
+        }
+
         // The online shadow takes training queues from the view.
         bool HeroTaken()
         {

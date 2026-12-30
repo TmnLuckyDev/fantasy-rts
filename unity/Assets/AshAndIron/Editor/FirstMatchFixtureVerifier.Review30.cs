@@ -11,7 +11,7 @@ public static partial class FirstMatchFixtureVerifier
     {
         const string fingerprint = "30fac81e";
         string setup = new RoomSetup().Encode(fingerprint);
-        True(setup.StartsWith("b7-1|", StringComparison.Ordinal) &&
+        True(setup.StartsWith("b7-2|", StringComparison.Ordinal) &&
             RoomSetup.TryParse(setup, out _, out _, fingerprint), "review30: current rooms work");
         False(RoomSetup.TryParse("b6-1" + setup.Substring(setup.IndexOf('|')), out _, out string error, fingerprint),
             "review30: older rooms are refused");

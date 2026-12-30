@@ -279,6 +279,7 @@ namespace AshAndIron.Game
 
             var heroes = s.heroes ?? (s.heroes = new MatchHeroes());
             heroes.version = FirstMatchHeroes.Version; Array.Copy(b.HeroXp, heroes.xp, heroes.xp.Length);
+            heroes.fallen = b.FallenHeroes;
             FillKits(s, b); // AI-301i
 
             var fort = s.fort ?? (s.fort = new MatchFortify());

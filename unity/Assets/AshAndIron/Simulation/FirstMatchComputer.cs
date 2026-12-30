@@ -146,7 +146,9 @@ namespace AshAndIron.Game.Rules
                 string kind = FirstMatchRaces.Kind(race, hero);
                 // AI-404: a capped (Easy) computer never saves up for a hero: the match's starting gold must pay for one. Its gold used to go to soldiers,
                 // so on the default start it had none; with the cap it banks gold, and a hero bought from that makes late attacks lose.
-                if (plan.HomeCap == int.MaxValue || FirstMatchSettings.StartBank(s.settings)[0] >= FirstMatchRaces.GoldCost(kind))
+                // Keep the existing purchase timing for autonomous opponents. Their ordinary Train command still allows buyback.
+                if (FirstMatchProgression.HallLevel(s, team) >= FirstMatchProgression.MaxHallLevel &&
+                    (plan.HomeCap == int.MaxValue || FirstMatchSettings.StartBank(s.settings)[0] >= FirstMatchRaces.GoldCost(kind)))
                     Train(s, hall, kind);
             }
             if (!saving && !HomeCovered(s, army, plan)) { if (later) TrainRaceArmy(s, hall, army, race, plan); else TrainArmy(s, hall, army, race, plan); }

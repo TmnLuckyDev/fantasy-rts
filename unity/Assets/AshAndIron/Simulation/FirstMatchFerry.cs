@@ -179,6 +179,7 @@ namespace AshAndIron.Game.Rules
                 var ship = FirstMatchSimulation.Find(s, s.ferry.ship[i]);
                 if (ship != null && ship.hp > 0) continue;
                 var u = s.ferry.cargo[i]; s.ferry.cargo.RemoveAt(i); s.ferry.ship.RemoveAt(i);
+                FirstMatchHeroes.RecordFall(s, u);
                 s.stats.unitsLost[u.team]++;
                 if (FirstMatchSimulation.UsesMatchPopulation(s, u)) s.used[u.team] = Math.Max(0, s.used[u.team] - FirstMatchTroops.Pop(u.kind));
             }
