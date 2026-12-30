@@ -70,7 +70,7 @@ public static partial class FirstMatchFixtureVerifier
         foreach (var v in TidyViews)
         {
             string at = " at " + v.w + "x" + v.h;
-            var h = TidyHud(v); int font = FirstMatchHud.FontUnits(h.Scale);
+            var h = TidyHud(v); int font = FirstMatchHud.FontUnits(h.CssScale);
             foreach (var kinds in new[] { 2, 4, 5, 8, 14 })
             {
                 var plan = FirstMatchHudTidy.PlanTiles(h, kinds); string what = " for " + kinds + " kinds" + at;
@@ -176,7 +176,7 @@ public static partial class FirstMatchFixtureVerifier
                 var slot = FirstMatchHud.GroupSlot(row, i);
                 if (v.w / v.ratio >= 360) True(slot.width * css >= 43.99f && slot.height * css >= 43.99f, "empty_groups: the slot stays 44 CSS px" + at + " " + slot.width * css);
             }
-            var hint = FirstMatchHudTidy.HintRect(h); int font = FirstMatchHud.FontUnits(h.Scale);
+            var hint = FirstMatchHudTidy.HintRect(h); int font = FirstMatchHud.FontUnits(h.CssScale);
             True(!hint.Overlaps(h.Deselect) && !hint.Overlaps(row) && !hint.Overlaps(h.Toast) && !hint.Overlaps(h.AlertBtn) && !hint.Overlaps(h.MiniBig) && hint.xMin >= h.InsetL, "empty_groups: the hint covers no button" + at + " " + hint);
             if (v.w / v.ratio >= 360)
                 foreach (var line in FirstMatchHudTidy.HintText.Split('\n')) True(TextW(line, font) + 16f <= hint.width, "empty_groups: the hint fits '" + line + "'" + at);
@@ -202,7 +202,7 @@ public static partial class FirstMatchFixtureVerifier
             if (had) PlayerPrefs.SetInt(FirstMatchHudTidy.HintSeenKey, old); else PlayerPrefs.DeleteKey(FirstMatchHudTidy.HintSeenKey);
         }
         var src = System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.GroupButtons.cs");
-        True(src.Contains("DrawEmptyGroup(r, n, h.Scale, groupable);") && src.Contains("DrawHoldHint(h);"), "empty_groups: the runtime draws the tiles and the hint");
+        True(src.Contains("DrawEmptyGroup(r, n, h.CssScale, groupable);") && src.Contains("DrawHoldHint(h);"), "empty_groups: the runtime draws the tiles and the hint");
     }
 
     static void VerifyBlockedSpot()

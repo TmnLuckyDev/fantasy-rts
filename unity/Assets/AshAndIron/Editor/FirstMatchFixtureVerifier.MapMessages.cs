@@ -114,7 +114,7 @@ public static partial class FirstMatchFixtureVerifier
             var tall = FirstMatchHud.Compute(v.w * 2, v.h * 2, new Rect(0, 0, v.w * 2, v.h * 2), 2f);
             p.Set("hud", tall); p.Set("hudW", Screen.width); p.Set("hudH", Screen.height); p.Set("hudSafe", Screen.safeArea);
             var h = (HudLayout)p.Ret("Hud");
-            float three = 3 * FirstMatchHud.FontUnits(h.Scale) * 1.2f + 12;
+            float three = 3 * FirstMatchHud.FontUnits(h.CssScale) * 1.2f + 12;
             var slot = (Rect)p.Ret("MessageRect", h, three);
             True(slot.y >= h.Top.yMax && slot.xMin >= h.InsetL && slot.xMax <= h.Width - h.InsetR && slot.width >= 200f, "map_messages: the message stands under the top bar " + slot + at);
             True(!slot.Overlaps(h.Bottom) && !slot.Overlaps(h.Deselect) && !slot.Overlaps(h.AlertBtn) && !(h.MiniBig.width > 0 && slot.Overlaps(h.MiniBig)), "map_messages: clear of the orders and the minimap " + slot + at);

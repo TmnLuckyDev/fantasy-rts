@@ -204,7 +204,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             rematchFailed = true;
             Debug.LogWarning("AI470_HANDOFF_TIMEOUT");
-            try { leaving?.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.Message); }
+            try { leaving?.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.GetType().Name); }
         }
 
         void ConfigureRematchConnection(ref MatchmakingArguments args)

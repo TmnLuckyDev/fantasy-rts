@@ -449,7 +449,8 @@ namespace Quantum
                 nav.Water.NextStep(NavWorld.Layer, u->X, u->Y, gx, gy, blocked, out nx, out ny);
                 return;
             }
-            if (u->Role == WorldRules.Worker && u->Order == Move && StructureAt(gx, gy))
+            // SettleMove redirects own-structure goals when it can. Hostile goals use the ordinary blocked-cell approach.
+            if (u->Role == WorldRules.Worker && u->Order == Move && StructureAt(gx, gy, u->Team))
             { nx = u->X; ny = u->Y; return; }
             bool useGroup = !pursuing && a->Agent != null && a->Agent->Group != 0 && f.Global->WNavRuleset == 1 && (u->Order == Move || u->Order == Advance);
             var walls = StructureTerrain(f, a, u->Team, u->Role == WorldRules.Worker, nav);

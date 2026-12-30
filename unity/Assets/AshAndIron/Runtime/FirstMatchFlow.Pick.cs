@@ -129,7 +129,7 @@ namespace AshAndIron.Game
             if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { ClosePick(now); e.Use(); return; }
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill); Outline(p, Hex("#C69B68"), 1);
             Fit(l.Title, map ? FirstMatchPick.MapTitle : FirstMatchPick.OpponentTitle, lobbyHeader);
-            string current = PickCurrent; float fu = FirstMatchHud.FontUnits(h.Scale);
+            string current = PickCurrent; float fu = FirstMatchHud.FontUnits(h.CssScale);
             for (int i = 0; i < rows.Count; i++)
             {
                 var id = rows[i]; var r = l.Rows[i]; bool on = id == current, allowed = PickAllowed(id);

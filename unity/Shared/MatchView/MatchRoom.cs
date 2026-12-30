@@ -47,6 +47,15 @@ namespace AshAndIron.Game.View
             return b.ToString();
         }
         public static bool Valid(string s) => s != null && s.Length == Length && Normalize(s) == s;
+        // A short, many-to-one diagnostic tag lets both seats correlate room events.
+        public static string LogTag(string code)
+        {
+            if (!Valid(code)) return "-";
+            int tag = 0;
+            foreach (char ch in code) tag = (tag * 31 + Alphabet.IndexOf(ch)) & 255;
+            return tag.ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         public static string RoomName(string code) => "ash-" + code; // the Photon room name; the prefix keeps a code apart from the spike rooms
         public static string RematchRoomName(Guid matchId) => "ash-rematch-" + matchId.ToString("N");
     }
@@ -54,7 +63,7 @@ namespace AshAndIron.Game.View
     // What the room creator decides once: the map, both races, the economy numbers and the nav ruleset. It travels as one text in the room's custom properties; the joiner reads it.
     public sealed class RoomSetup
     {
-        public const string Version = "b6-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
+        public const string Version = "b7-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
         public string Map = "first-land", Race0 = "human", Race1 = "orc";
         public int Cap, Gold, Wood, Stone; // 0 = the rule default
         // AI-459: the starting heroes by seat, filled by the session when the match starts (each player sends their own as a player property; not in the text).

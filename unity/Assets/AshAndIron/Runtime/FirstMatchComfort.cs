@@ -55,7 +55,7 @@ namespace AshAndIron.Game
         public static ComfortLayout Compute(HudLayout h, bool edgeScroll = false)
         {
             var l = new ComfortLayout();
-            float fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16, g = 8;
+            float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16, g = 8;
             float pw = Mathf.Min(inner - 24, 420), x = h.InsetL + (inner - pw) * .5f, w = pw - 2 * pad, title = fu * 2f, note = fu * 2.9f;
             float ph = pad + title + g + 4 * (ctl + 2 + note + g) + ctl + pad;
             float y = h.InsetT + Mathf.Max(8, (h.Height - h.InsetT - h.InsetB - ph) * .5f);
@@ -83,7 +83,7 @@ namespace AshAndIron.Game
         static ComfortLayout ComputeWide(HudLayout h)
         {
             var l = new ComfortLayout();
-            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.Scale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 10 * u, g = 10 * u;
+            float u = h.UnitsPerCss, fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 10 * u, g = 10 * u;
             float pw = Mathf.Min(inner - 16 * u, 640 * u), x = h.InsetL + (inner - pw) * .5f, col = (pw - 2 * pad - g) * .5f, title = fu * 2f, note = fu * 2.9f;
             float ph = pad + title + 2 * (ctl + 2 + note + 4 * u) + ctl + pad;
             float y = h.InsetT + Mathf.Max(4 * u, (h.Height - h.InsetT - h.InsetB - ph) * .5f);

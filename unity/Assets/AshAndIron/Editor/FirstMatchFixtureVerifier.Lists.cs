@@ -112,7 +112,7 @@ public static partial class FirstMatchFixtureVerifier
             foreach (var (kind, count, note) in new[] { (PickKind.Map, 6, false), (PickKind.Map, 5, false), (PickKind.Opponent, 5, false), (PickKind.Opponent, 5, true) })
             {
                 var h = FirstMatchHud.Compute(size.x * ratio, size.y * ratio, new Rect(0, 0, size.x * ratio, size.y * ratio), ratio);
-                var l = FirstMatchPick.Compute(h, kind, count, note); float fu = FirstMatchHud.FontUnits(h.Scale), css = h.Scale / ratio;
+                var l = FirstMatchPick.Compute(h, kind, count, note); float fu = FirstMatchHud.FontUnits(h.CssScale), css = h.Scale / ratio;
                 string at = "lists: " + size + " @" + ratio + " " + kind + count + (big ? " large " : " ") + (note ? "noted " : "");
                 True(l.Panel.x >= -.01f && l.Panel.xMax <= h.Width + .01f && l.Panel.y >= -.01f && l.Panel.yMax <= h.Height + .01f, at + "the sheet is on the screen, " + l.Panel);
                 True(l.Back.height * css >= 47.9f && l.Back.width * css >= 47.9f, at + "BACK is at least 48 dp, " + l.Back.size * css);

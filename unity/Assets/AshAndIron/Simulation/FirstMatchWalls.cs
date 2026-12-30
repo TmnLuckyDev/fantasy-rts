@@ -376,7 +376,9 @@ namespace AshAndIron.Game.Rules
 
         // ---- routing around structures ----
 
-        sealed class WallView { public readonly MapTerrain[] Terrain = new MapTerrain[3]; public readonly int[][] Cells = new int[3][]; }
+        // Slots: 0 and 1 the workers of each team, 2 every structure, 3 and 4 the other walkers of a fogged team that has not seen all of them.
+        const int Slots = 5, AllSlot = 2;
+        sealed class WallView { public readonly MapTerrain[] Terrain = new MapTerrain[Slots]; public readonly int[][] Cells = new int[Slots][]; }
         // det-ok: Weakly keyed cache keeps derived wall terrain separate per match and team.
         static readonly ConditionalWeakTable<MatchState, WallView> Views = new ConditionalWeakTable<MatchState, WallView>();
         // det-ok: The single simulation thread clears this buffer before use and copies its cells into the match view.
@@ -388,7 +390,7 @@ namespace AshAndIron.Game.Rules
         {
             public MatchState State;
             public int Checked;
-            public readonly MapTerrain[] Terrain = new MapTerrain[3];
+            public readonly MapTerrain[] Terrain = new MapTerrain[Slots];
             public readonly Dictionary<Cell, int> Footprints = new Dictionary<Cell, int>();
 
             public void Add(MatchUnit structure)
@@ -426,10 +428,30 @@ namespace AshAndIron.Game.Rules
             return true;
         }
 
-        // Worker views are seat-specific. Other walkers share one view. Layouts are derived from live actors.
-        public static MapTerrain View(MatchState s, int team, bool worker)
+        // AI-517: a seat's routes close its own structures and the enemy structures it has seen; an unseen one still blocks the step into it
+        // (NextToward). The computer seat is not fogged and knows them all, as before.
+        public static bool Known(MatchState s, int team, MatchUnit b) =>
+            b.team == team || !FirstMatchTwoSeats.HumanSeat(s, team) || (b.seen & (1 << team)) != 0 || FirstMatchTerrain.Fog(s, team, b.x, b.y) == 2;
+
+        // A structure does not move, so a seat that has had it in sight keeps knowing it for as long as it stands. Runs after every fog recompute.
+        internal static void RememberSeen(MatchState s)
         {
-            int slot = worker ? team : 2;
+            foreach (var b in s.buildings) Remember(s, b);
+            foreach (var u in s.units) if (FirstMatchSimulation.IsHeadquarters(u)) Remember(s, u);
+        }
+
+        static void Remember(MatchState s, MatchUnit b)
+        {
+            int team = 1 - b.team;
+            if (b.hp > 0 && (team == 0 || team == 1) && (b.seen & (1 << team)) == 0 && FirstMatchTwoSeats.HumanSeat(s, team) && FirstMatchTerrain.Fog(s, team, b.x, b.y) == 2) b.seen |= 1 << team;
+        }
+
+        // Worker views are seat-specific. The other walkers of a team share the all-structure view unless a structure is unknown to the team.
+        public static MapTerrain View(MatchState s, int team, bool worker) =>
+            View(s, team, worker ? team : FirstMatchTwoSeats.HumanSeat(s, team) ? 3 + team : AllSlot, worker);
+
+        static MapTerrain View(MatchState s, int team, int slot, bool worker)
+        {
             var step = routingStep;
             if (step == null || step.State != s) return BuildView(s, team, worker, slot);
             int bit = 1 << slot;
@@ -446,14 +468,16 @@ namespace AshAndIron.Game.Rules
             var baseTerrain = FirstMatchTerrain.Of(s); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
             var cells = scratch ??= new List<int>();
             cells.Clear();
-            foreach (var b in s.buildings) AddBlocker(b, w, h, team, worker, cells);
+            bool unknown = false, known = slot != AllSlot; // the all view asks nothing about sight
+            foreach (var b in s.buildings) AddBlocker(s, b, w, h, team, worker, known, cells, ref unknown);
             foreach (var u in s.units)
-                if (FirstMatchSimulation.IsHeadquarters(u)) AddBlocker(u, w, h, team, worker, cells);
+                if (FirstMatchSimulation.IsHeadquarters(u)) AddBlocker(s, u, w, h, team, worker, known, cells, ref unknown);
+            if (!worker && known && !unknown) return View(s, team, AllSlot, false);
             if (cells.Count == 0) return null;
-            var view = Views.GetOrCreateValue(s); var known = view.Cells[slot];
-            if (known != null && view.Terrain[slot] != null && known.Length == cells.Count)
+            var view = Views.GetOrCreateValue(s); var last = view.Cells[slot];
+            if (last != null && view.Terrain[slot] != null && last.Length == cells.Count)
             {
-                bool same = true; for (int i = 0; i < known.Length && same; i++) same = known[i] == cells[i];
+                bool same = true; for (int i = 0; i < last.Length && same; i++) same = last[i] == cells[i];
                 if (same) return view.Terrain[slot];
             }
             NavGrid source;
@@ -473,10 +497,12 @@ namespace AshAndIron.Game.Rules
             return terrain;
         }
 
-        static void AddBlocker(MatchUnit b, int width, int height, int team, bool worker, List<int> cells)
+        static void AddBlocker(MatchState s, MatchUnit b, int width, int height, int team, bool worker, bool known, List<int> cells, ref bool unknown)
         {
-            if (b.hp > 0 && (!worker || b.team != team) && b.x >= 0 && b.y >= 0 && b.x < width && b.y < height)
-                cells.Add(b.y * width + b.x);
+            if (b.hp <= 0 || (worker && b.team == team) || b.x < 0 || b.y < 0 || b.x >= width || b.y >= height) return;
+            if (known && !Known(s, team, b)) unknown = true;
+            else cells.Add(b.y * width + b.x);
         }
+
     }
 }

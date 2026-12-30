@@ -138,7 +138,7 @@ public static partial class FirstMatchFixtureVerifier
             {
                 var h = FirstMatchHud.Compute(px.x, px.y, new Rect(0, 0, px.x, px.y));
                 string at = "unit_lines: " + px + (big ? " large" : "");
-                float font = FirstMatchHud.FontUnits(h.Scale);
+                float font = FirstMatchHud.FontUnits(h.CssScale);
                 var row = FirstMatchRecruit.Row(h, 0, 0);
                 Equal(Mathf.Max(h.ControlH, font * 3.6f), row.height, at + ": the row is as high as before");
                 True(3 * font * 1.18f <= row.height + .01f, at + ": three lines fit the row");
