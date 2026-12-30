@@ -123,7 +123,7 @@ namespace AshAndIron.Game
 
         // AI-025: Web SendMessage target ("start", "end", "cycle").
         public void MeasureCommand(string command){telemetry?.Command(command);}
-        void OnApplicationQuit(){telemetry?.Flush();}
+        void OnApplicationQuit(){if(FirstMatchMissions.Is(state))Save();telemetry?.Flush();}
 
         void BuildWorld()
         {
