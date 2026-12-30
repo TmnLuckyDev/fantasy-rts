@@ -32,7 +32,7 @@ Missionerne 1 til 3 er skrevet færdige med alle replikker og kan bygges nu.
 
 `c1-01` på Millbrook Road (`c1-millbrook`, 80 × 48). Daggry. Aldren starter på niveau 1 med fire Footmen, blandt dem Hob. Oda bliver ved vognen. Ved vadestedet når Aldren niveau 2 og kan lære Shoulder Charge. Tidsmålet for tre stjerner er 6:00.
 
-**Vejen.** Ryd den gamle bautasten, og gå ind i landsbyen. Når den første gruppe bliver ramt, kommer røverne frem bag husene mod syd. Ved klokketårnet opdager Aldren, at rebet er skåret over. Herfra bliver indhegningen synlig. Ryd vagterne og gå ind for at befri to landsbyboere. To Footmen slutter sig til holdet, som bliver helbredt i landsbyen og indhegningen. Fire sekunder senere vender en patrulje på to Grunts tilbage mod indhegningen.
+**Vejen.** Ryd den gamle bautasten, og gå ind i landsbyen. Når den første gruppe bliver ramt, kommer røverne frem bag husene mod syd. Ved klokketårnet opdager Aldren, at rebet er skåret over. Herfra bliver indhegningen synlig. Ryd vagterne og gå ind for at befri to landsbyboere. To Footmen slutter sig til holdet, som bliver helbredt i landsbyen og indhegningen. Syv sekunder senere vender en patrulje på to Grunts tilbage mod indhegningen.
 
 **Lejren.** Bag dalens drivere og udkigspost ligger vadestedet. På Easy kommer to plyndrere til vestbredden, på Normal og Hard kommer tre. Når de er slået, bliver holdet helbredt dér. Fortsæt forbi bagtroppen, ryd lejrens ydre bålpladser, og slå Rukk Sackback i lavningen. Når landsbyboerne er fri, og begge lejrgrupper er slået, åbner stien. Nera slutter sig til holdet ved (76, 42). Falder Aldren, er missionen tabt.
 

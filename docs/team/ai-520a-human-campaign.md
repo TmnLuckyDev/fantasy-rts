@@ -90,7 +90,7 @@ Notation below: `T` is a trigger (fires once, in list order), `->` its actions, 
 
 `c1-01` on Millbrook Road (`c1-millbrook`, 80 × 48). Dawn. Aldren starts at level 1 and reaches level 2 at the ford, where Shoulder Charge becomes available to learn. The party starts with four Footmen, including Hob, and Oda by the cart. The three-star time is 6:00.
 
-**The road.** Clear the old standing stone and enter the village. Hitting the first group draws the raiders out from behind the southern houses. At the bell tower, Aldren finds the cut rope and reveals the villagers’ pen. Kill its guards and enter the pen to free two villagers. Two Footmen join, the party heals in the village and pen, and a returning patrol of two Grunts heads to the pen four seconds later.
+**The road.** Clear the old standing stone and enter the village. Hitting the first group draws the raiders out from behind the southern houses. At the bell tower, Aldren finds the cut rope and reveals the villagers’ pen. Kill its guards and enter the pen to free two villagers. Two Footmen join, the party heals in the village and pen, and a returning patrol of two Grunts heads to the pen seven seconds later.
 
 **The camp.** Pass the valley drovers and the lookout. At the crossing, two looters on Easy and three on Normal or Hard rush the west bank. Clearing them heals the party there. Meet the rearguard beyond the ford, clear the camp’s outer fires, and defeat Rukk Sackback in the hollow. With the pen freed and both camp groups defeated, the trail opens and Nera joins at (76, 42). The closing talk reveals the new iron on Rukk’s axe and Nera’s connection to the bell. Aldren’s death ends the mission in defeat.
 

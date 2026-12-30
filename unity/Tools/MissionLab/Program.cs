@@ -33,6 +33,7 @@ static class Program
         }
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
+        else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
         else FirstMatchFixtureVerifier.RunMissionFixtures();
 #else
         throw new ArgumentException("Trace-only build requires --trace.");
@@ -87,6 +88,13 @@ public static partial class FirstMatchFixtureVerifier
     {
         if (!Equals(expected, actual))
             throw new InvalidOperationException($"{label}: expected {expected}, got {actual}");
+    }
+
+    public static void RunMissionOneFixture()
+    {
+        var keys = new StringBuilder();
+        VerifyMission01(keys);
+        Console.WriteLine("MISSION_OK" + keys);
     }
 
     public static void RunMissionFixtures()
