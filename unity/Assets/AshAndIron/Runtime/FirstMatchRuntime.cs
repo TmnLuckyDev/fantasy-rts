@@ -214,7 +214,7 @@ namespace AshAndIron.Game
         void Update()
         {
             targetPreview = default;
-            if(graphicsLost||PracticeInBackground)return; // AI-406
+            if(graphicsLost||PracticeInBackground){ResetEdgeScroll();return;} // AI-406
             wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
             SoundFrame(); // AI-054
@@ -250,12 +250,12 @@ namespace AshAndIron.Game
                 if(state!=null&&Time.unscaledTime-lastTouch>TouchMouseQuiet)UpdateMouse((Vector2)Input.mousePosition); // the browser's mouse copy of a touch is not a click
             }
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
-            if(state==null)return;
+            if(state==null){ResetEdgeScroll();return;}
             FirstMatchStartCost.Mark("update");SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
             if(!locked&&Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
-            if(Input.touchCount==0)DesktopCamera();
+            if(Input.touchCount==0)DesktopCamera();else EdgeCamera(false);
             if(!locked)ArmyGroupKeyboard();
             SelectionUpkeep();
             DepositUpkeep(); // AI-078
@@ -317,7 +317,7 @@ namespace AshAndIron.Game
             }
         }
 
-        void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();}
+        void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();ResetEdgeScroll();}
         void OnApplicationFocus(bool focus){if(focus)return;targetPreview=default;holdHintTouches.Clear();touch?.Cancel();ClearCardTouches();CancelMouseGestures();}
 
         // AI-110 touch (contract in FirstMatchTouch): one finger taps, drags a box or pans; two fingers pan and pinch
@@ -406,7 +406,9 @@ namespace AshAndIron.Game
         void DesktopCamera()
         {
             float kx=(Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0),ky=(Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.DownArrow)?1:0);
-            if(kx!=0||ky!=0)Pan(new Vector2(kx,ky)*Screen.height*.9f*Time.unscaledDeltaTime);
+            bool keyPan=kx!=0||ky!=0;
+            if(keyPan)Pan(new Vector2(kx,ky)*Screen.height*.9f*Time.unscaledDeltaTime);
+            EdgeCamera(keyPan);
             float wheel=Input.mouseScrollDelta.y;
             if(wheel!=0&&!IsHud(Input.mousePosition)){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel));}
         }
@@ -427,7 +429,8 @@ namespace AshAndIron.Game
             return WithSkills(OrderMap(m));}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||EconomyHit(p)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
+        bool IsHud(Vector2 p)=>IsHud(p,includeBars:true);
+        bool IsHud(Vector2 p,bool includeBars)=>AwarenessIsHud(p)||ExitHit(p)||(includeBars&&Hud().IsHud(p.y,Screen.height))||EconomyHit(p)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
         // AI-370: a tap on an own unit closes the sheet and goes on to select it (placement started from the build sheet ends); any other world tap only closes the sheet.
