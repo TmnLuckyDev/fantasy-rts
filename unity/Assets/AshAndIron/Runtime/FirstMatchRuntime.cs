@@ -1162,7 +1162,7 @@ namespace AshAndIron.Game
             StopStrayGatherers(); // AI-446
             if(state.outcome.Length>0){paused=true;telemetry?.Marker("OUTCOME","result="+state.outcome);notice=state.outcome+". Headquarters destroyed.";}
             telemetry?.AfterTick(state,gameCamera);
-            if(state.tick%20==0||state.outcome.Length>0)Save();
+            if(state.tick%20==0||state.outcome.Length>0||SceneDue)Save();
         }
 
         // AI-250a: the oracle view snapshots lazily by tick; an order applied outside a Step (a Save drain) changes the units without moving the tick, so drop the snapshot.

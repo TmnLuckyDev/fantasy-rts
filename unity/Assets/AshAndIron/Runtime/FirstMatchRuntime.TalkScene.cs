@@ -14,7 +14,7 @@ namespace AshAndIron.Game
         FirstMatchTalkScenes Scenes => FirstMatchTalkScenes.Shared;
         bool SceneDue => InMission && Scenes.Pending(state);
 
-        bool sceneUp, sceneReturning;
+        bool sceneUp, sceneReturning, sceneKeepsCamera;
         MatchState sceneMatch;
         float sceneHomeSize, sceneClose, sceneBars, sceneShown, sceneQuietUntil, sceneGlide = 1f, sceneGlideSeconds = 1f;
         int sceneKey = -1, scenePage;
@@ -42,12 +42,19 @@ namespace AshAndIron.Game
                     sceneLook = Scenes.Current.look ?? sceneLook;
                     Debug.Log("AI537_TALK line=" + sceneKey + " speaker=" + Scenes.Current.speaker + " tick=" + state.tick);
                     if (LookAt(Scenes.Current.look) is { } cell) Aim(FramedAt(cell));
+                    if (Scenes.Current.lightProp is { } prop && FirstMatchMissions.Of(state).Area(prop)?.prop == "bell")
+                        sound?.Play(SoundCue.Built);
                 }
             }
-            else if (!over && !sceneReturning) { sceneReturning = true; Aim(sceneHome); }
+            else if (!over && sceneKeepsCamera && sceneGlide >= 1f && sceneBars <= 0f && Time.unscaledTime >= sceneQuietUntil)
+            {
+                sceneUp = false;
+                return false;
+            }
+            else if (!over && !sceneKeepsCamera && !sceneReturning) { sceneReturning = true; Aim(sceneHome); }
             sceneBars = calm ? (due ? 1f : 0f) : Mathf.MoveTowards(sceneBars, due ? 1f : 0f, dt / BarSeconds);
             sceneGlide = calm ? 1f : Mathf.Clamp01(sceneGlide + dt / sceneGlideSeconds);
-            sceneClose = calm ? (due ? 1f : 0f) : Mathf.MoveTowards(sceneClose, due || over ? 1f : 0f, dt / ZoomSeconds);
+            sceneClose = calm ? (due || sceneKeepsCamera ? 1f : 0f) : Mathf.MoveTowards(sceneClose, due || over || sceneKeepsCamera ? 1f : 0f, dt / ZoomSeconds);
             gameCamera.orthographicSize = SceneSize(Mathf.SmoothStep(0f, 1f, sceneClose));
             gameCamera.transform.position = Vector3.Lerp(sceneFrom, sceneTo, Mathf.SmoothStep(0f, 1f, sceneGlide));
             ClampCamera();
@@ -69,6 +76,7 @@ namespace AshAndIron.Game
         {
             SyncWorld();
             sceneUp = true; sceneReturning = false; sceneMatch = state; sceneKey = scenePagesKey = -1; sceneLook = null;
+            sceneKeepsCamera = Scenes.KeepsCamera;
             sceneBars = FirstMatchComfort.Calm ? 1f : 0f;
             sceneHome = sceneFrom = sceneTo = gameCamera.transform.position; sceneGlide = 1f;
             sceneHomeSize = gameCamera.orthographicSize; sceneClose = 0f;
