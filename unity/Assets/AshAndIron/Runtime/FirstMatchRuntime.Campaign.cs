@@ -103,7 +103,7 @@ namespace AshAndIron.Game
         }
 
         // Which dialogue line and page is on screen. The match's list only grows; this keeps its own place in it, so lines that come
-        // together wait their turn. A match that is loaded shows its last line again and nothing older.
+        // together wait their turn. Saves keep the first unread line.
         public sealed class Talk
         {
             MatchState match;
@@ -114,7 +114,7 @@ namespace AshAndIron.Game
             {
                 if (ReferenceEquals(match, s)) return;
                 match = s; Page = 0;
-                At = s.tick > 0 ? Math.Max(0, FirstMatchMissions.LineCount(s) - 1) : 0;
+                At = Math.Max(0, Math.Min(s.mission.dialogueRead, FirstMatchMissions.LineCount(s)));
             }
             // AI-537: talk scenes are not for this box.
             public bool Up
@@ -122,7 +122,7 @@ namespace AshAndIron.Game
                 get
                 {
                     if (match == null) return false;
-                    while (At < FirstMatchMissions.LineCount(match) && FirstMatchMissions.SceneAt(match, At) != null) { At++; Page = 0; }
+                    while (At < FirstMatchMissions.LineCount(match) && FirstMatchMissions.SceneAt(match, At) != null) AdvanceLine();
                     return At < FirstMatchMissions.LineCount(match);
                 }
             }
@@ -136,7 +136,8 @@ namespace AshAndIron.Game
                     return n;
                 }
             }
-            public void Next(int pages) { if (++Page >= pages) { Page = 0; At++; } }
+            public void Next(int pages) { if (++Page >= pages) AdvanceLine(); }
+            void AdvanceLine() { Page = 0; match.mission.dialogueRead = ++At; }
         }
 
         // Which goals have just appeared or ended. The first look at a match that is already running reports nothing.
