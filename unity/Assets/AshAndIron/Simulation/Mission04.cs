@@ -107,4 +107,3 @@ namespace AshAndIron.Game.Rules
         };
     }
 }
-
