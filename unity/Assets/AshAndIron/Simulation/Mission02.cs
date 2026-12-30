@@ -50,14 +50,14 @@ namespace AshAndIron.Game.Rules
             goals = new[]
             {
                 Goal("Search the fish racks"), Goal("Search the sunken road"),
-                Goal("Search the chief's fire"), Optional("Climb to the watch stone"),
+                Goal("Look for signs of the missing"), Optional("Climb to the watch stone"),
                 Optional("Help Gammer Oll"),
             },
             triggers = new[]
             {
                 /* 0 */ On(Time(0), Show(0), Show(1), Show(2), Talk(
                     Tell(Nera, "My brother rang the bell at Millbrook.", "start"),
-                    Tell(Hob, "And now I'm wading to his bell. Lovely.", "hob"),
+                    Tell(Hob, "And now I'm up to my knees in his affairs.", "hob"),
                     Tell(Nera, "I hid in these reeds as a child.", Hero),
                     Tell(Hob, "Did you ever find the way out?", "hob"))),
                 /* 1 */ On(Dead("hob")),
@@ -81,12 +81,12 @@ namespace AshAndIron.Game.Rules
                 /* 15 */ After(CampsClear, Time(0), Talk(
                     Tell(Nera, "Tam's bell clapper. He tied that red cord.", Hero),
                     Tell(Hob, "Then he's alive, miss. Or he was.", "hob"),
-                    Tell(Nera, "They weren't guarding anyone. They searched.", Hero),
+                    Tell(Nera, "They weren't guarding anyone. They were searching.", Hero),
                     Tell(Hob, "Orcs, missing folk? Who'd take an orc?", "hob"),
                     Tell(Nera, "The Warden needs to hear this.", Hero)), Win()).Unless(HobDown),
                 /* 16 */ After(CampsClear, Time(0), Talk(
                     Tell(Nera, "Tam's bell clapper. He tied that red cord.", Hero),
-                    Tell(Nera, "They weren't guarding anyone. They searched.", Hero),
+                    Tell(Nera, "They weren't guarding anyone. They were searching.", Hero),
                     Tell(Nera, "The Warden needs to hear this.", Hero)), Win()),
                 /* 17 */ After(HutClear, Reach("hut", Hero),
                     Heal("hut"), Say(Nera, "Oll kept dry rags. Bind up what you can.")),

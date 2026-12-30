@@ -87,7 +87,7 @@ namespace AshAndIron.Game.Rules
                     Say(Corven, "End it, Warden. The Crown is patient, not slow.")),
                 /* 2 */ On(Lost(Workers), Fail(2)),
                 /* 3 */ On(Stands(Stables), Spawn(0, "gift", 14, 4, MissionOrder.Hold, null, Knight, Knight),
-                    Say(Hob, "The Steward's gift. Fine horses. No receipt.")),
+                    Say(Hob, "The Steward's gift. Fine horses. No bill.")),
                 /* 4 */ On(Reach("beds", Hero), Say(Nera, "These beds are cold. Weeks cold.")),
                 /* 5 */ On(Reach(Shrine, Hero), Done(3), SetProp(Shrine, MissionPropState.Lit), Heal(Shrine),
                     Say(Aldren, "They left the lamp. The oil's still good.")),

@@ -83,7 +83,7 @@ namespace AshAndIron.Game.Rules
                 /*  5 */ On(Reach("toll", Hero), Say("Hob", "A toll. Shall I tell him what I've got on me?")).Unless(FortFallen),
                 /*  6 */ On(Dead("shrine")),
                 /*  7 */ After(6, Reach("shrine", Hero), SetProp("shrine", MissionPropState.Lit), Heal("shrine"),
-                    Reveal("side-gate"), Say("Nera", "Bootprints. Same man. Same bad heel.")).Unless(GateKnown, FortFallen),
+                    Reveal("side-gate"), Say("Nera", "Boot prints. Same man. Same bad heel.")).Unless(GateKnown, FortFallen),
                 /*  8 */ After(6, Reach("shrine", Hero), SetProp("shrine", MissionPropState.Lit), Heal("shrine")).Unless(ShrineFound, FortFallen),
                 /*  9 */ On(Time(360 * Second), Reveal("side-gate"),
                     Say(Gorak, "There is a side gate. I watched him build it.")).Unless(ShrineFound, FortFallen),

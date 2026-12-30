@@ -43,15 +43,15 @@ namespace AshAndIron.Game.Rules
                     Tell("Corven", "Good day. I bring gold from the Crown."),
                     Tell("Corven", "Spend it well. I shall be counting."),
                     Tell("Hob", "He counted my buttons. I'm one short."))),
-                On(Stands("Farm"), Open("Barracks"), Say("Hob", "A roof! Bagsy the dry side.")),
+                On(Stands("Farm"), Open("Barracks"), Say("Hob", "A roof! I'll take the dry side.")),
                 On(Stands("Barracks"), Spawn(0, "pikes", 12, 15, MissionOrder.Hold, null, Pikeman, Pikeman),
                     Say("Hob", "Ashford's old guard. Older than the pikes."), Say("Pikeman", "We heard you had a roof.")),
                 On(Reach("cart", Hero), Show(1), Say("Bess", "Off my cart! Oh. It's you, Warden.")),
                 After(4, Dead("cart"), Done(1), Give(120), SetProp("cart", MissionPropState.Open),
-                    Spawn(0, "bess", 37, 34, MissionOrder.Hold, null, Peasant).Named("Bess"), Say("Bess", "Bread for the hall. Not for thieves.")),
+                    Spawn(0, "bess", 37, 34, MissionOrder.Hold, null, Peasant).Named("Bess"), Say("Bess", "Bread for the Town Hall. Not for thieves.")),
                 On(Reach("toll", Hero), Show(2), Say("Hob", "Toll shed. I still owe them a penny.")),
                 After(6, Dead("toll"), Done(2), Give(0, 0, 120), SetProp("toll", MissionPropState.Open), Say("Oda", "Good dressed stone. I'll have that.")),
-                On(Reach("gatewatch", Hero), Say("Aldren", "They pitched to stay. Why here?")),
+                On(Reach("gatewatch", Hero), Say("Aldren", "They meant to stay. Why here?")),
                 On(Time(7 * Minute), Say("Corven", "How many men left, Warden? For my book.")),
                 // Pikeman training: after the first raid is beaten, at the latest at 6:00.
                 On(Dead("raid1"), Open(Pikeman)),
@@ -91,7 +91,7 @@ namespace AshAndIron.Game.Rules
                     Area("gatewatch", 60, 24, 10, 9), Area("fort", 76, 24, 11, 9),
                     Area("pens", 71, 21, 6, 6).Shows("chest"),
                 },
-                goals = new[] { Goal("Burn the raiders' hall"), Optional("Bring in Bess's cart"), Optional("Reopen the toll shed"), Optional("Clear the raiders' pens") },
+                goals = new[] { Goal("Destroy the raiders' Great Hall"), Optional("Bring in Bess's cart"), Optional("Reopen the toll shed"), Optional("Clear the raiders' pens") },
                 triggers = triggers.ToArray(),
             };
         }

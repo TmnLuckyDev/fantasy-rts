@@ -7,7 +7,7 @@ namespace AshAndIron.Game.Rules
     // Encounter timing, placement and health bonuses are local to this mission. The fixture's scripted player measures it.
     public static class Mission01
     {
-        const string Oda = "Oda", Aldren = "Aldren", Hob = "Hob", Jory = "Jory", Wat = "Wat", Nera = "Nera", Villager = "Villager", Rukk = "Rukk";
+        const string Oda = "Oda", Aldren = "Aldren", Hob = "Hob", Jory = "Jory", Wat = "Wat", Nera = "Nera", Villager = "Villager";
         const string Footman = "Footman", Peasant = "Peasant", Grunt = "Grunt", Spearman = "Spearman", Cleaver = "Cleaver";
         public const string Leader = "Rukk Sackback";
         // trigger numbers that `after` and `unless` point at
@@ -59,7 +59,7 @@ namespace AshAndIron.Game.Rules
                 Area("trail", 73, 40, 4, 4), Area("north", 19, 25, 9, 6).Shows("chest"), Area("south", 22, 4, 8, 5),
                 Area("mill-cache", 25, 6, 4, 3).Shows("chest"),
             },
-            goals = new[] { Goal("Reach the bell tower"), Goal("Free the villagers"), Goal("Rout the raiders' camp"), Optional("Save the reeve's chest"), Optional("Help Wat at the mill") },
+            goals = new[] { Goal("Reach the bell tower"), Goal("Free the villagers"), Goal("Rout the raiders"), Optional("Save the reeve's chest"), Optional("Help Wat at the mill") },
             triggers = new[]
             {
                 /* 0 */ On(Time(0), Show(0), Talk(
@@ -88,11 +88,11 @@ namespace AshAndIron.Game.Rules
                     Say(Villager, "The others went up the valley. Toward the reeds.")),
                 /* 15 */ On(Reach("lookout", Hero), Say(Hob, "Uphill. With orcs it is always uphill.")).Unless(HobDown),
                 /* 16 */ On(Reach("ford", Hero), LevelUp(2)),
-                /* 17 */ On(Dead("loot"), Heal("westbank"), Say(Aldren, "Pots and spoons. They loot like movers.")),
+                /* 17 */ On(Dead("loot"), Heal("westbank"), Say(Aldren, "Pots and spoons. They stripped the kitchens.")),
                 /* 18 */ On(Reach("well", Hero), Heal("well"), SendAttack("spring", "well")),
                 /* 19 */ On(Reach("camp", Hero), Show(2)),
                 /* 20 */ On(Reach("camp", Hero), Say(Hob, "Their supper's on. Smells better than ours.")).Unless(HobDown, FiresOut),
-                /* 21 */ On(Reach("chief", Hero), Say(Rukk, "More porters! Good. Sacks don't carry themselves.")),
+                /* 21 */ On(Reach("chief", Hero), Say(Leader, "More porters! Good. Sacks don't carry themselves.")),
                 /* 22 */ On(Dead("camp")),
                 /* 23 */ After(FiresOut, Dead("chief"), Done(2)),
                 /* 24 */ After(PenFreed, Dead("camp")),

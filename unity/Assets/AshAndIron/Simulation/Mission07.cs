@@ -67,7 +67,7 @@ namespace AshAndIron.Game.Rules
                 /* 5 */ After(ShowNormal, Time(12 * 60 * Second), Lose()).Unless(ShedsCleared),
                 /* 6 */ After(ShowEasy, Time(15 * 60 * Second), Lose()).Unless(ShedsCleared),
                 /* 7 */ On(Dead("hob")),
-                /* 8 */ On(Reach("ferry", Hero), Say(Hob, "I'm not a sea man. I'm barely a land man.")).Unless(HobDown, ShedsCleared),
+                /* 8 */ On(Reach("ferry", Hero), Say(Hob, "I barely trust dry land. Now this.")).Unless(HobDown, ShedsCleared),
                 /* 9 */ On(Reach("oll-cove", Hero),
                     Spawn(0, OllBoat, 27, 39, MissionOrder.Land, "oll-berth", FirstMatchRaces.TransportShip),
                     SpawnAboard(0, OllBoat, "oll", Peasant).Named(Oll),
