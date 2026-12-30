@@ -384,8 +384,11 @@ namespace AshAndIron.Game
         // The mission after a won one, if it can be played; else -1.
         public int CampaignAfter(MatchState s)
         {
-            int i = CampaignIndex(s.mission.id) + 1;
-            return s.outcome == "Victory" && i > 0 && CampaignOpen(i) ? i : -1;
+            int current = CampaignIndex(s.mission.id);
+            if (s.outcome != "Victory" || current < 0) return -1;
+            for (int i = current + 1; i < CampaignPageText.Missions.Length; i++)
+                if (CampaignOpen(i)) return i;
+            return -1;
         }
         public bool NextMission(float now)
         {

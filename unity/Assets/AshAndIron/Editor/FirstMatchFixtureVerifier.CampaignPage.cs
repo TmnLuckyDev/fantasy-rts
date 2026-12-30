@@ -104,6 +104,8 @@ public static partial class FirstMatchFixtureVerifier
         True(current.outcome == "Victory" && !flow.CampaignEndVisible, "page: the closing talk holds the end screen");
         True(FirstMatchCampaign.Load(store).Stars(Mission03.Id) > 0, "page: progress is stored during the closing talk");
 
+        Equal(4, flow.CampaignAfter(current), "page: mission 5 follows mission 3 while mission 4 is unavailable");
+
         Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
         True(!CampaignPageText.BriefLines(one)[0][1].Contains("test"), "page: mission 1 speaks for itself");
         var plain = new MissionDef { goals = new[] { MissionScript.Goal("Win") } };
