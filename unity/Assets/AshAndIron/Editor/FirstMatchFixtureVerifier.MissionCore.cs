@@ -121,6 +121,11 @@ public static partial class FirstMatchFixtureVerifier
                 if (u.team == 0 && FirstMatchRaces.Of(u.kind).IsUnit) u.hp = 0;
             s.bank[0] = 0;
             FirstMatchSimulation.Step(s);
+            if (mission == Mission04.Def)
+            {
+                Equal("", s.outcome, "a standing Hall can still win the timed hold");
+                continue;
+            }
             Equal("Defeat", s.outcome, mission.id + " no way to recover");
             True(FirstMatchMissions.DefeatExplanation(s).Length > 0, mission.id + " explains defeat");
         }
