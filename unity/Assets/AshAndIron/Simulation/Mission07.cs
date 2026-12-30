@@ -6,6 +6,7 @@ namespace AshAndIron.Game.Rules
     {
         const string Oda = "Oda", Hob = "Hob", Aldren = "Aldren", Oll = "Gammer Oll";
         const string Peasant = "Peasant", Footman = "Footman", Archer = "Archer", Farm = "Farm";
+        const string Ferry = "fisher-ferry", OllBoat = "oll-boat";
         const string Sheds = "ore-sheds", NormalGuard = "dock-sergeant", HardGuard = "yard-sergeant";
         const int ShowHard = 1, ShowNormal = 2, ShowEasy = 3;
         const int HardDeadline = 4, NormalDeadline = 5, EasyDeadline = 6, BeaconGoal = 3;
@@ -16,7 +17,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only. Gull Narrows uses the AI-544 map markers.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-07", map = "c1-narrows", race1 = MatchSetup.Human,
+            id = "c1-07", revision = 2, map = "c1-narrows", race1 = MatchSetup.Human,
             heroMayReturn = true, heroLevel = new[] { 4, 1 }, heroLimit = new[] { 5, 0 },
             bank0 = new[] { 500, 500, 300 }, targetTicks = 12 * 60 * Second + ClosingTicks,
             skills = new[] { "shoulder-charge", "rallying-horn", "last-stand" },
@@ -38,10 +39,15 @@ namespace AshAndIron.Game.Rules
                 Put(1, Footman, 65, 33), Put(1, Archer, 66, 33).From(MatchSetup.Normal),
                 Put(1, "Knight", 64, 34).From(MatchSetup.Hard),
                 Put(1, Farm, 68, 16, Sheds), Put(1, Farm, 69, 22, Sheds), Put(1, Farm, 65, 35, Sheds),
+                Put(1, FirstMatchRaces.WarshipKind, 46, 22, "dock-warship", MissionOrder.Patrol, "dock-patrol").From(MatchSetup.Normal),
+                Put(1, FirstMatchRaces.WarshipKind, 46, 15, "channel-warship", MissionOrder.Patrol, "channel-patrol").From(MatchSetup.Normal),
+                Put(1, FirstMatchRaces.WarshipKind, 49, 32, "yard-warship", MissionOrder.Patrol, "yard-patrol").From(MatchSetup.Hard),
             },
             areas = new[]
             {
                 Area("ferry", 24, 21, 6, 4), Area("oll-cove", 16, 36, 7, 6),
+                Area("oll-berth", 23, 38, 1, 1),
+                Area("dock-patrol", 49, 24, 1, 1), Area("channel-patrol", 50, 16, 1, 1), Area("yard-patrol", 47, 30, 1, 1),
                 Area("beacon-island", 33, 32, 9, 7), Area("beacon", 37, 34, 4, 4).Shows("bell"), Area("far-shore", 50, 6, 22, 35),
                 Area("dock-post", 55, 24, 8, 9), Area("yard-post", 63, 16, 8, 8), Area("captives", 64, 36, 6, 4),
             },
@@ -63,10 +69,9 @@ namespace AshAndIron.Game.Rules
                 /* 7 */ On(Dead("hob")),
                 /* 8 */ On(Reach("ferry", Hero), Say(Hob, "I'm not a sea man. I'm barely a land man.")).Unless(HobDown, ShedsCleared),
                 /* 9 */ On(Reach("oll-cove", Hero),
-                    Spawn(0, "oll", 18, 38, MissionOrder.Hold, null, Peasant).Named(Oll),
-                    Spawn(0, "oll-archer", 17, 38, MissionOrder.Hold, null, Archer),
-                    Spawn(0, "oll-archer", 18, 39, MissionOrder.Hold, null, Archer),
-                    Say(Oll, "Two bows. The boat can keep its oars.")).Unless(ShedsCleared),
+                    Spawn(0, OllBoat, 27, 39, MissionOrder.Land, "oll-berth", FirstMatchRaces.TransportShip),
+                    SpawnAboard(0, OllBoat, "oll", Peasant).Named(Oll),
+                    SpawnAboard(0, OllBoat, "oll-archer", Archer, Archer)).Unless(ShedsCleared),
                 /* 10 */ On(Reach("beacon-island", Hero), Show(BeaconGoal)).Unless(ShedsCleared),
                 /* 11 */ On(Reach("beacon", Hero), SetProp("beacon", MissionPropState.Lit), Reveal("far-shore"), Done(BeaconGoal),
                     Say(Aldren, "Still burns. That's one thing they didn't sell.")).Unless(ShedsCleared),
@@ -82,6 +87,9 @@ namespace AshAndIron.Game.Rules
                 /* 17 */ After(ShedsCleared, Time(LineBeat), Say("Tam", "Corven ran for the pass. With the book.")),
                 /* 18 */ After(ShedsCleared, Time(2 * LineBeat), Say(Oda, "Then we ring him out of it.")),
                 /* 19 */ After(ShedsCleared, Time(ClosingTicks), Win()),
+                /* 20 */ On(Reach("ferry", Hero),
+                    Spawn(0, Ferry, 28, 22, MissionOrder.Hold, null, FirstMatchRaces.TransportShip)).Unless(ShedsCleared),
+                /* 21 */ After(9, Reach("oll-cove", "oll"), Say(Oll, "Two bows. The boat can keep its oars.")).Unless(ShedsCleared),
             },
         };
     }

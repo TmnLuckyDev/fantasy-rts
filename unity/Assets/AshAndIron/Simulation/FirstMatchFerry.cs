@@ -111,7 +111,7 @@ namespace AshAndIron.Game.Rules
             reason = full ? Full : NoLanding; return full ? "That Transport is full." : "No shore to board from. Move closer to the coast.";
         }
 
-        static void Embark(MatchState s, MatchUnit u, MatchUnit ship)
+        internal static void Embark(MatchState s, MatchUnit u, MatchUnit ship)
         {
             s.units.Remove(u);
             if (s.ferry == null || s.ferry.version != Version) s.ferry = new MatchFerry { version = Version };

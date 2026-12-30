@@ -58,17 +58,23 @@ namespace AshAndIron.Game.Rules
 
         // The wanted cell, else the nearest free open one (ties by y then x); no free cell near: the unit is not placed.
         static void MissionPut(MatchState s, MissionDef d, int team, string kind, int wx, int wy, string tag, MissionOrder order, string area,
-            string name, string portrait, int health)
+            string name, string portrait, int health, MatchUnit transport = null)
         {
-            int x = 0, y = 0, best = int.MaxValue;
-            for (int cy = wy - MissionCellSearch; cy <= wy + MissionCellSearch; cy++)
-            for (int cx = wx - MissionCellSearch; cx <= wx + MissionCellSearch; cx++)
+            int x = wx, y = wy, best = int.MaxValue;
+            bool ship = FirstMatchRaces.IsShip(kind);
+            if (transport == null)
             {
-                int dist = (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy);
-                if (dist >= best || !FirstMatchTerrain.IsPassable(s, cx, cy) || Occupied(s, cx, cy)) continue;
-                best = dist; x = cx; y = cy;
+                for (int cy = wy - MissionCellSearch; cy <= wy + MissionCellSearch; cy++)
+                for (int cx = wx - MissionCellSearch; cx <= wx + MissionCellSearch; cx++)
+                {
+                    int dist = (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy);
+                    if (dist >= best || Occupied(s, cx, cy)) continue;
+                    if (ship ? !FirstMatchTerrain.IsWater(s, cx, cy) : !FirstMatchTerrain.IsPassable(s, cx, cy)) continue;
+                    best = dist; x = cx; y = cy;
+                }
+                if (best == int.MaxValue) return;
             }
-            if (best == int.MaxValue) return;
+            else { x = transport.x; y = transport.y; }
             int id = s.nextId++;
             if (team == FirstMatchRaces.PlayerTeam && s.seats.difficulty == MatchSetup.Easy && FirstMatchRaces.Of(kind).IsUnit) health += d.easyHealth; // AI-526
             var unit = new MatchUnit { id = id, team = team, kind = kind, x = x, y = y, targetX = x, targetY = y, hp = FirstMatchRaces.SpawnHp(kind) };
@@ -82,6 +88,7 @@ namespace AshAndIron.Game.Rules
                 unit.hp += FirstMatchHeroes.HpBonus(s, team, kind) + FirstMatchRaces.SpawnHp(kind) * health / 100; s.units.Add(unit);
                 if (!scriptedEnemy && FirstMatchRaces.UsesPopulation(kind)) s.used[team] += FirstMatchTroops.Pop(kind);
             }
+            if (transport != null) FirstMatchFerry.Embark(s, unit, transport);
             if (tag == null && (order == MissionOrder.Hold || order == MissionOrder.Free) && !hero && !scriptedEnemy && name == null && portrait == null && health == 0) return;
             var target = d.Area(area);
             s.mission.tagged.Add(new MissionUnit { id = id, tag = tag, name = name, portrait = portrait, health = health, hero = hero, order = (int)order, ax = x, ay = y, bx = target?.CentreX ?? x, by = target?.CentreY ?? y });
@@ -139,7 +146,7 @@ namespace AshAndIron.Game.Rules
                 for (int j = 0; j < t.actions.Length && s.outcome.Length == 0; j++)
                     redraw |= MissionAct(s, d, t.actions[j], i * FirstMatchMissions.ActionStride + j);
             }
-            if (s.outcome.Length == 0) MissionOrders(s);
+            if (s.outcome.Length == 0) redraw |= MissionOrders(s);
             if (redraw) FirstMatchTerrain.RecomputeFog(s);
         }
 
@@ -204,7 +211,16 @@ namespace AshAndIron.Game.Rules
             {
                 case MissionDo.Spawn:
                     if (!FirstMatchMissions.There(s, a.from)) break;
-                    foreach (var kind in a.kinds) MissionPut(s, d, a.team, kind, a.x, a.y, a.tag, a.order, a.area, a.name, a.portrait, a.health);
+                    MatchUnit transport = null;
+                    if (a.transport != null)
+                    {
+                        transport = Find(s, m.tagged.Find(e => e.tag == a.transport)?.id ?? 0);
+                        if (!FirstMatchFerry.IsTransport(transport) || transport.hp <= 0 || transport.team != a.team) break;
+                        int load = FirstMatchFerry.Load(s, transport.id);
+                        foreach (var kind in a.kinds) load += FirstMatchTroops.Pop(kind);
+                        if (load > FirstMatchFerry.Capacity) break;
+                    }
+                    foreach (var kind in a.kinds) MissionPut(s, d, a.team, kind, a.x, a.y, a.tag, a.order, a.area, a.name, a.portrait, a.health, transport);
                     return true;
                 case MissionDo.Say: case MissionDo.Talk: m.said.Add(at); break;
                 case MissionDo.Prop:
@@ -268,9 +284,10 @@ namespace AshAndIron.Game.Rules
                 if (!d.goals[i].optional && s.mission.goals[i] == (int)MissionGoalState.Active) s.mission.goals[i] = (int)left;
         }
 
-        // Patrol and attack are renewed whenever the unit stands Idle and fights nobody. A patrol heads for the farther end.
-        static void MissionOrders(MatchState s)
+        // Standing orders resume when the unit is idle. A patrol heads for the farther end.
+        static bool MissionOrders(MatchState s)
         {
+            bool redraw = false;
             foreach (var e in s.mission.tagged)
             {
                 if (e.order == (int)MissionOrder.Hold || e.order == (int)MissionOrder.Free) continue;
@@ -280,7 +297,14 @@ namespace AshAndIron.Game.Rules
                 if (e.order == (int)MissionOrder.Patrol &&
                     (u.x - e.ax) * (u.x - e.ax) + (u.y - e.ay) * (u.y - e.ay) > (u.x - e.bx) * (u.x - e.bx) + (u.y - e.by) * (u.y - e.by)) { x = e.ax; y = e.ay; }
                 if (u.x != x || u.y != y) Issue(s, u.team, u.id, IsCombat(u) ? "Advance" : "Move", x, y, 0);
+                else if (e.order == (int)MissionOrder.Land)
+                {
+                    if (FirstMatchFerry.Aboard(s, u.id) > 0)
+                        redraw |= Issue(s, u.team, u.id, FirstMatchFerry.UnloadOrder, x, y, 0) == "";
+                    if (FirstMatchFerry.Aboard(s, u.id) == 0) e.order = (int)MissionOrder.Free;
+                }
             }
+            return redraw;
         }
     }
 }

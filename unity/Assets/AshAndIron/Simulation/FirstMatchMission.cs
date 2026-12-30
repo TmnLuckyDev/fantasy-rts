@@ -43,7 +43,7 @@ namespace AshAndIron.Game.Rules
         public bool attacks = true, rebuild = true;
     }
 
-    public enum MissionOrder { Hold, Patrol, Attack, Free }
+    public enum MissionOrder { Hold, Patrol, Attack, Free, Land }
     public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit, NoRecovery }
     public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop, Release, SendAttack, Heal, LevelUp }
     public enum MissionPropState { Closed, Open, Lit }
@@ -98,6 +98,7 @@ namespace AshAndIron.Game.Rules
         public MissionDo act;
         public string text, speaker, tag, area; // text: dialogue line, or the kind / research line / skill key to open
         public string[] kinds;                  // Spawn
+        public string transport;                // Spawn aboard a tagged Transport
         public MissionOrder order;
         public int team, x, y, goal, gold, wood, stone;
         // AI-537
@@ -143,6 +144,8 @@ namespace AshAndIron.Game.Rules
 
         public static MissionAction Spawn(int team, string tag, int x, int y, MissionOrder order, string area, params string[] kinds) =>
             new MissionAction { act = MissionDo.Spawn, team = team, tag = tag, x = x, y = y, order = order, area = area, kinds = kinds };
+        public static MissionAction SpawnAboard(int team, string transport, string tag, params string[] kinds) =>
+            new MissionAction { act = MissionDo.Spawn, team = team, transport = transport, tag = tag, kinds = kinds };
         public static MissionSpoken Tell(string speaker, string text, string look = null, string lightProp = null) =>
             new MissionSpoken { speaker = speaker, text = text, look = look, lightProp = lightProp };
         public static MissionAction Talk(params MissionSpoken[] lines) => new MissionAction { act = MissionDo.Talk, lines = lines };
@@ -424,12 +427,17 @@ namespace AshAndIron.Game.Rules
                     if ((a.act == MissionDo.Show || a.act == MissionDo.Done || a.act == MissionDo.Fail) && (a.goal < 0 || a.goal >= d.goals.Length)) return at + "unknown goal " + a.goal;
                     if (a.act != MissionDo.Spawn) continue;
                     if (NeedsArea(a.order) && d.Area(a.area) == null) return at + "order without an area";
+                    if (a.order == MissionOrder.Land && (a.kinds.Length != 1 || FirstMatchRaces.RoleOf(a.kinds[0]) != Role.Transport || a.team != 0))
+                        return at + "landing order needs a player Transport";
+                    if (a.transport != null && (!Tagged(d, a.transport) || a.order != MissionOrder.Hold ||
+                        Array.Exists(a.kinds, k => !FirstMatchRaces.Of(k).IsUnit || FirstMatchRaces.IsShip(k) || FirstMatchRaces.IsHeadquarters(k))))
+                        return at + "invalid passengers or transport";
                     foreach (var k in a.kinds) if (FirstMatchRaces.RoleOf(k) == null) return at + "unknown kind " + k;
                 }
             }
             return "";
         }
 
-        static bool NeedsArea(MissionOrder order) => order == MissionOrder.Patrol || order == MissionOrder.Attack;
+        static bool NeedsArea(MissionOrder order) => order == MissionOrder.Patrol || order == MissionOrder.Attack || order == MissionOrder.Land;
     }
 }
