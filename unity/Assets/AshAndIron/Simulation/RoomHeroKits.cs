@@ -13,6 +13,7 @@ namespace AshAndIron.Game.Rules
         static readonly string PreviousSavePrefix = "1-" + TableVersion + ":";
         public static readonly string RuleVersion = "2-" + TableVersion;
         const int EncodedBytes = 24; // Base64 length of the existing 16-byte HeroLoadout record
+        // det-ok: Built once from fixed rules. The private set is never mutated after initialization.
         static readonly HashSet<int> ApprovedSkills = BuildApprovedSkills();
 
         public static int[] Choices(HeroDef hero) =>
