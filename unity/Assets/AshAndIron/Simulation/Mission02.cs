@@ -33,7 +33,7 @@ namespace AshAndIron.Game.Rules
                 Guard(Grunt, 31, 25, "road", Hard),
                 Guard(Grunt, 54, 33, "fire"), Guard(Grunt, 55, 35, "fire"), Guard(Spearman, 57, 39, "fire"),
                 Guard(Grunt, 54, 35, "fire", Normal), Guard(Spearman, 56, 39, "fire", Normal),
-                Guard(Cleaver, 57, 38, "fire", Normal), Guard(Grunt, 55, 34, "fire", Hard),
+                Guard(Cleaver, 56, 37, "fire", Normal), Guard(Grunt, 55, 34, "fire", Hard),
                 Put(1, Grunt, 23, 22, "walker", MissionOrder.Patrol, "causeway"),
                 Put(1, Grunt, 24, 21, "walker", MissionOrder.Patrol, "causeway").From(Normal),
                 Guard(Grunt, 36, 25, "hut"), Guard(Grunt, 37, 25, "hut", Normal),
