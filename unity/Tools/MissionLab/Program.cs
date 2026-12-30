@@ -6,7 +6,13 @@ using AshAndIron.Game.Rules;
 
 static class Program
 {
-    static void Main(string[] args)
+    static int Main(string[] args)
+    {
+        try { Run(args); return 0; }
+        catch (Exception e) { Console.Error.WriteLine(e); return 1; }
+    }
+
+    static void Run(string[] args)
     {
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
         if (Array.IndexOf(args, "--trace") >= 0)

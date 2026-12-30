@@ -6,29 +6,35 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-if (args.Length != 2)
-    throw new ArgumentException("Expected the Simulation directory and UnityEngine.CoreModule.dll path.");
+try { return Run(args); }
+catch (Exception e) { Console.Error.WriteLine(e); return 1; }
 
-// AI-503: the soldier strengths are one table shared with the Quantum rules
-var shared = Path.GetFullPath(Path.Combine(args[0], "..", "..", "QuantumSim", "Data", "SoldierCounters.cs"));
-var trees = Directory.GetFiles(args[0], "*.cs").Append(shared).OrderBy(path => path, StringComparer.Ordinal)
-    .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)).ToArray();
-if (trees.Length == 0)
-    throw new InvalidOperationException("No C# files found in " + args[0]);
+static int Run(string[] args)
+{
+    if (args.Length != 2)
+        throw new ArgumentException("Expected the Simulation directory and UnityEngine.CoreModule.dll path.");
 
-var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
-    .Append(args[1]).Select(path => MetadataReference.CreateFromFile(path));
-var compilation = CSharpCompilation.Create("SimulationLint", trees, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
-foreach (var error in errors)
-    Console.Error.WriteLine(error);
+    // AI-503: the soldier strengths are one table shared with the Quantum rules
+    var shared = Path.GetFullPath(Path.Combine(args[0], "..", "..", "QuantumSim", "Data", "SoldierCounters.cs"));
+    var trees = Directory.GetFiles(args[0], "*.cs").Append(shared).OrderBy(path => path, StringComparer.Ordinal)
+        .Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)).ToArray();
+    if (trees.Length == 0)
+        throw new InvalidOperationException("No C# files found in " + args[0]);
 
-var findings = trees.SelectMany(tree => new DeterminismCheck(compilation.GetSemanticModel(tree)).Run()).ToArray();
-foreach (string finding in findings)
-    Console.Error.WriteLine(finding);
-if (errors.Length == 0 && findings.Length == 0)
-    Console.WriteLine($"Determinism lint passed for {trees.Length} Simulation files.");
-return errors.Length == 0 && findings.Length == 0 ? 0 : 1;
+    var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
+        .Append(args[1]).Select(path => MetadataReference.CreateFromFile(path));
+    var compilation = CSharpCompilation.Create("SimulationLint", trees, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+    var errors = compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+    foreach (var error in errors)
+        Console.Error.WriteLine(error);
+
+    var findings = trees.SelectMany(tree => new DeterminismCheck(compilation.GetSemanticModel(tree)).Run()).ToArray();
+    foreach (string finding in findings)
+        Console.Error.WriteLine(finding);
+    if (errors.Length == 0 && findings.Length == 0)
+        Console.WriteLine($"Determinism lint passed for {trees.Length} Simulation files.");
+    return errors.Length == 0 && findings.Length == 0 ? 0 : 1;
+}
 
 sealed class DeterminismCheck
 {
