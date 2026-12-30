@@ -6,46 +6,22 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 5 | 2 | 3 | 0 |
-| Next | 18 | 9 | 9 | 0 |
-| Later | 15 | 4 | 7 | 4 |
+| Now | 1 | 0 | 1 | 0 |
+| Next | 16 | 8 | 8 | 0 |
+| Later | 11 | 2 | 5 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **52** | 20 | 26 | 6 |
+| **Total open** | **42** | 15 | 21 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
-
-### AI-522 Mission data and evaluator (M)
-
-- Player: Missions have goals, events and dialogue.
-- Left: See ai-520b-campaign-system.md; offline engine only.
-- Depends on: None
-
-### AI-521 Map tool and the first campaign map (S)
-
-- Player: Mission 1 has its own place.
-- Left: Checksum, reachability and preview for hand-made maps; loading of c1- maps outside the skirmish list; the map of mission 1. Waits for the story (520a).
-- Depends on: AI-520
 
 ### AI-520 Human campaign: story and mission system (M)
 
 - Player: A story campaign with a hero: missions where buildings slowly open up.
 - Left: The user asked for it on 2026-12-29: Humans first, unique maps and the existing ones, original story. 520a story and missions, 520b mission system; then the user sees the story in Danish and the build cards follow.
 - Depends on: None
-
-### AI-511 Every page checked as a real phone shows it (S)
-
-- Player: Buttons and texts have the right size on your phone, not only in our pictures.
-- Left: The medal button was half as wide on sharp screens, unseen because pictures were taken at sharpness 1. Go through every page at 2 and 3 and fix what differs. Starts when batch5 is built.
-- Depends on: None
-
-### AI-503 Soldiers have mild strengths against each other (M)
-
-- Player: Choosing the right soldiers helps, but numbers and control still matter more.
-- Left: The user approved the table on 2026-12-29 (Pikeman +5 %, Cleaver +15 %, Hammerguard +15 %, Thorn Guard +35 % against close troops, Undead none). Joined in `int/batch6` with room version b6-1; needs the full gate and a live online match.
-- Depends on: AI-493
 
 ## Next
 
@@ -103,22 +79,10 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Milestone 1.
 - Depends on: AI-521, AI-523, AI-524, AI-525
 
-### AI-525 Goals and dialogue in a mission (M)
-
-- Player: You see your goal and what people say, also without a base.
-- Left: Goal line, dialogue box, menu items, HUD without a headquarters (pictures of that first).
-- Depends on: AI-522
-
 ### AI-524 Campaign page in the menu (M)
 
 - Player: CAMPAIGN opens a page with the missions.
 - Left: Button, 2x4 mission grid, briefing, start and end card, at 320 px too.
-- Depends on: AI-522
-
-### AI-523 Campaign save and progress (S)
-
-- Player: A mission does not overwrite your match, and stars are kept.
-- Left: Own save slot, mission state in the save, stars and hero experience.
 - Depends on: AI-522
 
 ### AI-518 One hero at a time, also at sea (S)
@@ -183,35 +147,11 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: One small card per mission when milestone 1 is played.
 - Depends on: AI-527, AI-528, AI-529
 
-### AI-529 The enemy inside a mission (S)
-
-- Player: Enemies with a base and guards that hold their place.
-- Left: Computer player in a mission, groups held back.
-- Depends on: AI-526
-
-### AI-528 The hero grows through the campaign (S)
-
-- Player: Experience and skills carry over.
-- Left: Hero experience between missions, skill slots by mission.
-- Depends on: AI-526
-
-### AI-527 Buildings open mission by mission (M)
-
-- Player: New buildings come one after another.
-- Left: Allowed build, train and research lists with a lock text.
-- Depends on: AI-522
-
 ### AI-508 More skills to choose from (S)
 
 - Player: Every hero has a real choice on the HERO SKILLS page.
 - Left: Only eight skills have approved numbers for free choice, so seven of ten heroes have no choice and the Warden has one. The other skills are already played in the Standard kits. Needs the user's yes to offer them in own picks too.
 - Depends on: AI-301g
-
-### AI-504 Matches with a second half (M)
-
-- Player: A match lasts long enough for bigger units and a comeback, without softer waves.
-- Left: AI-493: against the computer a match has a median of 3.8 minutes and few reach 10. Proposals with measurements only; the user decides. Codex queue 2026-12-29.
-- Depends on: AI-493
 
 ### AI-430 One order across water (M)
 

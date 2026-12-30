@@ -4,6 +4,16 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-504 Matches with a second half:** DONE 2026-12-29. None of four ideas made matches longer; nothing applied, see ai-504-second-half.md.
+- **AI-529 The enemy inside a mission:** DONE 2026-12-29 (d2c05db1), joins main with batch7.
+- **AI-528 The hero grows through the campaign:** DONE 2026-12-29 (58c63d67), joins main with batch7.
+- **AI-527 Buildings open mission by mission:** DONE 2026-12-29 (58c63d67, with AI-528), joins main with batch7.
+- **AI-525 Goals and dialogue in a mission:** DONE 2026-12-29 (1e24da97), joins main with batch7.
+- **AI-521 Map tool and the first campaign map:** DONE 2026-12-29 (b5c4c332), joins main with batch7.
+- **AI-523 Campaign save and progress:** DONE 2026-12-29 (6e5ef964), joins main with batch7.
+- **AI-522 Mission data and evaluator:** DONE 2026-12-29 (a2f3e9e5), joins main with batch7.
+- **AI-511 Every page checked as a real phone shows it:** DONE 2026-12-30. Text and buttons the same size at every sharpness; on main in batch6.
+- **AI-503 Soldiers have mild strengths against each other:** DONE 2026-12-30. Pikeman 5 %, Cleaver and Hammerguard 15 %, Thorn Guard 35 % extra against close troops; Easy trains no guards; on main in batch6.
 - **AI-505 Tests that finish sooner:** DONE 2026-12-29 by Codex, joined last in batch6 after its Unity run.
 - **AI-513 Big fights and corners read clearly:** DONE 2026-12-29 on int/batch6; on main with batch6.
 - **AI-514 Result buttons that stay put, and a word when your hero falls:** DONE 2026-12-29 on int/batch6; on main with batch6.
