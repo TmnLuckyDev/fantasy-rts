@@ -31,9 +31,9 @@ namespace AshAndIron.Game.Rules
                 Guard(Grunt, 31, 24, "road"), Guard(Spearman, 33, 25, "road"),
                 Guard(Grunt, 32, 24, "road", Normal), Guard(Spearman, 33, 24, "road", Normal),
                 Guard(Grunt, 31, 25, "road", Hard),
-                Guard(Grunt, 54, 35, "fire"), Guard(Grunt, 56, 35, "fire"), Guard(Spearman, 55, 37, "fire"),
-                Guard(Grunt, 54, 36, "fire", Normal), Guard(Spearman, 56, 37, "fire", Normal),
-                Guard(Cleaver, 55, 36, "fire", Normal), Guard(Grunt, 57, 35, "fire", Hard),
+                Guard(Grunt, 54, 33, "fire"), Guard(Grunt, 55, 35, "fire"), Guard(Spearman, 57, 39, "fire"),
+                Guard(Grunt, 54, 35, "fire", Normal), Guard(Spearman, 56, 39, "fire", Normal),
+                Guard(Cleaver, 57, 38, "fire", Normal), Guard(Grunt, 55, 34, "fire", Hard),
                 Put(1, Grunt, 23, 22, "walker", MissionOrder.Patrol, "causeway"),
                 Put(1, Grunt, 24, 21, "walker", MissionOrder.Patrol, "causeway").From(Normal),
                 Guard(Grunt, 36, 25, "hut"), Guard(Grunt, 37, 25, "hut", Normal),
@@ -42,7 +42,7 @@ namespace AshAndIron.Game.Rules
             areas = new[]
             {
                 Area("start", 5, 6, 7, 6), Area("camp_nw", 8, 35, 5, 3),
-                Area("camp_mid", 31, 24, 5, 3), Area("camp_east", 53, 34, 5, 4),
+                Area("camp_mid", 31, 24, 5, 3), Area("camp_east", 53, 33, 6, 7),
                 Area("causeway", 25, 21, 3, 4), Area("ford", 41, 22, 3, 3),
                 Area("hut", 34, 25, 5, 4), Area("watch", 32, 38, 3, 2),
                 Area("reed-post", 45, 11, 3, 3), Area("back-bank", 49, 18, 5, 5),
@@ -88,10 +88,9 @@ namespace AshAndIron.Game.Rules
                     Tell(Nera, "Tam's bell clapper. He tied that red cord.", Hero),
                     Tell(Nera, "They weren't guarding anyone. They searched.", Hero),
                     Tell(Nera, "The Warden needs to hear this.", Hero)), Win()),
-                /* 17 */ On(Lost("fire"), SendAttack("fire", "camp_east")),
-                /* 18 */ After(HutClear, Reach("hut", Hero),
+                /* 17 */ After(HutClear, Reach("hut", Hero),
                     Heal("hut"), Say(Nera, "Oll kept dry rags. Bind up what you can.")),
-                /* 19 */ On(Reach("reed-post", "scout"), Reveal("back-bank"),
+                /* 18 */ On(Reach("reed-post", "scout"), Reveal("back-bank"),
                     Say(Nera, "Stakes in the mud. The back bank will hold.")),
             }
         };
