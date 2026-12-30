@@ -88,6 +88,15 @@ public static partial class FirstMatchFixtureVerifier
 
         Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
         True(!CampaignPageText.BriefLines(one)[0][1].Contains("test"), "page: mission 1 speaks for itself");
+        var earlier = new CampaignRecord();
+        earlier.missions.Add(new CampaignMissionRecord { id = Mission05.Def.id, stars = 1, optionalGoals = 1 << Mission05.SpareWorkersGoalIndex });
+        earlier.missions.Add(new CampaignMissionRecord { id = Mission07.Def.id, stars = 2 });
+        Equal(CampaignPageText.Subtitle, CampaignPageText.ListSubtitle(earlier), "page: the finale is still unwon");
+        var finale = FirstMatchCampaign.Start(earlier, Mission08.Def.id);
+        finale.outcome = "Victory";
+        FirstMatchCampaign.Record(earlier, finale);
+        FirstMatchCampaign.Save(store, earlier);
+        Equal("Campaign won. 4 stars.", CampaignPageText.ListSubtitle(FirstMatchCampaign.Load(store)), "page: campaign completion and total survive reload");
         var plain = new MissionDef { goals = new[] { MissionScript.Goal("Win") } };
         True(CampaignPageText.MaxStars(plain) == 1 && CampaignPageText.StarReasons(plain).Length == 1, "page: one star without one");
     }

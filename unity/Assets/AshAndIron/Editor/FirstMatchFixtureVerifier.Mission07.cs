@@ -61,6 +61,9 @@ public static partial class FirstMatchFixtureVerifier
             Equal(0, complete.TicksLeft, "no clock during the ending");
             var closingSave = MatchSaveStore.Parse(MatchSaveStore.Text(beforeLimit));
             True(MatchSaveStore.IsValid(closingSave), "valid save with a pending ending");
+            var scene = new FirstMatchTalkScenes();
+            True(scene.Pending(closingSave) && scene.KeepsCamera, "the saved finale holds the camera");
+            Equal("captives", scene.Current.look, "the finale frames the freed captives");
             FinishNarrows(beforeLimit);
             FinishNarrows(closingSave);
             Equal("Victory", beforeLimit.outcome, "a timely win survives the closing lines");

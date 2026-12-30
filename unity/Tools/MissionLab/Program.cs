@@ -36,6 +36,7 @@ static class Program
         if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
         else if (args.Length > 0 && args[0] == "--finale") FinaleLab.Run(args);
+        else if (args.Length == 1 && args[0] == "--finale-fixtures") FirstMatchFixtureVerifier.RunFinaleFixtures();
         else if (args.Length > 0 && args[0] == "--mission-six") FirstMatchFixtureVerifier.RunMissionSix(args);
         else if (args.Length == 1 && args[0] == "--mission-six-fixture") FirstMatchFixtureVerifier.RunMissionSixFixture();
         else FirstMatchFixtureVerifier.RunMissionFixtures();
@@ -92,6 +93,14 @@ public static partial class FirstMatchFixtureVerifier
     {
         if (!Equals(expected, actual))
             throw new InvalidOperationException($"{label}: expected {expected}, got {actual}");
+    }
+
+    public static void RunFinaleFixtures()
+    {
+        var keys = new StringBuilder();
+        VerifyMission07(keys);
+        VerifyMission08(keys);
+        Console.WriteLine("MISSION_OK" + keys);
     }
 
     public static void RunMissionOneFixture()

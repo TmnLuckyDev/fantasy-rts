@@ -1,4 +1,4 @@
-﻿#if MISSION_FIXTURE
+#if MISSION_FIXTURE
 using System;
 using System.Linq;
 using AshAndIron.Game;
@@ -10,7 +10,8 @@ static class FinaleLab
     {
         int seeds = args.Length > 1 ? int.Parse(args[1]) : 30;
         if (seeds < 1 || seeds > 30) throw new ArgumentOutOfRangeException(nameof(seeds));
-        foreach (int mission in new[] { 7, 8 })
+        int[] missions = args.Length > 2 ? new[] { int.Parse(args[2]) } : new[] { 7, 8 };
+        foreach (int mission in missions)
         foreach (int player in new[] { 0, 1, 2 })
         foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
         {

@@ -45,6 +45,7 @@ public static partial class FirstMatchFixtureVerifier
         Equal(wood - 80, recovery.bank[1], "hero buy-back costs 80 wood");
 
         CheckIronbreakRecovery();
+        CheckIronbreakCallbacks();
 
         var closing = FirstMatchSimulation.NewMission(Mission08.Def.id);
         SetIronbreakDead(closing, "fort");
@@ -55,11 +56,9 @@ public static partial class FirstMatchFixtureVerifier
         var scenes = new FirstMatchTalkScenes();
         True(scenes.Pending(closingSave), "loading the closing tick restores the Talk");
         True(scenes.KeepsCamera, "the closing Talk keeps the bell framed");
-        Equal("bell", scenes.Current.look, "Oda puts the camera on the bell tower");
-        True(scenes.BeforePropLight(closingSave, "bell"), "the bell starts dark");
-        scenes.Advance(1f);
+        Equal("bell", scenes.Current.look, "Tam puts the camera on the bell tower");
         Equal("Tam", scenes.Current.speaker, "Tam asks to ring the bell");
-        True(scenes.BeforePropLight(closingSave, "bell"), "the bell is still dark during Tam's line");
+        True(scenes.BeforePropLight(closingSave, "bell"), "the bell starts dark");
         scenes.Advance(2f);
         Equal("Gorak", scenes.Current.speaker, "Gorak speaks after the bell rings");
         Equal("bell", scenes.Current.lightProp, "the bell rings as Gorak's line begins");
@@ -67,7 +66,7 @@ public static partial class FirstMatchFixtureVerifier
         scenes.Advance(3f);
         Equal("Aldren", scenes.Current.speaker, "Aldren closes the Talk");
         scenes.Advance(4f);
-        True(!scenes.Pending(closingSave), "all four lines were shown");
+        True(!scenes.Pending(closingSave), "all three lines were shown");
         FirstMatchSimulation.Step(closing);
         FirstMatchSimulation.Step(closingSave);
         Equal("Victory", closing.outcome, "the next tick resolves the mission");
@@ -84,6 +83,27 @@ public static partial class FirstMatchFixtureVerifier
         var loaded = PlayIronbreak(MatchSetup.Normal, 1, true);
         Equal(MatchHash.Compute(match), MatchHash.Compute(loaded), "save and resume through the same orders");
         keys.Append(" mission_eight=1");
+    }
+
+    static void CheckIronbreakCallbacks()
+    {
+        foreach (var choices in new[] { CampaignChoice.None, CampaignChoice.SparedWorkers | CampaignChoice.LitBeacon })
+        {
+            var s = FirstMatchSimulation.NewMission(Mission08.Def.id, earlierChoices: choices);
+            s = MatchSaveStore.Parse(MatchSaveStore.Text(s));
+            var hero = s.units.Find(u => u.kind == FirstMatchRaces.AldrenTheWarden);
+            hero.x = 57;
+            hero.y = 15;
+            s.progression.hall[0] = 2;
+            int wood = s.bank[1];
+            FirstMatchSimulation.Step(s);
+            s.tick += 8 * Second;
+            FirstMatchSimulation.Step(s);
+            var lines = Enumerable.Range(0, FirstMatchMissions.LineCount(s)).Select(i => FirstMatchMissions.Line(s, i).Text).ToArray();
+            Equal(choices != CampaignChoice.None, lines.Any(text => text.Contains("Varr and Hesh")), "spared workers are remembered");
+            Equal(choices != CampaignChoice.None, lines.Any(text => text.Contains("your beacon")), "Oll remembers the beacon");
+            Equal(choices != CampaignChoice.None ? wood + 100 : wood, s.bank[1], "the callbacks bring supplies to this mission");
+        }
     }
 
     static void CheckIronbreakRecovery()
@@ -156,7 +176,6 @@ public static partial class FirstMatchFixtureVerifier
         }
         var s = FirstMatchSimulation.NewMission(Mission08.Def.id);
         var hero = s.units.Find(u => u.kind == FirstMatchRaces.AldrenTheWarden);
-        var range = new MatchUnit { team = 0, kind = "Archery Range", x = 25, y = 8, hp = 100, order = "Ready", id = s.nextId++ };
         // Finish the ordering even when the clock crosses six minutes after the fort falls.
         s.tick = 360 * Second - 1 - order.IndexOf(1);
         foreach (int next in order)
@@ -166,7 +185,7 @@ public static partial class FirstMatchFixtureVerifier
                 SetIronbreakDead(s, "shrine");
                 hero.x = 85; hero.y = 48;
             }
-            if (next == 2) s.buildings.Add(range);
+            if (next == 2) s.progression.hall[0] = 2;
             if (next == 3) SetIronbreakDead(s, "bell");
             if (next == 4) SetIronbreakDead(s, "fort");
             FirstMatchSimulation.Step(s);
@@ -199,7 +218,9 @@ public static partial class FirstMatchFixtureVerifier
     public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null, int seed = 0, Action<MatchState> tick = null)
     {
         var learned = FirstMatchMissions.Kit(Mission08.Def.id, null);
-        var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, difficulty: difficulty);
+        var earlier = seed == 0 || player == 0 ? CampaignChoice.None : CampaignChoice.SparedWorkers;
+        if (seed != 0 && player == 2) earlier |= CampaignChoice.LitBeacon;
+        var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, difficulty: difficulty, earlierChoices: earlier);
         var orders = new IronbreakPlayer(player, seed);
         while (s.outcome == "" && s.tick < 25 * 60 * Second)
         {

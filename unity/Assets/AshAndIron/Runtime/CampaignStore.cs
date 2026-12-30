@@ -17,6 +17,7 @@ namespace AshAndIron.Game
     public sealed class CampaignMissionRecord
     {
         public string id;
+        public int optionalGoals;                            // bit per completed optional objective
         public int stars;                                  // 1..3, best kept
         public CampaignHero[] heroes = new CampaignHero[0]; // at the end of the won mission: [0] Vanguard, [1] Pathfinder
     }
@@ -82,6 +83,10 @@ namespace AshAndIron.Game
             var entry = r.Of(id);
             if (entry == null) r.missions.Add(entry = new CampaignMissionRecord { id = id });
             entry.stars = Math.Max(entry.stars, stars);
+            var definition = FirstMatchMissions.Of(s);
+            for (int i = 0; i < definition.goals.Length; i++)
+                if (definition.goals[i].optional && s.mission.goals[i] == (int)MissionGoalState.Done)
+                    entry.optionalGoals |= 1 << i;
             entry.heroes = Pair(entry.heroes);
             var kit = s.kits != null && s.kits.version != 0 ? FirstMatchKits.Table.Hero(s.kits.hero[0]) : null;
             for (int slot = 0; slot < 2; slot++)
@@ -104,6 +109,20 @@ namespace AshAndIron.Game
                 if (end.xp > best.xp || (end.xp == best.xp && end.skills.Length >= best.skills.Length)) entry.heroes[slot] = end;
             }
             return stars;
+        }
+
+        public static int TotalStars(CampaignRecord r)
+        {
+            int stars = 0;
+            foreach (var mission in FirstMatchMissions.All) stars += r.Stars(mission.id);
+            return stars;
+        }
+
+        static bool DidOptional(CampaignRecord record, string id, int goal)
+        {
+            var entry = record.Of(id);
+            // Two stars already means every optional goal was done in older campaign records.
+            return entry != null && (entry.stars >= 2 || (entry.optionalGoals & (1 << goal)) != 0);
         }
 
         public static string Next(CampaignRecord r, IReadOnlyList<MissionDef> missions = null)
@@ -138,7 +157,13 @@ namespace AshAndIron.Game
         {
             var heroes = StartHeroes(r, id, missions);
             var learned = new List<int>(heroes[0].skills); learned.AddRange(heroes[1].skills); // AI-528: ids are per hero
-            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty);
+            var earlier = CampaignChoice.None;
+            if (id == Mission08.Def.id)
+            {
+                if (DidOptional(r, Mission05.Def.id, Mission05.SpareWorkersGoalIndex)) earlier |= CampaignChoice.SparedWorkers;
+                if (DidOptional(r, Mission07.Def.id, Mission07.BeaconGoalIndex)) earlier |= CampaignChoice.LitBeacon;
+            }
+            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty, earlier);
         }
 
         static int At(IReadOnlyList<MissionDef> list, string id)

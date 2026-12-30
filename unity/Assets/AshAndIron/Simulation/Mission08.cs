@@ -2,10 +2,15 @@ using static AshAndIron.Game.Rules.MissionScript;
 
 namespace AshAndIron.Game.Rules
 {
+    [System.Flags]
+    public enum CampaignChoice { None = 0, SparedWorkers = 1, LitBeacon = 2 }
+
     // AI-550: the final assault across the unchanged Ironbreak Pass.
     public static class Mission08
     {
         const string Oda = "Oda", Corven = "Corven", Gorak = "Gorak", Aldren = "Aldren", Tam = "Tam";
+        const int BeaconUnlit = 17;
+        const int SparedWorkers = 15, LitBeacon = 16;
         public const int FortFallen = 1, ShrineFound = 7, GateKnown = 9, FriendsArrive = 10, Closing = 12;
 
         static MissionEnemy Defence(int firstWave, int size, int interval) => new MissionEnemy
@@ -19,7 +24,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-08", revision = 2, map = "ironbreak-pass", race1 = MatchSetup.Human, computer = true,
+            id = "c1-08", revision = 3, map = "ironbreak-pass", race1 = MatchSetup.Human, computer = true,
             hall0 = 1, hall1 = 2, heroMayReturn = true, easyHealth = 40,
             heroLevel = new[] { 4, 1 }, heroLimit = new[] { 5, 0 },
             targetTicks = 15 * 60 * Second,
@@ -78,17 +83,16 @@ namespace AshAndIron.Game.Rules
                 /*  0 */ On(Dead("home"), Lose()).Unless(FortFallen),
                 /*  1 */ On(Dead("fort"), Done(0)),
                 /*  2 */ On(Dead("bell"), Fail(1)).Unless(11),
-                /*  3 */ On(Time(0), Show(0), Show(1), Say(Oda, "His walls. Our bells.")),
-                /*  4 */ On(Time(8 * Second), Say(Corven, "I count your dead, Warden. Do you?")).Unless(FortFallen),
+                /*  3 */ On(Time(0), Show(0), Show(1), Say(Oda, "Ironbreak Pass. Corven took the book inside.")),
+                /*  4 */ On(Time(8 * Second), Say(Aldren, "A ledger is a thin reason for thick walls.")).Unless(FortFallen),
                 /*  5 */ On(Reach("toll", Hero), Say("Hob", "A toll. Shall I tell him what I've got on me?")).Unless(FortFallen),
                 /*  6 */ On(Dead("shrine")),
                 /*  7 */ After(6, Reach("shrine", Hero), SetProp("shrine", MissionPropState.Lit), Heal("shrine"),
                     Reveal("side-gate"), Say("Nera", "Bootprints. Same man. Same bad heel.")).Unless(GateKnown, FortFallen),
                 /*  8 */ After(6, Reach("shrine", Hero), SetProp("shrine", MissionPropState.Lit), Heal("shrine")).Unless(ShrineFound, FortFallen),
                 /*  9 */ On(Time(360 * Second), Reveal("side-gate"),
-                    Say(Gorak, "There is a side gate. I watched him build it.")).Unless(ShrineFound, FortFallen),
-                // The completed Range is the data trigger available for the level-two milestone.
-                /* 10 */ On(Stands("Archery Range"),
+                    Say(Gorak, "I knew his work by the crooked hinges.")).Unless(ShrineFound, FortFallen),
+                /* 10 */ On(HallLevel(2),
                     Spawn(0, "wat", 9, 4, MissionOrder.Hold, null, "Pikeman").Named("Wat"),
                     Spawn(0, "bess", 10, 4, MissionOrder.Hold, null, "Peasant").Named("Bess"),
                     Spawn(0, "oll", 11, 4, MissionOrder.Hold, null, "Archer").Named("Gammer Oll"),
@@ -96,11 +100,23 @@ namespace AshAndIron.Game.Rules
                     Say("Bess", "I brought bread. The hard kind.")).Unless(FortFallen),
                 /* 11 */ After(FortFallen, Time(0), Done(1)).Unless(2),
                 /* 12 */ After(FortFallen, Time(0), Reveal("bell"), SetProp("bell", MissionPropState.Lit),
-                    ClosingTalk(Tell(Oda, "Millbrook's bell. New rope.", "bell"), Tell(Tam, "May I?"),
+                    ClosingTalk(Tell(Tam, "Millbrook's bell. New rope. May I?", "bell"),
                         Tell(Gorak, "The buyer of the iron is my own high chief.", lightProp: "bell"),
                         Tell(Aldren, "Go home, Gorak. You won't go unarmed."))),
                 /* 13 */ After(Closing, Time(1), Win()),
                 /* 14 */ On(NoRecovery(), Lose()).Unless(FortFallen),
+                /* 15 */ On(EarlierChoice(CampaignChoice.SparedWorkers)),
+                /* 16 */ On(EarlierChoice(CampaignChoice.LitBeacon)),
+                /* 17 */ On(Time(0)).Unless(LitBeacon),
+                /* 18 */ After(SparedWorkers, Reach("toll", Hero),
+                    Give(0, wood: 60), Say(Gorak, "Wood from Varr and Hesh. Two men of few words.")).Unless(FortFallen),
+                /* 19 */ On(Stands("Barracks"), Say("Hob", "Room for boots. Pity about the feet.")).Unless(FortFallen),
+                /* 20 */ On(Stands("Blacksmith"), Say(Oda, "That hammer has a better seat than I do.")).Unless(FortFallen),
+                /* 21 */ On(Hit("road-post"), Say("Nera", "Same livery. Better masonry.")).Unless(FortFallen),
+                /* 22 */ On(Hit("side-watch"), Say("Hob", "One sentry. Someone saved on wages.")).Unless(FortFallen),
+                /* 23 */ On(Hit("fort"), Say(Corven, "The book is in order. The shelves are not.")).Unless(FortFallen),
+                /* 24 */ After(FriendsArrive, Time(8 * Second),
+                    Give(0, wood: 40), Say("Gammer Oll", "Saw your beacon. Brought some dry wood.")).Unless(FortFallen, BeaconUnlit),
             },
         };
 
