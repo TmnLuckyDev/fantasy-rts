@@ -66,9 +66,10 @@ namespace AshAndIron.Game.Rules
             // Hard only: one raid more, at 3:00. Then everyone at 4:00 and every second minute. The raids go on so that a
             // match nobody presses still ends.
             triggers.Add(RaidAt(3, "raid0", 0, 0, 4));
-            for (int minute = 4; minute <= 60; minute += 2)
+            for (int minute = 4; minute <= 120; minute += 2)
             {
-                int more = Math.Min(3, (minute - 4) / 2); // every raid is one stronger, up to three more
+                // Every raid is one stronger, up to three more. From minute 18 they grow again: a camp nobody commands falls.
+                int more = Math.Min(3, (minute - 4) / 2) + Math.Max(0, Math.Min(12, (minute - 16) / 2));
                 triggers.Add(RaidAt(minute, minute == 4 ? "raid1" : "raid", 2 + more, 4 + more, 6 + more));
             }
 
