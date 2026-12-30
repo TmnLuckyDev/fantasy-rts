@@ -154,7 +154,7 @@ public static partial class FirstMatchFixtureVerifier
                 {
                     ReachReedmarsh(s, "ford", 42, 23);
                     int ambush = s.mission.tagged.FindAll(u => u.tag == "ambush").Count;
-                    Equal(difficulty == MatchSetup.Easy ? 0 : difficulty == MatchSetup.Normal ? 2 : 4, ambush, "ford ambush count");
+                    Equal(difficulty == MatchSetup.Easy ? 0 : difficulty == MatchSetup.Normal ? 2 : 3, ambush, "ford ambush count");
                     ReachReedmarsh(s, "watch", 33, 39);
                     var racks = Mission02.Def.Area("camp_nw");
                     True(FirstMatchTerrain.Fog(s, racks.x, racks.y) > 0, "watch stone reveals the racks");

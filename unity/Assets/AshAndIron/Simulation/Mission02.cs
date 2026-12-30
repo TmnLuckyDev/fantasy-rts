@@ -16,7 +16,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-02", map = "c1-reedmarsh", targetTicks = 420 * Second, easyHealth = 30,
+            id = "c1-02", map = "c1-reedmarsh", revision = 2, targetTicks = 420 * Second, easyHealth = 30,
             heroLevel = new[] { 1, 1 }, heroLimit = new[] { 0, 2 },
             buildings = new string[0], units = new string[0], research = new string[0],
             skills = new[] { "pinning-shot", "spotters-flare" },
@@ -33,7 +33,9 @@ namespace AshAndIron.Game.Rules
                 Guard(Grunt, 31, 25, "road", Hard),
                 Guard(Grunt, 54, 35, "fire"), Guard(Grunt, 56, 35, "fire"), Guard(Spearman, 55, 37, "fire"),
                 Guard(Grunt, 54, 36, "fire", Normal), Guard(Spearman, 56, 37, "fire", Normal),
-                Guard(Cleaver, 55, 36, "fire", Normal), Guard(Grunt, 57, 35, "fire", Hard),
+                Guard(Cleaver, 55, 36, "fire", Normal),
+                // Hard puts this extra guard at the racks rather than the last camp.
+                Guard(Grunt, 11, 35, "racks", Hard),
                 Put(1, Grunt, 23, 22, "walker", MissionOrder.Patrol, "causeway"),
                 Put(1, Grunt, 24, 21, "walker", MissionOrder.Patrol, "causeway").From(Normal),
                 Guard(Grunt, 36, 25, "hut"), Guard(Grunt, 37, 25, "hut", Normal),
@@ -68,7 +70,7 @@ namespace AshAndIron.Game.Rules
                 /* 7 */ On(Dead("fire"), Done(2)),
                 /* 8 */ On(Reach("ford", Hero),
                     Spawn(1, "ambush", 44, 23, MissionOrder.Attack, "ford", Grunt, Grunt).From(Normal),
-                    Spawn(1, "ambush", 44, 22, MissionOrder.Attack, "ford", Grunt, Grunt).From(Hard)),
+                    Spawn(1, "ambush", 44, 22, MissionOrder.Attack, "ford", Grunt).From(Hard)),
                 /* 9 */ On(Lost("ambush"), Say(Hob, "Reeds with legs! I knew it!")).Unless(HobDown),
                 /* 10 */ On(Reach("watch", Hero), Show(3), Done(3), Reveal("camp_nw"), Reveal("camp_mid"), Reveal("camp_east"),
                     Say(Nera, "The old watch stone. Tam loved it up here.")),
