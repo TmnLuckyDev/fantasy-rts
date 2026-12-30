@@ -26,22 +26,30 @@ The finds and careless players were last measured on an earlier version (finds a
 
 Codex: update Mission 1 in both design documents from `Simulation/Mission01.cs`, then measure the finds and careless rows again with the lab in `.tmp/m526lab` (`run.sh 100 finds careless`).
 
-## AI-554 tuning checkpoint
+## AI-554 tuning report
 
-In progress. Owner: Codex. Base: local `codex/gathered` at `72debab6`. The current campaign page already passes the selected difficulty through `FirstMatchFlow.StartMission`; its fixture checks Hard on both Mission 1 and Mission 2.
+**Status.** Offline tuning and story sync checked in. Win-rate gates met. The pace targets and the 12-second gap cap still have exceptions below. Codex owns AI-554. The base is local `codex/gathered` at `72debab6`.
 
-MissionLab on Windows, .NET SDK 5.0.401, Release. Seeds 1?100 per player and difficulty. Times are mean victory seconds, excluding dialogue stops. Gap is the longest interval between damage events over all runs, including defeats.
+Reproduce with `dotnet run --project unity/Tools/MissionLab -c Release -- --mission-one 100`. Windows, .NET SDK 5.0.401. Seeds 1 through 100 per player and difficulty. Road uses no abilities, finds takes the cart, mill and spring detours with abilities, and careless sends Aldren ahead with delayed support. Times are mean victory seconds of simulation, excluding dialogue stops. Gaps are measured between damage events over all runs, including defeats.
 
-| Player | Difficulty | Before wins / 100 | Before time (s) | Before max gap (s) |
-|---|---|---:|---:|---:|
-| Road | Easy | 100 | 96.7 | 16.75 |
-| Road | Normal | 99 | 109.8 | 18.40 |
-| Road | Hard | 91 | 113.9 | 18.45 |
-| Finds | Easy | 100 | 125.8 | 26.05 |
-| Finds | Normal | 100 | 139.6 | 25.55 |
-| Finds | Hard | 99 | 145.6 | 27.65 |
-| Careless | Easy | 100 | 128.2 | 22.10 |
-| Careless | Normal | 70 | 137.1 | 24.10 |
-| Careless | Hard | 48 | 142.7 | 24.10 |
+| Player | Difficulty | Wins / 100, before / after | Mean victory time (s), before / after | Max gap (s), before / after | Runs over 12 s, before / after |
+|---|---|---:|---:|---:|---:|
+| Road | Easy | 100 / 100 | 96.7 / 108.3 | 16.75 / 10.80 | 31 / 0 |
+| Road | Normal | 99 / 100 | 109.8 / 130.2 | 18.40 / 9.55 | 37 / 0 |
+| Road | Hard | 91 / 90 | 113.9 / 141.3 | 18.45 / 9.60 | 38 / 0 |
+| Finds | Easy | 100 / 100 | 125.8 / 146.5 | 26.05 / 20.25 | 97 / 11 |
+| Finds | Normal | 100 / 100 | 139.6 / 171.9 | 25.55 / 17.95 | 100 / 1 |
+| Finds | Hard | 99 / 98 | 145.6 / 180.6 | 27.65 / 12.70 | 96 / 2 |
+| Careless | Easy | 100 / 100 | 128.2 / 144.8 | 22.10 / 23.60 | 79 / 23 |
+| Careless | Normal | 70 / 99 | 137.1 / 152.4 | 24.10 / 15.30 | 70 / 14 |
+| Careless | Hard | 48 / 99 | 142.7 / 155.6 | 24.10 / 15.30 | 71 / 16 |
 
-Exact next action: tune Mission01 encounter timing, then run the same 100-seed command on the candidate and record the results here.
+The road stays below 12 seconds between damage events in all 300 runs. Easy road averages 108.3 s and Hard road averages 141.3 s against 110 to 140 s. Easy finds averages 146.5 s against 170 to 200 s. Some finds and careless runs still exceed 12 seconds without damage. In the Easy finds trace the longest gaps occurred after the returning patrol, on the way from Millbrook into the valley.
+
+**Mission data.** The 80 by 48 map, unit counts and difficulty roster are preserved. The pen rescue heals the group and the returning patrol arrives after seven seconds. The nearby drover and rearguard posts break up the road between fights. Looters enter when Aldren steps onto the crossing, and the spring has a guard moved from the approach to Rukk's hollow. Clearing the cart, mill and spring provides local healing. Rukk's bonus health changes from 100% to 205%, his Hard-only Spearman gains 220%, and the mission's Easy health bonus changes from 30% to 42%. Other local health bonuses are in `Mission01.cs`.
+
+**Checks.** `MissionLab --mission-one-fixture` passed (`MISSION_OK mission01=1`), including periodic save/reload during the Hard run and the out-of-order endings. No fixture expectations or pins were edited. The mission data revision is now 3 and the trigger list grew from 26 to 30. The campaign's existing save check asks players with revision 2 Mission 1 saves to restart that mission. The campaign page already forwards the chosen difficulty from `FirstMatchFlow.LaunchMission` through `FirstMatchCampaign.Start` to `NewMission`. The English and Danish story sections are UTF-8 and the English section matches all 24 runtime lines.
+
+**Unity gate pending.** Project editor 6000.6.5f1. Editor, target builds and on-device pacing were left for the coordinator.
+
+**Exact next action.** The coordinator runs the Unity Editor fixture verifier on this branch and checks `mission01=1` and `campaign_page=1`.
