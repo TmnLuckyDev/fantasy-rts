@@ -95,6 +95,7 @@ namespace AshAndIron.Game
             FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
             else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state,StartPractice); // AI-092 hook 2
+            if(flow!=null){flow.AttachCampaign(SavePath,CampaignAdopt);campaignPage=()=>flow.Show();} // AI-524
             else if (MatchSaveStore.HasAny(SavePath))
             {
                 if(LoadSave()){paused=true;notice=FirstMatchHud.LoadedNotice(state.outcome);}
@@ -143,6 +144,7 @@ namespace AshAndIron.Game
         {
             if(presentation==null)return;
             if(flow.CanReturn){presentation.PrepareMap(flow.MapId);return;}
+            if(flow.CampaignArtWanted(out var map,out var race0,out var race1)){if(presentation.PrepareMap(map,true))FirstMatchAtlasArt.PreloadStep(race0,race1);return;} // AI-524
             if(!presentation.PrepareMap(flow.MapId,true))return;
             var setup=flow.HasSave&&flow.Info.Setup!=null?flow.Info.Setup:flow.Choice;
             FirstMatchAtlasArt.PreloadStep(setup.playerRace,FirstMatchSetup.Opponent(setup));
@@ -214,7 +216,7 @@ namespace AshAndIron.Game
         void Update()
         {
             targetPreview = default;
-            if(graphicsLost||PracticeInBackground)return; // AI-406
+            if(graphicsLost||PracticeInBackground){ResetEdgeScroll();return;} // AI-406
             wallDragPreview=null;
             telemetry?.Frame(state?.tick??0);
             SoundFrame(); // AI-054
@@ -226,6 +228,7 @@ namespace AshAndIron.Game
             MenuPauseUpkeep(); // AI-457
             if(armed.Length>0&&FirstMatchTouchFlow.Disarms(menuOpen||(flow!=null&&(flow.ComfortVisible||flow.MatchHowVisible)),overviewOpen||EconomyShown,MapOrderArmed))Disarm(); // AI-301j
             ConfirmSkillCast(); // AI-301j
+            MapLookHook(); // AI-521
             if(flow!=null&&flow.SetupVisible)PrepareStart(); // AI-468, AI-489
             if(flow!=null&&flow.Blocking)
             {
@@ -233,6 +236,7 @@ namespace AshAndIron.Game
                 if(flow.OnlyTapLock&&state!=null){SyncWorld();ClampCamera();RenderUnits();} // AI-489: the match is drawn while the tap lock runs; no input, no tick
                 return;
             } // AI-092 hook 3
+            if(SceneUpdate())return; // AI-537: a mission's talk scene holds the match
             bool locked=Rejoining;if(locked)LockOrders(); // AI-482
             if(Input.touchCount>0)
             {
@@ -249,12 +253,12 @@ namespace AshAndIron.Game
                 if(state!=null&&Time.unscaledTime-lastTouch>TouchMouseQuiet)UpdateMouse((Vector2)Input.mousePosition); // the browser's mouse copy of a touch is not a click
             }
             WallDragLost(); // AI-416: a second finger, a system cancel or a right click took the drag away
-            if(state==null)return;
+            if(state==null){ResetEdgeScroll();return;}
             FirstMatchStartCost.Mark("update");SyncWorld();presentation?.DropPrepared(); // AI-468: a match holds nothing that was prepared for another map
             if(!locked&&Input.GetKeyDown(KeyCode.I))SelectIdleWorker();
             if(Input.GetKeyDown(KeyCode.A))CardKey(FirstMatchCommandCard.AttackMove); // AI-087: desktop A = ATTACK MOVE, S = STOP
             if(Input.GetKeyDown(KeyCode.S))CardKey(FirstMatchCommandCard.Stop);
-            if(Input.touchCount==0)DesktopCamera();
+            if(Input.touchCount==0)DesktopCamera();else EdgeCamera(false);
             if(!locked)ArmyGroupKeyboard();
             SelectionUpkeep();
             DepositUpkeep(); // AI-078
@@ -266,7 +270,7 @@ namespace AshAndIron.Game
             else if(!paused&&state.outcome.Length==0)
             {
                 accumulator+=Mathf.Min(Time.deltaTime,.2f);ArmyRallyUpkeep();
-                while(accumulator>=Step&&!paused){accumulator-=Step;Tick();}
+                while(accumulator>=Step&&!paused&&!SceneDue){accumulator-=Step;Tick();}
             }
             PruneArmyGroups();
             pendingPlacementUpdate?.Invoke();
@@ -316,7 +320,7 @@ namespace AshAndIron.Game
             }
         }
 
-        void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();}
+        void CancelMouseGestures(){mouseGesture.Cancel();mouseOrderGesture.Cancel();mousePanGesture.Cancel();ResetEdgeScroll();}
         void OnApplicationFocus(bool focus){if(focus)return;targetPreview=default;holdHintTouches.Clear();touch?.Cancel();ClearCardTouches();CancelMouseGestures();}
 
         // AI-110 touch (contract in FirstMatchTouch): one finger taps, drags a box or pans; two fingers pan and pinch
@@ -405,7 +409,9 @@ namespace AshAndIron.Game
         void DesktopCamera()
         {
             float kx=(Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.LeftArrow)?1:0),ky=(Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.DownArrow)?1:0);
-            if(kx!=0||ky!=0)Pan(new Vector2(kx,ky)*Screen.height*.9f*Time.unscaledDeltaTime);
+            bool keyPan=kx!=0||ky!=0;
+            if(keyPan)Pan(new Vector2(kx,ky)*Screen.height*.9f*Time.unscaledDeltaTime);
+            EdgeCamera(keyPan);
             float wheel=Input.mouseScrollDelta.y;
             if(wheel!=0&&!IsHud(Input.mousePosition)){gameCamera.orthographicSize=ClampAwarenessZoom(gameCamera.orthographicSize*Mathf.Pow(.9f,wheel));}
         }
@@ -426,7 +432,8 @@ namespace AshAndIron.Game
             return WithSkills(OrderMap(m));}
         // The sheet stays HUD for a moment after an item closes it: a fast tap reaches OnGUI before Update sees the press.
         // AI-110: also for a moment after a press on MENU, so a second tap in the same frame cannot reach the land under the sheet.
-        bool IsHud(Vector2 p)=>AwarenessIsHud(p)||ExitHit(p)||Hud().IsHud(p.y,Screen.height)||EconomyHit(p)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
+        bool IsHud(Vector2 p)=>IsHud(p,includeBars:true);
+        bool IsHud(Vector2 p,bool includeBars)=>AwarenessIsHud(p)||ExitHit(p)||(includeBars&&Hud().IsHud(p.y,Screen.height))||EconomyHit(p)||TrainStripHit(p)||CombatHudHit(p,Hud())||(FirstMatchHud.SheetGuard(menuOpen,Time.unscaledTime,menuShut,menuPress,MenuGrace)&&Hud().ToPixels(MenuArea()).Contains(p))||(FirstMatchHud.SheetGuard(sheet!=SheetKind.None,Time.unscaledTime,sheetShut,-1f,MenuGrace)&&Hud().ToPixels(FirstMatchSheet.Compute(Hud(),sheet!=SheetKind.None?sheet:sheetLast).Panel).Contains(p))||(sheet==SheetKind.Build&&Hud().ToPixels(FirstMatchSheet.InfoShown(Hud(),FirstMatchSheet.Compute(Hud(),SheetKind.Build),buildInfoKind.Length>0)).Contains(p)); // AI-207: the strip is HUD too; AI-130j: a press on the sheet is HUD
         SheetKind sheetLast=SheetKind.Hall;
         // AI-130j: a world tap, right click or box drag while a sheet is open only closes it. No order reaches a unit.
         // AI-370: a tap on an own unit closes the sheet and goes on to select it (placement started from the build sheet ends); any other world tap only closes the sheet.
@@ -443,7 +450,8 @@ namespace AshAndIron.Game
         }
         // AI-370: any menu state a unit tap leaves behind (MORE page, queue page, BUILD sub-card, sheet) closes with the selection.
         void CloseUnitMenus(){confirm="";buildOpen=false;workerQueueOpen=false;CloseSheet();}
-        void OpenSheet(SheetKind kind,int site){economyOpen=false;sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
+        void OpenSheet(SheetKind kind,int site){if(kind==SheetKind.Build)FirstMatchSheet.Tiles=FirstMatchSheet.ShownKinds(state).Length; // AI-527
+            economyOpen=false;sheet=kind;sheetLast=kind;sheetSite=site;Disarm();buildOpen=false;menuOpen=false;Debug.Log("AI130J_SHEET open="+kind+" site="+site+" tick="+state.tick);}
         // AI-441: the result page is up and this frame never reaches RefreshCard, so whatever still lies over the match is closed here.
         void CloseEndedHud(){if(state==null||state.outcome.Length==0)return;CloseSheet();economyOpen=overviewOpen=menuOpen=false;recruitFinger=false;if(placing.Active)FinishPlacement(true);}
         void CloseSheet(){if(sheet==SheetKind.None)return;Debug.Log("AI130J_SHEET close="+sheet+" tick="+state.tick);sheet=SheetKind.None;sheetSite=-1;sheetShut=Time.unscaledTime;buildInfoKind="";}
@@ -1176,6 +1184,7 @@ namespace AshAndIron.Game
             if(state==null||session!=null||IsPractice)return; // AI-250b, AI-107c: session and practice states are never saved
             if(queue.Draining){saveDue=true;return;} // AI-223: a callback inside a drain; the drain saves once at its end
             if(queue.Pending>0){queue.Drain(state);InvalidateView();saveDue=false;} // AI-223: no queued order is lost to a save: they apply first
+            if(FirstMatchMissions.Is(state)){try{flow?.CampaignAutosave(state);}catch(Exception e){notice="Save failed: "+e.Message;}return;} // AI-524: its own slot and record
             if(saveRecoveryRequired||density)return;
             try{MatchSaveStore.Save(SavePath,state,CacheIncome);WriteSession();}
             catch(Exception e){notice="Save failed: "+e.Message;}
@@ -1232,12 +1241,12 @@ namespace AshAndIron.Game
                 float progress = u.walking ? StepProgress(u.movement, accumulator / Step, FirstMatchSimulation.Pace(u), StepDebt(u)) : 0f;
                 if (FirstMatchViewBridge.TrySmoothedPosition(MatchView, u.id, out var sx, out var sy)) { next = new Vector2(sx, sy); progress = 1f; } // AI-250a: a rule set whose view already smooths (Quantum) is drawn at (Fx, Fy)
                 bool selectedUnit = u.id == selected || selectedGroup.Contains(u.id) || u.id == enemySel;
-                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u);
+                bool visible = u.team == 0 || FirstMatchSimulation.TeamSees(state, 0, u) || SceneShows(u); // AI-537
                 bool concealed = u.team == 0 && FirstMatchSimulation.Concealed(state, u);
                 presentation.UpdateEntity(obj, u, selectedUnit, visible, next, progress, !paused, renderTick, concealed);
             }
             FirstMatchWallPieces.Rebuild(state); // AI-400g
-            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2,new Vector2(b.x,b.y),0f,!paused);}
+            foreach(var b in state.buildings){alive.Add(b.id);if(!views.TryGetValue(b.id,out var obj)){obj=presentation.MakeEntity(b);views[b.id]=obj;}presentation.UpdateEntity(obj,b,b.id==siteSel,b.team==0||FirstMatchTerrain.Fog(state,b.x,b.y)==2||SceneShows(b),new Vector2(b.x,b.y),0f,!paused);}
             foreach(var id in new List<int>(views.Keys))if(!alive.Contains(id)){Destroy(views[id]);views.Remove(id);stepDebt.Remove(id);presentation.RemoveEntity(id);}
         }
         void ResetPresentationViews()
@@ -1289,6 +1298,7 @@ namespace AshAndIron.Game
             if(state==null)return;
             EnsureHudStyles();
             var h=Hud();GUI.matrix=Matrix4x4.Scale(new Vector3(h.Scale,h.Scale,1));ApplyFont(h.CssScale);
+            if(DrawScene(h))return; // AI-537
             // A hint press can arrive at IMGUI before or after Update has dismissed it.
             if(Event.current.type==EventType.MouseDown&&HoldHintGuiHit(h,Event.current.mousePosition))Event.current.Use();
             GuardEconomyGui(h);
@@ -1714,8 +1724,8 @@ namespace AshAndIron.Game
 
         // AI-457: the solo MENU. SAVE is not offered for a session match (AI-250b), HOW TO PLAY needs the main menu's screens.
         public const string MenuPausedNotice="Paused.";
-        string[] MenuItems(){if(IsPractice)return PracticeMenuItems;var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW"&&x!="COMFORT");return items;}
-        string MenuLabel(string it)=>it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="COMFORT"?FirstMatchComfort.ButtonText:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
+        string[] MenuItems(){if(InMission&&MatchView.Outcome==ViewOutcome.None)return MissionMenuItems;if(IsPractice)return PracticeMenuItems;var items=FirstMatchHud.SystemButtons(MatchView.Outcome!=ViewOutcome.None);if(session!=null)items=Array.FindAll(items,x=>x!="SAVE");if(flow==null)items=Array.FindAll(items,x=>x!="HOW"&&x!="COMFORT");return items;}
+        string MenuLabel(string it)=>it==RestartMission?MissionMenuLabel(it):it=="SOUND"?FirstMatchSoundRules.SwitchLabel:it=="COMFORT"?FirstMatchComfort.ButtonText:it=="HOW"?FirstMatchHud.HowLabel:it=="NEW"?(flow!=null?FirstMatchHud.MainMenuLabel:FirstMatchCommandCard.NewLabel(Time.unscaledTime,newUntil)):it;
         // A solo match stands still while MENU is open and runs on when it closes, however it closes. A match that was already paused
         // stays paused; an online match is never paused.
         void MenuPauseUpkeep()
@@ -1728,9 +1738,11 @@ namespace AshAndIron.Game
         // rule decision (cost, requirements, reason, payment) is the Simulation's through FirstMatchSheet.
         void DrawSheet(HudLayout h)
         {
+            if(sheet==SheetKind.Build)FirstMatchSheet.Tiles=FirstMatchSheet.ShownKinds(state).Length; // AI-527: a building may open while the sheet is up
             var l=FirstMatchSheet.Compute(h,sheet);
             if(sheet==SheetKind.Recruit){DrawRecruitSheet(h,l);return;} // AI-125
             if(sheet==SheetKind.Build){DrawBuildSheet(h,l);return;} // AI-182b: the compact panel has its own frame and no CLOSE bar
+            if(sheet==SheetKind.Skills){DrawSkillSheet(h,l);return;} // AI-535
             DrawFrame(l.Panel);
             if(sheet==SheetKind.Hall)
             {
@@ -1744,10 +1756,10 @@ namespace AshAndIron.Game
             else
             {
                 GUI.Label(l.Title,Say("BLACKSMITH RESEARCH"),titleStyle);GUI.Label(l.Body,Say(FirstMatchSheet.QueueText(state)),hintStyle);
-                int full=hintStyle.fontSize;hintStyle.fontSize=Mathf.Max(MinFit,full-3);
-                for(int i=0;i<FirstMatchSheet.ResearchRows;i++)
+                int full=hintStyle.fontSize;hintStyle.fontSize=Mathf.Max(MinFit,full-3);var lines=FirstMatchSheet.ShownLines(state); // AI-527
+                for(int i=0;i<lines.Length;i++)
                 {
-                    var r=FirstMatchProgression.Research(state,0,FirstMatchProgression.LineIds[i],sheetSite);
+                    var r=FirstMatchProgression.Research(state,0,lines[i],sheetSite);
                     GUI.Label(l.Rows[i],Say(FirstMatchSheet.ResearchLine1(r)+"\n"+FirstMatchSheet.ResearchLine2(r)),hintStyle);
                     if(Btn(l.Starts[i],FirstMatchSheet.StartLabel(r),r.CanStart?modeOnStyle:systemButtonStyle))ResearchTap(r.Line);
                 }
@@ -1763,7 +1775,7 @@ namespace AshAndIron.Game
         {
             if(panelFillTex==null){panelFillTex=Solid(new Color(.106f,.153f,.169f,.96f));panelEdgeTex=Solid(new Color(.776f,.608f,.408f));tileFillTex=Solid(new Color(.145f,.2f,.215f));tileEdgeTex=Solid(new Color(.533f,.431f,.302f));}
             var pr=l.Panel;GUI.DrawTexture(pr,panelEdgeTex);GUI.DrawTexture(new Rect(pr.x+1,pr.y+1,pr.width-2,pr.height-2),panelFillTex);
-            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.BuildKinds(race);var prev=GUI.color;
+            var race=FirstMatchRaces.RaceOf(state,FirstMatchRaces.PlayerTeam);var kinds=FirstMatchSheet.ShownKinds(state);var prev=GUI.color;
             if(l.Info.height>0){var ir0=FirstMatchSheet.InfoShown(h,l,buildInfoKind.Length>0);GUI.DrawTexture(ir0,panelEdgeTex);GUI.DrawTexture(new Rect(ir0.x+1,ir0.y+1,ir0.width-2,ir0.height-2),panelFillTex);var st=TileCostStyle();bool wrap=st.wordWrap;st.wordWrap=true;st.normal.textColor=new Color(1f,.941f,.8f);
                 if(buildInfoKind.Length==0)GUI.Label(new Rect(ir0.x+6,ir0.y,ir0.width-12,ir0.height),FirstMatchSheet.InfoHint,st);
                 else
@@ -1790,7 +1802,7 @@ namespace AshAndIron.Game
                 FitLabel(new Rect(tx,y0,tw,lh),kind,ns);
                 if(!large)FitLabel(new Rect(tx,y0+lh,tw,lh),FirstMatchSheet.TileCostLine(state,kind,!locked),cs);
                 else if(!locked)for(int c=0;c<costs.Length;c++)FitLabel(new Rect(tx,y0+lh*(1+c),tw,lh),costs[c],cs);
-                if(locked)FitLabel(new Rect(tx,y0+lh*(large?1:2),tw,lh),large?"Needs level "+FirstMatchProgression.BuildingTier(kind):lockText,TileLockStyle()); // AI-473: large text keeps the price for the information above
+                if(locked)FitLabel(new Rect(tx,y0+lh*(large?1:2),tw,lh),large&&FirstMatchMissions.BuildOpen(state,0,kind)?"Needs level "+FirstMatchProgression.BuildingTier(kind):lockText,TileLockStyle()); // AI-473: large text keeps the price for the information above
             }
         }
         GUIStyle tileName,tileCost,tileLock;
@@ -1863,6 +1875,7 @@ namespace AshAndIron.Game
             bool orc = FirstMatchRaces.RaceOf(state, unit.team) == FirstMatchRaces.Orc;
             var well = orc ? orcPortraitWell : humanPortraitWell;
             GUI.DrawTexture(rect, well);
+            if (DrawPersonPortrait(rect, unit)) return; // AI-537
             var portrait = presentation?.Portrait(unit);
             if (portrait == null) return;
             float size = Mathf.Min(rect.width, rect.height) * .70f;
@@ -2071,12 +2084,16 @@ namespace AshAndIron.Game
             if(t.Contains("\n")&&!t.Contains("<")){var one=t.Replace("\n"," ");if(style.CalcSize(new GUIContent(one)).x<=r.width-8-(NarrowStop(id)?StopIconColumn:0))return one;}
             return t;
         }
-        // AI-475: the seat has a living hero, or one in this hall's queue.
+        // The online shadow takes training queues from the view.
         bool HeroTaken()
         {
-            foreach(var u in state.units)if(u.team==FirstMatchRaces.PlayerTeam&&u.hp>0&&FirstMatchRaces.IsHero(u.kind))return true;
-            var hall=card!=null&&card.Producer>0?RecruitProducer(card.Producer):null;
-            if(hall!=null)foreach(var k in QueueOf(hall,out _))if(FirstMatchRaces.IsHero(k))return true;
+            int team = FirstMatchRaces.PlayerTeam;
+            if (session == null) return FirstMatchTroops.HasHero(state, team);
+            if (FirstMatchHeroes.LivingHero(state, team) != null) return true;
+            foreach (var hall in state.units)
+                if (hall.team == team && hall.hp > 0 && FirstMatchSimulation.IsHeadquarters(hall))
+                    foreach (var kind in QueueOf(hall, out _))
+                        if (FirstMatchRaces.IsHero(kind)) return true;
             return false;
         }
         // AI-125: the lines of a button drawn closer together than the font's own spacing, so all three stay inside the 48 dp button.
@@ -2112,6 +2129,23 @@ namespace AshAndIron.Game
                     GUI.color = tint; numberAt.xMin += iconSize + 2;
                 }
                 GUI.Label(numberAt, amount, resourceStyle);
+                return;
+            }
+            // AI-524: where the longest word does not fit beside its icon (360 and 320 wide), all four tiles drop the words and look alike
+            if (painted != null && resourceStyle.CalcSize(new GUIContent(Cased("STONE"))).x + iconSize + 4 > rect.width)
+            {
+                iconSize += 3;
+                var tinted = GUI.color;
+                if (key == FirstMatchHudIcons.Pop) GUI.color = PopSwatch();
+                GUI.DrawTexture(new Rect(rect.x, rect.y + lineHeight - iconSize * .5f, iconSize, iconSize), painted);
+                GUI.color = tinted;
+                var beside = new Rect(rect.x + iconSize + 2, rect.y + lineHeight * .5f, rect.width - iconSize - 2, lineHeight);
+                if (limit >= 0 && amountWidth > beside.width + .5f)
+                {
+                    GUI.Label(new Rect(beside.x, rect.y, beside.width, lineHeight), value + "/", resourceStyle);
+                    GUI.Label(new Rect(beside.x, rect.y + lineHeight, beside.width, lineHeight), limit.ToString(), resourceStyle);
+                }
+                else GUI.Label(beside, amount, resourceStyle);
                 return;
             }
             if (painted != null) { iconSize = Mathf.Clamp(rect.width - Mathf.Max(titleWidth, amountWidth) - 1f, iconSize, 26f); iconColumn = iconSize + 1; }
@@ -2213,7 +2247,7 @@ namespace AshAndIron.Game
             if (DrawRepairInfo(h, unit)) { DrawKeepLine(h, unit); return; } // AI-502: a damaged building keeps its line
             if (h.Portrait.width > 0) DrawPortraitWell(h.Portrait, unit);
             int max=FirstMatchRaces.Of(unit.kind).IsUnit?FirstMatchProgression.MaxHp(state,unit):MaxHp(unit); // AI-130j: Vitality raises the panel maximum
-            var line1=FirstMatchCommandCard.PanelLine1(unit);
+            var line1=PersonName(unit)??FirstMatchCommandCard.PanelLine1(unit); // AI-537
             FitFixed(h.SelLine1,statusStyle,line1,Initial(line1),LastWord(line1),FirstWord(line1)); // AI-213: "ELDER HALL" -> "E. HALL" -> "HALL", not just "ELDER" // AI-200: the panel never shrinks below 14, it picks a shorter wording
             string hp=FirstMatchCommandCard.PanelHealth(unit,max);
             FitFixed(h.SelLine2,statusStyle,hp,hp.Replace(" / ","/"),Mathf.Max(0,unit.hp)+"/"+max);

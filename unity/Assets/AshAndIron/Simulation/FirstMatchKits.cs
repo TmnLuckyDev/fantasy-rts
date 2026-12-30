@@ -19,7 +19,7 @@ namespace AshAndIron.Game.Rules
         public int[] burn;                                  // four Fire Pot victims per seat, allocated only with Fire Pot
     }
 
-    public static class FirstMatchKits
+    public static partial class FirstMatchKits
     {
         public const int Version = 1, Slots = HeroTable.MaxSlots - 1; // the signature is not a kit slot
         public const int RallyingHorn = 20, Brace = 21, ShoulderCharge = 22, BannerPlant = 23, LastStand = 24, PinningShot = 25, Quickdraw = 26, SpottersFlare = 27, CaltropLine = 28, MarkedQuarry = 29, BloodRush = 30, CleavingSwing = 31, ThickHide = 32, IntimidatingRoar = 33, HurledAxe = 34, FirePot = 35, Scavenger = 36, PaceBreaker = 37, RaidersMark = 38, HamstringDart = 39;
@@ -96,7 +96,7 @@ namespace AshAndIron.Game.Rules
                 var hero = Table.Hero(k.hero[team]); bool fits = hero != null && hero.Race == FirstMatchRaces.RaceOf(s, team);
                 for (int i = 0; fits && i < Slots; i++) { int id = k.skill[team * Slots + i]; fits = id == 0 || Array.IndexOf(hero.Pool, id) >= 0; }
                 if (!fits) return new MatchKits();
-                k.learned[team] &= (1 << Slots) - 1;
+                k.learned[team] = CleanLearned(k, team); // AI-535
             }
             bool fire = Array.IndexOf(k.skill, FirePot) >= 0;
             if (fire && (k.burn == null || k.burn.Length != 8)) return new MatchKits();
@@ -124,7 +124,7 @@ namespace AshAndIron.Game.Rules
         {
             var hero = HeroOfSeat(s, team); if (hero == null) return 0;
             int n = FirstMatchHeroes.LevelOf(s, team, hero.Kind) - 1;
-            for (int i = 0; i < Slots; i++) if ((s.kits.learned[team] & (1 << i)) != 0) n--;
+            for (int i = 0; i < 2 * Slots; i++) if ((s.kits.learned[team] & (1 << i)) != 0) n--; // AI-535: rank 2 costs a point too
             return Math.Max(0, n);
         }
 
@@ -137,6 +137,7 @@ namespace AshAndIron.Game.Rules
         {
             reason = FirstMatchHeroes.CastEnded;
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return "Match ended. Tap NEW to start another match.";
+            if (skillId > Rank2Order) return TryRank2(s, team, skillId - Rank2Order, out reason); // AI-535
             int i = SlotOf(s, team, skillId);
             if (i < 0) { reason = CastNoSkill; return "That skill is not in your loadout."; }
             if (Learned(s, team, skillId)) { reason = CastLearned; return "Already learned."; }
@@ -175,7 +176,7 @@ namespace AshAndIron.Game.Rules
                 }
                 // AI-301j: the aim has to be at the enemy, as the preview demands (2.5 cells)
                 if (target == null || best * 4 > AimSnapHalfCells * AimSnapHalfCells) { reason = FirstMatchAbilities.NoTarget; return "No visible enemy within reach."; }
-                FirstMatchSimulation.SkillHit(s, team, u.kind, target, d.Power);
+                FirstMatchSimulation.SkillHit(s, team, u.kind, target, Value(s, team, skillId));
                 if (skillId == PinningShot) s.kits.data[at] = target.id;
             }
             reason = CastPoolSkill(s, u, d, at, x, y);
@@ -184,7 +185,8 @@ namespace AshAndIron.Game.Rules
                     reason == "blocked" ? "The way is blocked." :
                     reason == "hidden" ? "That ground is hidden." : FirstMatchAbilities.Notice(reason);
             if (skillId == BannerPlant) s.kits.data[at] = u.x | u.y << 16;
-            s.kits.ready[at] = s.tick + d.Cooldown; s.kits.until[at] = d.Duration > 0 ? s.tick + d.Duration : 0;
+            int lasts = DurationOf(s, team, d);
+            s.kits.ready[at] = s.tick + d.Cooldown; s.kits.until[at] = lasts > 0 ? s.tick + lasts : 0;
             FirstMatchCombat.RevealAmbusher(s, u);
             reason = CastOk; return "";
         }
@@ -318,7 +320,7 @@ namespace AshAndIron.Game.Rules
             for (int i = 0; i < skill.Count; i++)
             {
                 var e = i < victims.Count ? victims[i] : null;
-                if (e != null) FirstMatchSimulation.SkillHit(s, caster.team, caster.kind, e, skill.Power);
+                if (e != null) FirstMatchSimulation.SkillHit(s, caster.team, caster.kind, e, Value(s, caster.team, FirePot));
                 s.kits.burn[caster.team * skill.Count + i] = e != null && e.hp > 0 ? e.id : 0;
             }
             return CastOk;
@@ -397,9 +399,11 @@ namespace AshAndIron.Game.Rules
             if (!Any(s)) return;
             for (int team = 0; team < 2; team++)
             {
-                if (HeroOfSeat(s, team) == null) continue;
+                var kit = HeroOfSeat(s, team);
+                if (kit == null) continue;
                 var u = LiveKitHero(s, team);
                 if (u != null) { StepLastStand(s, team, u); continue; }
+                if (FirstMatchHeroes.EmbarkedHero(s, team)?.kind == kit.Kind) continue;
                 for (int i = 0; i < Slots; i++) { s.kits.ready[team * Slots + i] = 0; s.kits.until[team * Slots + i] = 0; }
             }
         }
@@ -428,7 +432,7 @@ namespace AshAndIron.Game.Rules
 
         // Brace: the hero takes Power percent less, on top of any other scaling.
         public static int IncomingPercent(MatchState s, MatchUnit target, int percent) =>
-            Any(s) && Open(s, target.team, target.kind, Brace) ? percent * (100 - Table.Skill(Brace).Power) / 100 : percent;
+            Any(s) && Open(s, target.team, target.kind, Brace) ? percent * (100 - Value(s, target.team, Brace)) / 100 : percent;
 
         // One movement tick whenever floor(tick * percent / 100) advances.
         static int Beat(int tick, int percent) { long t = tick; return (t * percent) / 100 != ((t - 1) * percent) / 100 ? 1 : 0; }
@@ -445,11 +449,11 @@ namespace AshAndIron.Game.Rules
                 if (Open(s, u.team, hero.Kind, RallyingHorn) && FirstMatchAbilities.Troop(u))
                 {
                     var d = Table.Skill(RallyingHorn); var c = LiveKitHero(s, u.team);
-                    if (c != null && FirstMatchAbilities.Px2(c, u) <= (long)d.Radius * d.Radius) step += Beat(s.tick, d.Power);
+                    if (c != null && FirstMatchAbilities.Px2(c, u) <= (long)d.Radius * d.Radius) step += Beat(s.tick, Value(s, u.team, RallyingHorn));
                 }
                 if (Open(s, u.team, u.kind, BloodRush)) step += Beat(s.tick, Table.Skill(BloodRush).Power);
-                if (Open(s, u.team, u.kind, PaceBreaker)) step += Beat(s.tick, Table.Skill(PaceBreaker).Power);
-                if (Knows(s, u.team, u.kind, ThickHide)) step -= Beat(s.tick, ThickHideSlowPercent);
+                if (Open(s, u.team, u.kind, PaceBreaker)) step += Beat(s.tick, Value(s, u.team, PaceBreaker));
+                if (Knows(s, u.team, u.kind, ThickHide)) step -= Beat(s.tick, Value(s, u.team, ThickHide));
             }
             int other = 1 - u.team; var archer = HeroOfSeat(s, other);
             if (archer != null && Open(s, other, archer.Kind, PinningShot) && s.kits.data[other * Slots + SlotOf(s, other, PinningShot)] == u.id) step -= Beat(s.tick, PinningSlowPercent);
@@ -469,7 +473,7 @@ namespace AshAndIron.Game.Rules
         {
             if (!Any(s)) return 0;
             int bonus = 0;
-            if (Open(s, team, kind, BloodRush)) bonus += BloodRushDamage;
+            if (Open(s, team, kind, BloodRush)) bonus += Value(s, team, BloodRush);
             if (Knows(s, target.team, target.kind, ThickHide)) bonus -= Table.Skill(ThickHide).Power;
             var banner = HeroOfSeat(s, target.team);
             if (banner != null && Open(s, target.team, banner.Kind, BannerPlant) && FirstMatchAbilities.Troop(target))
@@ -508,7 +512,7 @@ namespace AshAndIron.Game.Rules
             if (Open(s, team, kind, BloodRush)) s.kits.until[team * Slots + SlotOf(s, team, BloodRush)] = 0;
             if (!Knows(s, team, kind, Scavenger)) return;
             var u = LiveKitHero(s, team);
-            if (u != null) u.hp = Math.Min(FirstMatchProgression.MaxHp(s, u), u.hp + Table.Skill(Scavenger).Power);
+            if (u != null) u.hp = Math.Min(FirstMatchProgression.MaxHp(s, u), u.hp + Value(s, team, Scavenger));
         }
     }
 }

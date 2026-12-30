@@ -99,7 +99,7 @@ namespace AshAndIron.Game
             if (endWord == null || endWordSize != styleUnits) { endWordSize = styleUnits; endWord = new GUIStyle(title) { fontSize = styleUnits + 26, clipping = TextClipping.Overflow }; }
             var old = GUI.color; GUI.color = new Color(1, 1, 1, .2f + .8f * t);
             endWord.normal.textColor = victory ? new Color(.97f, .82f, .36f) : defeat ? new Color(.9f, .42f, .32f) : new Color(.8f, .8f, .78f);
-            GUI.Label(new Rect(l.Title.x, l.Title.y - 10 * rise, l.Title.width, l.Title.height), FirstMatchResultScreen.Headline(state), endWord);
+            if (l.Title.height > 0) GUI.Label(new Rect(l.Title.x, l.Title.y - 10 * rise, l.Title.width, l.Title.height), FirstMatchResultScreen.Headline(state), endWord);
             // The player's own hero as the match drew it; the painted picture arrives a frame or two later.
             float age = Time.unscaledTime - endedAt;
             if (!(endArt is RenderTexture) && age >= artAsk && age < 5f) // asked a few times a second, not every frame
@@ -109,20 +109,23 @@ namespace AshAndIron.Game
                 var picture = HeroPicture(FirstMatchRaces.RaceOf(state, 0), heroes != null && heroes.Length == 2 ? heroes[0] : 0);
                 if (picture != null) endArt = picture;
             }
-            if (endArt != null)
+            if (endArt != null && l.Art.height > 0)
             {
                 GUI.color = defeat ? new Color(.62f, .58f, .58f, t) : new Color(1, 1, 1, t);
                 GUI.DrawTexture(new Rect(l.Art.x, l.Art.y + 24 * rise, l.Art.width, l.Art.height), endArt, ScaleMode.ScaleToFit);
             }
             GUI.color = old;
-            GUI.Label(l.Verdict, verdict, dialogTitleWrap);
-            GUI.Label(l.Detail, matchup, info2);
-            GUI.Label(l.Time, TimeText(state), info2);
+            if (l.Verdict.height > 0) GUI.Label(l.Verdict, verdict, dialogTitleWrap);
+            if (l.Detail.height > 0) GUI.Label(l.Detail, matchup, info2);
+            if (l.Time.height > 0) GUI.Label(l.Time, TimeText(state), info2);
             DrawResultMedals(l, won);
             var partialNote = l.Note;
-            if (ToastActive) GUI.Box(partialNote, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(partialNote, partial, info2);
+            if (partialNote.height > 0)
+            {
+                if (ToastActive) GUI.Box(partialNote, ToastText, toastStyle); else if (partial.Length > 0) GUI.Label(partialNote, partial, info2);
+            }
             DrawEndingButtons(l, easier, won, now);
-            GUI.color = new Color(1, 1, 1, .78f); DrawResultTable(l, state, false); GUI.color = old; // the numbers are there, quietly
+            if (l.Rows.Length > 0) { GUI.color = new Color(1, 1, 1, .78f); DrawResultTable(l, state, false); GUI.color = old; } // the numbers are there, quietly
         }
 
         GUIStyle verdictStyle; int verdictSize = -1;

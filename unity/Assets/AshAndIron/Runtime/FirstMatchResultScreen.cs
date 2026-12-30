@@ -120,7 +120,15 @@ namespace AshAndIron.Game
         public static ResultLayout Compute(HudLayout h, bool online = false, RematchStatus rematch = RematchStatus.Unavailable, bool easier = false,
             int medals = 0, bool goalLine = false, bool note = true)
         {
-            if (!online) return Ending(h, easier, medals, goalLine, note); // AI-472
+            if (!online)
+            {
+                var ending = Ending(h, easier, medals, goalLine, note); // AI-472
+                if (ending.Menu.yMax <= h.Height - h.InsetB) return ending;
+                float innerWidth = h.Width - h.InsetL - h.InsetR, compactWidth = Mathf.Min(innerWidth - 24, h.Wide(420));
+                float compactControl = Mathf.Max(h.ControlH, 48 * h.UnitsPerCss);
+                return CompactResult(h, h.InsetL + (innerWidth - compactWidth) * .5f, compactWidth,
+                    FirstMatchHud.FontUnits(h.CssScale), compactControl, RematchStatus.Unavailable, false);
+            }
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.CssScale), rowH = Mathf.Max(28f, fu * 1.9f);
             float inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 24, h.Wide(460)), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 12;
@@ -142,12 +150,59 @@ namespace AshAndIron.Game
                 l.Header = Rect.zero;
                 l.Rows = System.Array.Empty<Rect>();
                 y = l.Time.yMax + 8;
+                if (y + controlsHeight + 12 > h.Height - h.InsetB)
+                    return CompactResult(h, x, w, fu, control, rematch, true);
             }
             var action = new Rect(x, y, w, control); var middle = new Rect(x, action.yMax + 4, w, control);
             if (OffersRematch(rematch)) l.Rematch = action; else if (dead) l.RematchDead = action;
             if (waiting) l.CancelRematch = middle; else if (!dead && RematchText(rematch).Length > 0) l.RematchNote = middle;
             l.Menu = new Rect(x, middle.yMax + 4, w, control);
             l.Bottom = l.Menu.yMax + 12;
+            return l;
+        }
+
+        // A low window keeps the menu in the same place across all rematch states.
+        static ResultLayout CompactResult(HudLayout h, float x, float width, float font, float control, RematchStatus status, bool online)
+        {
+            float top = h.InsetT, room = Mathf.Max(0, h.Height - h.InsetB - top), gap = 4 * h.UnitsPerCss;
+            float bottom = top + room;
+            float height = Mathf.Min(control, room);
+            float menuY = bottom - height;
+            bool beside = online && width >= 360 * h.UnitsPerCss;
+            float column = (width - 2 * gap) / 3;
+            var l = new ResultLayout
+            {
+                Menu = beside ? new Rect(x + 2 * (column + gap), menuY, column, height) : new Rect(x, menuY, width, height),
+                Rows = System.Array.Empty<Rect>(),
+                Bottom = bottom
+            };
+            float contentBottom = menuY;
+            if (!online && width >= 240 * h.UnitsPerCss)
+            {
+                float buttonWidth = (width - gap) / 2;
+                l.PlayAgain = new Rect(x, menuY, buttonWidth, height);
+                l.Menu = new Rect(l.PlayAgain.xMax + gap, menuY, buttonWidth, height);
+            }
+            if (online && room >= control && (beside || menuY - top >= control + gap))
+            {
+                float y = beside ? menuY : menuY - gap - control;
+                float actionWidth = beside ? column : (width - gap) / 2;
+                var action = new Rect(x, y, actionWidth, height);
+                var middle = new Rect(action.xMax + gap, y, actionWidth, height);
+                if (OffersRematch(status)) l.Rematch = action;
+                else if (status == RematchStatus.Waiting || status == RematchStatus.Starting) l.RematchDead = action;
+                if (status == RematchStatus.Waiting) l.CancelRematch = middle;
+                else if (status != RematchStatus.Starting && RematchText(status).Length > 0) l.RematchNote = middle;
+                contentBottom = y;
+            }
+            float textRoom = contentBottom - top - gap;
+            if (textRoom >= font * 2.6f)
+            {
+                l.Title = new Rect(x, top, width, font * 2.6f);
+                if (textRoom >= font * 5.8f) l.Detail = new Rect(x, l.Title.yMax, width, font * 3.2f);
+                if (textRoom >= font * 7.4f) l.Time = new Rect(x, l.Detail.yMax, width, font * 1.6f);
+            }
+            l.Panel = new Rect(x, top, width, room);
             return l;
         }
 

@@ -47,6 +47,15 @@ namespace AshAndIron.Game.View
             return b.ToString();
         }
         public static bool Valid(string s) => s != null && s.Length == Length && Normalize(s) == s;
+        // A short, many-to-one diagnostic tag lets both seats correlate room events.
+        public static string LogTag(string code)
+        {
+            if (!Valid(code)) return "-";
+            int tag = 0;
+            foreach (char ch in code) tag = (tag * 31 + Alphabet.IndexOf(ch)) & 255;
+            return tag.ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         public static string RoomName(string code) => "ash-" + code; // the Photon room name; the prefix keeps a code apart from the spike rooms
         public static string RematchRoomName(Guid matchId) => "ash-rematch-" + matchId.ToString("N");
     }
@@ -54,7 +63,7 @@ namespace AshAndIron.Game.View
     // What the room creator decides once: the map, both races, the economy numbers and the nav ruleset. It travels as one text in the room's custom properties; the joiner reads it.
     public sealed class RoomSetup
     {
-        public const string Version = "b6-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
+        public const string Version = "b7-1", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
         public string Map = "first-land", Race0 = "human", Race1 = "orc";
         public int Cap, Gold, Wood, Stone; // 0 = the rule default
         // AI-459: the starting heroes by seat, filled by the session when the match starts (each player sends their own as a player property; not in the text).
@@ -75,6 +84,14 @@ namespace AshAndIron.Game.View
         public string RaceFor(int slot) => slot == 1 ? Race1 : Race0;
         public string OtherRaceFor(int slot) => slot == 1 ? Race0 : Race1;
         public RoomSetup SwapSeats() => new RoomSetup { Map = Map, Race0 = Race1, Race1 = Race0, Cap = Cap, Gold = Gold, Wood = Wood, Stone = Stone };
+    }
+
+    // AI-515: each player chooses their own race in the room, until they are ready. The setup's two races are only the ones both were ready with.
+    public interface IRoomChoice
+    {
+        string LocalRace { get; }     // null = not known yet
+        string OpponentRace { get; }  // null = nobody else is here
+        void SetRace(string race);    // ignored while ready, starting or running
     }
 
     // A session that lives in a room. The Quantum driver implements it next to IMatchSession; the lobby drives it before the match and the Runtime adopts it when Phase is Running.

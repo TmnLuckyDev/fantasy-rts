@@ -33,7 +33,7 @@ namespace AshAndIron.Game
             public PracticeStep Step => !delivered ? PracticeStep.Gather : !built ? PracticeStep.Build :
                 !trained ? PracticeStep.Recruit : !cried ? PracticeStep.WarCry : !destroyed ? PracticeStep.Camp : PracticeStep.Complete;
 
-            public static bool Applies(MatchState s) => s?.settings?.map == FirstMatchMaps.Practice;
+            public static bool Applies(MatchState s) => s?.settings?.map == FirstMatchMaps.Practice && !FirstMatchMissions.Is(s); // AI-525: a mission may play on the lesson map
 
             public Practice(MatchState s)
             {
@@ -136,6 +136,8 @@ namespace AshAndIron.Game
         // AI-376, AI-431: where the minimaps mark the enemy headquarters and the arrow points once it is found: the map start farther from the own one.
         public static bool EnemyStart(MatchState s, int width, out int x, out int y)
         {
+            // AI-525: a mission has no map start to guess from; only a real enemy headquarters is marked
+            if (FirstMatchMissions.Is(s)) { var hall = EnemyHall(s); x = hall?.x ?? 0; y = hall?.y ?? 0; return hall != null; }
             var t = FirstMatchTerrain.Of(s);
             var own = s.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
             x = y = 0;

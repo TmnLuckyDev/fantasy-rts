@@ -4,7 +4,7 @@
 // The state is kept as rows with negative Unit keys at the FRONT of WAbilityTimers, added only for a seat with a kit: a new .qtn field or component would
 // change the frame checksum of every match (the skirmish goldens), this leaves a match without a kit byte for byte as before. When a card changes the
 // .qtn and rewrites the goldens anyway, these rows can become fields of their own.
-//   header   Unit = -(1 + seat)                 ReadyAt = hero | skill1 << 8 | skill2 << 16 | skill3 << 24    ActiveUntil = learned bits
+//   header   Unit = -(1 + seat)                 ReadyAt = hero | skill1 << 8 | skill2 << 16 | skill3 << 24    ActiveUntil = learned bits (slot + 3: rank 2)
 //   slot     Unit = -(10 + seat * 3 + slot)     ReadyAt = castable from                                        ActiveUntil = effect holds while tick < it
 //   data     Unit = -(20 + seat * 3 + slot)     ReadyAt = the skill's cell, target id or other payload
 //   burn     Unit = -(30 + seat * 2 + pair)     ReadyAt, ActiveUntil = two Fire Pot victim ids (only with Fire Pot)
@@ -237,14 +237,13 @@ namespace Quantum
 
         public static string LearnSkill(Frame f, int team, int skill)
         {
+            if (skill > Rank2Order) return LearnRank2(f, team, skill - Rank2Order); // AI-535
             var hero = KitHero(f, team);
             int slot = KitSlot(f, team, skill);
             if (hero == null || slot < 0) return "no_skill";
             int learned = KitLearnedBits(f, team);
             if ((learned & (1 << slot)) != 0) return "already_learned";
-            int points = HeroLevel(f.Global->WHeroXp[HeroSlot(team, hero.Role)]) - 1;
-            for (int i = 0; i < KitSlots; i++) if ((learned & (1 << i)) != 0) points--;
-            if (points <= 0) return "no_points";
+            if (KitPoints(f, team, hero) <= 0) return "no_points";
             int at = KitRow(f, HeaderKey(team), out var header);
             header.ActiveUntil = learned | 1 << slot;
             SetKitRow(f, at, header);
@@ -278,7 +277,7 @@ namespace Quantum
                     if (target == null || d < best) { target = actor; best = d; } // the actor view is sorted by id: a tie keeps the lowest
                 }
                 if (target == null || best * 4 > 25) return "no_target"; // AI-301j: within 2.5 cells of the aim (the oracle's AimSnapHalfCells)
-                AbilitySkillHit(f, a, caster, target, row.Power);
+                AbilitySkillHit(f, a, caster, target, KitValue(f, team, skill));
                 if (row.Effect == "pinning-shot") SetKitData(f, team, slot, target->Id);
             }
             var reason = CastPoolSkill(f, a, caster, row, slot, x, y);
@@ -286,7 +285,8 @@ namespace Quantum
             if (row.Effect == "banner-plant") SetKitData(f, team, slot, caster->X | caster->Y << 16);
             int at = KitRow(f, SlotKey(team, slot), out var timer);
             timer.ReadyAt = tick + row.Cooldown;
-            timer.ActiveUntil = row.Duration > 0 ? tick + row.Duration : 0;
+            int lasts = IsTimedRank(skill) ? KitValue(f, team, skill) : row.Duration; // AI-535
+            timer.ActiveUntil = lasts > 0 ? tick + lasts : 0;
             SetKitRow(f, at, timer);
             WorldFog.Reveal(f, caster);
             return "";
@@ -429,7 +429,7 @@ namespace Quantum
                 ids[i] = 0;
                 if (i >= count) continue;
                 var e = victims[i];
-                AbilitySkillHit(f, a, caster, e, skill.Power);
+                AbilitySkillHit(f, a, caster, e, KitValue(f, caster->Team, FirePot));
                 if (e->Hp > 0) ids[i] = e->Id;
             }
             for (int pair = 0; pair < 2; pair++)
@@ -515,6 +515,8 @@ namespace Quantum
                 if (hero == null) continue;
                 var live = LiveHero(f, a, team);
                 if (live != null && live->Role == hero.Role) { StepLastStand(f, live); continue; }
+                var aboard = EmbarkedHero(f, a, team);
+                if (aboard != null && aboard->Role == hero.Role) continue;
                 for (int i = 0; i < KitSlots; i++)
                 {
                     int at = KitRow(f, SlotKey(team, i), out var row);
@@ -545,7 +547,7 @@ namespace Quantum
         }
 
         static int KitPercent(Frame f, WorldUnit* target, int percent) =>
-            KitOpen(f, target->Team, target->Role, KitEffect("brace").Id) ? percent * (100 - KitEffect("brace").Power) / 100 : percent;
+            KitOpen(f, target->Team, target->Role, KitEffect("brace").Id) ? percent * (100 - KitValue(f, target->Team, KitEffect("brace").Id)) / 100 : percent;
 
         static int Beat(int tick, int percent) => (long)tick * percent / 100 != ((long)tick - 1) * percent / 100 ? 1 : 0;
 
@@ -559,12 +561,12 @@ namespace Quantum
                 if (KitOpen(f, unit->Team, hero.Role, horn.Id) && IsAbilityTroop(unit))
                 {
                     var live = LiveKitHero(f, a, unit->Team);
-                    if (live != null && WithinAbility(live, unit, horn.Radius)) step += Beat(tick, horn.Power);
+                    if (live != null && WithinAbility(live, unit, horn.Radius)) step += Beat(tick, KitValue(f, unit->Team, horn.Id));
                 }
                 var rush = KitEffect("blood-rush");
                 if (KitOpen(f, unit->Team, unit->Role, rush.Id)) step += Beat(tick, rush.Power);
-                if (KitOpen(f, unit->Team, unit->Role, PaceBreaker)) step += Beat(tick, KitSkill(PaceBreaker).Power);
-                if (KitLearned(f, unit->Team, unit->Role, KitEffect("thick-hide").Id)) step -= Beat(tick, ThickHideSlowPercent);
+                if (KitOpen(f, unit->Team, unit->Role, PaceBreaker)) step += Beat(tick, KitValue(f, unit->Team, PaceBreaker));
+                if (KitLearned(f, unit->Team, unit->Role, KitEffect("thick-hide").Id)) step -= Beat(tick, KitValue(f, unit->Team, KitEffect("thick-hide").Id));
             }
             int other = 1 - unit->Team;
             var archer = KitHero(f, other);
@@ -589,7 +591,7 @@ namespace Quantum
         static int KitHitBonus(Frame f, Actors* a, int team, int role, int attackerId, WorldUnit* target)
         {
             int bonus = 0;
-            if (KitOpen(f, team, role, KitEffect("blood-rush").Id)) bonus += BloodRushDamage;
+            if (KitOpen(f, team, role, KitEffect("blood-rush").Id)) bonus += KitValue(f, team, KitEffect("blood-rush").Id);
             var hide = KitEffect("thick-hide");
             if (KitLearned(f, target->Team, target->Role, hide.Id)) bonus -= hide.Power;
             var owner = KitHero(f, target->Team);
@@ -643,7 +645,7 @@ namespace Quantum
             var row = KitEffect("scavenger");
             if (!KitLearned(f, team, role, row.Id)) return;
             var hero = LiveKitHero(f, a, team);
-            if (hero != null) hero->Hp = Math.Min(UnitMaxHp(f, team, role), hero->Hp + row.Power);
+            if (hero != null) hero->Hp = Math.Min(UnitMaxHp(f, team, role), hero->Hp + KitValue(f, team, row.Id));
         }
     }
 }

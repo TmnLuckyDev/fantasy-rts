@@ -1,0 +1,150 @@
+# AI-544, campaign mission 7 "The 29ron Ships". North is up.
+id c1-narrows
+name Gull Narrows
+ships yes
+
+# 36ampaignMap requires both starts on connected land. The map check replaces
+# its validation-only orc start and exports the detached markers below.
+start human 14 23
+start orc 17 20
+#@ base orc 64 25
+
+# The shore camp and Oda's route to the harbour basin.
+place aldren 14 23
+place oda 16 24
+place hob 13 24
+place town_hall 12 23
+place barracks 13 18
+place range 18 18
+place stables 12 27
+place farm_west 9 16
+place farm_east 19 24
+place harbor 27 20
+place fisher_landing 26 22
+place sea_fisher_ferry 28 22
+place sea_harbor 29 20
+place fisher_hut 17 36
+place gammer_oll 18 38
+place oll_archer_1 17 38
+place oll_archer_2 18 39
+place oll_landing 21 38
+place sea_oll_boat 23 38
+area start 11 19 8 9
+area shore_camp 8 15 13 14
+area harbor 24 18 5 5
+area fisher_ferry 24 21 6 4
+area oll_cove 16 36 7 6
+
+# The old beacon and the two approaches to the iron yard.
+place sea_beacon_landing 31 34
+place sea_short_landing 50 27
+place sea_outer_landing 52 10
+place sea_moorings 50 25
+place sea_warship_1 46 22
+place sea_warship_2 46 15
+place sea_warship_hard 49 32
+#@ place beacon_landing 35 34
+#@ place beacon 39 36
+#@ area beacon 37 34 4 4
+#@ place short_landing 54 27
+#@ place outer_landing 57 10
+#@ place moorings 54 25
+#@ place tower_north 57 29
+#@ place tower_south 57 24
+#@ place dock_guards 59 26
+#@ place garrison 66 20
+#@ place ore_shed_1 68 16
+#@ place ore_shed_2 69 22
+#@ place ore_shed_3 65 35
+#@ place captives 67 37
+#@ place corven 65 39
+#@ place tam 66 36
+#@ area short_landing 50 16 14 17
+#@ area outer_landing 52 6 14 10
+#@ area moorings 50 23 7 6
+#@ area iron_yard 63 14 9 24
+#@ area far_shore_reveal 50 6 22 35
+#@ area captives 64 36 6 4
+#@ area ore_shed_1 67 15 3 3
+#@ area ore_shed_2 68 21 3 3
+#@ area ore_shed_3 64 34 3 3
+
+# Water-only access is intentional on these two land masses.
+allow 32 29 15 12
+allow 51 0 21 48
+
+# Net-drying yard, harbour stores, cove shelter, and beacon plinth.
+prop house 15 40
+prop fence_b 17 37
+prop barrel 19 37
+prop stones 19 40
+prop crate 24 23
+prop barrel 25 24
+prop stump_a 21 21
+prop flower_cream 17 30
+prop bush_b 8 26
+prop stones 11 13
+prop stone_up 38 37
+prop slab_a 37 36
+prop slab_c 40 36 mirror
+# Quayside cargo and the inland ore yard.
+prop crate 55 25
+prop barrel 55 26
+prop fence_b 58 30
+prop stones 58 9
+prop stump_b 62 12
+prop crate 68 18
+prop crate 67 34
+prop barrel 64 36
+prop arch_rubble 69 38
+
+map
+47 ffffffffffffffffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkkffffffffff
+46 fffffffffffffffffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkkfffffffff
+45 fffffffffffffffffffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkffffffffff
+44 fffffffffffffffff...wwwwwwwwwwwwwwwwwwwwwwwwwwwkkkwwwwwkkkkkkkffffffffff
+43 fffffffffffffffff...wwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkwwwwwkkkkkkffffffffff
+42 fffffffffffffffff....wwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkwwwwwkkkkkffffffffff
+41 fffffffffffff.........wwwwwwwwwwwwwwwwwwwwwwwkkkkkkwwwwwwkkkkkkfffffffff
+40 ffffffff...............wwwwwwwwwwwwwwwwkkwwwwwkkkkkkwwwwkkkkkkk..fffffff
+39 ffffffff...............wwwwwwwwwwwwwwkkkkkkwwwkkkkkwwwwkkkkkkkk..rrff..f
+38 ffffffff..........r...wwwwwwwwwwwww.....kkkkwwwkkkkwwwkkkkkkkkk..rr....f
+37 fffffffff.........rr.wwwwwwwwwwwww......kkkkkwwwkwwwwkkkkkkkkk..rrr....k
+36 ffffffffff...ff....rrwwwwwwwwwwwww......kkkkkwwwwwwwwkkkkkkkkkk.rr..kkkk
+35 ffffffffff..fffff..rr.wwwwwwwwwwwk......kkkkkkwwwwwwwwkkkkkkkk..rr.kkkkk
+34 ffffffffffffffffff..rr..wwwwwwwwww........kkkwwwwwwwwwkkkkkkkk..rr.kkkkk
+33 fffffffffffffffffff.rr...wwwwwwwww........kkkwwwwwwwwwwkkkkkkk..rrkkkkkk
+32 fffffffffffffffffff.rr...wwwwwwwwww........kwwwwwwwwwwwkkkkkkk...rkkkkkk
+31 fffffffffffffffffff.rr...wwwwwwwwwww.......wwwwwwwwwwwwwkk.......rkkkkkk
+30 ffffffffffffffffff..rr..wwwwwwwwwwwwww..wwwwwwwwwwwwwwwwkk........rkkkkk
+29 fffffffffffffffff...rr.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...........rrkkkk
+28 ffffffffffff.......rrrwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwrrrrr.......rrkkkk
+27 ffffffffffff.......rr.wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwrrrrrrrr.....rr..kk
+26 fffffffffff.......rrr..wwwwwwwwwwwwwwwwwwwwwwwwwwwww.......rrrrr...rr...
+25 fffffffffff.......rr.....wwwwwwwwwwwwwwwwwwwwwwwwwww.........rrrrr.rr...
+24 fffffffffff..rrrrr........wwwwwwwwwwwwwwwwwwwwwwwwwwwkk.........rrrrr...
+23 fffffffffff..rrrrrrr.......wwwwwwwwwwwwwwwwwwwwwwwwwwwkk..........rrr...
+22 fffffffff.........rrrrrrrr.wwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkk....rrr...
+21 ffffffffm...........rrrrrrr.wwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkk....rr...
+20 fffffffff...................wwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkk.....rr...
+19 fffffff....................wwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkk....rrr...
+18 ...ff....................wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkk....rr....
+17 ........................wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkk...rrr....
+16 ........................wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkk.rrr.....
+15 ......................kkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkk..rr......
+14 ..ff.................kkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkk...rrr......
+13 fffffffff....q......kkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkk...rrr.......
+12 fffffffff............kkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.....rrr........
+11 ffffffffff...........kkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.rrrrrrr.........
+10 fffffffffff..........kkkkwwwwwwwwwwwwwwkwwwwwwwwwwwwwww.rrrrrr..........
+ 9 ffffffffffff.........kkkwwwwwwwwwwwwwkkkkkwwwwwwwwwwwwww................
+ 8 ffffffffffff........kkkkwwwwwwwwwwwwkkkkkkkwwwwwwwwwwwwww............f..
+ 7 fffffffffffff.....kkkkkwwwwwwwwwwwwwkkkkkkkwwwwwwwwwwwwwwwkk.......fffff
+ 6 ffffffffffff......kkkkkwwwwwwwwwwwwkkkkkkkkwwwwwwwwwwwwwwwwkk.....ffffff
+ 5 ffffffffffff......kkkkwwwwwwwwwwwwwwkkkkkkwwwwwwwwwwwwwwwwwkkkkkkkffffff
+ 4 fffffffffff......kkkkkwwwwwwwwwwwwwwwwkkwwwwwwwwwwwwwwwwwwkkkkkkkfffffff
+ 3 fffffffffff.......kkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkkfffffff
+ 2 ffffffffff........kkkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkffffffff
+ 1 ffffffff..........kkwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkkfffffff
+ 0 ffffffff..........kwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkkfffffff
+end

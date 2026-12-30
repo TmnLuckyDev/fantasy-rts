@@ -30,7 +30,8 @@ namespace AshAndIron.Game
         void DrawComfort(HudLayout h, float now)
         {
             if (SetupVisible) Backdrop(h); else Tint(new Rect(0, 0, h.Width, h.Height), new Color(0, 0, 0, .45f));
-            var l = FirstMatchComfortScreen.Compute(h);
+            bool edgeScroll = FirstMatchRuntime.EdgeScrollAvailable;
+            var l = FirstMatchComfortScreen.Compute(h, edgeScroll);
             Frame(l.Panel, brassTex, panelFill);
             GUI.Label(l.Title, FirstMatchComfort.Title, dialogTitle);
             for (int i = 0; i < l.Buttons.Length; i++)
@@ -39,6 +40,8 @@ namespace AshAndIron.Game
                 if (GUI.Button(l.Buttons[i], text, button)) ComfortTap(i);
                 GUI.Label(l.Notes[i], FirstMatchComfort.Notes[i], info2);
             }
+            if (edgeScroll && GUI.Button(l.EdgeScroll, FirstMatchEdgeScroll.Enabled ? "EDGE SCROLL: ON" : "EDGE SCROLL: OFF", button))
+                FirstMatchEdgeScroll.Enabled = !FirstMatchEdgeScroll.Enabled;
             if (GUI.Button(l.Back, FirstMatchComfort.BackText, buttonOn)) CloseComfort(now);
         }
     }

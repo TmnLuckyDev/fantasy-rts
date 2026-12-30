@@ -3,13 +3,14 @@ using UnityEngine;
 namespace AshAndIron.Game
 {
     // AI-253a: PLAY ONLINE (room-code match). Pure layout in HUD layout units, like FirstMatchSetupScreen: three steps in one war-table panel.
-    //   Menu: CREATE ROOM, JOIN ROOM, MAP and BACK.   Join: the code, a keypad of the 31 code characters, CANCEL / DEL / JOIN.   Room: the code and COPY, the match line, the status, READY, CANCEL.
+    //   Menu: CREATE ROOM, JOIN ROOM, MAP and BACK.   Join: the code, a keypad of the 31 code characters, CANCEL / DEL / JOIN.   Room: the code and COPY, the match line, the status, your race and hero, READY, CANCEL (two columns on a wide screen).
     // Every button is at least ControlH (48 dp) high and, on the keypad, wide. scripts/menu-geometry.mjs mirrors Compute (keep in sync).
     public enum OnlineStep { Menu = 0, Join = 1, Room = 2 }
 
     public struct OnlineLayout
     {
         public Rect Panel, Title, Info, Code, Copy, Summary, Status, Primary, Secondary, Map, Tertiary, Del, Go, Cancel; // AI-479: Map shares the BACK row
+        public Rect Race, Hero; // AI-515: your own choice on the room page
         public Rect[] Keys;
         public int Cols;
         public float Bottom;
@@ -30,7 +31,8 @@ namespace AshAndIron.Game
             link &= step == OnlineStep.Join;
             var l = new OnlineLayout();
             float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16, prim = Mathf.Max(56, ctl + 8);
-            float pw = Mathf.Min(inner - 32, h.Wide(step == OnlineStep.Join && !link ? 760 : 420)), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, x0 = x + pad, titleH = fu * 2.2f;
+            bool columns = step == OnlineStep.Room && h.Width > h.Height; // AI-515: the choices stand beside the room's facts
+            float pw = Mathf.Min(inner - 32, h.Wide(step == OnlineStep.Join && !link || columns ? 760 : 420)), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, x0 = x + pad, titleH = fu * 2.2f;
             float y = pad; // relative to the panel top
             l.Title = new Rect(x0, y, w0, titleH); y += titleH + 6;
             if (step == OnlineStep.Menu)
@@ -60,16 +62,19 @@ namespace AshAndIron.Game
             }
             else
             {
-                float codeH = Mathf.Max(72, fu * 4.6f), copyW = Mathf.Max(96, ctl * 2);
-                l.Code = new Rect(x0, y, w0 - copyW - 8, codeH); l.Copy = new Rect(x0 + w0 - copyW, y, copyW, codeH); y += codeH + g;
-                l.Summary = new Rect(x0, y, w0, fu * 2.6f); y += fu * 2.6f + 4;
-                l.Status = new Rect(x0, y, w0, fu * 3.9f); y += fu * 3.9f + g;
-                l.Primary = new Rect(x0, y, w0, prim); y += prim + g;
-                l.Secondary = new Rect(x0, y, w0, ctl); y += ctl;
+                float col = columns ? (w0 - g) * .5f : w0, x1 = columns ? x0 + col + g : x0, top0 = y;
+                float codeH = Mathf.Max(72, fu * 4.6f), copyW = Mathf.Max(96, ctl * 2), touch = Mathf.Max(ctl, 48f * h.UnitsPerCss), side = Mathf.Max(touch, fu * 2.9f), half = (col - g) * .5f;
+                l.Code = new Rect(x0, y, col - copyW - 8, codeH); l.Copy = new Rect(x0 + col - copyW, y, copyW, codeH); y += codeH + g;
+                l.Summary = new Rect(x0, y, col, fu * 2.6f); y += fu * 2.6f + 4;
+                l.Status = new Rect(x0, y, col, fu * 3.9f); y += fu * 3.9f;
+                float left = y; y = columns ? top0 : y + g;
+                l.Race = new Rect(x1, y, half, side); l.Hero = new Rect(x1 + half + g, y, col - half - g, side); y += side + g;
+                l.Primary = new Rect(x1, y, col, prim); y += prim + g;
+                l.Secondary = new Rect(x1, y, col, ctl); y = Mathf.Max(left, y + ctl);
             }
             float panelH = y + pad, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
             l.Panel = new Rect(x, py, pw, panelH);
-            l.Title.y += py; l.Info.y += py; l.Code.y += py; l.Copy.y += py; l.Summary.y += py; l.Status.y += py; l.Primary.y += py; l.Secondary.y += py; l.Tertiary.y += py; l.Map.y += py; l.Del.y += py; l.Go.y += py; l.Cancel.y += py;
+            l.Title.y += py; l.Info.y += py; l.Code.y += py; l.Copy.y += py; l.Summary.y += py; l.Status.y += py; l.Primary.y += py; l.Secondary.y += py; l.Tertiary.y += py; l.Map.y += py; l.Del.y += py; l.Go.y += py; l.Cancel.y += py; l.Race.y += py; l.Hero.y += py;
             if (l.Keys != null) for (int i = 0; i < l.Keys.Length; i++) l.Keys[i].y += py;
             l.Bottom = l.Panel.yMax;
             return l;

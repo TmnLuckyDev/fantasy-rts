@@ -1,0 +1,556 @@
+{
+ "unit": "env_campaign",
+ "cell": 384,
+ "cell_h": 440,
+ "draw_scale": 0.943,
+ "px_per_m": 46.667,
+ "pitch_deg": 35,
+ "pivot_px": [
+  192,
+  360
+ ],
+ "team_colour": false,
+ "atlas": {
+  "w": 1024,
+  "h": 544,
+  "colour": "campaign_atlas.png"
+ },
+ "shadow": {
+  "file": "campaign_shadow.png",
+  "w": 64,
+  "h": 24,
+  "note": "scale to each variant shadow rx_px/ry_px, centre at pivot + dy_px, drawn under the prop"
+ },
+ "variants": [
+  {
+   "name": "belfry_silent",
+   "frames": [
+    {
+     "x": 137,
+     "y": 1,
+     "w": 127,
+     "h": 277,
+     "ox": 130,
+     "oy": 124
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 66,
+    "ry_px": 22,
+    "dy_px": 0
+   },
+   "target_lum": 0.46,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "belfry_restored",
+   "frames": [
+    {
+     "x": 1,
+     "y": 1,
+     "w": 134,
+     "h": 288,
+     "ox": 125,
+     "oy": 124
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 66,
+    "ry_px": 22,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "pen_front",
+   "frames": [
+    {
+     "x": 631,
+     "y": 457,
+     "w": 66,
+     "h": 45,
+     "ox": 159,
+     "oy": 318
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 32,
+    "ry_px": 8,
+    "dy_px": 0
+   },
+   "target_lum": 0.44,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "pen_side",
+   "frames": [
+    {
+     "x": 652,
+     "y": 291,
+     "w": 26,
+     "h": 101,
+     "ox": 178,
+     "oy": 290
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 10,
+    "ry_px": 26,
+    "dy_px": 0
+   },
+   "target_lum": 0.44,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "pen_gate_closed",
+   "frames": [
+    {
+     "x": 383,
+     "y": 457,
+     "w": 130,
+     "h": 63,
+     "ox": 127,
+     "oy": 301
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 62,
+    "ry_px": 10,
+    "dy_px": 0
+   },
+   "target_lum": 0.43,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "pen_gate_open",
+   "frames": [
+    {
+     "x": 1,
+     "y": 457,
+     "w": 130,
+     "h": 86,
+     "ox": 127,
+     "oy": 301
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 62,
+    "ry_px": 10,
+    "dy_px": 0
+   },
+   "target_lum": 0.43,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "campfire",
+   "frames": [
+    {
+     "x": 680,
+     "y": 291,
+     "w": 101,
+     "h": 101,
+     "ox": 147,
+     "oy": 283
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 1,
+    "ry_px": 1,
+    "dy_px": 0
+   },
+   "target_lum": 0.46,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "tent_large",
+   "frames": [
+    {
+     "x": 791,
+     "y": 1,
+     "w": 174,
+     "h": 167,
+     "ox": 105,
+     "oy": 235
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 90,
+    "ry_px": 30,
+    "dy_px": 0
+   },
+   "target_lum": 0.37,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "tent_small",
+   "frames": [
+    {
+     "x": 408,
+     "y": 291,
+     "w": 108,
+     "h": 122,
+     "ox": 138,
+     "oy": 267
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 56,
+    "ry_px": 20,
+    "dy_px": 0
+   },
+   "target_lum": 0.37,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "loot",
+   "frames": [
+    {
+     "x": 515,
+     "y": 457,
+     "w": 114,
+     "h": 61,
+     "ox": 139,
+     "oy": 317
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 58,
+    "ry_px": 20,
+    "dy_px": 0
+   },
+   "target_lum": 0.46,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "cart_closed",
+   "frames": [
+    {
+     "x": 859,
+     "y": 291,
+     "w": 132,
+     "h": 92,
+     "ox": 145,
+     "oy": 288
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 58,
+    "ry_px": 16,
+    "dy_px": 0
+   },
+   "target_lum": 0.43,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "cart_open",
+   "frames": [
+    {
+     "x": 518,
+     "y": 291,
+     "w": 132,
+     "h": 116,
+     "ox": 145,
+     "oy": 267
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 58,
+    "ry_px": 16,
+    "dy_px": 0
+   },
+   "target_lum": 0.45,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "house_b",
+   "frames": [
+    {
+     "x": 615,
+     "y": 1,
+     "w": 174,
+     "h": 176,
+     "ox": 106,
+     "oy": 213
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 90,
+    "ry_px": 26,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "house_c",
+   "frames": [
+    {
+     "x": 1,
+     "y": 291,
+     "w": 193,
+     "h": 164,
+     "ox": 96,
+     "oy": 225
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 96,
+    "ry_px": 26,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "well",
+   "frames": [
+    {
+     "x": 783,
+     "y": 291,
+     "w": 74,
+     "h": 98,
+     "ox": 155,
+     "oy": 277
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 34,
+    "ry_px": 14,
+    "dy_px": 0
+   },
+   "target_lum": 0.45,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "shrine_stone",
+   "frames": [
+    {
+     "x": 196,
+     "y": 291,
+     "w": 104,
+     "h": 146,
+     "ox": 141,
+     "oy": 237
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 46,
+    "ry_px": 18,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "shrine_stone_lit",
+   "frames": [
+    {
+     "x": 302,
+     "y": 291,
+     "w": 104,
+     "h": 146,
+     "ox": 141,
+     "oy": 237
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 46,
+    "ry_px": 18,
+    "dy_px": 0
+   },
+   "target_lum": 0.47,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "tent_leader",
+   "frames": [
+    {
+     "x": 380,
+     "y": 1,
+     "w": 233,
+     "h": 203,
+     "ox": 80,
+     "oy": 204
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 118,
+    "ry_px": 36,
+    "dy_px": 0
+   },
+   "target_lum": 0.39,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "lookout",
+   "frames": [
+    {
+     "x": 266,
+     "y": 1,
+     "w": 112,
+     "h": 216,
+     "ox": 136,
+     "oy": 180
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 56,
+    "ry_px": 24,
+    "dy_px": 0
+   },
+   "target_lum": 0.44,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "spring_calm",
+   "frames": [
+    {
+     "x": 133,
+     "y": 457,
+     "w": 123,
+     "h": 83,
+     "ox": 129,
+     "oy": 302
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 60,
+    "ry_px": 24,
+    "dy_px": 0
+   },
+   "target_lum": 0.45,
+   "outline_px": 1,
+   "default_set": true
+  },
+  {
+   "name": "spring_glow",
+   "frames": [
+    {
+     "x": 258,
+     "y": 457,
+     "w": 123,
+     "h": 83,
+     "ox": 129,
+     "oy": 302
+    }
+   ],
+   "loop": false,
+   "ms": [
+    1000
+   ],
+   "shadow": {
+    "rx_px": 60,
+    "ry_px": 24,
+    "dy_px": 0
+   },
+   "target_lum": 0.46,
+   "outline_px": 1,
+   "default_set": true
+  }
+ ],
+ "tools": {
+  "technique": "AI-312 painted Cycles emission + 4x Lanczos, pitch 35, 46.667 px/m (building pipeline)",
+  "pillow": "11.3.0",
+  "blender": "4.5.10 LTS"
+ }
+}

@@ -9,7 +9,7 @@ namespace AshAndIron.Game
     // match state (exhausted deposits, building cells) and never writes logical cell coordinates. Plain colour atlases (no team mask), one baked shadow ellipse per
     // variant. Scale follows the buildings (BuildingScale times the JSON draw_scale); the pivot is the ground contact, placed on the cell centre.
     // Y-sort: atlas units, buildings and props share sorting order YOrder and sort along the camera axis by their foot pivot (FirstMatchAtlasArt.YSort).
-    public sealed class FirstMatchEnvArt
+    public sealed partial class FirstMatchEnvArt
     {
         public enum Kind { Tree, Rock, Mine, Quarry, Decor, Landmark }
         public const int YOrder = 10, ShadowOrder = 6, DecorOrder = 3, DecorShadowOrder = 2;
@@ -89,6 +89,16 @@ namespace AshAndIron.Game
         {
             if (s.shadows[v] != null) return s.shadows[v];
             var t = s.shadowTex; return s.shadows[v] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(.5f, .5f), t.width); // one unit wide; scaled to the variant ellipse
+        }
+
+        // AI-537: the first frame of one piece of scenery, for a mission's finds. False without the painted art.
+        public static bool Still(string sheet, string variant, out Sprite sprite, out float scale)
+        {
+            sprite = null; scale = 1f;
+            var s = Available ? Load(sheet) : null; int v = s == null ? -1 : s.Index(variant);
+            if (v < 0) return false;
+            sprite = SpriteOf(s, v, 0); scale = Upp(s);
+            return true;
         }
 
         // AI-078: the picture of a deposit for the selection panel: 0 gold mine, 1 tree, 2 quarry.

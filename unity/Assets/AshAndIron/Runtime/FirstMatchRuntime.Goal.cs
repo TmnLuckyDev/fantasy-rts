@@ -47,6 +47,7 @@ namespace AshAndIron.Game
         void GoalFrame()
         {
             AdoptPractice();
+            MissionFrame(); // AI-525
             if (practice == null) goal.Frame(state, Time.unscaledDeltaTime, !paused && !menuOpen && sheet == SheetKind.None && !overviewOpen && !goalWaits);
         }
 
@@ -76,6 +77,7 @@ namespace AshAndIron.Game
 
         void DrawGoal(HudLayout h)
         {
+            if (InMission) { practiceLineBottom = 0; goalWaits = false; DrawMissionHud(h); return; } // AI-525: a mission has its own goals
             if (Event.current.type != EventType.Repaint) return;
             goalWaits = MessageUp(h); // AI-475: one place, and a message comes before the goal
             practiceLineBottom = 0;

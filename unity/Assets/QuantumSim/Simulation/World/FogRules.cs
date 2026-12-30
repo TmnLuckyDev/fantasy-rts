@@ -81,6 +81,15 @@ namespace Quantum
                     int at = team * WordsPerSeat + word;
                     f.Global->WFogExplored[at] |= f.Global->WFogVisible[at];
                 }
+
+            // AI-517 (FirstMatchWalls.RememberSeen): a structure does not move, so a seat that has had it in sight keeps knowing it.
+            var sites = f.Filter<WorldUnit>();
+            while (sites.NextUnsafe(out _, out var site))
+            {
+                int other = 1 - site->Team;
+                if (site->Hp <= 0 || other < 0 || other >= teams || !WorldRules.IsStructure(site->Role) || !nav.InBounds(site->X, site->Y)) continue;
+                if (AtIndex(f, other, site->Y * nav.W + site->X) == 2) site->Seen |= 1 << other;
+            }
         }
 
         internal static void ScoutCircle(Frame f, int team, int x, int y, int radius)

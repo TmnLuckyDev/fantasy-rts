@@ -66,7 +66,7 @@ namespace AshAndIron.QuantumSim.Driver
         void DropLink(bool leave)
         {
             ReleaseSubscriptions();
-            if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.Message); } runner = null; }
+            if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.GetType().Name); } runner = null; }
             if (client != null) { if (leave) Depart(client); else client.Disconnect(); client = null; }
         }
 
@@ -75,7 +75,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             try { if (c.IsConnected && c.InRoom) await c.LeaveRoomAsync(false, false); }
             catch (Exception e) { Debug.LogWarning("AI481_LEAVE " + e.GetType().Name); }
-            try { c.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.Message); }
+            try { c.Disconnect(); } catch (Exception e) { Debug.LogWarning("AI253A_DISCONNECT " + e.GetType().Name); }
         }
 
         void RejoinUpdate()

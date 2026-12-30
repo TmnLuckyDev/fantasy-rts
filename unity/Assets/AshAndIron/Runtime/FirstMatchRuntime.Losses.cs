@@ -23,7 +23,7 @@ namespace AshAndIron.Game
         {
             if (s != match) { Reset(); match = s; }
             if (s == null || s.tick <= 0 || s.outcome.Length > 0) return "";
-            var alive = OwnHero(s);
+            var alive = FirstMatchHeroes.LivingHero(s, FirstMatchRaces.PlayerTeam);
             if (alive != null) { hero = alive.id; kind = alive.kind; goneAt = -1; return ""; }
             if (hero == 0) return "";
             if (goneAt < 0 || s.tick < goneAt) goneAt = s.tick;
@@ -32,21 +32,15 @@ namespace AshAndIron.Game
             return dismissed ? "" : Message(s, kind);
         }
 
-        // On the land or aboard a Transport.
-        static MatchUnit OwnHero(MatchState s)
-        {
-            foreach (var u in s.units) if (u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) return u;
-            if (s.ferry?.cargo != null) foreach (var u in s.ferry.cargo) if (u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) return u;
-            return null;
-        }
-
         // FirstMatchTroops.Train's own conditions: the headquarters recruits it, at Hall level 3, for its gold and wood.
         public static string Message(MatchState s, string kind)
         {
             int space = kind.IndexOf(' '); var name = space > 0 ? kind.Substring(0, space) : kind;
             var hall = FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam), Role.Headquarters);
+            // AI-525: a mission without a headquarters has nothing to recruit at
+            if (FirstMatchMissions.Is(s) && !s.units.Exists(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u))) return name + " has fallen.";
             var cost = FirstMatchTroops.GoldCost(kind) + " gold, " + FirstMatchTroops.UnitWood(kind) + " wood.";
-            return name + " has fallen. " + (FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel
+            return name + " has fallen. " + (!FirstMatchMissions.HeroReturns(s, FirstMatchRaces.PlayerTeam, kind) && FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel
                 ? "Recruiting again needs " + hall + " level " + FirstMatchProgression.MaxHallLevel + " and " + cost
                 : "Recruit again at the " + hall + " for " + cost);
         }
@@ -75,13 +69,14 @@ namespace AshAndIron.Game
         // Where the skill buttons stand; when some of them go, their places stay dead for half a second.
         void WatchSkillButtons(float now)
         {
-            int n = ReadSkills(); var h = n > 0 ? Hud() : default;
+            int all = ReadSkills(), n = 0; var h = all > 0 ? Hud() : default;
+            for (int i = 0; i < all; i++) if (skillButtons[i].Face != FirstMatchSkills.Face.Empty) n++;
             if (n < skillShownCount)
             {
                 System.Array.Copy(skillShown, skillGone, skillShownCount);
                 skillGoneCount = skillShownCount; skillGoneUntil = now + VanishedSeconds;
             }
-            for (int i = 0; i < n; i++) skillShown[i] = h.ToPixels(SkillRect(h, i, n));
+            for (int i = 0, at = 0; i < all; i++) if (skillButtons[i].Face != FirstMatchSkills.Face.Empty) skillShown[at++] = h.ToPixels(SkillRect(h, i, all));
             skillShownCount = n;
         }
 

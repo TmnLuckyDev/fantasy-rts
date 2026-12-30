@@ -37,7 +37,7 @@ namespace AshAndIron.Game.Rules
         // AI-186 (match.ts:1177): one active or queued hero per team.
         public static bool HasHero(MatchState s, int team)
         {
-            if (s.units.Exists(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind))) return true;
+            if (FirstMatchHeroes.LivingHero(s, team) != null) return true;
             return s.units.Exists(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHeadquarters(u.kind) && HeroSlot(u) > 0 && HeroSlot(u) <= u.queued);
         }
 
@@ -161,9 +161,10 @@ namespace AshAndIron.Game.Rules
                 int gold = GoldCost(kind);
                 if (p == null) reason = TrainProducer;
                 else if (!Trains(s, p, kind)) reason = TrainWrongProducer;
+                else if (!FirstMatchMissions.TrainOpen(s, team, kind)) reason = FirstMatchMissions.Locked; // AI-527
                 else if (!FirstMatchRaces.IsHeadquarters(p.kind) && p.order != "Ready") reason = TrainUnfinished;
                 else if (p.queued >= QueueLimit) reason = TrainQueueFull;
-                else if (FirstMatchRaces.IsHero(kind) && FirstMatchProgression.HallLevel(s, team) < FirstMatchProgression.MaxHallLevel) reason = TrainTier; // AI-186: unitTier 3 (economy.ts:186)
+                else if (FirstMatchRaces.IsHero(kind) && !FirstMatchMissions.HeroReturns(s, team, kind) && FirstMatchProgression.HallLevel(s, team) < FirstMatchProgression.MaxHallLevel) reason = TrainTier; // AI-186: unitTier 3 (economy.ts:186)
                 else if (FirstMatchRaces.IsHero(kind) && HasHero(s, team)) reason = TrainHeroLimit; // match.ts:1177
                 else if (s.bank[team * 3] < gold) reason = TrainGold;
                 else if (s.bank[team * 3 + 1] < UnitWood(kind)) reason = TrainWood;
@@ -201,6 +202,7 @@ namespace AshAndIron.Game.Rules
         // names the kind's producer in that race ("Grunts train at a War Barracks.", "Spearmen train at the Hunting Grounds.").
         public static string TrainNotice(string reason, string kind, string race) => reason switch
         {
+            FirstMatchMissions.Locked => FirstMatchMissions.LockedNotice,
             TrainEnded => "Match ended. Tap NEW to start another match.",
             TrainProducer => "Select one of your production buildings.",
             TrainUnfinished => "Finish building it first.",

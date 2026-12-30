@@ -27,6 +27,58 @@ namespace AshAndIron.Game.Rules
         { Resource = resource; Tile = tile; PerHalf = perHalf; Stock = stock; Workers = workers; }
     }
 
+    // AI-521: hand-made campaign maps name places and rectangles for their missions and carry scenery. Skirmish maps have none of these lines.
+    public readonly struct MapPlace
+    {
+        public readonly string Name;
+        public readonly int X, Y, Width, Height; // a place is 1x1
+        public MapPlace(string name, int x, int y, int width, int height) { Name = name; X = x; Y = y; Width = width; Height = height; }
+        public bool Contains(int x, int y) => x >= X && y >= Y && x < X + Width && y < Y + Height;
+    }
+
+    // Scenery: a picture name and the lower left cell it stands or lies on. The rules never read it.
+    public readonly struct MapProp
+    {
+        public readonly string Art;
+        public readonly int X, Y;
+        public readonly bool Mirror;
+        public MapProp(string art, int x, int y, bool mirror) { Art = art; X = x; Y = y; Mirror = mirror; }
+    }
+
+    // AI-521: the scenery a map may name, with the cells it covers. A blocking kind stands where nobody can walk; the map tool writes
+    // those cells as block lines, and the drawing code places the picture by the same size. Pictures come from art the game already has, and the
+    // AI-541 campaign scenery (the "campaign" sheet).
+    public static class MapProps
+    {
+        public readonly struct Kind
+        {
+            public readonly string Art; public readonly int Width, Height; public readonly bool Blocks;
+            public Kind(string art, int width, int height, bool blocks) { Art = art; Width = width; Height = height; Blocks = blocks; }
+        }
+        // det-ok: Fixed list in one order, read by name.
+        public static readonly Kind[] All =
+        {
+            new Kind("house", 3, 2, true), new Kind("house_burnt", 3, 2, true), new Kind("house_ruin", 3, 2, false),
+            new Kind("tower", 3, 2, true), new Kind("stone_up", 2, 2, true), new Kind("pine", 3, 2, true), new Kind("wheel", 2, 2, true),
+            new Kind("arch_s", 2, 1, true), new Kind("arch_n", 2, 1, true), new Kind("chain_w", 2, 1, true), new Kind("chain_e", 2, 1, true),
+            new Kind("slab_a", 1, 1, false), new Kind("slab_b", 1, 1, false), new Kind("slab_c", 1, 1, false), new Kind("chain_floor", 1, 1, false), new Kind("arch_rubble", 1, 1, false),
+            new Kind("fence_a", 1, 1, true), new Kind("fence_b", 1, 1, false), new Kind("crate", 1, 1, false), new Kind("barrel", 1, 1, false),
+            new Kind("stump_a", 1, 1, false), new Kind("stump_b", 1, 1, false), new Kind("stones", 1, 1, false), new Kind("bush_a", 1, 1, false), new Kind("bush_b", 1, 1, false),
+            new Kind("tuft_a", 1, 1, false), new Kind("tuft_b", 1, 1, false), new Kind("flower_cream", 1, 1, false), new Kind("flower_yellow", 1, 1, false), new Kind("flower_violet", 1, 1, false),
+            // AI-541: a second state has the same size as the first, so a mission may swap them without changing what is closed
+            new Kind("belfry_silent", 3, 2, true), new Kind("belfry_restored", 3, 2, true), new Kind("house_b", 3, 2, true), new Kind("house_c", 3, 2, true), new Kind("well", 1, 1, true),
+            new Kind("pen_front", 1, 1, true), new Kind("pen_side", 1, 1, true), new Kind("pen_gate_closed", 2, 1, false), new Kind("pen_gate_open", 2, 1, false),
+            new Kind("campfire", 1, 1, false), new Kind("tent_large", 3, 2, true), new Kind("tent_small", 2, 1, true), new Kind("loot", 2, 1, false),
+            new Kind("cart_closed", 2, 1, true), new Kind("cart_open", 2, 1, true), new Kind("shrine_stone", 2, 2, true), new Kind("shrine_stone_lit", 2, 2, true),
+            new Kind("tent_leader", 4, 2, true), new Kind("lookout", 2, 2, true), new Kind("spring_calm", 2, 2, true), new Kind("spring_glow", 2, 2, true)
+        };
+        public static bool TryGet(string art, out Kind kind)
+        {
+            foreach (var k in All) if (k.Art == art) { kind = k; return true; }
+            kind = default; return false;
+        }
+    }
+
     public sealed class MapParseResult
     {
         public readonly FirstMatchMapData Map;
@@ -42,6 +94,10 @@ namespace AshAndIron.Game.Rules
         private readonly MapDeposit[] deposits;
         private readonly MapSource[] sources;
         private readonly int[] counts;
+
+        private MapPlace[] places = new MapPlace[0], areas = new MapPlace[0];
+        private MapProp[] props = new MapProp[0];
+        private bool[] blocked; // AI-521: open ground that scenery closes (a house, a fence); null when the map has none
 
         public readonly string Id, Name, Checksum;
         public readonly int Width, Height;
@@ -66,9 +122,23 @@ namespace AshAndIron.Game.Rules
         public int DepositsOf(ResourceKind resource) { var n = 0; foreach (var d in deposits) if (d.Resource == resource) n++; return n; }
         public int SourceCount => sources.Length;
         public MapSource SourceAt(int index) => sources[index];
+        public int PlaceCount => places.Length;
+        public MapPlace PlaceAt(int index) => places[index];
+        public int AreaCount => areas.Length;
+        public MapPlace AreaAt(int index) => areas[index];
+        public int PropCount => props.Length;
+        public MapProp PropAt(int index) => props[index];
+        public bool TryPlace(string name, out MapPlace place) => Named(places, name, out place);
+        public bool TryArea(string name, out MapPlace area) => Named(areas, name, out area);
+        static bool Named(MapPlace[] list, string name, out MapPlace found)
+        {
+            foreach (var p in list) if (p.Name == name) { found = p; return true; }
+            found = default; return false;
+        }
+        public bool Blocked(int x, int y) => blocked != null && InBounds(x, y) && blocked[y * Width + x];
         public bool Walkable(int x, int y)
         {
-            if (!InBounds(x, y)) return false;
+            if (!InBounds(x, y) || Blocked(x, y)) return false;
             var t = TileAt(x, y);
             return t == MapTile.Grass || t == MapTile.Road || t == MapTile.Bridge;
         }
@@ -104,6 +174,10 @@ namespace AshAndIron.Game.Rules
             var bases = new[] { -1, -1, -1, -1 };
             var sources = new List<MapSource>();
             var deposits = new List<MapDeposit>();
+            var places = new List<MapPlace>();
+            var areas = new List<MapPlace>();
+            var props = new List<MapProp>();
+            bool[] blocked = null;
             var legend = new Dictionary<char, MapTile>
             { { 'g', MapTile.Grass }, { 'r', MapTile.Road }, { 'f', MapTile.Forest }, { 'w', MapTile.Water },
               { 'k', MapTile.Rock }, { 'b', MapTile.Bridge }, { 'm', MapTile.Mine }, { 'q', MapTile.Quarry } };
@@ -157,6 +231,31 @@ namespace AshAndIron.Game.Rules
                             if (x < 0 || y < 0 || x >= width || y >= height) return Fail(at + "deposit outside the grid");
                             deposits.Add(new MapDeposit(res, x, y)); break;
                         }
+                    case "place":
+                    case "area":
+                        {
+                            var area = p[0] == "area"; int w = 1, h = 1;
+                            if (tiles == null) return Fail(at + p[0] + " before size");
+                            if (p.Length != (area ? 6 : 4) || !Int(p[2], out var x) || !Int(p[3], out var y) || (area && (!Int(p[4], out w) || !Int(p[5], out h))))
+                                return Fail(at + "bad " + p[0]);
+                            if (x < 0 || y < 0 || w < 1 || h < 1 || x > width - w || y > height - h) return Fail(at + p[0] + " " + p[1] + " outside the grid");
+                            var list = area ? areas : places;
+                            if (Named(list.ToArray(), p[1], out _)) return Fail(at + p[0] + " " + p[1] + " repeated");
+                            list.Add(new MapPlace(p[1], x, y, w, h)); break;
+                        }
+                    case "block":
+                        {
+                            if (tiles == null) return Fail(at + "block before size");
+                            if (p.Length != 3 || !Int(p[1], out var x) || !Int(p[2], out var y) || x < 0 || y < 0 || x >= width || y >= height) return Fail(at + "bad block");
+                            (blocked ??= new bool[width * height])[y * width + x] = true; break;
+                        }
+                    case "prop":
+                        {
+                            if (tiles == null) return Fail(at + "prop before size");
+                            if (p.Length < 4 || p.Length > 5 || (p.Length == 5 && p[4] != "mirror") || !Int(p[2], out var x) || !Int(p[3], out var y)
+                                || x < 0 || y < 0 || x >= width || y >= height) return Fail(at + "bad prop");
+                            props.Add(new MapProp(p[1], x, y, p.Length == 5)); break;
+                        }
                     default: return Fail(at + "unknown directive '" + p[0] + "'");
                 }
             }
@@ -168,7 +267,9 @@ namespace AshAndIron.Game.Rules
                 var want = d.Resource == ResourceKind.Gold ? MapTile.Mine : d.Resource == ResourceKind.Stone ? MapTile.Quarry : MapTile.Forest;
                 if (tiles[d.Y * width + d.X] != want) return Fail("deposit " + d.Resource + " at " + d.X + "," + d.Y + " is not on a " + want + " tile");
             }
-            return new MapParseResult(new FirstMatchMapData(id, name, declared, width, height, tiles, bases, deposits.ToArray(), sources.ToArray()), null);
+            var map = new FirstMatchMapData(id, name, declared, width, height, tiles, bases, deposits.ToArray(), sources.ToArray());
+            map.places = places.ToArray(); map.areas = areas.ToArray(); map.props = props.ToArray(); map.blocked = blocked;
+            return new MapParseResult(map, null);
         }
 
         private static bool Int(string s, out int v) => int.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out v);

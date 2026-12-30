@@ -47,12 +47,12 @@ namespace AshAndIron.Game
         public static readonly string[] Notes = { "Bigger words in matches and menus.", "Clear: you are light blue, enemies dark orange.", "Calm: no hit flashes, lunges or pulsing.", "Off, low or normal." };
     }
 
-    public struct ComfortLayout { public Rect Panel, Title, Back; public Rect[] Buttons, Notes; public float Bottom; }
+    public struct ComfortLayout { public Rect Panel, Title, Back, EdgeScroll; public Rect[] Buttons, Notes; public float Bottom; }
 
     // Pure layout of the COMFORT page in HUD layout units: four buttons, each with one line about it, and BACK.
     public static class FirstMatchComfortScreen
     {
-        public static ComfortLayout Compute(HudLayout h)
+        public static ComfortLayout Compute(HudLayout h, bool edgeScroll = false)
         {
             var l = new ComfortLayout();
             float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, pad = 16, g = 8;
@@ -68,7 +68,15 @@ namespace AshAndIron.Game
                 l.Notes[i] = new Rect(x + pad, y, w, note); y += note + g;
             }
             l.Back = new Rect(x + pad, y, w, ctl); l.Bottom = l.Panel.yMax;
-            return h.ShortWide && y + ctl + pad > h.Height - h.InsetB ? ComputeWide(h) : l;
+            if (h.ShortWide && y + ctl + pad > h.Height - h.InsetB) l = ComputeWide(h);
+            if (edgeScroll)
+            {
+                var back = l.Back;
+                float width = (back.width - g) * .68f;
+                l.EdgeScroll = new Rect(back.x, back.y, width, back.height);
+                l.Back.xMin = l.EdgeScroll.xMax + g;
+            }
+            return l;
         }
 
         // AI-488: two by two, then BACK, when a short wide window cannot hold the column.

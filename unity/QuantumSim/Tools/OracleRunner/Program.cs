@@ -13,6 +13,12 @@ static class Program
 {
     static int Main(string[] args)
     {
+        try { return Run(args); }
+        catch (Exception e) { Console.Error.WriteLine(e); return 1; }
+    }
+
+    static int Run(string[] args)
+    {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
         string viewOut = null; // AI-249: --view=<file> also writes the IMatchView text of every tick (tick 0 and after each step) for the A/B gate

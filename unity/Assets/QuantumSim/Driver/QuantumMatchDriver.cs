@@ -15,7 +15,7 @@ namespace AshAndIron.QuantumSim.Driver
     using UnityEngine;
     using UnityEngine.Networking;
 
-    public sealed partial class QuantumMatchDriver : IRoomSession, IRematchSession, IRoomHealth
+    public sealed partial class QuantumMatchDriver : IRoomSession, IRematchSession, IRoomHealth, IRoomChoice
     {
         public const string BackendName = "quantum";
 
@@ -35,7 +35,7 @@ namespace AshAndIron.QuantumSim.Driver
         RoomPhase phase;
         RoomSetup setup;
         Func<string, int> heroFor; // AI-459
-        int localHero;
+        string localRace; // AI-515
         RealtimeClient client;
         ConnectionServiceScope scope;
         IMatchView roomView;
@@ -70,6 +70,16 @@ namespace AshAndIron.QuantumSim.Driver
         public bool LocalReady => localReady;
         public bool OpponentReady { get { var r = client?.CurrentRoom; if (r == null) return false; foreach (var p in r.Players.Values) if (!p.IsLocal && !p.IsInactive && ReadyOf(p)) return true; return false; } }
         public RoomSetup Setup => setup;
+        // AI-515
+        public string LocalRace => localRace ?? setup?.RaceFor(LocalRoomSeat);
+        public string OpponentRace { get { if (client?.CurrentRoom == null) return null; var peer = RoomPeer(); return peer == null ? null : PlayerText(peer, RaceProperty); } }
+        public void SetRace(string race)
+        {
+            if (!room || localReady || starting || phase == RoomPhase.Running || phase == RoomPhase.Failed || string.IsNullOrEmpty(race) || race == localRace) return;
+            localRace = race;
+            if (client != null && client.InRoom) client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RaceProperty, race } });
+            Debug.Log("AI515_RACE value=" + race);
+        }
         public int Slot => slot;
         public string Error => error;
         public bool OpponentLeft => opponentLeft;
@@ -144,6 +154,7 @@ namespace AshAndIron.QuantumSim.Driver
             Application.runInBackground = true; // the shared session clock must not stall in a background tab
             stopped = false; room = true; slot = -1; error = ""; opponentLeft = false; connLost = false; mismatch = false; starting = false; localReady = false; announced = false;
             heroFor = r.HeroFor;
+            localRace = string.IsNullOrEmpty(r.Race) ? null : r.Race; // AI-515: a guest brings their own too
             kitRules = r.HeroKitRuleVersion; kitFor = r.HeroKitFor; decodeKit = r.DecodeHeroKit;
             kitStart = previousKits = null;
             ownKitOffer = guestKitAck = null;
@@ -170,7 +181,7 @@ namespace AshAndIron.QuantumSim.Driver
             return true;
         }
 
-        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; if (p == RoomPhase.Starting) startDeadline = Time.realtimeSinceStartup + OpeningStart.Seconds; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " code=" + code + " host=" + (isHost ? 1 : 0)); }
+        void SetPhase(RoomPhase p) { if (phase == p) return; phase = p; if (p == RoomPhase.Starting) startDeadline = Time.realtimeSinceStartup + OpeningStart.Seconds; Debug.Log("AI253A_ROOM_PHASE phase=" + p + " tag=" + RoomCodes.LogTag(code) + " host=" + (isHost ? 1 : 0)); }
         void Fail(string text) { error = text; SetPhase(RoomPhase.Failed); status = text; Debug.LogWarning("AI253A_ROOM_FAILED " + text); }
 
         static string Friendly(Exception e)
@@ -179,7 +190,7 @@ namespace AshAndIron.QuantumSim.Driver
                 return oe.ErrorCode == ErrorCode.GameDoesNotExist ? "No room with that code. Check it and try again." : oe.ErrorCode == ErrorCode.GameFull ? "That room is full." : oe.ErrorCode == ErrorCode.GameClosed ? "That room is closed." : "Could not join the room (" + oe.ErrorCode + ").";
             if (e is DisconnectException || e is OperationTimeoutException) return "Could not reach the game servers. Check your connection.";
             if (e is AuthenticationFailedException) return "The game servers refused the connection.";
-            return "Could not open the room: " + e.Message;
+            return "Could not open the room. Please try again.";
         }
 
         void Subscribe()
@@ -272,12 +283,11 @@ namespace AshAndIron.QuantumSim.Driver
                 }
 
                 if (RoomText(KitRulesProperty) != kitRules) { AbandonStart(KitRulesMismatch); return; }
-                // Standard-only rooms still roll once per room. A custom match keeps both offers.
-                var kept = previousKits?.RematchOffer(1 - LocalRoomSeat);
-                localHero = kept != null ? kept[0] - '0' : heroFor?.Invoke(setup.RaceFor(LocalRoomSeat)) == 1 ? 1 : 0;
+                if (RoundNumber > 0 || localRace == null) localRace = setup.RaceFor(LocalRoomSeat); // AI-515: a rematch keeps each player's race
+                client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RaceProperty, localRace } });
                 client.EventReceived += ObserveRoomEvent;
                 ReadRematchRound();
-                Debug.Log("AI253A_ROOM joined code=" + code + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1
+                Debug.Log("AI253A_ROOM joined tag=" + RoomCodes.LogTag(code) + " host=" + (isHost ? 1 : 0) + " players=" + client.CurrentRoom.PlayerCount + " region=" + client.CurrentRegion + " map=" + setup.Map + " races=" + setup.Race0 + "," + setup.Race1
                     + " round=" + RoundNumber + " visible=" + (client.CurrentRoom.IsVisible ? 1 : 0));
                 SetPhase(RoomPhase.Waiting);
             }
@@ -347,7 +357,12 @@ namespace AshAndIron.QuantumSim.Driver
             if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; SetKitReady(false); } return; }
             if (RoundNumber > 0 && !localReady) SetReady(true);
             if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); AgreeAndStart(); }
-            else SetPhase(RoomPhase.Lobby);
+            else
+            {
+                // AI-515: the host may take READY back and change; the guest then acknowledges the new pair, not the old one.
+                if (!isHost && !OpponentReady && !GoSeen) guestKitAck = null;
+                SetPhase(RoomPhase.Lobby);
+            }
         }
 
         bool CreatorGone()
@@ -415,7 +430,7 @@ namespace AshAndIron.QuantumSim.Driver
             }
             else if (!client.CurrentRoom.CustomProperties.ContainsKey(BegunProperty)) return false;
             roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch, () => lostReason);
-            SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " code=" + code);
+            SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players + " tag=" + RoomCodes.LogTag(code));
             return true;
         }
 
@@ -442,7 +457,7 @@ namespace AshAndIron.QuantumSim.Driver
             nextRound?.Stop(); nextRound = null;
             rematchLifetime?.Cancel(); rematchLifetime?.Dispose(); rematchLifetime = null;
             ReleaseSubscriptions();
-            if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.Message); } runner = null; }
+            if (runner != null) { try { runner.Shutdown(); } catch (Exception e) { Debug.LogWarning("AI250B_SHUTDOWN " + e.GetType().Name); } runner = null; }
             if (client != null) { Depart(client); client = null; } // leaving the room is what tells the other player
             if (room) { phase = RoomPhase.None; roomView = null; }
         }

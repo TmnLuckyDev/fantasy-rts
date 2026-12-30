@@ -123,6 +123,12 @@ namespace AshAndIron.Game
             gameCamera.orthographicSize = AwarenessMinZoom();
             var hall = state.units.Find(u => u.team == FirstMatchRaces.PlayerTeam && u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u));
             var terrain = FirstMatchTerrain.Of(state);
+            if (hall == null && InMission && MissionHome() is { } home) // AI-525: without a base the camera starts at the hero
+            {
+                gameCamera.transform.position = new Vector3(home.x, gameCamera.transform.position.y, home.y - CameraGroundForward);
+                ClampCamera();
+                return;
+            }
             if (hall == null && terrain == null) return;
             int x, y;
             if (hall != null) { x = hall.x; y = hall.y; } else terrain.Base(FirstMatchRaces.PlayerTeam, out x, out y);
@@ -170,7 +176,8 @@ namespace AshAndIron.Game
         }
 
         // The training strip has its own cancel and shows the queue, so the card's CANCEL (n) and "Queue n" are not repeated beside it.
-        bool CardSlotHidden(string id) => id == FirstMatchCommandCard.Cancel && card != null && card.Producer > 0 && TrainStripVisible && MatchView.Supports((int)MatchCommandKind.CancelNewest);
+        bool CardSlotHidden(string id) => MissionHides(id) || // AI-525
+            id == FirstMatchCommandCard.Cancel && card != null && card.Producer > 0 && TrainStripVisible && MatchView.Supports((int)MatchCommandKind.CancelNewest);
         public static string HintWithoutQueue(string hint) => Regex.Replace(hint, @" Queue \d+\.( Now [^%]*%\.)?", "").Trim();
         string CardHint() => card.Producer > 0 && TrainStripVisible ? HintWithoutQueue(card.Hint) : card.Hint;
     }

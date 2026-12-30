@@ -26,6 +26,8 @@ namespace AshAndIron.Game.Rules
 
         public static int Level(int xp) { for (int l = Thresholds.Length; l > 1; l--) if (xp >= Thresholds[l - 1]) return l; return 1; }
 
+        public static int XpFor(int level) => Thresholds[Math.Clamp(level, 1, Thresholds.Length) - 1];
+
         static int Slot(int team, string kind) => team * 2 + (FirstMatchRaces.RoleOf(kind) == Role.Pathfinder ? 1 : 0);
 
         static MatchHeroes Block(MatchState s)
@@ -43,13 +45,27 @@ namespace AshAndIron.Game.Rules
         public static int HpBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * HpPerLevel;
         public static int DamageBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * DamagePerLevel;
 
-        static MatchUnit HeroOf(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+        static MatchUnit FieldHero(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+
+        internal static MatchUnit EmbarkedHero(MatchState s, int team) =>
+            s.ferry?.cargo?.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+
+        // Ownership includes cargo. Field effects still use the hero's on-map presence.
+        public static MatchUnit LivingHero(MatchState s, int team) => FieldHero(s, team) ?? EmbarkedHero(s, team);
 
         static void Gain(MatchState s, MatchUnit hero, int amount)
         {
-            var h = Block(s); h.version = Version; int i = Slot(hero.team, hero.kind), before = Math.Clamp(h.xp[i], 0, MaxXp), after = Math.Min(MaxXp, before + amount);
-            if (after == before) return;
+            var h = Block(s); h.version = Version; int i = Slot(hero.team, hero.kind), before = Math.Clamp(h.xp[i], 0, MaxXp), after = Math.Min(FirstMatchMissions.XpCap(s, hero.team, i & 1), before + amount);
+            if (after <= before) return; // AI-522: a mission may stop a hero at a level
             h.xp[i] = after; int hp = (Level(after) - Level(before)) * HpPerLevel; hero.hp += hp; // match.ts:2008: the level's HP is added to max and to current
+        }
+
+        // AI-526: a mission hands the hero a level (the level's HP comes with it, as after a kill).
+        public static void RaiseTo(MatchState s, MatchUnit hero, int level)
+        {
+            var h = Block(s); h.version = Version; int i = Slot(hero.team, hero.kind), before = Math.Clamp(h.xp[i], 0, MaxXp);
+            if (before >= XpFor(level)) return;
+            h.xp[i] = XpFor(level); hero.hp += (Level(h.xp[i]) - Level(before)) * HpPerLevel;
         }
 
         // Damage() calls this after a hit: the hero that struck gains 3 XP; a hero that was struck or struck starts its 160-tick combat pause.
@@ -63,14 +79,16 @@ namespace AshAndIron.Game.Rules
             {
                 h.recover[attackerTeam] = s.tick + RecoverTicks;
                 var hero = s.units.Find(u => u.team == attackerTeam && u.hp > 0 && u.kind == attackerKind);
-                if (hero != null) Gain(s, hero, HitXp);
+                // A shot can land after its hero boards.
+                hero = hero ?? EmbarkedHero(s, attackerTeam);
+                if (hero != null && hero.kind == attackerKind) Gain(s, hero, HitXp);
             }
         }
 
         // Called when a hit kills `victim`: the team's live hero within 7 cells gains the reward.
         public static void OnKill(MatchState s, int team, MatchUnit victim)
         {
-            var hero = HeroOf(s, team); if (hero == null) return;
+            var hero = FieldHero(s, team); if (hero == null) return;
             int dx = hero.x - victim.x, dy = hero.y - victim.y; if (dx * dx + dy * dy > KillRadiusCells2) return;
             Gain(s, hero, FirstMatchRaces.IsWorker(victim.kind) ? 10 : FirstMatchRaces.Of(victim.kind).IsUnit ? 24 : 36);
         }
@@ -80,10 +98,11 @@ namespace AshAndIron.Game.Rules
         {
             if (s.heroes == null || s.heroes.version == 0 || s.tick % RegenEvery != 0) return;
             var h = Block(s);
-            for (int t = 0; t < 2; t++) if ((h.ready[t] != 0 || h.cry[t] != 0) && HeroOf(s, t) == null) { h.ready[t] = 0; h.cry[t] = 0; } // match.ts keeps the timers on the unit: a replacement starts fresh
+            for (int t = 0; t < 2; t++) if ((h.ready[t] != 0 || h.cry[t] != 0) && LivingHero(s, t) == null) { h.ready[t] = 0; h.cry[t] = 0; } // match.ts keeps the timers on the unit: a replacement starts fresh
             foreach (var u in s.units)
             {
                 if (u.hp <= 0 || !FirstMatchRaces.IsHero(u.kind) || s.tick < h.recover[u.team]) continue;
+                if (FirstMatchMissions.HeldEnemy(s, u)) continue;
                 int max = FirstMatchProgression.MaxHp(s, u); if (u.hp >= max) continue;
                 u.hp = Math.Min(max, u.hp + Math.Max(1, (max * 15 + 500) / 1000));
             }

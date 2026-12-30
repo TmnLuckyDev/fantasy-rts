@@ -92,7 +92,7 @@ namespace AshAndIron.Game
             if (n >= FirstMatchSetup.Maps.Length) Add(r.won, EveryMap);
         }
 
-        public static bool HeroAlive(MatchState s) => FirstMatchSettings.HeroStart(s) && s.units.Exists(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));
+        public static bool HeroAlive(MatchState s) => FirstMatchSettings.HeroStart(s) && FirstMatchHeroes.LivingHero(s, FirstMatchRaces.PlayerTeam) != null;
 
         // Records an ended solo match and says what the result screen shows. Online matches give nothing.
         public static MatchMedals Earn(MedalRecord r, MatchState s, bool online)

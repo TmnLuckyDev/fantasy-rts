@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AshAndIron.Game.Rules;
+using AshAndIron.Game.View;
 using UnityEngine;
 
 namespace AshAndIron.Game
@@ -16,13 +17,13 @@ namespace AshAndIron.Game
         {
             get
             {
-                if (Pick == PickKind.Opponent) return FirstMatchSetup.Offered();
+                if (Pick == PickKind.Opponent || Pick == PickKind.Player) return FirstMatchSetup.Offered();
                 if (Pick != PickKind.Map) return Array.Empty<string>();
                 return pickOnline ? Array.FindAll(FirstMatchSetup.Maps, m => m != FirstMatchSettings.FirstLand) : FirstMatchSetup.Maps;
             }
         }
         // The marked row. Online, a stored First Land marks the map the room would really use.
-        public string PickCurrent => Pick == PickKind.Opponent ? FirstMatchSetup.Opponent(Choice) : pickOnline && MapId == FirstMatchSettings.FirstLand ? FirstMatchSetup.DefaultMap : MapId;
+        public string PickCurrent => Pick == PickKind.Player ? Choice.playerRace : Pick == PickKind.Opponent ? FirstMatchSetup.Opponent(Choice) : pickOnline && MapId == FirstMatchSettings.FirstLand ? FirstMatchSetup.DefaultMap : MapId;
         public bool PickAllowed(string id) => Pick != PickKind.Opponent || FirstMatchSetup.MirrorPlayable || id != Choice.playerRace;
 
         public bool OpenMapPick(float now) => OpenPick(PickKind.Map, OnlineVisible, now);
@@ -38,6 +39,7 @@ namespace AshAndIron.Game
             bool listed = false; foreach (var row in PickRows) if (row == id) listed = true;
             if (!listed || !PickAllowed(id) || !Accept(now)) return false;
             var kind = Pick; Pick = PickKind.None; lockUntil = now + .06f; // a quick PLAY NOW after the choice counts
+            if (kind == PickKind.Player) { if (!(room is IRoomChoice choice) || room.LocalReady || !SelectPlayer(id)) return false; choice.SetRace(id); return true; } // AI-515
             return kind == PickKind.Map ? SelectMap(id) : SelectOpponent(id);
         }
 
@@ -128,7 +130,7 @@ namespace AshAndIron.Game
             var l = FirstMatchPick.Compute(h, Pick, rows.Count, note, styles.Count); var p = l.Panel; var e = Event.current;
             if (e.type == EventType.MouseDown && !p.Contains(e.mousePosition)) { ClosePick(now); e.Use(); return; }
             GUI.DrawTexture(p, Grad("#263237", "#182326", .97f), ScaleMode.StretchToFill); Outline(p, Hex("#C69B68"), 1);
-            Fit(l.Title, map ? FirstMatchPick.MapTitle : FirstMatchPick.OpponentTitle, lobbyHeader);
+            Fit(l.Title, map ? FirstMatchPick.MapTitle : Pick == PickKind.Player ? FirstMatchPick.RaceTitle : FirstMatchPick.OpponentTitle, lobbyHeader);
             string current = PickCurrent; float fu = FirstMatchHud.FontUnits(h.CssScale);
             for (int i = 0; i < rows.Count; i++)
             {

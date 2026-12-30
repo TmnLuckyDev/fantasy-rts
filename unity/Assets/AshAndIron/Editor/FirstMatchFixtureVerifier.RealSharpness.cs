@@ -51,6 +51,8 @@ public static partial class FirstMatchFixtureVerifier
             ("map list", FirstMatchPick.Compute(h, PickKind.Map, 6, false)), ("opponent list", FirstMatchPick.Compute(h, PickKind.Opponent, 5, false, 2)),
             ("hero kit", FirstMatchKitScreen.Compute(h, 3)), ("medals", FirstMatchMedals.ComputeList(h)),
             ("online menu", FirstMatchOnlineMenu.Compute(h)), ("result", FirstMatchResultScreen.Compute(h)),
+            ("campaign list", CampaignLayouts.List(h)), ("campaign brief", CampaignLayouts.Brief(h, 2, 4, true)), ("campaign skills", CampaignLayouts.Brief(h, 2, 4, false, 5)),
+            ("campaign end", CampaignLayouts.End(h, 3, 1, true)),
             ("build list", FirstMatchSheet.Compute(h, SheetKind.Build)), ("hall sheet", FirstMatchSheet.Compute(h, SheetKind.Hall)), ("recruit", FirstMatchRecruit.Layout(h)),
         };
         foreach (OnlineStep step in System.Enum.GetValues(typeof(OnlineStep))) list.Add(("online " + step, FirstMatchOnlineScreen.Compute(h, step)));

@@ -106,7 +106,9 @@ namespace AshAndIron.Game.Rules
         {
             var block = s.abilities; if (block == null || block.version == 0 || block.timers == null || block.timers.Count == 0) return;
             var flying = s.missiles?.list;
-            block.timers.RemoveAll(t => t == null || !s.units.Exists(u => u.id == t.unit && u.hp > 0) && (flying == null || !flying.Exists(m => m != null && m.attacker == t.unit)));
+            block.timers.RemoveAll(t => t == null || !s.units.Exists(u => u.id == t.unit && u.hp > 0)
+                && !(s.ferry?.cargo?.Exists(u => u.id == t.unit && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) ?? false)
+                && (flying == null || !flying.Exists(m => m != null && m.attacker == t.unit)));
         }
 
         // ---- AI-161b: the lasting-effect hooks (Phaser match.ts activeSkill(unit) = tick < abilityActiveUntil, read at the rule) ----
@@ -203,7 +205,7 @@ namespace AshAndIron.Game.Rules
         public static string Mend(MatchState s, MatchUnit caster, Ability a)
         {
             long r2 = (long)a.Radius * a.Radius;
-            var wounded = s.units.FindAll(u => u.team == caster.team && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !FirstMatchRaces.IsShip(u.kind) && u.hp < FirstMatchProgression.MaxHp(s, u) && Px2(caster, u) <= r2);
+            var wounded = s.units.FindAll(u => u.team == caster.team && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !FirstMatchRaces.IsShip(u.kind) && u.hp < FirstMatchProgression.MaxHp(s, u) && Px2(caster, u) <= r2 && !FirstMatchMissions.HeldEnemy(s, u));
             if (wounded.Count == 0) return NoWounded;
             wounded.Sort((x, y) => { int c = ((long)x.hp * FirstMatchProgression.MaxHp(s, y)).CompareTo((long)y.hp * FirstMatchProgression.MaxHp(s, x)); return c != 0 ? c : x.id.CompareTo(y.id); });
             for (int i = 0; i < wounded.Count && i < MaxTargets; i++) { var u = wounded[i]; u.hp = Math.Min(FirstMatchProgression.MaxHp(s, u), u.hp + a.Bonus); }

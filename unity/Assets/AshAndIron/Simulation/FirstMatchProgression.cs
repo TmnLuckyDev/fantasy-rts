@@ -201,7 +201,7 @@ namespace AshAndIron.Game.Rules
         {
             if (u == null) return 0;
             var row = FirstMatchRaces.Of(u.kind);
-            return row.IsUnit ? row.Hp + VitalityBonus(s, u.team, u.kind) + FirstMatchHeroes.HpBonus(s, u.team, u.kind) : FirstMatchWalls.MaxHp(s, u); // AI-123: wall and tower levels
+            return row.IsUnit ? row.Hp + VitalityBonus(s, u.team, u.kind) + FirstMatchHeroes.HpBonus(s, u.team, u.kind) + FirstMatchMissions.ExtraHp(s, u) : FirstMatchWalls.MaxHp(s, u); // AI-123: wall and tower levels
         }
 
         // D-130-05b superseded: Troop Speed +5% per level as an integer movement accrual. A walker earns one extra movement tick on
@@ -237,6 +237,7 @@ namespace AshAndIron.Game.Rules
             if (!Enabled(s)) return Off;
             int level = HallLevel(s, team); if (level >= MaxHallLevel) return AtMax;
             if (Read(s).hallLeft[team] > 0) return Busy;
+            if (!FirstMatchMissions.HallOpen(s, team, level + 1)) return FirstMatchMissions.Locked; // AI-527
             foreach (var role in HallRequires[level + 1]) if (!HasReady(s, team, role)) return Missing;
             for (int r = 0; r < 3; r++) if (s.bank[team * 3 + r] < HallCost[level + 1, r]) return r == 0 ? NeedGold : r == 1 ? NeedWood : NeedStone;
             return "";
@@ -265,6 +266,7 @@ namespace AshAndIron.Game.Rules
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return Ended;
             if (!IsLine(line)) return Unknown;
             if (line == Fortress && FirstMatchRaces.RaceOf(s, team) != FirstMatchRaces.Dwarf) return NotRace; // AI-161d: match.ts:1106
+            if (!FirstMatchMissions.ResearchOpen(s, team, line)) return FirstMatchMissions.Locked; // AI-527
             var b = s.buildings.Find(v => v.id == buildingId && v.team == team && v.hp > 0);
             if (b == null || FirstMatchRaces.RoleOf(b.kind) != SiteRole(line)) return NoSite;
             if (b.order != "Ready") return Unfinished;
@@ -287,6 +289,7 @@ namespace AshAndIron.Game.Rules
             int level = HallLevel(s, team);
             switch (reason)
             {
+                case FirstMatchMissions.Locked: return FirstMatchMissions.LockedNotice;
                 case Ended: return "Match ended. Tap NEW to start another match.";
                 case NoHall: return "There is no " + hall + ".";
                 case Off: return hall + " tiers are off in this match.";
@@ -392,16 +395,17 @@ namespace AshAndIron.Game.Rules
             var list = new List<string>(); string race = FirstMatchRaces.RaceOf(s, team);
             foreach (Role role in new[] { Role.Barracks, Role.Farm, Role.Smithy, Role.Range, Role.Tower })
             {
-                string kind = FirstMatchRaces.Kind(race, role); if (BuildingTier(kind) != level) continue;
+                string kind = FirstMatchRaces.Kind(race, role); if (BuildingTier(kind) != level || !FirstMatchMissions.BuildOpen(s, team, kind)) continue; // AI-527
                 list.Add(kind);
             }
             foreach (Role role in new[] { Role.Worker, Role.Scout, Role.Blade, Role.Polearm, Role.Ranged, Role.Marksman })
             {
                 string kind = FirstMatchRaces.Kind(race, role), producer = FirstMatchRaces.Kind(race, FirstMatchRaces.Of(kind).Producer ?? Role.Headquarters);
+                if (!FirstMatchMissions.TrainOpen(s, team, kind)) continue; // AI-527
                 if (FirstMatchRaces.IsHeadquarters(producer) ? level == 1 : BuildingTier(producer) == level) list.Add(kind);
             }
             int lo = level == 1 ? 1 : level == 2 ? 2 : 4, hi = level == 1 ? 1 : level == 2 ? 3 : 5;
-            foreach (var line in LineIds) list.Add(Short(line) + " " + (lo == hi ? lo.ToString() : lo + "/" + hi));
+            foreach (var line in LineIds) if (FirstMatchMissions.ResearchOpen(s, team, line)) list.Add(Short(line) + " " + (lo == hi ? lo.ToString() : lo + "/" + hi));
             return list.ToArray();
         }
 

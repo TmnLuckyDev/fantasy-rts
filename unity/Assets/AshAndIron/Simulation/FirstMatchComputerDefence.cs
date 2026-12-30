@@ -44,7 +44,7 @@ namespace AshAndIron.Game.Rules
             var builder = DefenceBuilder(s, workers);
             string tower = FirstMatchRaces.Kind(race, Role.Tower);
             int towers = Standing(s, Role.Tower);
-            if (towers < TowerCap(s) && FirstMatchProgression.BuildError(s, team, tower) == "" && CanPay(s, tower))
+            if (towers < TowerCap(s) && CanBuild(s, tower) && FirstMatchProgression.BuildError(s, team, tower) == "" && CanPay(s, tower))
                 foreach (var a in TowerAnchors(s, terrain, hall))
                 {
                     if (Covered(s, a)) continue;
@@ -53,7 +53,7 @@ namespace AshAndIron.Game.Rules
                 }
             if (towers == 0 || Standing(s, Role.Wall) >= WallCap(s)) return;
             string wall = FirstMatchRaces.Kind(race, Role.Wall);
-            if (!CanPay(s, wall)) return;
+            if (!CanBuild(s, wall) || !CanPay(s, wall)) return;
             foreach (var c in WallCells(s, terrain, hall))
                 if (FirstMatchWalls.SiteError(s, c.x, c.y) == "" && Place(s, terrain, builder, wall, c.x, c.y)) return;
         }
@@ -217,9 +217,9 @@ namespace AshAndIron.Game.Rules
             const int team = FirstMatchRaces.ComputerTeam;
             if (!Fortifies(s) || s.bank[team * 3 + 1] < RepairBank || s.bank[team * 3 + 2] < RepairBank) return;
             if (workers.Exists(w => w.order == FirstMatchSimulation.RepairOrder) || Intruder(s, hall) != null) return;
-            MatchUnit site = hall.hp < FirstMatchSimulation.RepairMaxHp(s, hall) ? hall : null;
+            MatchUnit site = hall.hp < FirstMatchSimulation.RepairMaxHp(s, hall) && UsesBuilding(s, hall) ? hall : null;
             foreach (var b in s.buildings)
-                if (b.team == team && b.hp > 0 && b.order == "Ready" && b.hp < FirstMatchSimulation.RepairMaxHp(s, b) && (site == null || (FirstMatchRaces.RoleOf(b.kind) == Role.Tower && FirstMatchRaces.RoleOf(site.kind) != Role.Tower))) site = b;
+                if (b.team == team && b.hp > 0 && b.order == "Ready" && b.hp < FirstMatchSimulation.RepairMaxHp(s, b) && UsesBuilding(s, b) && (site == null || (FirstMatchRaces.RoleOf(b.kind) == Role.Tower && FirstMatchRaces.RoleOf(site.kind) != Role.Tower))) site = b;
             if (site == null) return;
             var hand = workers.Find(w => w.order == "Gather" && w.resource == 0) ?? workers.Find(w => w.order == "Gather");
             if (hand != null) FirstMatchSimulation.TryRepair(s, team, new[] { hand.id }, site.id, out _);

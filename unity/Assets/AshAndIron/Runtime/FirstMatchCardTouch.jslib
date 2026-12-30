@@ -4,6 +4,22 @@ mergeInto(LibraryManager.library, {
     return Module.devicePixelRatio || window.devicePixelRatio || 1;
   },
 
+  AshAndIronHasEdgeMouse: function () {
+    var mouse = Module.ashAndIronEdgeMouse;
+    return (mouse && mouse.hasMouse) || window.matchMedia('(any-pointer: fine)').matches ? 1 : 0;
+  },
+
+  AshAndIronReadEdgeMouse: function (x, y) {
+    var mouse = Module.ashAndIronEdgeMouse;
+    if (!mouse || !mouse.inside || !document.hasFocus() || document.visibilityState !== 'visible') return 0;
+    var rect = Module.canvas.getBoundingClientRect();
+    if (mouse.x < rect.left || mouse.x >= rect.right || mouse.y < rect.top || mouse.y >= rect.bottom) return 0;
+    if (document.elementFromPoint(mouse.x, mouse.y) !== Module.canvas) return 0;
+    HEAPF32[x >> 2] = (mouse.x - rect.left) / rect.width;
+    HEAPF32[y >> 2] = (mouse.y - rect.top) / rect.height;
+    return mouse.generation;
+  },
+
   AshAndIronBindCardTouch: function (callback) {
     var canvas = Module.canvas;
     var owned = null;
@@ -42,8 +58,35 @@ mergeInto(LibraryManager.library, {
 
     var types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
     types.forEach(function (type) { canvas.addEventListener(type, receive, options); });
+
+    // Pointer events preserve the device type even when a touch also produces compatibility mouse events.
+    var edgeMouse = Module.ashAndIronEdgeMouse = { inside: false, hasMouse: false, generation: 1, x: 0, y: 0 };
+    function clearEdgeMouse() {
+      edgeMouse.inside = false;
+      edgeMouse.generation++;
+    }
+    function updateEdgeMouse(event) {
+      if (event.pointerType !== 'mouse') {
+        clearEdgeMouse();
+        return;
+      }
+      edgeMouse.hasMouse = edgeMouse.inside = true;
+      edgeMouse.x = event.clientX;
+      edgeMouse.y = event.clientY;
+    }
+    var trackEdge = ['pointerenter', 'pointermove', 'pointerdown'];
+    var clearEdge = ['pointerleave', 'pointercancel'];
+    trackEdge.forEach(function (type) { canvas.addEventListener(type, updateEdgeMouse); });
+    clearEdge.forEach(function (type) { canvas.addEventListener(type, clearEdgeMouse); });
+    window.addEventListener('blur', clearEdgeMouse);
+    document.addEventListener('visibilitychange', clearEdgeMouse);
     Module.ashAndIronUnbindCardTouch = function () {
       types.forEach(function (type) { canvas.removeEventListener(type, receive, options); });
+      trackEdge.forEach(function (type) { canvas.removeEventListener(type, updateEdgeMouse); });
+      clearEdge.forEach(function (type) { canvas.removeEventListener(type, clearEdgeMouse); });
+      window.removeEventListener('blur', clearEdgeMouse);
+      document.removeEventListener('visibilitychange', clearEdgeMouse);
+      delete Module.ashAndIronEdgeMouse;
     };
   },
 

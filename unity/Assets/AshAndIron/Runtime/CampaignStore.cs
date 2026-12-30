@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using AshAndIron.Game.Rules;
+using UnityEngine;
+
+namespace AshAndIron.Game
+{
+    // AI-523: the campaign's progress record and the mission's own save slot.
+    [Serializable]
+    public sealed class CampaignHero
+    {
+        public int xp;
+        public int[] skills = new int[0]; // learned SkillDef ids; AI-535: id + Rank2Order as well for a skill at rank 2
+    }
+
+    [Serializable]
+    public sealed class CampaignMissionRecord
+    {
+        public string id;
+        public int stars;                                  // 1..3, best kept
+        public CampaignHero[] heroes = new CampaignHero[0]; // at the end of the won mission: [0] Vanguard, [1] Pathfinder
+    }
+
+    [Serializable]
+    public sealed class CampaignRecord
+    {
+        public int version = FirstMatchCampaign.Version;
+        public List<CampaignMissionRecord> missions = new List<CampaignMissionRecord>(); // won missions only
+        public CampaignMissionRecord Of(string id) => missions.Find(m => m.id == id);
+        public int Stars(string id) => Of(id)?.stars ?? 0;
+    }
+
+    // `missions` is the campaign order; null = FirstMatchMissions.All.
+    public static class FirstMatchCampaign
+    {
+        public const int Version = 1;
+        public const bool CarryHeroes = true; // the one switch: false = every mission starts its heroes at its own level
+        public const string Key = "AshAndIron.Campaign", CorruptKey = "AshAndIron.Campaign.corrupt";
+
+        // Missing or damaged data reads as an empty record; damaged text is kept aside. A newer record is read as far as
+        // possible and never written over.
+        public static CampaignRecord Load(ISetupStore store)
+        {
+            var raw = store.Get(Key, ""); CampaignRecord r = null;
+            if (!string.IsNullOrEmpty(raw))
+            {
+                try { r = new CampaignRecord { version = 0 }; JsonUtility.FromJsonOverwrite(raw, r); } catch { r = null; }
+                if (r == null || r.version < 1) { store.Set(CorruptKey, raw); r = null; }
+            }
+            if (r == null) return new CampaignRecord();
+            var clean = new List<CampaignMissionRecord>();
+            if (r.missions != null)
+                foreach (var m in r.missions)
+                {
+                    if (m == null || string.IsNullOrEmpty(m.id) || m.stars < 1 || clean.Exists(x => x.id == m.id)) continue;
+                    m.stars = Math.Min(m.stars, 3); m.heroes = Pair(m.heroes); clean.Add(m);
+                }
+            r.missions = clean;
+            return r;
+        }
+
+        public static void Save(ISetupStore store, CampaignRecord r) { if (r.version <= Version) store.Set(Key, JsonUtility.ToJson(r)); }
+
+        // One for the win, one for the optional goal, one for both within the mission's target time.
+        public static int StarsFor(MatchState s)
+        {
+            var d = FirstMatchMissions.Of(s);
+            if (d == null || s.outcome != "Victory") return 0;
+            int optional = 0, done = 0;
+            for (int i = 0; i < d.goals.Length; i++)
+                if (d.goals[i].optional) { optional++; if (s.mission.goals[i] == (int)MissionGoalState.Done) done++; }
+            if (optional == 0 || done < optional) return 1;
+            return d.targetTicks <= 0 || s.tick <= d.targetTicks ? 3 : 2;
+        }
+
+        public static int Record(CampaignRecord r, MatchState s, IReadOnlyList<MissionDef> missions = null)
+        {
+            int stars = StarsFor(s);
+            if (stars == 0) return 0;
+            var id = s.mission.id;
+            var start = StartHeroes(r, id, missions);
+            var entry = r.Of(id);
+            if (entry == null) r.missions.Add(entry = new CampaignMissionRecord { id = id });
+            entry.stars = Math.Max(entry.stars, stars);
+            entry.heroes = Pair(entry.heroes);
+            var kit = s.kits != null && s.kits.version != 0 ? FirstMatchKits.Table.Hero(s.kits.hero[0]) : null;
+            for (int slot = 0; slot < 2; slot++)
+            {
+                // What the hero brought is never lost: a mission's level limit or an absent hero keeps it.
+                var end = new CampaignHero { xp = Math.Max(start[slot].xp, s.heroes?.xp != null && slot < s.heroes.xp.Length ? s.heroes.xp[slot] : 0), skills = entry.heroes[slot].skills.Length > 0 ? entry.heroes[slot].skills : start[slot].skills };
+                if (kit != null && slot == (kit.Role == (int)Role.Pathfinder ? 1 : 0))
+                {
+                    // A mission may use a smaller kit or a lower level cap. Keep the skills brought in.
+                    var learned = new List<int>(start[slot].skills);
+                    for (int i = 0; i < 2 * FirstMatchKits.Slots; i++) // AI-535: the upper bits are rank 2
+                        if ((s.kits.learned[0] & 1 << i) != 0 && s.kits.skill[i % FirstMatchKits.Slots] != 0)
+                        {
+                            int skill = s.kits.skill[i % FirstMatchKits.Slots] + (i < FirstMatchKits.Slots ? 0 : FirstMatchKits.Rank2Order);
+                            if (!learned.Contains(skill)) learned.Add(skill);
+                        }
+                    end.skills = learned.ToArray();
+                }
+                var best = entry.heroes[slot]; // a weaker replay changes nothing: less XP, or the same XP with fewer skills learned
+                if (end.xp > best.xp || (end.xp == best.xp && end.skills.Length >= best.skills.Length)) entry.heroes[slot] = end;
+            }
+            return stars;
+        }
+
+        public static string Next(CampaignRecord r, IReadOnlyList<MissionDef> missions = null)
+        {
+            foreach (var d in missions ?? FirstMatchMissions.All) if (r.Stars(d.id) == 0) return d.id;
+            return null;
+        }
+
+        public static bool Unlocked(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null)
+        {
+            var list = missions ?? FirstMatchMissions.All; int at = At(list, id);
+            return at >= 0 && (at == 0 || r.Stars(id) > 0 || r.Stars(list[at - 1].id) > 0);
+        }
+
+        // What the heroes bring into a mission: the end of the nearest earlier mission that is won, never a sum and never
+        // anything from this or a later mission. So replays cannot stack.
+        public static CampaignHero[] StartHeroes(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null, bool carry = CarryHeroes)
+        {
+            var list = missions ?? FirstMatchMissions.All;
+            if (carry)
+                for (int i = At(list, id) - 1; i >= 0; i--)
+                {
+                    var won = r.Of(list[i].id);
+                    if (won != null) return Pair(won.heroes);
+                }
+            return Pair(null);
+        }
+
+        // `picks`: the kit skill ids chosen on the start page (FirstMatchMissions.KitChoices), null = the mission's default.
+        // `difficulty`: null keeps the mission's own (AI-537: it decides which units are there, so it is given here, not set afterwards).
+        public static MatchState Start(CampaignRecord r, string id, IReadOnlyList<MissionDef> missions = null, int[] picks = null, string difficulty = null)
+        {
+            var heroes = StartHeroes(r, id, missions);
+            var learned = new List<int>(heroes[0].skills); learned.AddRange(heroes[1].skills); // AI-528: ids are per hero
+            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty);
+        }
+
+        static int At(IReadOnlyList<MissionDef> list, string id)
+        {
+            for (int i = 0; i < list.Count; i++) if (list[i].id == id) return i;
+            return -1;
+        }
+
+        // A clean copy with exactly the two heroes.
+        static CampaignHero[] Pair(CampaignHero[] from)
+        {
+            var two = new CampaignHero[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var h = from != null && i < from.Length ? from[i] : null;
+                two[i] = new CampaignHero { xp = Math.Max(0, Math.Min(FirstMatchHeroes.MaxXp, h?.xp ?? 0)), skills = h?.skills == null ? new int[0] : (int[])h.skills.Clone() };
+            }
+            return two;
+        }
+    }
+
+    public enum CampaignSaveState { None, Ready, Changed, Damaged }
+
+    public readonly struct CampaignSaveInfo
+    {
+        public readonly CampaignSaveState State;
+        public readonly string MissionId, Reason; // Reason: "" when None or Ready, else a line the menu can show
+        public bool CanResume => State == CampaignSaveState.Ready;
+        public CampaignSaveInfo(CampaignSaveState state, string missionId = "", string reason = "") { State = state; MissionId = missionId; Reason = reason; }
+    }
+
+    // Every method takes the skirmish save path (the runtime's SavePath). A running mission autosaves with
+    // MatchSaveStore.Save(CampaignSave.PathFor(path), state), or Write.
+    public static class CampaignSave
+    {
+        public const string ChangedReason = "This mission has changed since you saved. Start it again.",
+            GoneReason = "The saved mission is no longer in the game.", DamagedReason = "The saved mission could not be read. Start it again.";
+
+        public static string PathFor(string skirmishPath) => skirmishPath + MatchSaveStore.MissionSuffix;
+        public static void Write(string skirmishPath, MatchState state, Action beforeFlush = null) => MatchSaveStore.Save(PathFor(skirmishPath), state, beforeFlush);
+
+        // Reads only. Ready: TryLoad will resume it. An ended mission is None.
+        public static CampaignSaveInfo Read(string skirmishPath)
+        {
+            var path = PathFor(skirmishPath);
+            if (!MatchSaveStore.HasAny(path)) return new CampaignSaveInfo(CampaignSaveState.None);
+            var current = Inspect(MatchSaveStore.Stored(path, false));
+            if (current.State != CampaignSaveState.Damaged) return current;
+            var previous = Inspect(MatchSaveStore.Stored(path, true)); // MatchSaveStore.TryLoad falls back to it
+            return previous.State == CampaignSaveState.Ready ? previous : current;
+        }
+
+        static CampaignSaveInfo Inspect(string text)
+        {
+            var damaged = new CampaignSaveInfo(CampaignSaveState.Damaged, "", DamagedReason);
+            try
+            {
+                var s = string.IsNullOrEmpty(text) ? null : MatchSaveStore.Parse(text);
+                if (s == null || !FirstMatchMissions.Is(s)) return damaged;
+                var id = s.mission.id;
+                if (!FirstMatchMissions.Fits(s.mission)) return new CampaignSaveInfo(CampaignSaveState.Changed, id, FirstMatchMissions.Get(id) == null ? GoneReason : ChangedReason);
+                if (!MatchSaveStore.IsValid(s)) return damaged;
+                return s.outcome.Length > 0 ? new CampaignSaveInfo(CampaignSaveState.None, id) : new CampaignSaveInfo(CampaignSaveState.Ready, id);
+            }
+            catch { return damaged; }
+        }
+
+        public static bool TryLoad(string skirmishPath, out MatchState state, out CampaignSaveInfo info)
+        {
+            state = null; info = Read(skirmishPath);
+            return info.CanResume && MatchSaveStore.TryLoad(PathFor(skirmishPath), out state, out _);
+        }
+
+        // Before a mission starts (so no other mission's older generation stays) and after it ends.
+        public static void Clear(string skirmishPath) => MatchSaveStore.DeleteMission(PathFor(skirmishPath));
+    }
+}

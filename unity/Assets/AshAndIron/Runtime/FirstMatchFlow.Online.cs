@@ -47,7 +47,7 @@ namespace AshAndIron.Game
 
         bool CanEditFailedJoin => room != null && !room.IsHost && room.Phase == RoomPhase.Failed;
 
-        void LeaveRoom() { if (room != null) { try { room.Stop(); } catch (System.Exception e) { Debug.LogWarning("AI253A_LEAVE " + e.Message); } } room = null; onlineNote = ""; }
+        void LeaveRoom() { if (room != null) { try { room.Stop(); } catch (System.Exception e) { Debug.LogWarning("AI253A_LEAVE " + e.GetType().Name); } } room = null; onlineNote = ""; }
 
         bool OpenRoom(MatchSessionRequest req)
         {
@@ -58,8 +58,8 @@ namespace AshAndIron.Game
             var s = MatchBackends.Create(OnlineBackend) as IRoomSession;
             if (s == null) { onlineNote = "Online matches are not available in this build."; return false; }
             if (!s.Start(req)) { onlineNote = s.Status.Length > 0 ? s.Status : "Could not open the room."; return false; }
-            room = s; onlineStep = OnlineStep.Room; onlineNote = "";
-            Debug.Log("AI253A_ROOM_CODE code=" + s.RoomCode + " role=" + (s.IsHost ? "host" : "guest")); // the same text the screen shows
+            room = s; onlineStep = OnlineStep.Room; onlineNote = ""; roomRolls.Clear();
+            Debug.Log("AI253A_ROOM_CODE tag=" + RoomCodes.LogTag(s.RoomCode) + " role=" + (s.IsHost ? "host" : "guest"));
             return true;
         }
 
@@ -70,7 +70,7 @@ namespace AshAndIron.Game
             if (MapId == FirstMatchSettings.FirstLand) st = FirstMatchSetup.SettingsForMap(st.map, Settings, bankOverrides); // AI-428: the host's own bank and cap follow
             onlineNote = FirstMatchSettings.Validate(st, out _);
             if (onlineNote.Length > 0) return false;
-            if (!OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting, HeroFor = ResolveHero })) return false;
+            if (!OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = "", Map = st.map, Race = Choice.playerRace, Opponent = FirstMatchSetup.Opponent(Choice), Difficulty = Choice.difficulty, PopulationCap = st.populationCap, Starting = st.starting, HeroFor = RoomHero })) return false;
             // The room plays the PvP ruleset (D-267): an offline choice of Hall tiers or deposit limits must not stop anyone from hosting.
             if (st.progression || System.Array.Exists(st.stock, n => n != 0) || System.Array.Exists(st.workers, n => n != 0))
                 onlineNote = "Online has its own rules for Hall tiers and resource sites.";
@@ -82,7 +82,29 @@ namespace AshAndIron.Game
             if (!RoomCodes.Valid(joinCode)) { onlineNote = "A room code has " + RoomCodes.Length + " characters."; return false; }
             if (!Accept(now)) return false;
             InviteLink.ClearAddress(); // AI-509: a reload must not try the link again
-            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = joinCode, HeroFor = ResolveHero });
+            return OpenRoom(new MatchSessionRequest { Mode = MatchSessionMode.Room, RoomCode = joinCode, Race = Choice.playerRace, HeroFor = RoomHero });
+        }
+
+        // AI-515: the room asks at each READY. A chosen hero is itself; PICK FOR ME keeps its roll per race while this room lasts.
+        readonly System.Collections.Generic.Dictionary<string, int> roomRolls = new System.Collections.Generic.Dictionary<string, int>();
+        public int RoomHero(string race)
+        {
+            if (HeroChoice(race) != PickForMe) return HeroChoice(race);
+            if (!roomRolls.TryGetValue(race, out var roll)) roomRolls[race] = roll = ResolveHero(race);
+            return roll;
+        }
+        // Race and hero can be changed on the room page until READY.
+        public bool RoomChoiceOpen => OnlineVisible && onlineStep == OnlineStep.Room && room is IRoomChoice && !room.LocalReady &&
+            (room.Phase == RoomPhase.Connecting || room.Phase == RoomPhase.Waiting || room.Phase == RoomPhase.Lobby);
+        public bool OpenRoomRace(float now) => RoomChoiceOpen && OpenPick(PickKind.Player, true, now);
+        public bool OpenRoomHero(float now) => RoomChoiceOpen && OpenHero(now);
+        // The line under the code: the two races in seat order, the other one as far as it is known.
+        public static string RoomSummary(IRoomSession r, RoomSetup s)
+        {
+            int seat = r.IsHost ? 0 : 1; var choice = r as IRoomChoice;
+            string mine = choice?.LocalRace ?? s.RaceFor(seat), theirs = choice == null ? s.RaceFor(1 - seat) : choice.OpponentRace;
+            string a = FirstMatchRaces.FactionName(mine), b = theirs != null && FirstMatchRaces.IsRace(theirs) ? FirstMatchRaces.FactionName(theirs) : "your friend";
+            return (seat == 0 ? a + " vs " + b : b + " vs " + a) + "  ·  " + FirstMatchSetup.ShortName(s.Map) + "  ·  " + r.Players + "/2 in the room";
         }
 
         public void AddJoinChar(string s) { joinCode = RoomCodes.Normalize(joinCode + s); onlineNote = ""; }
@@ -91,6 +113,7 @@ namespace AshAndIron.Game
         // Every frame, before the lobby blocks the match: drive the session while we are in the lobby, and launch when it is running with a seat.
         public void OnlineUpdate(float dt)
         {
+            PollInviteAddress();
             if (room == null || !OnlineVisible) return;
             room.Update(dt);
             if (room.Phase == RoomPhase.Running && room.Slot >= 0)
@@ -109,6 +132,7 @@ namespace AshAndIron.Game
             // The lobby always sends a positive cap and the full starting bank.
             if (s.Cap > 0 || s.Gold > 0 || s.Wood > 0 || s.Stone > 0) m.starting = new[] { s.Gold, s.Wood, s.Stone };
             var heroes = s.Heroes; // AI-459: both players' heroes, this seat's first
+            roomRolls.Clear(); HeroVisible = false; KitHero = NoKit; Pick = PickKind.None; // AI-515: a picker left open goes with the lobby
             m.heroes = heroes != null && heroes.Length == 2 ? new[] { heroes[slot], heroes[1 - slot] } : new[] { 0, 0 };
             var oldChoice = Choice; bool oldMirror = FirstMatchSetup.MirrorPlayable;
             Choice = new MatchSetup { playerRace = s.RaceFor(slot), opponentRace = s.OtherRaceFor(slot), difficulty = oldChoice.difficulty, computerStyle = oldChoice.computerStyle }; // AI-136: online has no computer
@@ -177,19 +201,37 @@ namespace AshAndIron.Game
             if (r == null) { onlineStep = OnlineStep.Menu; return; }
             bool host = r.IsHost, failed = r.Phase == RoomPhase.Failed;
             GUI.Label(l.Title, failed ? "Room unavailable" : host ? "Your room" : "Room joined", lobbyHeader);
-            Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(r.RoomCode, RoomCodes.Length), codeStyle);
+            Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); Fit(new Rect(l.Code.x + 6, l.Code.y, l.Code.width - 12, l.Code.height), FirstMatchOnlineScreen.Spaced(r.RoomCode, RoomCodes.Length), codeStyle); // AI-515: inside its frame at 320 wide
             var link = host && !failed ? InviteLink.Build(Application.absoluteURL, r.RoomCode) : "";
             if (link.Length > 0) DrawShare(l.Copy, link, r.RoomCode, r.Phase == RoomPhase.Waiting); // AI-509: the host sends a link
             else if (Btn(l.Copy, copiedUntil > Time.unscaledTime ? "COPIED" : "COPY", lobbySecondary)) { Clipboard.Copy(r.RoomCode); copiedUntil = Time.unscaledTime + 2f; Debug.Log("AI253A_LOBBY action=copy"); }
             var s = r.Setup;
-            if (s != null) GUI.Label(l.Summary, FirstMatchRaces.FactionName(s.Race0) + " vs " + FirstMatchRaces.FactionName(s.Race1) + "  ·  " + FirstMatchSetup.ShortName(s.Map) + "  ·  " + r.Players + "/2 in the room", info2);
+            if (s != null) { var line = RoomSummary(r, s); int was = ShrinkToHeight(l.Summary, line, info2); GUI.Label(l.Summary, line, info2); info2.fontSize = was; }
             GUI.Label(l.Status, FirstMatchOnlineScreen.StatusLine(r.Phase, host, r.Players, r.LocalReady, r.OpponentReady, r.Error), failed ? errorStyle : cardBlurb);
             bool canReady = r.Phase == RoomPhase.Lobby;
+            if (!failed && r is IRoomChoice mine)
+            {
+                var race = mine.LocalRace ?? Choice.playerRace; bool open = RoomChoiceOpen; int pick = HeroChoice(race);
+                if (ChoiceButton(l.Race, open ? "YOUR RACE" : "LOCKED", FirstMatchSetup.Name(race), open)) OpenRoomRace(now);
+                if (ChoiceButton(l.Hero, open ? "HERO & SKILLS" : "LOCKED", pick == PickForMe ? "Pick for me" : FirstMatchSetupScreen.HeroShortName(race, pick), open)) OpenRoomHero(now);
+            }
             if (failed && fromLink) { if (Btn(l.Primary, "MAIN MENU", lobbyPrimary, true) && Accept(now)) { CloseLinkPage(); return; } } // AI-509: a dead link is one tap from the menu
             else { bool tap = Btn(l.Primary, r.LocalReady ? "NOT READY" : "READY", canReady ? lobbyPrimary : lobbyDisabled, canReady); if (tap && canReady && Accept(now)) r.SetReady(!r.LocalReady); }
             if (Btn(l.Secondary, CanEditFailedJoin ? "EDIT CODE" : "CANCEL", lobbySecondary)) OnlineBack();
         }
         float copiedUntil;
+
+        // A button with a small caption over the choice; dim and dead once READY has locked it.
+        bool ChoiceButton(Rect r, string caption, string value, bool open)
+        {
+            GUI.DrawTexture(r, Grad(DarkFill, "#1D282B"), ScaleMode.StretchToFill); Outline(r, open ? Hex("#EFBD71") : Hex("#5A4C38"), 1);
+            var old = GUI.color; if (!open) GUI.color = new Color(1, 1, 1, .55f);
+            float half = (r.height - 4) * .5f;
+            Fit(new Rect(r.x + 4, r.y + 2, r.width - 8, half), caption, cardState);
+            var align = lobbySecondary.alignment; Fit(new Rect(r.x + 4, r.y + 2 + half, r.width - 8, half), value, lobbySecondary); lobbySecondary.alignment = align;
+            GUI.color = old;
+            return open && GUI.Button(r, GUIContent.none, plain);
+        }
     }
 
     // COPY: the system clipboard. In the browser GUIUtility.systemCopyBuffer is unreliable, so a one-line jslib (Plugins/WebGL/AshClipboard.jslib) writes it inside the click.

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum SheetKind { None, Hall, Research, Build, Recruit }
+    public enum SheetKind { None, Hall, Research, Build, Recruit, Skills }
 
     public struct SheetLayout
     {
@@ -30,6 +30,24 @@ namespace AshAndIron.Game
             for (int i = 0; i < BuildTiles; i++) k[i] = FirstMatchRaces.Kind(race, BuildRoles[i]);
             return k;
         }
+        // AI-527: in a mission only the open buildings, then the next one to come; elsewhere all of them. `Tiles` follows for the layout
+        // (set when the sheet opens and is drawn).
+        public static int Tiles = BuildTiles;
+        public static string[] ShownKinds(MatchState s)
+        {
+            var all = BuildKinds(FirstMatchRaces.RaceOf(s, FirstMatchRaces.PlayerTeam));
+            return !FirstMatchMissions.Is(s) ? all : Shown(s, all, d => d.buildings);
+        }
+        public static string[] ShownLines(MatchState s) => !FirstMatchMissions.Is(s) ? FirstMatchProgression.LineIds : Shown(s, FirstMatchProgression.LineIds, d => d.research);
+        static string[] Shown(MatchState s, string[] panel, Func<MissionDef, string[]> list)
+        {
+            var shown = new List<string>();
+            foreach (var id in panel) if (FirstMatchMissions.Open(s, FirstMatchRaces.PlayerTeam, list, id)) shown.Add(id);
+            var next = FirstMatchMissions.NextToOpen(s, list, panel);
+            if (next != null) shown.Add(next);
+            return shown.ToArray();
+        }
+        static bool Closed(MatchState s, string kind) => !FirstMatchMissions.BuildOpen(s, FirstMatchRaces.PlayerTeam, kind);
         // Wood and stone are what the Simulation charges for a building (TryBuild), so those are the price lines on a tile.
         public static string[] TileCost(string kind)
         {
@@ -41,6 +59,7 @@ namespace AshAndIron.Game
         // "" when the tile can start placement; else the visible reason (the same text BuildKind toasts): tier first, then funds.
         public static string TileReason(MatchState s, string kind)
         {
+            if (Closed(s, kind)) return FirstMatchMissions.LockedNotice;
             if (FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0) return FirstMatchProgression.TierNotice(kind);
             if (s.bank[1] < FirstMatchTroops.BuildWood(kind) || s.bank[2] < FirstMatchTroops.BuildStone(kind)) return NeedText(s, kind);
             return "";
@@ -63,7 +82,7 @@ namespace AshAndIron.Game
             return string.Join(CostJoin, p);
         }
         // "Requires Town Hall Level 2" (no full stop) for a locked tile; "" when unlocked.
-        public static string TileLock(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "Requires Town Hall Level " + FirstMatchProgression.BuildingTier(kind) : "";
+        public static string TileLock(MatchState s, string kind) => Closed(s, kind) ? "Opens later in the campaign" : FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "Requires Town Hall Level " + FirstMatchProgression.BuildingTier(kind) : "";
         // The sprite kind for a tile: an Elite building without art of its own wears the Barracks sprite.
         public static string ArtKind(string race, string kind) => FirstMatchKindArt.TryGet(kind, out _) ? kind : FirstMatchRaces.Kind(race, Role.Barracks);
         // AI-207: what a building does, by role, so it works for every race ("Farm" is a Boar Farm, a Crypt ...). One or two short lines for the info strip.
@@ -99,7 +118,7 @@ namespace AshAndIron.Game
         public static string Opens(MatchState s, string kind)
         {
             var at = new MatchUnit { kind = kind, team = FirstMatchRaces.PlayerTeam }; var names = new List<string>();
-            foreach (var unit in FirstMatchRaces.Kinds) if (FirstMatchRaces.Of(unit).IsUnit && FirstMatchTroops.Trains(s, at, unit)) names.Add(unit);
+            foreach (var unit in FirstMatchRaces.Kinds) if (FirstMatchRaces.Of(unit).IsUnit && FirstMatchTroops.Trains(s, at, unit) && FirstMatchMissions.TrainOpen(s, at.team, unit)) names.Add(unit);
             return string.Join(", ", names);
         }
         // The strip text for the last tapped tile: its name, the role line, then the lock reason or the price when it is not buildable now.
@@ -119,7 +138,7 @@ namespace AshAndIron.Game
             return r;
         }
         public static int BuildCols(HudLayout h) => h.Width < h.Height && h.ControlH <= 60f ? 2 : 3; // AI-432: a very small screen takes three columns, so the information and its BUILD button keep their room
-        public static string TileShort(MatchState s, string kind) => FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "NEEDS LV" + FirstMatchProgression.BuildingTier(kind) : "";
+        public static string TileShort(MatchState s, string kind) => Closed(s, kind) ? "LATER" : FirstMatchProgression.BuildError(s, FirstMatchRaces.PlayerTeam, kind).Length > 0 ? "NEEDS LV" + FirstMatchProgression.BuildingTier(kind) : "";
 
         // A world tap, a right click or a box drag while a sheet is open only closes it: no order reaches any unit.
         public static bool ConsumesWorldTap(SheetKind open) => open != SheetKind.None;
@@ -171,6 +190,7 @@ namespace AshAndIron.Game
         public static string ResearchLine2(ResearchInfo r)
         {
             if (r.Next == 0) return "Fully researched.";
+            if (r.Reason == FirstMatchMissions.LockedNotice) return r.Reason; // AI-527
             if (r.Running) return "Researching " + (r.Total > 0 ? (r.Total - r.Left) * 100 / r.Total : 0) + "%";
             var t = Cost(r.Gold, r.Wood, r.Stone) + " | " + Seconds(r.Ticks);
             return r.CanStart ? t : t + " | " + r.Reason;
@@ -211,7 +231,22 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.CssScale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
             float x = h.InsetL + (inner - w) * .5f, top = h.Top.yMax + 6, avail = h.Bottom.y - 6 - top;
             float title = fu * 1.9f, ih = w - 2 * pad;
-            if (kind == SheetKind.Hall)
+            if (kind == SheetKind.Skills) // AI-535: one row per kit skill with its LEARN / RANK 2 button, and CLOSE
+            {
+                int n = FirstMatchKits.Slots;
+                float rowH = Mathf.Min(Mathf.Max(c * 1.5f, fu * 4.9f + 6), (avail - pad * 2 - title - c - gap * (n + 1)) / n);
+                float full = pad + title + gap + n * (rowH + gap) + c + pad, y = top, bw = Mathf.Max(c, fu * 4.6f);
+                l.Panel = new Rect(x, y, w, full); y += pad;
+                l.Title = new Rect(x + pad, y, ih, title); y = l.Title.yMax + gap;
+                l.Rows = new Rect[n]; l.Starts = new Rect[n];
+                for (int i = 0; i < n; i++)
+                {
+                    l.Rows[i] = new Rect(x + pad, y, ih, rowH);
+                    l.Starts[i] = new Rect(x + pad + ih - bw - 4, y + (rowH - c) * .5f, bw, c); y += rowH + gap;
+                }
+                l.Close = new Rect(x + pad, y, ih, c);
+            }
+            else if (kind == SheetKind.Hall)
             {
                 float body = fu * 1.4f * 9, bar = 10, full = pad + title + body + bar + gap * 3 + c * 2 + pad;
                 if (full > avail) { body -= full - avail; full = avail; }
@@ -226,7 +261,7 @@ namespace AshAndIron.Game
             else if (kind == SheetKind.Build)
             {
                 // AI-182b: docked on the command bar, no title, no CLOSE. Portrait: full width, 2 columns, at most 45% of the screen; landscape: 3 columns bottom-right.
-                bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (BuildTiles + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
+                bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (Math.Max(1, Tiles) + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
                 float pw = portrait ? inner - 2 * m : Mathf.Min(600, inner * .5f);
                 float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, portrait ? avail - (fu * 7f + 10) : avail); // AI-432: the tiles give up height for the six lines
                 float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, Mathf.Max(c, FirstMatchComfort.LargeText ? 68f : BuildRowH)); // AI-392: shorter rows, more map; never under 48 dp
@@ -238,8 +273,8 @@ namespace AshAndIron.Game
                 float bw = Mathf.Max(76f, c);
                 l.Build = new Rect(l.Info.xMax - bw - 4, l.Info.yMax - Mathf.Min(ih2 - 4, c * 1.25f) - 2, bw, Mathf.Min(ih2 - 4, c * 1.25f));
                 l.InfoText = new Rect(px + 6, l.Info.y, l.Build.x - px - 10, ih2);
-                l.Rows = new Rect[BuildTiles];
-                for (int i = 0; i < BuildTiles; i++) l.Rows[i] = new Rect(px + p6 + (i % cols) * (tw + g6), l.Panel.y + p6 + (i / cols) * (rowH + g6), tw, rowH);
+                l.Rows = new Rect[Tiles];
+                for (int i = 0; i < Tiles; i++) l.Rows[i] = new Rect(px + p6 + (i % cols) * (tw + g6), l.Panel.y + p6 + (i / cols) * (rowH + g6), tw, rowH);
             }
             else
             {

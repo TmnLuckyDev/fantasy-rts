@@ -17,6 +17,7 @@ namespace AshAndIron.Game
         public bool ambushWalking; // AI-261: simulation movement for Advance and Raid, independent of the presentation's walking flag
         public int fightTarget, fightHome, fightUntil; // AI-320: auto-fight overlay on an Idle or Guard unit and on a Gather worker: target id, leash home (y * stride + x + 1) and expiry tick; zero (older saves) = none. AI-454: fightHome without a target is the chase anchor of an attack-move or a walk home
         // A headquarters uses fightUntil as its next defense shot tick, separately from its production cooldown.
+        public int seen; // AI-517: on a structure, the fogged seats that have had it in sight (bit 1 << team); zero on older saves
         [NonSerialized] public bool walking;
         [NonSerialized] public int retaliationTarget;
         // Presentation read by AI-179. Encoded deposit cell for the current harvest tick, or zero.
@@ -55,6 +56,7 @@ namespace AshAndIron.Game
         public MatchFerry ferry = new MatchFerry(); // AI-163c: optional, versioned (FirstMatchFerry); embarked units, version 0 until first used
         public MatchAbilities abilities = new MatchAbilities(); // AI-161p: optional, versioned (FirstMatchAbilities); unit ability timers, version 0 until a unit ability is cast
         [NonSerialized] public MatchKits kits = new MatchKits(); // AI-301c: hero loadouts, version 0 without one. MatchSaveStore writes it beside the state
+        [NonSerialized] public MatchMission mission = new MatchMission(); // AI-522: campaign mission, version 0 without one. MatchSaveStore writes it beside the state
         public MatchCorpses corpses = new MatchCorpses(); // AI-161c: optional, versioned (FirstMatchCorpses); corpses and summoned skeletons, version 0 until an Undead match drops a corpse
         public MatchComputerMemory computerMemory = new MatchComputerMemory(); // AI-353b: optional, versioned (FirstMatchComputerMemory); version 0 = empty. Declared before twoSeats so twoSeats stays the last member
         public MatchTwoSeats twoSeats = new MatchTwoSeats(); // AI-222 (Q-P5): optional, versioned (FirstMatchTwoSeats); version 0 = the computer plays seat 1

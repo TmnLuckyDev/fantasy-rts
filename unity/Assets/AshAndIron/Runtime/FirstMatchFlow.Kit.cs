@@ -178,7 +178,7 @@ namespace AshAndIron.Game
             {
                 int id = choices[i]; bool on = Array.IndexOf(picked, id) >= 0; var why = FirstMatchKitScreen.Why(race, pick, id);
                 int cost = FirstMatchKitScreen.Cost(id);
-                if (KitRow(h, l.Rows[i], FirstMatchRuntime.SkillIcon(id), FirstMatchSkills.Name(id), FirstMatchSkills.Line(id), why.Length > 0 ? why : cost + (cost == 1 ? " point" : " points"), on, why.Length > 0)) ToggleKit(id, now);
+                if (KitRow(h, l.Rows[i], FirstMatchRuntime.SkillIcon(id), FirstMatchSkills.Name(id), FirstMatchSkills.Line(id) + (FirstMatchKits.HasRank2(id) ? " " + FirstMatchSkills.Rank2Line(id) : ""), why.Length > 0 ? why : cost + (cost == 1 ? " point" : " points"), on, why.Length > 0)) ToggleKit(id, now);
             }
             var note = picked.Length == 0 ? "Used whenever " + name + " leads your army." : "Only your picks replace the Standard kit.";
             int was = ShrinkToHeight(l.Note, note, info2); GUI.Label(l.Note, note, info2); info2.fontSize = was;
