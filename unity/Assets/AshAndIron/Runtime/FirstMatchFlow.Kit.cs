@@ -10,15 +10,12 @@ namespace AshAndIron.Game
     // RoomHeroKitStore, per hero, for offline and online matches. No choice is the Standard kit and leaves a match start as it was.
     public static class FirstMatchKitScreen
     {
-        public const string Title = "HERO SKILLS", StandardTitle = "STANDARD KIT", NoPoints = "No points left", Always = "Always";
+        public const string Title = "HERO SKILLS", StandardTitle = "STANDARD KIT", NoPoints = "No points left",
+            Always = "Always", NoChoices = "Signature skill only.";
 
         static HeroDef Hero(string race, int pick) => pick == 0 || pick == 1 ? RoomHeroKits.HeroFor(race, pick) : null;
 
-        // The pool skills this page offers: the approved ones only.
-        public static int[] Choices(string race, int pick)
-        {
-            var hero = Hero(race, pick); return hero == null ? Array.Empty<int>() : Array.FindAll(hero.Pool, RoomHeroKits.IsApprovedSkill);
-        }
+        public static int[] Choices(string race, int pick) => RoomHeroKits.Choices(Hero(race, pick));
         public static bool HasChoices(string race, int pick) => Choices(race, pick).Length > 0;
 
         // The Standard kit's skills beside the signature.
@@ -28,7 +25,6 @@ namespace AshAndIron.Game
             return Array.FindAll(HeroLoadoutRules.StandardKit(FirstMatchKits.Table, hero.Id).Skills, id => id != 0 && id != hero.Signature);
         }
         public static string Names(int[] skills) => string.Join(", ", Array.ConvertAll(skills, FirstMatchSkills.Name));
-        public static string KitNote(string race, int pick) { var s = Standard(race, pick); return s.Length == 0 ? "" : " Kit: " + Names(s) + "."; }
 
         // The saved choice's pool skills; none = Standard (also for a stale or damaged save).
         public static int[] Picked(string race, int pick)
@@ -111,15 +107,19 @@ namespace AshAndIron.Game
             }
             else
             {
-                int n = Mathf.Max(3, choices);
-                float fixedH = pad + ctl + 2 + line + g + pad, row = Mathf.Clamp((room - fixedH - (n - 1) * g) / n, min, pref);
-                float ph = fixedH + n * row + (n - 1) * g, y = h.InsetT + 8 + Mathf.Max(0, (room - ph) * .5f), col = (w - pad) * .5f, bw = Mathf.Min(col, ctl * 2.2f);
+                float fixedH = 2 * pad, leftH = 2 * ctl + line + note + 5 * g;
+                int rows = Mathf.Max(1, choices);
+                float row = Mathf.Clamp(Mathf.Min((room - fixedH - leftH) / 2, (room - fixedH - (rows - 1) * g) / rows), min, pref);
+                float ph = fixedH + Mathf.Max(leftH + 2 * row, choices * row + (choices - 1) * g);
+                float y = h.InsetT + 8 + Mathf.Max(0, (room - ph) * .5f), col = (w - pad) * .5f, left = x + pad;
                 l.Panel = new Rect(x, y, pw, ph); y += pad;
-                l.Title = new Rect(x + pad, y, w - bw - pad, ctl); l.Back = new Rect(x + pad + w - bw, y, bw, ctl); y += ctl + 2;
-                l.Points = new Rect(x + pad, y, w, line); y += line + g;
-                l.Standard = new Rect(x + pad, y, col, row); l.Signature = new Rect(x + pad, y + row + g, col, row);
-                l.Note = new Rect(x + pad, y + 2 * (row + g), col, row);
-                for (int i = 0; i < choices; i++) l.Rows[i] = new Rect(x + pad + col + pad, y + i * (row + g), col, row);
+                for (int i = 0; i < choices; i++) l.Rows[i] = new Rect(left + col + pad, y + i * (row + g), col, row);
+                l.Title = new Rect(left, y, col, ctl); y += ctl + g;
+                l.Points = new Rect(left, y, col, line); y += line + g;
+                l.Standard = new Rect(left, y, col, row); y += row + g;
+                l.Signature = new Rect(left, y, col, row); y += row + g;
+                l.Note = new Rect(left, y, col, note); y += note + g;
+                l.Back = new Rect(left, y, Mathf.Min(col, ctl * 2.2f), ctl);
             }
             return l;
         }
@@ -169,7 +169,7 @@ namespace AshAndIron.Game
             var picked = FirstMatchKitScreen.Picked(race, pick); var hero = RoomHeroKits.HeroFor(race, pick); var name = FirstMatchSetupScreen.HeroShortName(race, pick);
             Fit(l.Title, FirstMatchKitScreen.Title + "  ·  " + name, lobbyHeader);
             int budget = FirstMatchKits.Table.Budget;
-            Fit(l.Points, picked.Length == 0 ? "Or pick your own: " + budget + " points" : "Your own pick: " + FirstMatchKitScreen.PointsLeft(picked) + " of " + budget + " points left", label);
+            Fit(l.Points, FirstMatchKitScreen.PointsLeft(picked) + " of " + budget + " points left", label);
 
             if (KitRow(h, l.Standard, null, FirstMatchKitScreen.StandardTitle, FirstMatchKitScreen.Names(FirstMatchKitScreen.Standard(race, pick)), "", picked.Length == 0, false)) StandardKit(now);
             KitRow(h, l.Signature, hero.Signature == HeroTables.WarCry ? FirstMatchHudIcons.Cry : FirstMatchHudIcons.Volley, FirstMatchKits.Table.Skill(hero.Signature).Name,
@@ -180,7 +180,7 @@ namespace AshAndIron.Game
                 int cost = FirstMatchKitScreen.Cost(id);
                 if (KitRow(h, l.Rows[i], FirstMatchRuntime.SkillIcon(id), FirstMatchSkills.Name(id), FirstMatchSkills.Line(id) + (FirstMatchKits.HasRank2(id) ? " " + FirstMatchSkills.Rank2Line(id) : ""), why.Length > 0 ? why : cost + (cost == 1 ? " point" : " points"), on, why.Length > 0)) ToggleKit(id, now);
             }
-            var note = picked.Length == 0 ? "Used whenever " + name + " leads your army." : "Only your picks replace the Standard kit.";
+            var note = picked.Length == 0 ? "Pick skills to replace the Standard kit." : "Your picks are available to learn in battle.";
             int was = ShrinkToHeight(l.Note, note, info2); GUI.Label(l.Note, note, info2); info2.fontSize = was;
             if (Btn(l.Back, FirstMatchSetupScreen.HowBack, lobbySecondary)) CloseKit(now);
         }

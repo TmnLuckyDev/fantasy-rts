@@ -92,7 +92,8 @@ namespace AshAndIron.Game
             for (int i = 0; i < 3; i++)
             {
                 int pick = i - 1; var r = l.Rows[i];
-                bool skills = pick >= 0 && FirstMatchKitScreen.HasChoices(race, pick); // AI-301g
+                int choices = FirstMatchKitScreen.Choices(race, pick).Length;
+                bool skills = choices > 0;
                 if (skills) r.width = l.Skills[i].x - 6 - r.x;
                 GUI.DrawTexture(r, Grad(pick == chosen ? "#2A3A3E" : DarkFill, "#1D282B"), ScaleMode.StretchToFill);
                 Outline(r, pick == chosen ? Hex("#EFBD71") : Hex("#886E4D"), pick == chosen ? 2 : 1);
@@ -100,13 +101,14 @@ namespace AshAndIron.Game
                 float x = r.x + ic + 16, w = r.xMax - x - 30, lh = FirstMatchHud.FontUnits(h.CssScale) * 1.25f;
                 Fit(new Rect(x, r.y + 4, w + 6, lh * 1.3f), pick == PickForMe ? "PICK FOR ME" : FirstMatchRaces.Kind(race, pick == 1 ? Role.Pathfinder : Role.Vanguard), cardBlurb);
                 var text = new Rect(x, r.y + 4 + lh * 1.3f, w + 22, r.height - 6 - lh * 1.3f);
-                var line = FirstMatchSetupScreen.HeroLine(race, pick) + (pick >= 0 && !skills ? FirstMatchKitScreen.KitNote(race, pick) : "");
+                var line = FirstMatchSetupScreen.HeroLine(race, pick) + (pick >= 0 && !skills ? " " + FirstMatchKitScreen.NoChoices : "");
                 int was = ShrinkToHeight(text, line, cardBlurb); GUI.Label(text, line, cardBlurb); cardBlurb.fontSize = was;
                 if (pick == chosen) Check(new Rect(r.xMax - 26, r.y + 4, 20, 20));
                 if (GUI.Button(r, GUIContent.none, plain)) PickHero(pick, now);
                 if (skills)
                 {
-                    var label2 = FirstMatchKitScreen.Picked(race, pick).Length > 0 ? "HERO\nSKILLS\n(yours)" : "HERO\nSKILLS";
+                    int picked = FirstMatchKitScreen.Picked(race, pick).Length;
+                    var label2 = "HERO\nSKILLS\n" + (picked > 0 ? picked + " picked" : choices + " choices");
                     int full = ShrinkToHeight(l.Skills[i], label2, lobbyWrap); if (Btn(l.Skills[i], label2, lobbyWrap)) OpenKit(pick, now); lobbyWrap.fontSize = full;
                 }
             }
