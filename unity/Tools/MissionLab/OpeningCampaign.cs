@@ -74,7 +74,7 @@ static class OpeningCampaign
         int seeds = args.Length > 1 ? int.Parse(args[1]) : 30;
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
         string selected = args.Length > 2 ? args[2] : null;
-        bool trace = args.Length > 3 && args[3] == "--trace";
+        bool trace = args.Length > 3 && args[3] == "--director-trace";
         foreach (string id in new[] { Mission01.Def.id, Mission02.Def.id, Mission03.Id })
         {
             if (selected != null && id != selected) continue;

@@ -186,6 +186,37 @@ public static partial class FirstMatchFixtureVerifier
         True(FirstMatchTerrain.Fog(scouting, 55, 35) > 0, "Scout sees the east camp from the lookout");
         True(scouting.mission.fired[8] < 0 && scouting.mission.fired[10] < 0, "Scout cannot activate hero triggers");
 
+        // A live scout traverses the back bank while Nera fights and spends both points.
+        int scoutLeg = 0;
+        bool pin = false, flare = false, storm = false, backBank = false;
+        var backRoute = new[] { new Cell(19, 17), new Cell(29, 7), new Cell(46, 12), new Cell(51, 20) };
+        var directed = PlayMission02(MatchSetup.Normal, 2, 1, look: s =>
+        {
+            pin |= FirstMatchKits.CooldownLeft(s, 0, FirstMatchKits.PinningShot) > 0;
+            storm |= FirstMatchHeroes.CooldownLeft(s, 0) > 0;
+            backBank |= s.mission.fired[19] >= 0;
+            if (s.outcome.Length > 0) return;
+            var nera = MissionHero(s);
+            if (nera != null && pin && !flare && FirstMatchKits.Points(s, 0) > 0)
+            {
+                FirstMatchKits.TryLearn(s, 0, FirstMatchKits.SpottersFlare, out _);
+                flare = FirstMatchKits.TryCast(s, 0, nera.id, FirstMatchKits.SpottersFlare,
+                    nera.x + 3, nera.y, out _) == "";
+            }
+            var pathfinder = s.units.Find(u => u.team == 0 && u.hp > 0 && u.kind == FirstMatchRaces.Scout);
+            if (pathfinder == null || scoutLeg >= backRoute.Length) return;
+            var nextCell = backRoute[scoutLeg];
+            if (pathfinder.x == nextCell.x && pathfinder.y == nextCell.y)
+            {
+                if (++scoutLeg >= backRoute.Length) return;
+                nextCell = backRoute[scoutLeg];
+            }
+            if (pathfinder.order != "Move" || pathfinder.targetX != nextCell.x || pathfinder.targetY != nextCell.y)
+                FirstMatchSimulation.Issue(s, 0, pathfinder.id, "Move", nextCell.x, nextCell.y, 0);
+        });
+        True(directed.Outcome == "Victory" && pin && flare && storm && backBank,
+            $"live Reedmarsh route and casts: {directed.Outcome}, pin {pin}, flare {flare}, storm {storm}, scout {backBank}");
+
         var skipped = FirstMatchSimulation.NewMission(Mission02.Def.id);
         MissionKill(skipped, "hob");
         MissionKill(skipped, "hut");
