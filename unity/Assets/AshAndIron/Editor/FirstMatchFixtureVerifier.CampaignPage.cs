@@ -40,9 +40,15 @@ public static partial class FirstMatchFixtureVerifier
 
         True(flow.OpenCampaign(now += 1) && flow.CampaignPage == CampaignPageKind.List, "page: opens from the menu");
         Equal(0, flow.CampaignNext, "page: the first mission is chosen");
-        True(flow.CampaignOpen(0) && FirstMatchFlow.CampaignBuilt(1) && !flow.CampaignOpen(1) && FirstMatchFlow.CampaignBuilt(2) && !FirstMatchFlow.CampaignBuilt(3), "page: open, locked, coming later");
-        True(!flow.PickMission(1, now += 1) && flow.ToastText == "Win mission 1 first.", "page: a locked mission does not open");
-        True(!flow.PickMission(3, now += 1) && flow.ToastText == CampaignPageText.ComingLater, "page: a missing mission does not open");
+        Equal(8, CampaignPageText.Missions.Length, "page: eight Human missions");
+        for (int i = 0; i < CampaignPageText.Missions.Length; i++)
+        {
+            True(FirstMatchFlow.CampaignBuilt(i), "page: mission " + (i + 1) + " is registered");
+            Equal(i == 0, flow.CampaignOpen(i), "page: only mission 1 opens on fresh progress");
+            if (i > 0)
+                True(!flow.PickMission(i, now += 1) && flow.ToastText == "Win mission " + i + " first.", "page: a locked mission does not open");
+        }
+        True(!flow.PickMission(CampaignPageText.Missions.Length, now += 1), "page: rejects an out-of-range mission");
         True(flow.PickMission(0, now += 1) && flow.CampaignPage == CampaignPageKind.Brief, "page: the briefing");
         Equal(2, CampaignPageText.BriefLines(one).Count, "page: two lines from the mission");
         Equal(MatchSetup.Easy, flow.CampaignDifficulty, "page: a new player starts on Easy");
@@ -105,7 +111,7 @@ public static partial class FirstMatchFixtureVerifier
         True(current.outcome == "Victory" && !flow.CampaignEndVisible, "page: the closing talk holds the end screen");
         True(FirstMatchCampaign.Load(store).Stars(Mission03.Id) > 0, "page: progress is stored during the closing talk");
 
-        Equal(4, flow.CampaignAfter(current), "page: mission 5 follows mission 3 while mission 4 is unavailable");
+        Equal(3, flow.CampaignAfter(current), "page: mission 4 follows mission 3");
 
         Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
         True(!CampaignPageText.BriefLines(one)[0][1].Contains("test"), "page: mission 1 speaks for itself");
