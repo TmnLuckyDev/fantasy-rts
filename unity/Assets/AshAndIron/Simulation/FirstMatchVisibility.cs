@@ -63,12 +63,12 @@ namespace AshAndIron.Game.Rules
             return cells != null && cells.Length == width * height ? cells : new int[width * height];
         }
 
-        public static void Recompute(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> units, IEnumerable<MatchUnit> buildings)
+        public static void Recompute(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> units, IEnumerable<MatchUnit> buildings, MatchState state = null)
         {
             if (cells == null || cells.Length != width * height) throw new ArgumentException("Visibility must cover the map.", nameof(cells));
             for (var i = 0; i < cells.Length; i++) if (cells[i] == 2) cells[i] = 1;
-            RevealFrom(cells, width, height, team, units);
-            RevealFrom(cells, width, height, team, buildings);
+            RevealFrom(cells, width, height, team, units, state);
+            RevealFrom(cells, width, height, team, buildings, state);
         }
 
         public static int At(int[] cells, int width, int height, int x, int y)
@@ -105,12 +105,12 @@ namespace AshAndIron.Game.Rules
         // AI-093: the sight column of FirstMatchRaces (Scout 9, Ranged and Halls 6, Barracks, Range and Farm 4, others 5).
         static int Radius(MatchUnit e) => FirstMatchRaces.Of(e.kind).Sight;
 
-        static void RevealFrom(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> entities)
+        static void RevealFrom(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> entities, MatchState state)
         {
             foreach (var entity in entities)
             {
                 if (entity == null || entity.team != team || entity.hp <= 0) continue;
-                var radius = Radius(entity);
+                var radius = Radius(entity) + CampaignKeepsakes.Sight(state, entity);
                 for (var y = Math.Max(0, entity.y - radius); y <= Math.Min(height - 1, entity.y + radius); y++)
                 for (var x = Math.Max(0, entity.x - radius); x <= Math.Min(width - 1, entity.x + radius); x++)
                 {

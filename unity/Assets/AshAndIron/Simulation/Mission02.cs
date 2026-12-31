@@ -13,6 +13,8 @@ namespace AshAndIron.Game.Rules
         static MissionPlace Guard(string kind, int x, int y, string tag, string from = null) =>
             Put(1, kind, x, y, tag).From(from);
 
+        public const int WatchStoneGoal = 3;
+
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
@@ -72,7 +74,7 @@ namespace AshAndIron.Game.Rules
                     Spawn(1, "ambush", 44, 23, MissionOrder.Attack, "ford", Grunt, Grunt).From(Normal),
                     Spawn(1, "ambush", 44, 22, MissionOrder.Attack, "ford", Grunt, Grunt).From(Hard)),
                 /* 9 */ On(Lost("ambush"), Say(Hob, "Reeds with legs! I knew it!")).Unless(HobDown),
-                /* 10 */ On(Reach("watch", Hero), Show(3), Done(3), Reveal("camp_nw"), Reveal("camp_mid"),
+                /* 10 */ On(Reach("watch", Hero), Show(WatchStoneGoal), Done(WatchStoneGoal), Reveal("camp_nw"), Reveal("camp_mid"),
                     Say(Nera, "The old watch stone. Tam loved it up here.")),
                 /* 11 */ On(Reach("watch", Hero), Say(Hob, "The washing is getting wetter.")).Unless(HobDown),
                 /* 12 */ After(RacksClear, Dead("road")),

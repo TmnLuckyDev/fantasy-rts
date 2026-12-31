@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
+#if !MISSION_FIXTURE
     public struct DialogueLayout
     {
         public Rect Panel, Picture, Name, Text, Hint, Menu, Skip;
@@ -57,6 +58,7 @@ namespace AshAndIron.Game
 
     // AI-537: which line of which talk scene is up. Presentation only: its saved cursor is outside the simulation hash, so the hash
     // is the same whether a talk is watched or skipped. The match stands still while a scene is due.
+#endif
     public sealed class FirstMatchTalkScenes
     {
         public static readonly FirstMatchTalkScenes Shared = new FirstMatchTalkScenes();

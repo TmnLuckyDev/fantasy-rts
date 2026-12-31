@@ -105,6 +105,7 @@ namespace AshAndIron.Game.Rules
                 if (mi.lostEnemyBuildings?.Count > 0)
                 { h = Add(h, mi.lostEnemyBuildings.Count); foreach (var kind in mi.lostEnemyBuildings) h = Add(h, Code(kind)); }
                 h = Add(h, mi.opened.Count); foreach (var x in mi.opened) h = Add(h, Code(x));
+                if (s.campaignKeepsakes != 0) { h = Add(h, -588); h = Add(h, s.campaignKeepsakes); }
                 h = Add(h, mi.said.Count); foreach (var x in mi.said) h = Add(h, x);
                 if (mi.props != null) for (int i = 0; i < mi.props.Length; i++) if (mi.props[i] != 0) { h = Add(h, -538); h = Add(h, i); h = Add(h, mi.props[i]); } // AI-537
             }
