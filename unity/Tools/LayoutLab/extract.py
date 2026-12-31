@@ -1,4 +1,4 @@
-﻿"""Extract named presentation sections without copying their implementations."""
+"""Extract named presentation sections without copying their implementations."""
 import pathlib
 import sys
 
@@ -11,6 +11,17 @@ def section(filename, start, end):
 
 
 parts = [
+    section("FirstMatchSheet", "    public enum SheetKind", "    // AI-130j: the Town")
+    + "public static class FirstMatchSheet {"
+    + section("FirstMatchSheet", "        public const int ResearchRows", "        public static readonly Role")
+    + "public static int Tiles = BuildTiles;"
+    + section("FirstMatchSheet", "        public static int BuildCols", "        public static string TileShort")
+    + section("FirstMatchSheet", "        public static SheetLayout Compute", "\n    }\n") + "}",
+    "public static class FirstMatchRecruit {"
+    + section("FirstMatchRuntime.Recruit", "        public static SheetLayout Layout", "        public static int Lines") + "}",
+    section("FirstMatchOnlineMenu", "    public struct OnlineMenuLayout", "        // AI-470: connection trouble.")
+    + section("FirstMatchOnlineMenu", "        public static OnlineMenuLayout Compute", "        // Minutes and seconds")
+    + "}",
     section("FirstMatchTalkScenes", "    public struct DialogueLayout", "    // AI-537: which line"),
     section("FirstMatchPick", "    public enum PickKind", "    public static class FirstMatchPick")
     + "public static class FirstMatchPick {"

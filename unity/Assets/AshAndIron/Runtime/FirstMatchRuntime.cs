@@ -1317,6 +1317,11 @@ namespace AshAndIron.Game
             DrawAttackAlert(h);
             DrawHqHp(h);
             DrawBase(h.Base);
+            if (!menuOpen && sheet != SheetKind.None && FirstMatchSheet.Compute(h, sheet).CoversCommands)
+            {
+                DrawSheet(h);
+                return;
+            }
             DrawHudFrame(h.Bottom, false);
             bool live=state.outcome.Length==0,locked=Rejoining; // AI-482
             Locked(locked);

@@ -125,7 +125,7 @@ namespace AshAndIron.Game
             l.TitleFont = Mathf.Clamp(Mathf.Min(desired, (bottom - top - fixedH) / 2.16f), 22f, desired);
             float titleH = l.TitleFont * 2.16f, blockH = tagH + 4 + titleH + ornH, py, y0;
             if (landscape) { float stack = blockH + 12 + panelH + footerGap + footH; y0 = Mathf.Max(top, top + (bottom - top - stack) * .5f); py = y0 + blockH + 12; }
-            else { py = bottom - footH - footerGap - panelH; y0 = Mathf.Max(top, top + (py - 12 - top - blockH) * .5f); }
+            else { py = Mathf.Max(h.InsetT, bottom - footH - footerGap - panelH); y0 = Mathf.Max(top, top + (py - 12 - top - blockH) * .5f); }
             l.Tag = new Rect(x, y0, pw, tagH);
             float ty = l.Tag.yMax + 4;
             l.TitleA = new Rect(x, ty, pw, l.TitleFont * 1.08f); l.TitleB = new Rect(x, l.TitleA.yMax, pw, l.TitleFont * 1.08f);
