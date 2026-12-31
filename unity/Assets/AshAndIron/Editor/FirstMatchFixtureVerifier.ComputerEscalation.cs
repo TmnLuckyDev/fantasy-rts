@@ -12,8 +12,17 @@ public static partial class FirstMatchFixtureVerifier
 
     static string Sizes(FirstMatchComputer.Plan p) => p.WaveSize(0) + "," + p.WaveSize(1) + "," + p.WaveSize(2) + "," + p.WaveSize(3);
 
-    static int ProductionCount(MatchState s) => s.buildings.FindAll(b => b.team == FirstMatchRaces.ComputerTeam && b.hp > 0 && b.order == "Ready" &&
-        (FirstMatchRaces.RoleOf(b.kind) == Role.Barracks || FirstMatchRaces.RoleOf(b.kind) == Role.Range || FirstMatchRaces.RoleOf(b.kind) == Role.Elite)).Count;
+    static int ProductionCount(MatchState s)
+    {
+        int count = 0;
+        foreach (var b in s.buildings)
+        {
+            if (b.team != FirstMatchRaces.ComputerTeam || b.hp <= 0 || b.order != "Ready") continue;
+            var role = FirstMatchRaces.RoleOf(b.kind);
+            if (role == Role.Barracks || role == Role.Range || role == Role.Elite) count++;
+        }
+        return count;
+    }
 
     static EscalationRun EscalationMatch(string difficulty, bool before)
     {
@@ -26,12 +35,16 @@ public static partial class FirstMatchFixtureVerifier
                 StepWithRaidsRepelled(s, home);
                 if (!before && s.tick <= NaturalScoutWindow && run.NaturalScoutTick < 0 && s.computerMemory.scoutId != 0)
                     run.NaturalScoutTick = s.tick;
-                int raiders = s.units.FindAll(u => u.team == c && u.hp > 0 && u.order == "Raid").Count;
+                int raiders = 0;
+                foreach (var u in s.units) if (IsLiveRaider(u)) raiders++;
                 if (raiders > 0 && prev == 0) { run.Launch.Add(s.tick); run.Peak.Add(raiders); } else if (raiders > 0 && run.Peak.Count > 0) run.Peak[run.Peak.Count - 1] = System.Math.Max(run.Peak[run.Peak.Count - 1], raiders);
-                prev = raiders; int prod = ProductionCount(s);
+                prev = raiders;
+                bool checkpoint = s.tick == 6000 || s.tick == 12000;
+                if (run.ThirdAt >= 0 && !checkpoint) continue;
+                int prod = ProductionCount(s);
                 if (prod >= 2 && run.SecondAt < 0) run.SecondAt = s.tick;
                 if (prod >= 3 && run.ThirdAt < 0) run.ThirdAt = s.tick;
-                if (s.tick == 6000 || s.tick == 12000) { int k = s.tick == 6000 ? 0 : 1; run.Workers[k] = s.units.FindAll(u => u.team == c && u.hp > 0 && FirstMatchSimulation.IsWorker(u)).Count; run.Production[k] = prod; }
+                if (checkpoint) { int k = s.tick == 6000 ? 0 : 1; run.Workers[k] = s.units.FindAll(u => u.team == c && u.hp > 0 && FirstMatchSimulation.IsWorker(u)).Count; run.Production[k] = prod; }
             }
         }
         finally { FirstMatchComputer.Before = false; }
