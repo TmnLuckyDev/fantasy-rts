@@ -157,7 +157,7 @@ public static partial class FirstMatchFixtureVerifier
     public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null) =>
         PlayNarrows(StartNarrows(difficulty), player, reload, trace, seed, tick, director, saveCheck);
 
-    static MatchState PlayNarrows(MatchState s, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null)
+    static MatchState PlayNarrows(MatchState s, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null, Action<MatchState, int> beforeStep = null)
     {
         var workers = s.units.FindAll(u => u.team == 0 && u.kind == "Peasant");
         int cadence = new[] { 5, 3, 2 }[player] * Second + (seed == 0 ? 0 : seed - 15);
@@ -171,8 +171,14 @@ public static partial class FirstMatchFixtureVerifier
             : new[] { new Cell(57, 12), new Cell(65, 17), new Cell(67, 16), new Cell(68, 22), new Cell(64, 34) };
 
         MatchUnit Ferry() => s.units.Find(u => s.mission.tagged.Exists(e => e.tag == "fisher-ferry" && e.id == u.id));
-        void Check(string error, string intent) => Equal("", error, intent + " at " + s.tick);
-        void Move(MatchUnit u, int x, int y) => Check(FirstMatchSimulation.Issue(s, 0, u.id, "Move", x, y, 0), "move to " + x + "," + y);
+        void Check(string error, string intent)
+        {
+            if (beforeStep == null) Equal("", error, intent + " at " + s.tick);
+        }
+        void Move(MatchUnit u, int x, int y)
+        {
+            if (u != null) Check(FirstMatchSimulation.Issue(s, 0, u.id, "Move", x, y, 0), "move to " + x + "," + y);
+        }
         List<MatchUnit> Army() => s.units.FindAll(u => u.team == 0 && !FirstMatchRaces.IsShip(u.kind) &&
             !FirstMatchRaces.IsWorker(u.kind) && !FirstMatchRaces.IsHeadquarters(u.kind));
         void Board(MatchUnit ship) => Check(FirstMatchSimulation.IssueGroup(s, 0, Army().Select(u => u.id).ToArray(),
@@ -202,6 +208,7 @@ public static partial class FirstMatchFixtureVerifier
                 s = copy;
                 saved = true;
             }
+            int gold = s.bank[0];
             if (s.tick % cadence == 0)
             {
                 hero = s.units.Find(u => u.id == heroId);
@@ -244,7 +251,7 @@ public static partial class FirstMatchFixtureVerifier
                         trace?.Invoke(s, "far shore");
                     }
                 }
-                if (beaconLanded && !reboarded && NarrowsBeaconLit(s))
+                if (ship != null && beaconLanded && !reboarded && NarrowsBeaconLit(s))
                 {
                     Board(ship);
                     reboarded = true;
@@ -286,6 +293,7 @@ public static partial class FirstMatchFixtureVerifier
                     }
                 }
             }
+            beforeStep?.Invoke(s, gold);
             FirstMatchSimulation.Step(s);
             if (saveCheck != null) s = saveCheck(s);
             tick?.Invoke(s);

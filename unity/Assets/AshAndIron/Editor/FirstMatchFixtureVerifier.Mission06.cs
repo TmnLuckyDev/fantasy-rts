@@ -141,7 +141,8 @@ public static partial class FirstMatchFixtureVerifier
         PlayMission06(FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty), player, variant, reload, each, saveCheck);
 
     static (MatchState state, int heroPercent, int soldiersLost, int villagersLost) PlayMission06(
-        MatchState s, int player, int variant, bool reload, Action<MatchState> each = null, Func<MatchState, MatchState> saveCheck = null)
+        MatchState s, int player, int variant, bool reload, Action<MatchState> each = null, Func<MatchState, MatchState> saveCheck = null,
+        Action<MatchState, int> beforeStep = null)
     {
         var route = new System.Collections.Generic.List<(int x, int y, int goal)>
         {
@@ -177,6 +178,7 @@ public static partial class FirstMatchFixtureVerifier
                 resumed = true;
             }
 
+            int gold = s.bank[0];
             if (s.tick >= next)
             {
                 next = s.tick + cadence + (variant < 7 ? 0 : (variant / 7 + s.tick / Second) % 4);
@@ -247,6 +249,7 @@ public static partial class FirstMatchFixtureVerifier
                 }
             }
 
+            beforeStep?.Invoke(s, gold);
             FirstMatchSimulation.Step(s);
             if (saveCheck != null) s = saveCheck(s);
             each?.Invoke(s);

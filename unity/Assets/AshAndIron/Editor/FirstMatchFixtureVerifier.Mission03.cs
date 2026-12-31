@@ -89,13 +89,18 @@ public static partial class FirstMatchFixtureVerifier
                 if (now.Contains(pair.Key) || !gone.Add(pair.Key) || FirstMatchRaces.IsHero(pair.Value)) continue;
                 if (pair.Value == "Peasant") run.workersLost++; else if (pair.Value != "Town Hall") run.soldiersLost++;
             }
+            TrackHero();
+            var hall = Hall;
+            if (hall != null && (run.hallLow == 0 || hall.hp < run.hallLow)) run.hallLow = hall.hp;
+            if (s.tick % 20 == 0) Raids();
+        }
+
+        public void TrackHero()
+        {
             bool up = Hero != null;
             if (heroUp && !up) { run.heroFalls++; fallenAt = s.tick; }
             if (!heroUp && up) run.buyBacks++;
             heroUp = up;
-            var hall = Hall;
-            if (hall != null && (run.hallLow == 0 || hall.hp < run.hallLow)) run.hallLow = hall.hp;
-            if (s.tick % 20 == 0) Raids();
         }
 
         int raidFrom = -1; bool raidOpen;
