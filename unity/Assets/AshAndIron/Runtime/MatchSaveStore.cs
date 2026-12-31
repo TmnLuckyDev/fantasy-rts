@@ -259,6 +259,7 @@ namespace AshAndIron.Game
         // AI-522: the mission block, the same way.
         [Serializable] sealed class MissionNote { public MatchMission mission = new MatchMission(); }
         [Serializable] sealed class CampaignKeepsakeNote { public int campaignKeepsakes; }
+        [Serializable] sealed class WallMemoryNote { public List<int> rememberedWalls; }
         public static string Text(MatchState state)
         {
             var json = JsonUtility.ToJson(state);
@@ -267,6 +268,7 @@ namespace AshAndIron.Game
             if (state.mission != null && state.mission.version != 0) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new MissionNote { mission = state.mission }).Substring(1);
             if (CampaignKeepsakes.Enabled && FirstMatchMissions.Is(state) && state.campaignKeepsakes != 0)
                 json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new CampaignKeepsakeNote { campaignKeepsakes = state.campaignKeepsakes }).Substring(1);
+            if (state.rememberedWalls?.Count > 0) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new WallMemoryNote { rememberedWalls = state.rememberedWalls }).Substring(1);
             return WriteArmyGroups(json, state);
         }
 
@@ -278,8 +280,12 @@ namespace AshAndIron.Game
             if (state != null) state.kits = FirstMatchKits.Clean(state, JsonUtility.FromJson<KitsNote>(json).kits);
             if (state != null) state.mission = JsonUtility.FromJson<MissionNote>(json).mission ?? new MatchMission();
             if (state != null)
+            {
                 state.campaignKeepsakes = json.IndexOf("\"campaignKeepsakes\"", StringComparison.Ordinal) >= 0
                     ? JsonUtility.FromJson<CampaignKeepsakeNote>(json).campaignKeepsakes : 0;
+                state.rememberedWalls = JsonUtility.FromJson<WallMemoryNote>(json).rememberedWalls;
+                FirstMatchWalls.RestoreLegacyWallMemory(state);
+            }
             // AI-491: AI-480 briefly saved halls with up to 2250 HP. Keep saved damage in the current HP range.
             if (state?.units != null)
                 foreach (var unit in state.units)

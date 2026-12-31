@@ -179,4 +179,50 @@ public static partial class FirstMatchFixtureVerifier
         for (int y = 6; walls && y <= 17; y++) s.buildings.Add(new MatchUnit { id = 800 + y, team = 1, kind = kind, x = 15, y = y, hp = 100, order = "Ready" });
         return s;
     }
+
+    static void VerifyRememberedWalls(System.Text.StringBuilder keys)
+    {
+        const int x = 15, y = 12;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            var s = Arena();
+            FirstMatchTwoSeats.Enable(s);
+            var scout = Unit(s, 40, seat, seat == 0 ? "Footman" : "Grunt", x - 1, y);
+            var wall = new MatchUnit { id = 41, team = 1 - seat, kind = FirstMatchRaces.RunestoneWall, x = x, y = y, hp = 100, order = "Ready" };
+            s.buildings.Add(wall);
+            FirstMatchTerrain.RecomputeFog(s);
+            scout.x = seat == 0 ? 6 : 29;
+            FirstMatchTerrain.RecomputeFog(s);
+            Equal(1, FirstMatchTerrain.Fog(s, seat, x, y), "remembered wall is now in fog");
+
+            var seenHash = MatchHash.Compute(s);
+            wall.seen = 0;
+            True(MatchHash.Compute(s) != seenHash, "live wall seen bits affect the hash");
+            wall.seen = 1 << seat;
+            var legacy = MatchSaveStore.Parse(JsonUtility.ToJson(s));
+            Equal(seenHash, MatchHash.Compute(legacy), "old saves recover memory from a surviving seen wall");
+
+            Equal("", FirstMatchSimulation.TryDemolish(s, 1 - seat, wall.id, out _), "wall is demolished out of sight");
+            FirstMatchTerrain.RecomputeFog(s);
+            var loaded = MatchSaveStore.Parse(MatchSaveStore.Text(s));
+            var ghostHash = MatchHash.Compute(s);
+            Equal(ghostHash, MatchHash.Compute(loaded), "save round trip keeps the remembered cell and hash");
+            foreach (bool worker in new[] { false, true })
+            {
+                var view = FirstMatchWalls.View(loaded, seat, worker);
+                True(view != null && !view.IsPassable(x, y), "both route views close the remembered cell");
+                var otherView = FirstMatchWalls.View(loaded, 1 - seat, worker);
+                True(otherView == null || otherView.IsPassable(x, y), "memory belongs only to the observing seat");
+            }
+
+            loaded.rememberedWalls.Clear();
+            True(MatchHash.Compute(loaded) != ghostHash, "the remembered cell alone affects the hash");
+            scout.x = x - 1;
+            FirstMatchTerrain.RecomputeFog(s);
+            Equal(2, FirstMatchTerrain.Fog(s, seat, x, y), "the seat scouts the empty cell");
+            var cleared = FirstMatchWalls.View(s, seat, false);
+            True(cleared == null || cleared.IsPassable(x, y), "scouting an empty cell reopens the route");
+        }
+        keys.Append(" remembered_walls=1");
+    }
 }

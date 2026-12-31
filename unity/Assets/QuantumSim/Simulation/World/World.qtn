@@ -98,6 +98,7 @@ global
 {
     array<UInt64>[512] WFogVisible;
     array<UInt64>[512] WFogExplored;
+    array<UInt64>[512] WRememberedWalls; // AI-555: enemy walls last observed by each seat
 }
 
 // AI-238: attached only to queue owners and producers with pending orders or a rally.

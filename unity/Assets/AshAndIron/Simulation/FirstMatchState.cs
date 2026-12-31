@@ -40,6 +40,7 @@ namespace AshAndIron.Game
         [System.NonSerialized] public int surrendered; // AI-270: bit per seat that gave up this tick; the step turns it into the outcome. Not saved: online only, and saves stay as before
         public List<MatchUnit> units = new List<MatchUnit>();
         public List<MatchUnit> buildings = new List<MatchUnit>();
+        [NonSerialized] public List<int> rememberedWalls; // AI-555: sorted (cell * 2 + observing seat), saved by MatchSaveStore
         public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
         public MatchSeats seats = new MatchSeats(); // AI-093: optional, versioned (FirstMatchRaces.Ensure)
         public MatchSettings settings = new MatchSettings(); // AI-105: optional, versioned (FirstMatchSettings.Ensure)
