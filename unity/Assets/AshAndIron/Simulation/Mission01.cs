@@ -11,7 +11,7 @@ namespace AshAndIron.Game.Rules
         const string Footman = "Footman", Peasant = "Peasant", Grunt = "Grunt", Spearman = "Spearman", Cleaver = "Cleaver";
         public const string Leader = "Rukk Sackback";
         // trigger numbers that `after` and `unless` point at
-        const int HobDown = 1, ShrineClear = 3, CartClear = 6, MillClear = 8, PenClear = 13, PenFreed = 14, FiresOut = 22, CampRouted = 24;
+        const int HobDown = 1, ShrineClear = 3, CartClear = 6, MillClear = 8, PenClear = 13, PenFreed = 14, FiresOut = 22, CampRouted = 24, JoryDown = 31, WatDown = 32;
 
         static MissionPlace Foe(string kind, int x, int y, string tag, string from = null, int health = 0) =>
             Put(1, kind, x, y, tag).From(from).Named(null, health);
@@ -20,7 +20,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-01", map = "c1-millbrook", revision = 4,
+            id = "c1-01", map = "c1-millbrook", revision = 5,
             heroLevel = new[] { 1, 1 }, heroLimit = new[] { 1, 0 }, targetTicks = 360 * Second, easyHealth = 42,
             buildings = new string[0], units = new string[0], research = new string[0], skills = new[] { "shoulder-charge" },
             place = new[]
@@ -43,9 +43,9 @@ namespace AshAndIron.Game.Rules
                 Foe(Grunt, 71, 7, "rear", health: 180), Foe(Grunt, 71, 20, "rear", health: 100), Foe(Spearman, 73, 14, "rear", MatchSetup.Normal),
                 Foe(Grunt, 55, 29, "spring", health: 550), Foe(Grunt, 68, 32, "neck", MatchSetup.Hard),
                 // the camp's outer fires
-                Foe(Grunt, 70, 25, "camp", health: 210), Foe(Grunt, 68, 27, "camp", health: 150), Foe(Grunt, 67, 29, "camp", health: 70), Foe(Spearman, 69, 29, "camp", MatchSetup.Normal),
+                Foe(Grunt, 70, 25, "camp", health: 210), Foe(Grunt, 68, 27, "camp", health: 150), Foe(Spearman, 69, 29, "camp", MatchSetup.Normal),
                 // the leader and his two guards
-                Foe(Cleaver, 70, 40, "chief").Named(Leader, health: 205), Foe(Grunt, 68, 36, "chief", health: 140), Foe(Grunt, 71, 39, "chief"),
+                Foe(Cleaver, 70, 40, "chief").Named(Leader, health: 205), Foe(Grunt, 68, 36, "chief", health: 140), Foe(Grunt, 71, 39, "chief"), Foe(Grunt, 69, 39, "chief", health: 70),
                 Foe(Spearman, 71, 41, "chief", MatchSetup.Hard, health: 220),
                 // cart and mill
                 Foe(Grunt, 23, 28, "cart", health: 575), Foe(Grunt, 24, 28, "cart", MatchSetup.Normal),
@@ -63,10 +63,9 @@ namespace AshAndIron.Game.Rules
             triggers = new[]
             {
                 /* 0 */ On(Time(0), Show(0), Talk(
-                    Tell(Oda, "Millbrook's bell never rang this morning.", "start"),
-                    Tell(Aldren, "Then somebody stopped it.", Hero),
-                    Tell(Hob, "Before breakfast, too. Wicked folk.", "hob"),
-                    Tell(Oda, "Go gently, Warden. I'll mind the cart.", "start"))),
+                    Tell(Oda, "Millbrook's bell never rang, Warden.", "start"),
+                    Tell(Aldren, "I'll see who's left in the village.", Hero),
+                    Tell(Hob, "Before breakfast, too. Wicked folk.", "hob"))),
                 /* 1 */ On(Dead("hob")),
                 /* 2 */ On(Reach("shrine", Hero), Say(Hob, "Orcs sat on the old stone. No manners.")).Unless(HobDown, ShrineClear),
                 /* 3 */ On(Dead("shrine"), Say(Aldren, "Raiders this far west? In daylight?")),
@@ -76,7 +75,7 @@ namespace AshAndIron.Game.Rules
                     SetProp("north", MissionPropState.Open), Say(Jory, "I hid under it. Tactically.")),
                 /* 7 */ On(Reach("south", Hero), Show(4), Say(Wat, "Don't hit me! I only grind the flour!")).Unless(MillClear),
                 /* 8 */ On(Dead("mill"), Done(4), Spawn(0, "wat", 27, 6, MissionOrder.Hold, null, Footman).Named(Wat),
-                    Say(Wat, "I've a spear now. Which end goes first?")),
+                    Say(Wat, "The flour sack never hit back.")),
                 /* 9 */ On(Reach("village", Hero), Say(Aldren, "Cold hearths. Every door left open.")),
                 /* 10 */ On(Hit("village"), SendAttack("houses", "road")),
                 /* 11 */ On(Reach("bell", Hero), Done(0), Show(1), Reveal("pen"), Say(Aldren, "The rope is cut. Someone wanted quiet.")),
@@ -97,19 +96,23 @@ namespace AshAndIron.Game.Rules
                 /* 23 */ After(FiresOut, Dead("chief"), Done(2)),
                 /* 24 */ After(PenFreed, Dead("camp")),
                 /* 25 */ After(CampRouted, Dead("chief"), Reveal("trail"), Spawn(0, "nera", 76, 42, MissionOrder.Hold, null, "Nera the Pathfinder"),
-                    Talk(
-                        Tell(Aldren, "Look at this axe. Not one notch in it.", Hero),
-                        Tell(Nera, "New iron. Odd thing for a raider to carry.", "nera"),
-                        Tell(Aldren, "And who might you be?", Hero),
+                    ClosingTalk(
+                        Tell(Aldren, "New iron. This axe has barely seen a stump.", "chief"),
                         Tell(Nera, "Nera. My brother rang that bell.", "nera"),
-                        Tell(Aldren, "Then we follow them. Together.", Hero)),
+                        Tell(Aldren, "The villagers saw tracks toward the reeds.", "trail")),
                     Win()),
                 /* 26 */ On(Dead("spring"), Heal("well")),
                 /* 27 */ After(PenFreed, Time(7 * Second), Spawn(1, "return", 39, 16, MissionOrder.Attack, "pen", Grunt, Grunt).Named(null, health: 115)),
                 /* 28 */ On(Dead("spring"), Say(Hob, "Cold water. Even my feet are grateful.")).Unless(HobDown),
                 /* 29 */ On(Reach("crossing", Hero), Loot(63, 15), Loot(63, 16), Loot(64, 15, MatchSetup.Normal)),
                 /* 30 */ After(MillClear, Reach("mill-cache", Hero), SetProp("mill-cache", MissionPropState.Open),
-                    Heal("south"), Say(Aldren, "They missed the miller's store. Eat while we can.")),
+                    Heal("south"), Say(Aldren, "They missed the flour. Even the good sack.")),
+                /* 31 */ On(Dead("jory")),
+                /* 32 */ On(Dead("wat")),
+                /* 33 */ After(CartClear, Reach("camp", "jory"),
+                    Say(Jory, "This time I'm on the right side of the cart.")).Unless(JoryDown, CampRouted),
+                /* 34 */ After(MillClear, Reach("camp", "wat"),
+                    Say(Wat, "First time I've seen supper fight back.")).Unless(WatDown, CampRouted),
             }
         };
     }
