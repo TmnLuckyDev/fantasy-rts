@@ -34,6 +34,7 @@ static partial class Program
         }
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
+        else if (args.Length > 0 && args[0] == "--random-missions") FirstMatchFixtureVerifier.RunRandomMissions(args.Skip(1).ToArray());
         else if (args.Length > 0 && args[0] == "--save-storm") FirstMatchFixtureVerifier.RunSaveStorm(args.Skip(1).ToArray());
         else if (args.Length == 1 && args[0] == "--campaign-row")
         {

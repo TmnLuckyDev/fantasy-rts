@@ -216,10 +216,10 @@ public static partial class FirstMatchFixtureVerifier
         {
             new[] { "bell", "kill:pen", "pen", "kill:camp", "kill:chief" },
             new[] { "camp", "kill:camp", "chief", "kill:chief", "bell", "kill:pen", "pen" },
-            new[] { "chief", "kill:chief", "kill:camp", "kill:pen", "pen" },
+            new[] { "chief", "kill:chief", "kill:camp", "kill:pen", "pen", "bell" },
             new[] { "kill:pen", "pen", "bell", "shrine", "kill:shrine", "kill:chief", "kill:camp" },
             new[] { "shrine", "kill:shrine", "village", "bell", "kill:pen", "pen", "north", "kill:cart", "south", "kill:mill", "lookout", "ford", "kill:loot", "well", "camp", "kill:camp", "chief", "kill:chief" },
-            new[] { "kill:shrine", "shrine", "kill:cart", "north", "kill:mill", "south", "kill:pen", "pen", "kill:freed", "kill:camp", "kill:chief" },
+            new[] { "kill:shrine", "shrine", "kill:cart", "north", "kill:mill", "south", "kill:pen", "pen", "kill:freed", "kill:camp", "kill:chief", "bell" },
             new[] { "bell", "kill:hob", "kill:jory", "shrine", "north", "pen", "kill:pen", "pen", "camp", "kill:camp", "kill:chief" },
         };
         foreach (var order in orders)
@@ -255,6 +255,9 @@ public static partial class FirstMatchFixtureVerifier
         var alone = FirstMatchSimulation.NewMission(Mission01.Def.id);
         alone.units.RemoveAll(u => u.team == 0 && !FirstMatchRaces.IsHero(u.kind));
         foreach (var step in new[] { "kill:pen", "pen", "kill:camp", "kill:chief" }) Mission01Do(alone, step);
+        Equal("", alone.outcome, "winning the fights does not visit the bell tower");
+        Equal((int)MissionGoalState.Active, alone.mission.goals[0], "the unvisited bell stays active");
+        Mission01Do(alone, "bell");
         Equal("Victory", alone.outcome, "the hero alone can finish");
         var fallen = FirstMatchSimulation.NewMission(Mission01.Def.id);
         MissionHero(fallen).hp = 0; FirstMatchSimulation.Step(fallen);
@@ -264,6 +267,7 @@ public static partial class FirstMatchFixtureVerifier
         var full = FirstMatchSimulation.NewMission(Mission01.Def.id);
         var hero = MissionHero(full); hero.x = hero.targetX = 76; hero.y = hero.targetY = 42;
         foreach (var step in new[] { "kill:pen" }) Mission01Do(full, step);
+        Mission01Stand(full, "bell");
         var lady = MissionHero(full); Mission01Stand(full, "pen"); lady.x = lady.targetX = 76; lady.y = lady.targetY = 42;
         Mission01Do(full, "kill:camp"); Mission01Do(full, "kill:chief");
         True(full.units.Exists(u => u.kind == FirstMatchRaces.NeraThePathfinder && (u.x != 76 || u.y != 42)), "Nera joins beside a taken cell");

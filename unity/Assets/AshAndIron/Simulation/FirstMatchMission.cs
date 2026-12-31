@@ -117,6 +117,8 @@ namespace AshAndIron.Game.Rules
     public sealed class MissionTrigger
     {
         public int after = -1;    // only once that trigger has fired; a Time condition counts from then
+        public int requires = -1; // another prerequisite; it does not start the clock
+        public MissionTrigger AlsoAfter(int trigger) { requires = trigger; return this; }
         public int[] unless;      // AI-526: never once one of these triggers has fired (a line that is stale by then)
         public MissionTrigger Unless(params int[] triggers) { unless = triggers; return this; }
         public MissionCondition when;
@@ -417,6 +419,7 @@ namespace AshAndIron.Game.Rules
             {
                 var t = d.triggers[i]; string at = "trigger " + i + ": ";
                 if (t.after >= d.triggers.Length || t.after == i) return at + "bad after";
+                if (t.requires < -1 || t.requires >= d.triggers.Length || t.requires == i) return at + "bad second prerequisite";
                 if (t.unless != null && Array.Exists(t.unless, u => u < 0 || u >= d.triggers.Length || u == i)) return at + "bad unless";
                 if (t.actions.Length >= ActionStride) return at + "too many actions";
                 if (t.when.when == MissionWhen.Reach && d.Area(t.when.area) == null) return at + "unknown area " + t.when.area;
