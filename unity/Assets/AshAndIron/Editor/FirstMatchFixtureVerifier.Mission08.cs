@@ -30,6 +30,16 @@ public static partial class FirstMatchFixtureVerifier
         // Every ordering of the optional events around the fall of the fort. Natural battles are
         // exercised by the player below; these cases isolate the persistent trigger state.
         CheckIronbreakOrders(new List<int>(), new[] { 0, 1, 2, 3, 4 });
+        var unscouted = FirstMatchSimulation.NewMission(Mission08.Def.id);
+        unscouted.tick = 360 * Second - 1;
+        FirstMatchSimulation.Step(unscouted);
+        True(unscouted.mission.fired[Mission08.GateKnown] >= 0 && FirstMatchTerrain.Fog(unscouted, 116, 65) == 0,
+            "Gorak's advice does not explore the gate");
+        SetIronbreakDead(unscouted, "shrine");
+        var scout = unscouted.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
+        scout.x = 85; scout.y = 48;
+        FirstMatchSimulation.Step(unscouted);
+        True(FirstMatchTerrain.Fog(unscouted, 116, 65) > 0, "visiting the shrine still discloses the route after the advice");
         var recovery = FirstMatchSimulation.NewMission(Mission08.Def.id);
         var fallen = recovery.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
         fallen.hp = 0;

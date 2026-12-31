@@ -146,7 +146,11 @@ namespace AshAndIron.Game.Rules
                 for (int j = 0; j < t.actions.Length && s.outcome.Length == 0; j++)
                     redraw |= MissionAct(s, d, t.actions[j], i * FirstMatchMissions.ActionStride + j);
             }
-            if (s.outcome.Length == 0) redraw |= MissionOrders(s);
+            if (s.outcome.Length == 0)
+            {
+                if (d == Mission05.Def && Mission05.ChestUnreachable(s)) MissionEnd(s, d, "Defeat", MissionGoalState.Failed);
+                else redraw |= MissionOrders(s);
+            }
             if (redraw) FirstMatchTerrain.RecomputeFog(s);
         }
 

@@ -10,6 +10,32 @@ namespace AshAndIron.Game.Rules
         const string Home = "home", Hall = "hall", Workers = "orc-workers", Chest = "chest", Shrine = "shrine";
         const int WorkersLost = 2, HallFell = 7, ChestRead = 8, Arrest = 9;
 
+        internal static bool ChestUnreachable(MatchState s)
+        {
+            if (s.mission.fired[HallFell] < 0 || s.mission.fired[ChestRead] >= 0 ||
+                FirstMatchTroops.HasHero(s, PlayerTeam)) return false;
+
+            // Idle workers can still gather on command, and unused orders can be refunded.
+            int gold = s.bank[0];
+            foreach (var u in s.units)
+                if (u.team == PlayerTeam && u.hp > 0)
+                {
+                    if (FirstMatchSimulation.IsWorker(u)) return false;
+                    if (FirstMatchSimulation.IsHeadquarters(u))
+                        for (int i = 0; i < u.queued; i++)
+                        {
+                            var kind = FirstMatchTroops.KindAt(s, u, i);
+                            if (kind == Peasant) return false;
+                            gold += FirstMatchTroops.GoldCost(kind);
+                        }
+                }
+            foreach (var b in s.buildings)
+                if (b.team == PlayerTeam && b.hp > 0)
+                    for (int i = 0; i < b.queued; i++)
+                        gold += FirstMatchTroops.GoldCost(FirstMatchTroops.KindAt(s, b, i));
+            return gold < FirstMatchTroops.GoldCost(Peasant);
+        }
+
         static MissionEnemy Enemy(int firstWave, int interval, int size) => new MissionEnemy
         {
             buildings = new[] { WarBarracks, BoarFarm, HuntingGrounds, WatchTower },

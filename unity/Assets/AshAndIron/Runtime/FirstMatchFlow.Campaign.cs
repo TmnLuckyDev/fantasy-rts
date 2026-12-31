@@ -364,15 +364,37 @@ namespace AshAndIron.Game
             else if (campaignPath != null) { CampaignSave.Write(campaignPath, s); campaignStale = true; }
         }
 
-        // Once per ended match: the record, then the slot is emptied, so nothing can be recorded again after a reload.
+        MatchState campaignPendingVictory;
+        bool campaignPendingSaved;
+        float campaignRetryAt;
+
+        // Only discard the recoverable mission after its win is durable.
         public void CampaignFinished(MatchState s)
         {
             if (!FirstMatchMissions.Is(s) || s.outcome.Length == 0 || ReferenceEquals(campaignEnded, s)) return;
+            if (!ReferenceEquals(campaignPendingVictory, s))
+            {
+                campaignPendingVictory = s;
+                campaignPendingSaved = false;
+                campaignRetryAt = 0;
+            }
+            if (Time.unscaledTime < campaignRetryAt) return;
             var record = FirstMatchCampaign.Load(store);
             CampaignEarned = FirstMatchCampaign.Record(record, s, CampaignMissions());
-            if (CampaignEarned > 0) FirstMatchCampaign.Save(store, record);
+            if (CampaignEarned > 0 && !FirstMatchCampaign.Save(store, record))
+            {
+                if (!campaignPendingSaved && campaignPath != null)
+                {
+                    try { CampaignSave.Write(campaignPath, s); campaignPendingSaved = true; }
+                    catch (Exception e) { Debug.LogWarning("Could not save the campaign result: " + e.Message); }
+                }
+                campaignStale = true;
+                campaignRetryAt = Time.unscaledTime + 2f;
+                return;
+            }
             if (campaignPath != null) CampaignSave.Clear(campaignPath);
             campaignEnded = s;
+            campaignPendingVictory = null;
             campaignStale = true;
             Debug.Log("AI524_MISSION action=end id=" + s.mission.id + " outcome=" + s.outcome + " stars=" + CampaignEarned);
         }
@@ -380,8 +402,11 @@ namespace AshAndIron.Game
         // The mission after a won one, if it can be played; else -1.
         public int CampaignAfter(MatchState s)
         {
-            int i = CampaignIndex(s.mission.id) + 1;
-            return s.outcome == "Victory" && i > 0 && CampaignOpen(i) ? i : -1;
+            int current = CampaignIndex(s.mission.id);
+            if (s.outcome != "Victory" || current < 0) return -1;
+            for (int i = current + 1; i < CampaignPageText.Missions.Length; i++)
+                if (CampaignOpen(i)) return i;
+            return -1;
         }
         public bool NextMission(float now)
         {
@@ -713,6 +738,8 @@ namespace AshAndIron.Game
             for (int k = 0; k < l.Lines.Length; k++) DrawSpeakerLine(l.Lines[k], lines[k][0], lines[k][1], u);
             if (next >= 0) { if (Btn(l.Primary, "NEXT MISSION", cPrimary, true)) { NextMission(now); return; } }
             else if (!won) { if (Btn(l.Primary, "TRY AGAIN", cPrimary, true)) { TryMissionAgain(now); return; } }
+            else if (ReferenceEquals(campaignPendingVictory, s))
+                Centred(l.Primary, "Could not save your victory. Retrying.", cButton);
             else Centred(l.Primary, i + 1 < CampaignPageText.Missions.Length ? "The next mission is coming later." : "The campaign is won.", cButton);
             if (won && Btn(l.Again, "TRY AGAIN", cButton)) { TryMissionAgain(now); return; }
             if (Btn(l.Campaign, "CAMPAIGN", cButton)) ToCampaign(now);

@@ -15,6 +15,13 @@ public static partial class FirstMatchFixtureVerifier
             foreach (var action in trigger.actions)
                 if (action.act == MissionDo.Say) True(action.text.Length <= 60, "mission 5 dialogue fits");
 
+        var stranded = StartMission05(MatchSetup.Normal);
+        foreach (var u in stranded.units)
+            if (u.team == PlayerTeam && (u.kind == AldrenTheWarden || u.kind == Peasant)) u.hp = 0;
+        stranded.bank[0] = FirstMatchTroops.GoldCost(Peasant) - 1;
+        DownMission05(stranded, "hall");
+        Equal("Defeat", stranded.outcome, "the chest cannot stall the mission after the workforce and Aldren are lost");
+
         foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
         {
             CheckMission05Orders(difficulty, new[] { "shrine", "workers", "stables", "hall", "chest" }, 0);

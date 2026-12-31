@@ -103,7 +103,7 @@ namespace AshAndIron.Game
         }
 
         // Which dialogue line and page is on screen. The match's list only grows; this keeps its own place in it, so lines that come
-        // together wait their turn. A match that is loaded shows its last line again and nothing older.
+        // together wait their turn. Saves keep the first unread line.
         public sealed class Talk
         {
             MatchState match;
@@ -114,7 +114,7 @@ namespace AshAndIron.Game
             {
                 if (ReferenceEquals(match, s)) return;
                 match = s; Page = 0;
-                At = s.tick > 0 ? Math.Max(0, FirstMatchMissions.LineCount(s) - 1) : 0;
+                At = Math.Max(0, Math.Min(s.mission.dialogueRead, FirstMatchMissions.LineCount(s)));
             }
             // AI-537: talk scenes are not for this box.
             public bool Up
@@ -122,7 +122,7 @@ namespace AshAndIron.Game
                 get
                 {
                     if (match == null) return false;
-                    while (At < FirstMatchMissions.LineCount(match) && FirstMatchMissions.SceneAt(match, At) != null) { At++; Page = 0; }
+                    while (At < FirstMatchMissions.LineCount(match) && FirstMatchMissions.SceneAt(match, At) != null) AdvanceLine();
                     return At < FirstMatchMissions.LineCount(match);
                 }
             }
@@ -136,7 +136,8 @@ namespace AshAndIron.Game
                     return n;
                 }
             }
-            public void Next(int pages) { if (++Page >= pages) { Page = 0; At++; } }
+            public void Next(int pages) { if (++Page >= pages) AdvanceLine(); }
+            void AdvanceLine() { Page = 0; match.mission.dialogueRead = ++At; }
         }
 
         // Which goals have just appeared or ended. The first look at a match that is already running reports nothing.
@@ -338,7 +339,8 @@ namespace AshAndIron.Game
             missionGoalStyle.wordWrap = true;
             float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
-            goalRect = r; if (!inBar) practiceLineBottom = r.yMax; // messages go under it
+            goalRect = new Rect(r.x, r.y, r.width, Mathf.Max(r.height, 48 * u));
+            if (!inBar) practiceLineBottom = goalRect.yMax; // messages go under it
             GUI.DrawTexture(r, missionShade);
             var colour = missionGoalStyle.normal.textColor;
             if (news == MissionGoalState.Done) missionGoalStyle.normal.textColor = new Color(.62f, .9f, .55f);
@@ -346,7 +348,7 @@ namespace AshAndIron.Game
             else if (head.Length > 0) missionGoalStyle.normal.textColor = Color.white;
             GUI.Label(new Rect(r.x + pad, r.y, r.width - 2 * pad, r.height), words, missionGoalStyle);
             missionGoalStyle.normal.textColor = colour;
-            bool tapped = GUI.Button(r, GUIContent.none, GUIStyle.none);
+            bool tapped = GUI.Button(goalRect, GUIContent.none, GUIStyle.none);
             if (goalsOpen) DrawGoalList(h, r, goals);
             if (tapped) { goalsOpen = !goalsOpen; sound?.Play(SoundCue.UiTap); }
         }
