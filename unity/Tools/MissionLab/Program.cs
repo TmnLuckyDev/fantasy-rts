@@ -34,6 +34,12 @@ static partial class Program
         }
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
+        else if (args.Length == 1 && args[0] == "--campaign-row")
+        {
+            var keys = new StringBuilder();
+            FirstMatchFixtureVerifier.VerifyCampaignRow(keys);
+            Console.WriteLine("MISSION_OK" + keys);
+        }
         else if (args.Length > 0 && args[0] == "--opening-fixtures") FirstMatchFixtureVerifier.RunOpeningFixtures();
         else if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
@@ -277,6 +283,11 @@ public static partial class FirstMatchFixtureVerifier
 
 namespace AshAndIron.Game
 {
+    static class FirstMatchOrcShowcase
+    {
+        public static MatchSetup SeatOverride(MatchSetup setup) => setup;
+    }
+
     static class FirstMatchMapSource
     {
         // Program already installed the disk-backed map reader.
@@ -290,6 +301,9 @@ namespace UnityEngine
     {
         public static void Save() => throw new NotSupportedException();
         public static void SetString(string key, string value) => throw new NotSupportedException();
+        public static bool HasKey(string key) => throw new NotSupportedException();
+        public static string GetString(string key, string fallback = "") => throw new NotSupportedException();
+        public static void DeleteKey(string key) => throw new NotSupportedException();
     }
 
     // The real MatchSaveStore runs in this lab. Substitute only Unity's JSON library.
@@ -307,6 +321,14 @@ namespace UnityEngine
         }
 
         public static T FromJson<T>(string text) => System.Text.Json.JsonSerializer.Deserialize<T>(text, Options);
+
+        public static void FromJsonOverwrite(string text, object target)
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(text);
+            foreach (var field in target.GetType().GetFields())
+                if (!field.IsStatic && !field.IsNotSerialized && json.RootElement.TryGetProperty(field.Name, out var value))
+                    field.SetValue(target, System.Text.Json.JsonSerializer.Deserialize(value.GetRawText(), field.FieldType, Options));
+        }
     }
 }
 #endif

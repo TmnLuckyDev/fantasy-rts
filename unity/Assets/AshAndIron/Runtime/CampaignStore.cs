@@ -146,6 +146,19 @@ namespace AshAndIron.Game
             return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty);
         }
 
+        // A resumed attempt can have different briefing choices from the current menu preferences.
+        public static MatchState Restart(CampaignRecord r, MatchState previous, IReadOnlyList<MissionDef> missions = null)
+        {
+            if (!FirstMatchMissions.Is(previous)) return null;
+            int[] picks = null;
+            if (previous.kits?.version == FirstMatchKits.Version)
+            {
+                picks = new int[FirstMatchKits.Slots];
+                Array.Copy(previous.kits.skill, picks, picks.Length);
+            }
+            return Start(r, previous.mission.id, missions, picks, previous.seats.difficulty);
+        }
+
         static int At(IReadOnlyList<MissionDef> list, string id)
         {
             for (int i = 0; i < list.Count; i++) if (list[i].id == id) return i;

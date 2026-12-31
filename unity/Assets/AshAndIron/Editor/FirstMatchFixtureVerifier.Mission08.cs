@@ -210,6 +210,11 @@ public static partial class FirstMatchFixtureVerifier
     {
         var learned = FirstMatchMissions.Kit(Mission08.Def.id, null);
         var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, difficulty: difficulty);
+        return PlayIronbreak(s, player, reload, trace);
+    }
+
+    static MatchState PlayIronbreak(MatchState s, int player, bool reload, Action<MatchState> trace = null)
+    {
         var orders = new IronbreakPlayer(player);
         while (s.outcome == "" && s.tick < 25 * 60 * Second)
         {
