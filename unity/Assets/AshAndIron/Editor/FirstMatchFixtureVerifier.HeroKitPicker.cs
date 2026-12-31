@@ -205,7 +205,7 @@ public static partial class FirstMatchFixtureVerifier
     }
 
 #if UNITY_EDITOR
-    static unsafe void QuantumKitCheck(RuntimeConfig config, int pick, int hero, int skill)
+    static void QuantumKitCheck(RuntimeConfig config, int pick, int hero, int skill)
     {
         using var emulator = WorldParity.Make(new SimScript(), config);
         var frame = emulator.Frame;
@@ -214,7 +214,7 @@ public static partial class FirstMatchFixtureVerifier
         WorldSim.ReadKits(frame, loaded, new int[2], skills, new int[6], new int[6], new int[6], new int[8]);
         Equal(hero, loaded[0], "hero_kit_picker: Quantum kit hero for " + skill);
         Equal(hero == 0 ? 0 : skill, skills[0], "hero_kit_picker: Quantum kit skill " + skill);
-        frame.Global->WHeroXp[pick] = FirstMatchHeroes.XpFor(2);
+        WorldParity.SetHeroXp(frame, pick, FirstMatchHeroes.XpFor(2));
         Equal(hero == 0 ? "no_skill" : "", WorldSim.LearnSkill(frame, 0, skill), "hero_kit_picker: Quantum learn " + skill);
     }
 #endif
