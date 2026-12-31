@@ -14,13 +14,20 @@ public static partial class FirstMatchFixtureVerifier
     {
         int seeds = args.Length > 1 ? int.Parse(args[1]) : 30;
         string pick = args.Length > 2 ? args[2] : null;
+        string profile = args.Length > 3 ? args[3] : null;
+        int firstSeed = args.Length > 4 ? int.Parse(args[4]) : 1;
+        if (profile != null && !CurvePlayers.Contains(profile))
+            throw new ArgumentException("Player must be new, average or good.");
+        if (firstSeed < 1 || seeds < firstSeed)
+            throw new ArgumentException("Seed bounds must be positive and ordered.");
         Console.WriteLine("mission,difficulty,player,seed,attempt,sequence,outcome,ticks,startLevel,endLevel,startXp,endXp,startLearned,endLearned,losses,heroFalls,buyOrders,buyGold,buyLowGold,returns,heroAbsentTicks,stars,kit,casts,fielded,used");
         foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
         {
             if (pick != null && difficulty != pick) continue;
             for (int player = 0; player < CurvePlayers.Length; player++)
-            for (int seed = 1; seed <= seeds; seed++)
+            for (int seed = firstSeed; seed <= seeds; seed++)
             {
+                if (profile != null && profile != CurvePlayers[player]) continue;
                 var record = new CampaignRecord();
                 bool sequence = true;
                 foreach (var mission in FirstMatchMissions.All)
