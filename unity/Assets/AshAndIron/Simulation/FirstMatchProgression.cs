@@ -104,25 +104,40 @@ namespace AshAndIron.Game.Rules
             }
             for (int i = 0; i < 12; i++) p.research[i] = Math.Clamp(p.research[i], 0, MaxResearchLevel);
             if (p.jobs == null) p.jobs = new List<ResearchJob>();
-            var kept = new List<ResearchJob>();
-            foreach (var j in p.jobs)
+            int kept = 0;
+            bool sorted = true;
+            for (int i = 0; i < p.jobs.Count; i++)
             {
-                var b = j == null ? null : s.buildings.Find(v => v.id == j.building && v.hp > 0);
-                if (b == null || b.order != "Ready" || !IsLine(j.kind) || FirstMatchRaces.RoleOf(b.kind) != SiteRole(j.kind) || j.left < 1 || j.left > j.total) continue;
-                if (kept.Exists(k => k.building == j.building || (k.kind == j.kind && TeamOf(s, k.building) == b.team))) continue;
+                var j = p.jobs[i];
+                var b = j == null ? null : FirstMatchSimulation.FindById(s.buildings, j.building);
+                if (b == null || b.hp <= 0 || b.order != "Ready" || !IsLine(j.kind) ||
+                    FirstMatchRaces.RoleOf(b.kind) != SiteRole(j.kind) || j.left < 1 || j.left > j.total) continue;
+                if (HasDuplicateJob(s, p.jobs, kept, j, b.team)) continue;
                 if (j.kind == Fortress ? FirstMatchRaces.RaceOf(s, b.team) != FirstMatchRaces.Dwarf || FortressDone(s, b.team) : p.research[b.team * Lines + Array.IndexOf(LineIds, j.kind)] >= MaxResearchLevel) continue; // AI-161d
-                kept.Add(j);
+                if (kept > 0 && p.jobs[kept - 1].building > j.building) sorted = false;
+                p.jobs[kept++] = j;
             }
-            kept.Sort((a, c) => a.building.CompareTo(c.building));
-            if (kept.Count != p.jobs.Count || !Same(kept, p.jobs)) p.jobs = kept;
+            if (kept < p.jobs.Count) p.jobs.RemoveRange(kept, p.jobs.Count - kept);
+            if (!sorted) p.jobs.Sort((a, c) => a.building.CompareTo(c.building));
             return p;
         }
 
         // NewMatch: a fresh version-1 block (halls 1, no research, no jobs), written before Ensure so a flag-on start keeps its flag.
         public static MatchProgression Start(MatchState s) => s.progression = new MatchProgression { version = Version };
 
-        static bool Same(List<ResearchJob> a, List<ResearchJob> b) { for (int i = 0; i < a.Count; i++) if (a[i] != b[i]) return false; return true; }
-        static int TeamOf(MatchState s, int building) { var b = s.buildings.Find(v => v.id == building); return b == null ? -1 : b.team; }
+        static int TeamOf(MatchState s, int building) => FirstMatchSimulation.FindById(s.buildings, building)?.team ?? -1;
+
+        static bool HasDuplicateJob(MatchState s, List<ResearchJob> jobs, int count, ResearchJob job, int team)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var prior = jobs[i];
+                if (prior.building == job.building ||
+                    (prior.kind == job.kind && FirstMatchSimulation.FindById(s.buildings, prior.building)?.team == team))
+                    return true;
+            }
+            return false;
+        }
 
         // The block as Ensure would make it, without storing it (read rule: a query never writes).
         static MatchProgression Read(MatchState s)
@@ -333,12 +348,17 @@ namespace AshAndIron.Game.Rules
                 p.hall[t] = Math.Min(MaxHallLevel, p.hall[t] + 1); p.hallTotal[t] = 0;
                 if (t == FirstMatchRaces.PlayerTeam) notice?.Invoke(FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, t), Role.Headquarters) + " reached level " + p.hall[t] + ".");
             }
-            if (p.jobs.Count == 0) return;
+            if (p.jobs.Count > 0) TickResearch(s, notice);
+        }
+
+        static void TickResearch(MatchState s, Action<string> notice)
+        {
+            var p = s.progression;
             for (int i = 0; i < p.jobs.Count; i++)
             {
                 var j = p.jobs[i];
-                var b = s.buildings.Find(v => v.id == j.building && v.hp > 0 && v.order == "Ready");
-                if (b == null) { p.jobs.RemoveAt(i--); continue; } // lost with its building, no refund (Phaser)
+                var b = FirstMatchSimulation.FindById(s.buildings, j.building);
+                if (b == null || b.hp <= 0 || b.order != "Ready") { p.jobs.RemoveAt(i--); continue; } // lost with its building, no refund (Phaser)
                 if (--j.left > 0) continue;
                 p.jobs.RemoveAt(i--);
                 if (j.kind == Fortress) { CompleteFortress(s, b.team); if (b.team == FirstMatchRaces.PlayerTeam) notice?.Invoke("Fortress Engineering complete."); continue; } // AI-161d

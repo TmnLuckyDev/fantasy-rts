@@ -105,10 +105,23 @@ namespace AshAndIron.Game.Rules
         public static void Tick(MatchState s)
         {
             var block = s.abilities; if (block == null || block.version == 0 || block.timers == null || block.timers.Count == 0) return;
-            var flying = s.missiles?.list;
-            block.timers.RemoveAll(t => t == null || !s.units.Exists(u => u.id == t.unit && u.hp > 0)
-                && !(s.ferry?.cargo?.Exists(u => u.id == t.unit && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) ?? false)
-                && (flying == null || !flying.Exists(m => m != null && m.attacker == t.unit)));
+            for (int i = block.timers.Count - 1; i >= 0; i--)
+            {
+                var timer = block.timers[i];
+                if (timer == null || !TimerOwnerRemains(s, timer.unit)) block.timers.RemoveAt(i);
+            }
+        }
+
+        static bool TimerOwnerRemains(MatchState s, int id)
+        {
+            if (FirstMatchSimulation.Find(s, id)?.hp > 0) return true;
+            if (s.ferry?.cargo != null)
+                foreach (var u in s.ferry.cargo)
+                    if (u.id == id && u.hp > 0 && FirstMatchRaces.IsHero(u.kind)) return true;
+            if (s.missiles?.list != null)
+                foreach (var m in s.missiles.list)
+                    if (m != null && m.attacker == id) return true;
+            return false;
         }
 
         // ---- AI-161b: the lasting-effect hooks (Phaser match.ts activeSkill(unit) = tick < abilityActiveUntil, read at the rule) ----

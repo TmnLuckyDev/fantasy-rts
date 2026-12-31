@@ -66,6 +66,8 @@ namespace AshAndIron.Game.Rules
             return (mask & Buckler.Bit) != 0 ? Buckler.Armour : 0;
         }
 
+        internal static int MaxSightBonus => Lamp.Sight;
+
         internal static int Sight(MatchState state, MatchUnit unit)
         {
             int mask = Active(state, unit.team, unit.kind);

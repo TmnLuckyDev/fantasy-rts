@@ -32,6 +32,9 @@ namespace AshAndIron.Game
         [NonSerialized] internal List<(MatchUnit attacker, MatchUnit target, int damage)> strikeBatch; // AI-425: empty at tick boundaries
         [NonSerialized] internal List<(MatchUnit unit, Cell next, int stride, bool route)> combatMoves;
         [NonSerialized] internal Dictionary<Cell, MatchUnit> combatClaims;
+        [NonSerialized] internal List<MatchUnit> stepUnits;
+        [NonSerialized] internal List<MatchMissile> dueMissiles;
+        [NonSerialized] internal FirstMatchSimulation.RouteBlocker routeBlocker;
         public int[] bank = {45,55,20,75,55,20};
         public int[] used = {5,4};
         public int[] reserved = {0,0};
