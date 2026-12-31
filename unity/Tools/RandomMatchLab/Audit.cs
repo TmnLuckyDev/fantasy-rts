@@ -25,6 +25,7 @@ static partial class Program
             var s = State;
             var expected = (int[])s.bank.Clone();
             int offset = command.seat * 3, previousId = s.nextId;
+            int populationBefore = s.used[command.seat] + s.reserved[command.seat];
             var producer = command.ids.Length == 0 ? null : FirstMatchSimulation.AttackTarget(s, command.ids[0]);
             string newest = command.kind == MatchCommandKind.CancelNewest && producer?.queued > 0
                 ? FirstMatchTroops.KindAt(s, producer, producer.queued - 1) : "";
@@ -34,6 +35,8 @@ static partial class Program
                 switch (command.kind)
                 {
                     case MatchCommandKind.Train:
+                        Require(populationBefore + FirstMatchTroops.Pop(command.extra) <=
+                            FirstMatchSimulation.PopulationLimit(s, command.seat), "train_capacity", s, "training exceeded the population allowance");
                         AddRecruitmentCost(command.extra, -1);
                         break;
                     case MatchCommandKind.CancelNewest:
@@ -74,7 +77,7 @@ static partial class Program
             var workers = s.units.Where(FirstMatchSimulation.IsWorker).ToArray();
             var cargo = new int[3];
             foreach (var u in workers) cargo[u.cargoType] += u.cargo;
-            int extracted = s.deposits.taken.Sum();
+            var extracted = Extracted(s);
 
             FirstMatchSimulation.Step(s, strike: (actor, _) =>
             {
@@ -91,9 +94,40 @@ static partial class Program
             // Retain references to workers killed during this tick. Any cargo they still carry is a
             // combat loss, and should reconcile the same way as cargo still carried by living workers.
             foreach (var u in workers) cargo[u.cargoType] -= u.cargo;
-            Require(cargo.All(amount => amount <= 0) && cargo.Sum() == extracted - s.deposits.taken.Sum(),
-                "deposit_ledger", s, "extracted stock does not reconcile with carried, delivered and casualty cargo");
+            var remaining = Extracted(s);
+            for (int resource = 0; resource < cargo.Length; resource++)
+            {
+                int taken = remaining[resource] - extracted[resource];
+                Require(taken >= 0 && taken == -cargo[resource],
+                    "deposit_ledger", s, $"resource {resource}: extracted {taken}, accounted for {-cargo[resource]}");
+            }
             CheckState();
+        }
+
+        static int[] Extracted(MatchState s)
+        {
+            var amounts = new int[3];
+            for (int i = 0; i < s.deposits.keys.Length; i++)
+            {
+                int key = s.deposits.keys[i];
+                FirstMatchDeposits.Decode(key + 1, out int x, out int y);
+                int resource = FirstMatchDeposits.TileResource(s, x, y);
+                if (resource < 0)
+                {
+                    for (int team = 0; team < 2 && resource < 0; team++)
+                        for (int r = 0; r < amounts.Length && resource < 0; r++)
+                        {
+                            FirstMatchSimulation.DepositFor(s, team, r, out int dx, out int dy);
+                            if (dx == x && dy == y) resource = r;
+                        }
+                }
+                Require(resource >= 0, "deposit_cell", s, $"unknown deposit at {x},{y}");
+                int taken = s.deposits.taken[i];
+                Require(taken >= 0 && taken <= FirstMatchDeposits.Stock(s, resource),
+                    "deposit_stock", s, $"resource {resource} at {x},{y} has {taken} extracted");
+                amounts[resource] += taken;
+            }
+            return amounts;
         }
 
         void CheckState()

@@ -21,6 +21,12 @@ static partial class Program
     static int Run(string[] args)
     {
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
+        if (args.Length == 1 && args[0] == "--regressions")
+        {
+            VerifyWallOverlap();
+            VerifyWallRoutes();
+            return 0;
+        }
         if (args.Length == 2 && args[0] == "--seed")
         {
             RunSeed(int.Parse(args[1]));
@@ -32,6 +38,8 @@ static partial class Program
         }
         else if (args.Length == 0)
         {
+            VerifyWallOverlap();
+            VerifyWallRoutes();
             for (int seed = 0; seed < MatchCount; seed++)
             {
                 RunSeed(seed);
@@ -39,12 +47,74 @@ static partial class Program
                     Console.WriteLine($"Passed {seed + 1}/{MatchCount} matches, repeated through {steps} ticks per pass");
             }
         }
-        else throw new ArgumentException("Expected no arguments, --seed N, or --pins DIRECTORY.");
+        else throw new ArgumentException("Expected no arguments, --regressions, --seed N, or --pins DIRECTORY.");
 
         Console.WriteLine($"RANDOM_MATCH_OK ticks={steps} hash={sweepHash:x16} kills={kills} trained={trained} delivered={delivered}");
         foreach (var group in accepted.Keys.Select(key => key.Order).Distinct().OrderBy(order => order))
             Console.WriteLine($"  {group}: seat0={accepted.GetValueOrDefault((0, group))} seat1={accepted.GetValueOrDefault((1, group))}");
         return 0;
+    }
+
+    // Seed 1 reduced to two orders. The worker starts gathering on the square where the drag begins.
+    static void VerifyWallOverlap()
+    {
+        var setup = new MatchSetup { playerRace = "human", opponentRace = "human", computerSeat1 = false };
+        var settings = FirstMatchSettings.Defaults();
+        settings.map = FirstMatchSettings.AshfordOriginal;
+        settings.heroes = new[] { 0, 0 };
+        settings.starting = new[] { 374, 270, 201 };
+        settings.stock = new[] { 81, 74, 59 };
+        settings.workers = new[] { 2, 3, 1 };
+        var audit = new Audit(NewMatch(setup, settings));
+        var state = audit.State;
+        audit.Apply(new MatchCommand(1, 0, MatchCommandKind.Issue, new[] { 10 }, 0, 0, 0, "Gather"));
+        while (state.tick < 56) audit.Step();
+        var worker = FirstMatchSimulation.Find(state, 10);
+        Require(worker.x == 83 && worker.y == 22, "wall_fixture_setup", state, "worker on the first drag cell");
+        int stone = state.bank[5];
+        audit.Apply(new MatchCommand(1, 56, MatchCommandKind.BuildWallLine, new[] { 8 }, 83, 22, 0, "", 82, 21));
+        var walls = state.buildings.Where(b => FirstMatchWalls.IsWall(b.kind)).ToArray();
+        Require(walls.Length > 0 && state.bank[5] == stone - walls.Length * FirstMatchTroops.BuildStone(FirstMatchRaces.Wall),
+            "wall_line_cost", state, "only the placed segments are charged");
+        Require(walls.All(b => b.x != 83 || b.y != 22), "inside_wall", state, "the occupied drag cell must be skipped");
+        audit.Step();
+        Console.WriteLine("WALL_OVERLAP_OK seed=1 orders=2 ticks=57");
+    }
+
+    static void VerifyWallRoutes()
+    {
+        var setup = new MatchSetup { playerRace = "human", opponentRace = "orc", computerSeat1 = false };
+        var settings = FirstMatchSettings.Defaults();
+        settings.heroes = new[] { 0, 0 };
+        var state = NewMatch(setup, settings);
+        var worker = FirstMatchSimulation.Find(state, 2);
+        worker.x = 12;
+        worker.y = 6;
+        AddBuilding(Role.Wall, 13, 6);
+        var audit = new Audit(state);
+        audit.Apply(new MatchCommand(0, 0, MatchCommandKind.Issue, new[] { 2 }, 14, 6, 0, "Move"));
+        for (int tick = 0; tick < 40; tick++) audit.Step();
+        Require(worker.x == 14 && worker.y == 6, "wall_detour", state, "worker reaches the far side of its own wall");
+
+        worker.x = 12;
+        worker.y = 6;
+        worker.order = "Idle";
+        AddBuilding(Role.Farm, 12, 6);
+        for (int y = 5; y <= 7; y++)
+            for (int x = 11; x <= 13; x++)
+                if ((x != 12 || y != 6) && (x != 13 || y != 6)) AddBuilding(Role.Wall, x, y);
+        for (int tick = 0; tick < 12; tick++) audit.Step();
+        Require(worker.x == 12 && worker.y == 6, "wall_exit", state, "an idle worker cannot exit its farm through a wall");
+        Console.WriteLine("WALL_ROUTES_OK");
+
+        void AddBuilding(Role role, int x, int y)
+        {
+            state.buildings.Add(new MatchUnit
+            {
+                id = state.nextId++, team = 0, kind = FirstMatchRaces.Kind("human", role),
+                x = x, y = y, hp = 100, order = "Ready"
+            });
+        }
     }
 
     static void PrintReplayPins(string directory)
@@ -83,6 +153,7 @@ static partial class Program
         {
             var state = NewMatch(setup, settings);
             var first = new Audit(state);
+            ulong initialHash = MatchHash.Compute(state);
             for (int tick = 0; tick < ticks; tick++)
             {
                 for (int seat = 0; seat < 2; seat++)
@@ -93,6 +164,7 @@ static partial class Program
             }
 
             var repeated = new Audit(NewMatch(setup, settings));
+            Require(MatchHash.Compute(repeated.State) == initialHash, "replay_hash", repeated.State, "initial hash differs on repeat");
             int cursor = 0;
             for (int tick = 0; tick < hashes.Count; tick++)
             {
@@ -102,6 +174,7 @@ static partial class Program
                 Require(MatchHash.Compute(repeated.State) == hashes[tick], "replay_hash", repeated.State, "hash differs on repeat");
             }
 
+            Require(cursor == commands.Count, "replay_commands", repeated.State, "repeat did not consume the full script");
             steps += hashes.Count;
             kills += state.stats.enemiesKilled.Sum();
             trained += state.stats.unitsTrained.Sum();
@@ -114,7 +187,7 @@ static partial class Program
             var shortest = Shrink(setup, settings, commands, failure);
             var recorder = new MatchRecorder(setup, settings, 1);
             foreach (var command in shortest) recorder.Record(command);
-            Console.Error.WriteLine(recorder.ToText(Math.Max(1, failure.Tick)));
+            Console.Error.WriteLine(recorder.ToText(Math.Max(failure.Tick, shortest.Count == 0 ? 1 : shortest[^1].tick + 1)));
             throw;
         }
     }
@@ -138,7 +211,6 @@ static partial class Program
 
     static List<MatchCommand> Shrink(MatchSetup setup, MatchSettings settings, List<MatchCommand> commands, InvariantFailure failure)
     {
-        if (failure.Code == "replay_hash") return commands;
         var kept = new List<MatchCommand>(commands);
         // Remove contiguous batches first, then single commands. Preserve timing and the original invariant.
         for (int size = Math.Max(1, kept.Count / 2); size >= 1; size /= 2)
@@ -158,18 +230,26 @@ static partial class Program
     {
         try
         {
-            var audit = new Audit(NewMatch(setup, settings));
-            int cursor = 0;
-            for (int tick = 0; tick < Math.Max(1, failure.Tick); tick++)
+            List<ulong> Replay()
             {
-                while (cursor < commands.Count && commands[cursor].tick == tick)
-                    audit.Apply(commands[cursor++]);
-                audit.Step();
+                var audit = new Audit(NewMatch(setup, settings));
+                var hashes = new List<ulong> { MatchHash.Compute(audit.State) };
+                int cursor = 0;
+                for (int tick = 0; tick <= failure.Tick; tick++)
+                {
+                    while (cursor < commands.Count && commands[cursor].tick == tick)
+                        audit.Apply(commands[cursor++]);
+                    if (tick == failure.Tick) break;
+                    audit.Step();
+                    hashes.Add(MatchHash.Compute(audit.State));
+                }
+                return hashes;
             }
+            var first = Replay();
+            return failure.Code == "replay_hash" && !first.SequenceEqual(Replay());
         }
         catch (InvariantFailure replayFailure) { return replayFailure.Code == failure.Code; }
         catch (RejectedCommand) { return false; }
-        return false;
     }
 
     static void Require(bool condition, string code, MatchState s, string detail)
