@@ -17,7 +17,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only. Gull Narrows uses the AI-544 map markers.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-07", revision = 2, map = "c1-narrows", race1 = MatchSetup.Human,
+            id = "c1-07", revision = 3, map = "c1-narrows", race1 = MatchSetup.Human,
             heroMayReturn = true, recoveryUntil = ShedsCleared, heroLevel = new[] { 4, 1 }, heroLimit = new[] { 5, 0 },
             bank0 = new[] { 500, 500, 300 }, targetTicks = 12 * 60 * Second + ClosingTicks,
             skills = new[] { "shoulder-charge", "rallying-horn", "last-stand" },
@@ -31,7 +31,7 @@ namespace AshAndIron.Game.Rules
                 Put(0, "Pikeman", 14, 21), Put(0, "Pikeman", 15, 21), Put(0, Archer, 16, 23),
                 Put(0, Archer, 17, 24), Put(0, "Knight", 17, 23),
 
-                Put(1, "Guard Tower", 57, 29), Put(1, "Guard Tower", 57, 24).From(MatchSetup.Normal),
+                Put(1, "Guard Tower", 57, 29), Put(1, "Guard Tower", 61, 24).From(MatchSetup.Normal),
                 Put(1, Footman, 58, 28, NormalGuard).From(MatchSetup.Normal), Put(1, Archer, 59, 29),
                 Put(1, "Pikeman", 59, 28).From(MatchSetup.Hard),
                 Put(1, Footman, 66, 19), Put(1, Archer, 67, 19), Put(1, "Knight", 66, 20, HardGuard).From(MatchSetup.Hard),
