@@ -104,24 +104,6 @@ namespace AshAndIron.Game
             GUI.Label(r, text, style); style.fontSize = was; style.wordWrap = wrap;
         }
 
-        // The style row in one text size: a long word gets a wider button, none is narrower than it is high (the touch size). Sets the size, returns the old one.
-        static int StyleRow(Rect[] row, IReadOnlyList<string> styles, GUIStyle style)
-        {
-            int was = style.fontSize, n = row.Length; if (n == 0) return was;
-            const float gap = 4, air = 10; var need = new float[n]; float x = row[0].x, room = row[n - 1].xMax - x - (n - 1) * gap, min = Mathf.Min(row[0].height, room / n);
-            var wrap = style.wordWrap; style.wordWrap = false;
-            for (int size = was; ; size--)
-            {
-                style.fontSize = size; float sum = 0;
-                for (int i = 0; i < n; i++) { need[i] = Mathf.Max(min, style.CalcSize(new GUIContent(FirstMatchPick.StyleName(styles[i]))).x + air); sum += need[i]; }
-                if (sum > room && size > 9) continue;
-                float spare = (room - sum) / n; // below zero only at the smallest size; the label is then fitted by itself
-                for (int i = 0; i < n; i++) { row[i] = new Rect(x, row[i].y, need[i] + spare, row[i].height); x += need[i] + spare + gap; }
-                break;
-            }
-            style.wordWrap = wrap; return was;
-        }
-
         void DrawPick(HudLayout h, float now)
         {
             Backdrop(h);
@@ -172,7 +154,7 @@ namespace AshAndIron.Game
             if (styles.Count > 0)
             {
                 string style = StyleCurrent; // AI-136
-                int full = StyleRow(l.Styles, styles, label);
+                // Fit each label inside its fixed touch target.
                 for (int i = 0; i < styles.Count; i++)
                 {
                     var r = l.Styles[i]; bool on = styles[i] == style;
@@ -182,7 +164,6 @@ namespace AshAndIron.Game
                     Fit(new Rect(r.x + 2, r.y, r.width - 4, r.height), FirstMatchPick.StyleName(styles[i]), label); label.alignment = align;
                     if (GUI.Button(r, GUIContent.none, plain)) SelectStyle(styles[i], now);
                 }
-                label.fontSize = full;
                 var line = FirstMatchPick.StyleLine(style); int was = ShrinkToHeight(l.StyleLine, line, info2);
                 GUI.Label(l.StyleLine, line, info2); info2.fontSize = was;
             }

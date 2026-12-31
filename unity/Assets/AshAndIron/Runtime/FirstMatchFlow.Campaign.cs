@@ -173,9 +173,15 @@ namespace AshAndIron.Game
             int columns = choices <= 4 ? Mathf.Max(1, choices) : (choices + 1) / 2, rows = choices == 0 ? 0 : (choices + columns - 1) / columns;
             float Fixed() => pad + numberH + titleH + g + heroH + rows * (touch + g) + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
             if (Fixed() > room) goalH = fu * 1.3f;
-            // 42.01, not 42: rounding can leave the line a hair above 42 for ever, and the page would hang
-            while (lines > 0 && Fixed() + lines * (line + g) > room) { if (line > 42.01f * u) line = Mathf.Max(42 * u, line - 2 * u); else lines--; }
             if (Fixed() > room) { goalH = fu * 1.15f; noteH = note ? fu * 1.3f : 0; headH = fu * 1.15f; titleH = fu * 1.6f; }
+            if (Fixed() > room)
+            {
+                pad = 4 * u; g = 2 * u; heroH = 48 * u;
+                if (goals > 0) goalH = Mathf.Max(fu, goalH - Mathf.Max(0, Fixed() - room) / goals);
+            }
+            float available = Mathf.Max(0, room - Fixed()), minLine = 42 * u;
+            lines = Mathf.Min(lines, Mathf.FloorToInt(available / (minLine + g)));
+            if (lines > 0) line = Mathf.Clamp(available / lines - g, minLine, line);
             float ph = Fixed() + lines * (line + g), y = top + Mathf.Max(0, (room - ph) * .5f);
             l.Panel = new Rect(x, y, w, ph);
             float x0 = x + pad, w0 = w - 2 * pad;
@@ -207,7 +213,13 @@ namespace AshAndIron.Game
             float fu = Font(h), pad = 10 * u, g = 6 * u, titleH = fu * 1.5f, verdictH = fu * 2.8f, starsH = 52 * u, reasonH = fu * 2.5f;
             float touch = 48 * u, primary = 56 * u, line = Mathf.Max(44 * u, fu * 3.7f);
             float fixedH = pad + titleH + verdictH + starsH + g + reasons * reasonH + g + g + primary + g + touch + pad;
-            if (lines > 0 && fixedH + lines * (line + g) > room) line = Mathf.Max(40 * u, (room - fixedH) / lines - g);
+            if (lines > 0 && fixedH + lines * (line + g) > room)
+            {
+                float shorter = Mathf.Max(32 * u, starsH - (fixedH + lines * (line + g) - room));
+                fixedH -= starsH - shorter;
+                starsH = shorter;
+                line = Mathf.Min(line, (room - fixedH) / lines - g);
+            }
             float ph = fixedH + lines * (line + g), y = top + Mathf.Max(0, (room - ph) * .5f);
             l.Panel = new Rect(x, y, w, ph);
             float x0 = x + pad, w0 = w - 2 * pad;

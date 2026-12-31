@@ -125,7 +125,13 @@ namespace AshAndIron.Game
             noteH += styleH;
             // name, size and two lines of text for a map; name and two lines for a race
             float want = Mathf.Max(touch, (kind == PickKind.Map ? 4.6f : 3.4f) * fu + 16);
-            float row = Mathf.Min(want, (room - 2 * pad - head - g - noteH - (per - 1) * g) / per);
+            float available = room - 2 * pad - head - g - noteH;
+            if (per * touch + (per - 1) * g > available && !landscape)
+            {
+                l.Columns = 2;
+                per = (count + 1) / 2;
+            }
+            float row = Mathf.Min(want, (available - (per - 1) * g) / per);
             float ph = 2 * pad + head + g + per * row + (per - 1) * g + noteH, y = h.InsetT + 4 + Mathf.Max(0, (room - ph) * .5f);
             l.Panel = new Rect(x, y, pw, ph);
             float backW = Mathf.Max(touch, fu * 4.5f);

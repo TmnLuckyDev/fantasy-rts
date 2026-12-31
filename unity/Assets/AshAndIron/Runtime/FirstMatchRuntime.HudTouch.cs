@@ -44,7 +44,11 @@ namespace AshAndIron.Game
             var h = Hud();
             if (ArmyShortcutHit(h, point)) return new CardTouch(FirstMatchCommandCard.Army, card, armyShortcut: true);
             if (!h.ToPixels(h.UpperRow).Contains(point) && !h.ToPixels(h.LowerRow).Contains(point) && !(placing.Active && h.ToPixels(h.Stop).Contains(point))) return default;
-            if (sheet != SheetKind.None && h.ToPixels(FirstMatchSheet.Compute(h, sheet).Panel).Contains(point)) return default;
+            if (sheet != SheetKind.None)
+            {
+                var layout = FirstMatchSheet.Compute(h, sheet);
+                if (layout.CoversCommands || h.ToPixels(layout.Panel).Contains(point)) return default;
+            }
             if (menuOpen && h.ToPixels(MenuArea()).Contains(point)) return default; // the MENU sheet sits over the card
             var slots = FirstMatchCommandCard.Rects(h, card);
             for (int i = 0; i < slots.Length; i++)

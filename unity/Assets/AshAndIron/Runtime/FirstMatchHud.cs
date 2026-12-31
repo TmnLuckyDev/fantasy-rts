@@ -106,12 +106,16 @@ namespace AshAndIron.Game
             l.Menu = new Rect(left + Margin, ty + 2, Mathf.Max(60f, side), menuH);
             l.Base = new Rect(l.Menu.xMax + 6, ty + 2, Mathf.Max(52f, side), menuH); // AI-212
             l.Resources = new Rect[4];
+            float touch = TargetCss * l.UnitsPerCss;
             float rw = Mathf.Min(78 / Mathf.Min(1, css), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
+            bool badgeRow = rw - 2 < touch;
+            if (badgeRow) rw = Mathf.Min(78 / Mathf.Min(1, css), (inner - 2 * Margin + 2) / 4);
+            float badgesY = badgeRow ? menuH + 6 : 4;
             float rx = right - Margin - 4 * rw + 2;
-            for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 4, rw - 2, 34);
+            for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + badgesY, rw - 2, 34);
             bool large = FirstMatchComfort.LargeText; // AI-473: two taller text lines and the HQ bar under them
-            float hqY = large ? Mathf.Max(48f, 4f + 2 * Mathf.Max(17f, font * 1.15f)) : 38f; // AI-511: under both text lines; large text on a 320 wide page needs more than 48
-            l.Top = new Rect(0, 0, l.Width, ty + (large ? Mathf.Max(menuH + 4, hqY + 18f) : menuH + 4)); // AI-460: no message lines in the top bar
+            float hqY = badgesY - 4 + (large ? Mathf.Max(48f, 4f + 2 * Mathf.Max(17f, font * 1.15f)) : 38f); // AI-511: under both text lines; large text on a 320 wide page needs more than 48
+            l.Top = new Rect(0, 0, l.Width, ty + (large || badgeRow ? Mathf.Max(badgesY + touch, hqY + 18f) : menuH + 4)); // AI-460: no message lines in the top bar
 
             float cx = left + Margin, cw = inner - 2 * Margin;
             float rowY = l.Height - l.InsetB - BottomMargin - l.ControlH, ly = rowY - VGap - l.ControlH, uy = ly - VGap - l.ControlH, sy = uy - VGap - l.StripH;
@@ -187,9 +191,13 @@ namespace AshAndIron.Game
             float x = h.InsetL + Margin, y = h.LowerRow.y;
             h.Idle = new Rect(x, y, h.ControlH, h.ControlH);
             h.SelectMode = new Rect(h.Idle.xMax + h.GapX, y, SelectWidth(h), h.ControlH);
-            float from = h.SelectMode.xMax + h.GapX, w = (h.LowerRow.xMax - from - 2 * h.GapX) / 3;
+            float touch = TargetCss * h.UnitsPerCss;
+            float gap = Mathf.Clamp((h.LowerRow.width - h.Idle.width - touch * 4) / 4, 0, h.GapX);
+            h.SelectMode.x = h.Idle.xMax + gap;
+            h.SelectMode.width = Mathf.Min(h.SelectMode.width, h.LowerRow.width - h.Idle.width - 3 * touch - 4 * gap);
+            float from = h.SelectMode.xMax + gap, w = (h.LowerRow.xMax - from - 2 * gap) / 3;
             var three = new Rect[3];
-            for (int i = 0; i < 3; i++) three[i] = new Rect(from + i * (w + h.GapX), y, w, h.ControlH);
+            for (int i = 0; i < 3; i++) three[i] = new Rect(from + i * (w + gap), y, w, h.ControlH);
             h.Card3 = three;
             return h;
         }
@@ -227,9 +235,15 @@ namespace AshAndIron.Game
         public const int AwarenessSlots = 2, GroupSlots = 4; // AI-460: ZOOM is in the MAP view
         public const float GroupGap = Spread;
         public static Rect AwarenessRow(HudLayout h) => new Rect(h.InsetL + Margin, h.Height - h.InsetB - BottomMargin - h.ControlH, h.Width - h.InsetL - h.InsetR - 2 * Margin, h.ControlH);
-        public static Rect AwarenessSlot(Rect row, int n) { float w = (GroupSlot(row, 0).x - GroupGap - row.x - (AwarenessSlots - 1) * GroupGap) / AwarenessSlots; return new Rect(row.x + n * (w + GroupGap), row.y, w, row.height); }
+        static float AwarenessGap(Rect row) => Mathf.Clamp((row.width - (GroupSlots + AwarenessSlots) * row.height) / (GroupSlots + AwarenessSlots - 1), 0, GroupGap);
+        public static Rect AwarenessSlot(Rect row, int n)
+        {
+            float gap = AwarenessGap(row);
+            float w = (GroupSlot(row, 0).x - gap - row.x - (AwarenessSlots - 1) * gap) / AwarenessSlots;
+            return new Rect(row.x + n * (w + gap), row.y, w, row.height);
+        }
         // A square of the row height (at least 48 dp) per group, flush with the right end.
-        public static Rect GroupSlot(Rect row, int i) => new Rect(row.xMax - (GroupSlots - i) * row.height - (GroupSlots - 1 - i) * GroupGap, row.y, row.height, row.height);
+        public static Rect GroupSlot(Rect row, int i) => new Rect(row.xMax - (GroupSlots - i) * row.height - (GroupSlots - 1 - i) * AwarenessGap(row), row.y, row.height, row.height);
         public static bool ShowIdleWork(int idle, bool live) => live && idle > 0;
     }
 

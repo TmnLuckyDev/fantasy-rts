@@ -184,9 +184,14 @@ namespace AshAndIron.Game
             if (!Scenes.Pending(state)) sceneQuietUntil = Time.unscaledTime + SceneQuiet;
         }
 
-        float SceneTopHeight(HudLayout h) => h.InsetT + 60f * h.UnitsPerCss;
-        float SceneFace(HudLayout h) => (h.Width < 340f * h.UnitsPerCss ? 64f : 76f) * h.UnitsPerCss;
-        float SceneBottomHeight(HudLayout h) => h.InsetB + SceneFace(h) + 44f * h.UnitsPerCss;
+        float SceneTopHeight(HudLayout h) => FirstMatchDialogueLayout.SceneTop(h);
+        DialogueLayout SceneLayout(HudLayout h)
+        {
+            int font = Mathf.CeilToInt(FirstMatchHud.FontUnits(h.CssScale) * 1.08f);
+            float two = sceneTextStyle == null ? font * 2.5f : sceneTextStyle.CalcHeight(new GUIContent("Ag\nAg"), 100 * h.UnitsPerCss) + 1;
+            return FirstMatchDialogueLayout.Scene(h, font * 1.3f, two);
+        }
+        float SceneBottomHeight(HudLayout h) => SceneLayout(h).Panel.height;
 
         void SceneStyles(HudLayout h)
         {
@@ -211,38 +216,37 @@ namespace AshAndIron.Game
             SceneStyles(h);
             DrawUnitNames(h);
             if (SceneDue) DrawSpeakerMark(h, Scenes.Current.speaker, SceneLand(h));
-            float u = h.UnitsPerCss, b = sceneBars, topH = SceneTopHeight(h), bottomH = SceneBottomHeight(h);
+            var layout = SceneLayout(h);
+            float u = h.UnitsPerCss, b = sceneBars, topH = SceneTopHeight(h), bottomH = layout.Panel.height;
             var top = new Rect(0, topH * (b - 1f), h.Width, topH);
             var bottom = new Rect(0, h.Height - bottomH * b, h.Width, bottomH);
             GUI.DrawTexture(top, sceneDark); GUI.DrawTexture(bottom, sceneDark);
             GUI.DrawTexture(new Rect(0, top.yMax - 2 * u, h.Width, 2 * u), sceneEdge); GUI.DrawTexture(new Rect(0, bottom.y, h.Width, 2 * u), sceneEdge);
             if (!SceneDue) return true;
 
-            float left = h.InsetL + 8 * u, right = h.Width - h.InsetR - 8 * u, button = 48f * u;
-            float barTop = top.y + h.InsetT + 6 * u;
+            layout.Menu.y += top.y; layout.Skip.y += top.y;
+            float slide = bottom.y - layout.Panel.y;
+            layout.Picture.y += slide; layout.Name.y += slide; layout.Text.y += slide; layout.Hint.y += slide;
             // the two buttons come first: the press they take does not also go on to the next line
-            if (state.outcome.Length == 0 && GUI.Button(new Rect(left, barTop, 84 * u, button), Cased("MENU"), p2Style)) { menuOpen = true; MenuPauseUpkeep(); return true; }
-            if (GUI.Button(new Rect(right - 96 * u, barTop, 96 * u, button), Cased("SKIP"), p2Style)) { Scenes.Skip(Time.unscaledTime); Save(); sceneQuietUntil = Time.unscaledTime + SceneQuiet; return true; }
+            if (state.outcome.Length == 0 && GUI.Button(layout.Menu, Cased("MENU"), p2Style)) { menuOpen = true; MenuPauseUpkeep(); return true; }
+            if (GUI.Button(layout.Skip, Cased("SKIP"), p2Style)) { Scenes.Skip(Time.unscaledTime); Save(); sceneQuietUntil = Time.unscaledTime + SceneQuiet; return true; }
 
             var said = Scenes.Current;
-            float face = SceneFace(h), inner = Mathf.Min(right - left, 560 * u), x = left + (right - left - inner) * .5f;
-            float textX = x + face + 10 * u, textW = x + inner - textX, two = sceneTextStyle.CalcHeight(new GUIContent("Ag\nAg"), textW) + 1;
+            float textW = layout.Text.width, two = layout.Text.height;
             if (scenePagesKey != sceneKey || scenePagesWidth != textW)
             {
                 scenePagesKey = sceneKey; scenePagesWidth = textW;
                 scenePages = FirstMatchCampaignHud.Pages(said.text, t => sceneTextStyle.CalcHeight(new GUIContent(t), textW) <= two);
                 state.mission.scenePage = Mathf.Min(state.mission.scenePage, scenePages.Count - 1);
             }
-            var picture = new Rect(x, bottom.y + 14 * u, face, face);
-            DrawSpeaker(picture, said.speaker);
+            DrawSpeaker(layout.Picture, said.speaker);
             var look = FirstMatchPortraits.Of(said.speaker);
-            float line = sceneNameStyle.fontSize * 1.3f;
             var name = sceneNameStyle.normal.textColor;
             sceneNameStyle.normal.textColor = look == null ? new Color(.98f, .86f, .5f) : Color.Lerp(look.Frame, Color.white, .5f);
-            GUI.Label(new Rect(textX, picture.y - 2 * u, textW, line), said.speaker, sceneNameStyle);
+            GUI.Label(layout.Name, said.speaker, sceneNameStyle);
             sceneNameStyle.normal.textColor = name;
-            GUI.Label(new Rect(textX, picture.y + line + 2 * u, textW, Mathf.Max(two, picture.yMax - picture.y - line)), scenePages[state.mission.scenePage], sceneTextStyle);
-            GUI.Label(new Rect(textX, picture.yMax, textW, 22 * u), "TAP  >", sceneHintStyle);
+            GUI.Label(layout.Text, scenePages[state.mission.scenePage], sceneTextStyle);
+            GUI.Label(layout.Hint, "TAP  >", sceneHintStyle);
             // a tap anywhere else goes on
             if (GUI.Button(new Rect(0, 0, h.Width, h.Height), GUIContent.none, GUIStyle.none) && sceneShown >= SceneTapAfter && b >= 1f) NextSceneLine();
             return true;

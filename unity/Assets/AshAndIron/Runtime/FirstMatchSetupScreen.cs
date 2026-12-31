@@ -42,10 +42,31 @@ namespace AshAndIron.Game
         // AI-161p: `cards` race cards, two per row (Human and Orc today: one row, the AI-182a layout unchanged).
         public static SetupLayout Compute(HudLayout h, bool hasSave, bool canReturn = false, int cards = 2, bool online = false, bool practiceOffer = false)
         {
+            bool landscape = h.Width > h.Height;
+            if (!practiceOffer)
+            {
+                var anchored = Compute(h, hasSave, canReturn, cards, online, true);
+                if (!landscape)
+                {
+                    float lift = anchored.Cards[0].y - anchored.Practice.y;
+                    anchored.Panel.yMin += lift;
+                    anchored.Header.y += lift; anchored.Help.y += lift; anchored.Medals.y += lift; anchored.Campaign.y += lift;
+                    float titleTop = h.InsetT + 8, titleRoom = anchored.Panel.y - 4 - titleTop;
+                    if (!anchored.ShowTitle && titleRoom >= 22)
+                    {
+                        anchored.OneLine = true;
+                        anchored.TitleA = new Rect(anchored.Panel.x, titleTop, anchored.Panel.width, titleRoom);
+                        anchored.TitleFont = Mathf.Min(anchored.TitleFont, titleRoom / 1.25f);
+                    }
+                }
+                anchored.Practice = anchored.Skip = Rect.zero;
+                return anchored;
+            }
+
             var l = new SetupLayout();
             float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16;
             float pw = Mathf.Min(inner - 32, 420), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, cw = (w0 - g) / 2f;
-            bool landscape = h.Width > h.Height, phone = inner * h.CssScale <= 360.5f; l.Narrow = cw < 180;
+            bool phone = inner * h.CssScale <= 360.5f; l.Narrow = cw < 180;
             float hdrH = ctl, prim = Mathf.Max(56, ctl + 8), msgH = hasSave ? fu * 2.6f : fu * 1.4f, lh = fu * 1.2f;
             float cardFull = l.Narrow ? 8 + 36 + 2 + 2 * (fu + 3) * 1.15f + 2 + (phone ? 1 : 2) * lh + 8 : 8 + Mathf.Max(40, 2 * (fu + 3) * 1.15f) + 4 + 2 * lh + 8;
             cardFull = Mathf.Max(72, cardFull);
@@ -54,8 +75,8 @@ namespace AshAndIron.Game
             if (landscape) avail -= fu * 1.3f + 4 + 27 + 12 + 22f * 2.16f; // landscape keeps the title block above the panel, at its minimum size
             // AI-208: five race cards plus the OPPONENT row do not fit a phone with the blurb cards, so when the full lobby is taller than the
             // screen the cards draw icon + name only, with tighter gaps and padding.
-            bool split = false; // AI-253a: on a screen where even the compact lobby is full, PLAY ONLINE shares the OPPONENT row instead of taking a row of its own
-            float PanelH(float card, float vgap, float p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (online && !split ? vgap + ctl : 0) + (canReturn ? vgap + ctl : 0) + 5 + msgH + p;
+            bool backBeside = false, split = false; // AI-253a: on a screen where even the compact lobby is full, PLAY ONLINE shares the OPPONENT row instead of taking a row of its own
+            float PanelH(float card, float vgap, float p) => p + hdrH + vgap + card + vgap + (rows - 1) * (card + vgap) + prim + vgap + ctl + vgap + ctl + vgap + ctl + (online && !split ? vgap + ctl : 0) + (canReturn && !backBeside ? vgap + ctl : 0) + 5 + msgH + p;
             l.Compact = cards > 2 && PanelH(cardFull, g, pad) > avail;
             float vg = l.Compact ? 6 : g, cardH = l.Compact ? Mathf.Max(Mathf.Ceil(44f / h.CssScale), 8 + Mathf.Max(36, 2 * (fu + 3) * 1.15f) + 8) : cardFull; if (l.Compact) pad = 12; // AI-459: a compact card is at least 44 px high (43.6 at 640x360 before)
             split = online && l.Compact && PanelH(cardH, vg, pad) > avail;
@@ -80,16 +101,31 @@ namespace AshAndIron.Game
                 l.Compact = l.Tight = true; vg = 4; offerH = ctl + vg; split = online; // PLAY ONLINE shares the OPPONENT row
                 cardH = Mathf.Max(Mathf.Ceil(44f / h.CssScale), Mathf.Min(cardH, (avail - TitleRoom - 4 - PanelH(0, vg, pad) - offerH) / rows));
             }
-            else if (!practiceOffer && !landscape && Compute(h, hasSave, canReturn, cards, online, true).Tight) { l.Tight = true; vg = 4; split = online; } // the same rows once the offer is gone, so PLAY never moves
+            cardH = Mathf.Max(48 * h.UnitsPerCss, cardH);
             float panelH = PanelH(cardH, vg, pad) + offerH;
+            if (landscape && panelH > avail && inner >= 440 * h.UnitsPerCss)
+                return ComputeWideLobby(h, hasSave, canReturn, cards, online, practiceOffer);
+            if (!landscape && panelH > avail)
+            {
+                // Both states reserve the same play stack on the smallest screens.
+                vg = h.UnitsPerCss; pad = 4 * h.UnitsPerCss; split = online; prim = ctl;
+                offerH = practiceOffer ? ctl + vg : 0;
+                msgH = fu * (hasSave ? 1.6f : 1.2f);
+                footH = 0; backBeside = canReturn;
+                l.Tight = l.Compact = true;
+                cardH = Mathf.Max(48 * h.UnitsPerCss, (avail + fu * 1.5f - PanelH(0, vg, pad) - ctl - vg) / rows);
+                w0 = pw - 2 * pad; cw = (w0 - g) / 2f;
+                panelH = PanelH(cardH, vg, pad) + offerH;
+            }
             float tagH = fu * 1.3f, ornH = 27, top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8;
             float desired = (landscape ? 72f : phone ? 40f : 56f) / Mathf.Min(1f, h.CssScale);
-            float fixedH = tagH + 4 + ornH + 12 + panelH + 6 + footH;
+            float footerGap = footH > 0 ? 6 : 0;
+            float fixedH = tagH + 4 + ornH + 12 + panelH + footerGap + footH;
             l.ShowTitle = (bottom - top - fixedH) / 2.16f >= 22f;
             l.TitleFont = Mathf.Clamp(Mathf.Min(desired, (bottom - top - fixedH) / 2.16f), 22f, desired);
             float titleH = l.TitleFont * 2.16f, blockH = tagH + 4 + titleH + ornH, py, y0;
-            if (landscape) { float stack = blockH + 12 + panelH + 6 + footH; y0 = Mathf.Max(top, top + (bottom - top - stack) * .5f); py = y0 + blockH + 12; }
-            else { py = bottom - footH - 6 - panelH; y0 = Mathf.Max(top, top + (py - 12 - top - blockH) * .5f); }
+            if (landscape) { float stack = blockH + 12 + panelH + footerGap + footH; y0 = Mathf.Max(top, top + (bottom - top - stack) * .5f); py = y0 + blockH + 12; }
+            else { py = Mathf.Max(h.InsetT, bottom - footH - footerGap - panelH); y0 = Mathf.Max(top, top + (py - 12 - top - blockH) * .5f); }
             l.Tag = new Rect(x, y0, pw, tagH);
             float ty = l.Tag.yMax + 4;
             l.TitleA = new Rect(x, ty, pw, l.TitleFont * 1.08f); l.TitleB = new Rect(x, l.TitleA.yMax, pw, l.TitleFont * 1.08f);
@@ -121,14 +157,23 @@ namespace AshAndIron.Game
             y += ctl + vg;
             l.Map = new Rect(x0, y, cw, ctl); l.Settings = new Rect(x0 + cw + g, y, cw, ctl); y += ctl + vg;
             l.Opponent = new Rect(x0, y, w0, ctl); // AI-208: OPPONENT: <race>, one full-width row cycling the computer's race
-            if (online && split) { float ow = (w0 - g) * .58f; l.Opponent = new Rect(x0, y, ow, ctl); l.Online = new Rect(x0 + ow + g, y, w0 - ow - g, ctl); y += ctl; } // AI-253a
+            if (backBeside)
+            {
+                int columns = online ? 3 : 2;
+                float col = (w0 - (columns - 1) * g) / columns;
+                l.Opponent.width = col;
+                if (online) l.Online = new Rect(x0 + col + g, y, col, ctl);
+                l.Back = new Rect(x0 + (columns - 1) * (col + g), y, col, ctl);
+                y += ctl;
+            }
+            else if (online && split) { float ow = (w0 - g) * .58f; l.Opponent = new Rect(x0, y, ow, ctl); l.Online = new Rect(x0 + ow + g, y, w0 - ow - g, ctl); y += ctl; } // AI-253a
             else if (online) { y += ctl + vg; l.Online = new Rect(x0, y, w0, ctl); y += ctl; }
             else y += ctl;
-            if (canReturn) { y += vg; l.Back = new Rect(x0, y, w0, ctl); y += ctl; }
+            if (canReturn && !backBeside) { y += vg; l.Back = new Rect(x0, y, w0, ctl); y += ctl; }
             y += 5; l.Info = new Rect(x0, y, w0, msgH);
-            l.Footer = new Rect(x, py + panelH + 6, pw, footH);
+            l.Footer = new Rect(x, py + panelH + footerGap, pw, footH);
             l.Bottom = l.Footer.yMax;
-            return h.ShortWide && l.Bottom > h.Height - h.InsetB ? ComputeWideLobby(h, hasSave, canReturn, cards, online, practiceOffer) : l;
+            return l;
         }
 
         // AI-488: a short wide window (740x360, 844x390) has no room for the column. The same rows stand in two: the header and the race cards at
@@ -236,7 +281,8 @@ namespace AshAndIron.Game
             for (int i = 0; i < StepPictures.Length; i++)
             {
                 var r = l.Lines[FirstStep + i];
-                l.Pictures[i] = new Rect(r.x, r.y + Mathf.Max(0, fu * 1.2f - side) * .5f - 2, side, side);
+                float icon = Mathf.Min(side, r.height);
+                l.Pictures[i] = new Rect(r.x, r.y + (r.height - icon) * .5f, icon, icon);
                 l.Lines[FirstStep + i] = new Rect(r.x + side + 6, r.y, r.width - side - 6, r.height);
             }
         }
@@ -249,16 +295,20 @@ namespace AshAndIron.Game
             float LineHeight(int i) => i == FirstStep ? (w0 >= fu * 19.5f ? step : lineH) : i > FirstStep && i < FirstStep + 4 && w0 >= fu * 15f ? step : lineH;
             float panelH = pad + titleH + 8 + stepGap + 6 + ctl + pad;
             for (int i = 0; i < HowLines.Length; i++) panelH += LineHeight(i);
+            float room = h.Height - h.InsetT - h.InsetB - 16;
+            float excess = Mathf.Max(0, panelH - room);
+            float reduction = excess / HowLines.Length;
+            panelH -= excess;
             float top = h.InsetT + 8, bottom = h.Height - h.InsetB - 8, py = Mathf.Max(top, top + (bottom - top - panelH) * .5f);
             l.Panel = new Rect(x, py, pw, panelH); float y = py + pad;
             l.Title = new Rect(x + pad, y, w0, titleH); y += titleH + 8;
-            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) { if (i == FirstStep) y += stepGap; l.Lines[i] = new Rect(x + pad, y, w0, LineHeight(i)); y += l.Lines[i].height; }
+            l.Lines = new Rect[HowLines.Length]; for (int i = 0; i < HowLines.Length; i++) { if (i == FirstStep) y += stepGap; l.Lines[i] = new Rect(x + pad, y, w0, LineHeight(i) - reduction); y += l.Lines[i].height; }
             Picture(ref l, fu);
             float backW = lobby ? Mathf.Max(ctl, fu * 3.8f) : w0;
             l.Back = new Rect(x + pad + w0 - backW, y + 6, backW, ctl);
             if (lobby) l.Practice = new Rect(x + pad, y + 6, w0 - backW - 8, ctl);
             l.Bottom = l.Panel.yMax;
-            return h.ShortWide && l.Bottom > bottom ? ComputeWideHow(h, lobby) : l;
+            return h.ShortWide && excess > 0 ? ComputeWideHow(h, lobby) : l;
         }
 
         // AI-488: the same lines in two columns when a short wide window cannot hold one.
