@@ -45,7 +45,3 @@ parts = [
 pathlib.Path(sys.argv[1]).write_text(
     "using System; using UnityEngine; using AshAndIron.Game.View; using AshAndIron.Game.Rules; namespace AshAndIron.Game {\n"
     + "\n".join(parts) + "\n}\n", encoding="utf-8")
-
-
-
-
