@@ -4154,7 +4154,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
                 var hw = AshAndIron.Game.FirstMatchSetupScreen.ComputeHow(h); var ht = new[] { hw.Back, hw.Panel };
                 True(hw.Back.height * h.Scale >= 47.99f && hw.Panel.y >= h.InsetT - .01f && hw.Bottom <= h.Height - h.InsetB + .01f && hw.Back.yMax <= hw.Panel.yMax && hw.Lines[hw.Lines.Length - 1].yMax <= hw.Back.y && hw.Panel.xMax <= h.Width - h.InsetR + .01f, tag + "the how-to-play sheet fits with a 48 dp Back");
                 True(!l.Help.Overlaps(l.Cards[0]) && l.Help.yMax <= l.Cards[0].y, tag + "HOW TO PLAY sits in the header row");
-                True((!l.ShowTitle || l.Ornament.yMax <= l.Panel.y) && l.Panel.width <= 420.01f, tag + "the panel sits below the title and is at most 420 wide");
+                True((!l.ShowTitle || l.Ornament.yMax <= l.Panel.y) && l.Panel.width <= (l.Wide ? 760 * h.UnitsPerCss : 420) + .01f, tag + "the panel sits below the title and is at most 420 wide (760 with two columns)");
                 True(!l.Cards[0].Overlaps(l.Cards[1]) && !l.Map.Overlaps(l.Settings) && (!save || !l.Resume.Overlaps(l.Play)), tag + "no overlaps");
             }
         }
@@ -9001,7 +9001,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     private static string StripProgression(string json) =>
         System.Text.RegularExpressions.Regex.Replace(json, ",\"progression\":\\{\"version\":-?\\d+,[^{}]*(\\[(\\{[^{}]*\\},?)*\\])?\\}", "");
 
-    private const string Ai186DefaultHeroes = ",\"heroes\":{\"version\":0,\"xp\":[0,0,0,0],\"recover\":[0,0],\"ready\":[0,0],\"cry\":[0,0]}"; // AI-186: the unused hero block
+    private const string Ai186DefaultHeroes = ",\"heroes\":{\"fallen\":0,\"version\":0,\"xp\":[0,0,0,0],\"recover\":[0,0],\"ready\":[0,0],\"cry\":[0,0]}"; // AI-186: the unused hero block
 
     private const string Ai502DefaultKeep = ",\"keep\":[]"; // AI-502: no soldier is kept in training, after the build queue
     private const string Ai163DefaultFerry = ",\"ferry\":{\"version\":0,\"cargo\":[],\"ship\":[]}"; // AI-163c: the unused ferry block, last member

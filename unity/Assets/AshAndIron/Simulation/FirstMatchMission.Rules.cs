@@ -20,12 +20,16 @@ namespace AshAndIron.Game.Rules
     {
         public static readonly bool Enabled = true; // AI-539: accepted 1 January 2027 (delegated by the user); every mission is winnable with none of them
 
+        // det-ok: Fixed keepsake with read-only fields.
         static readonly CampaignKeepsake Buckler = new CampaignKeepsake(1, Mission01.Def.id, Mission01.ReeveChestGoal, "Reeve's Buckler",
             "A dented shield from the reeve's chest.", "+1 armour", "shield", armour: 1);
+        // det-ok: Fixed keepsake with read-only fields.
         static readonly CampaignKeepsake Cloak = new CampaignKeepsake(2, Mission02.Def.id, Mission02.WatchStoneGoal, "Marsh Cloak",
             "A thick cloak for the wet road.", "+30 health", "heal", health: 30);
+        // det-ok: Fixed keepsake with read-only fields.
         static readonly CampaignKeepsake Whetstone = new CampaignKeepsake(4, Mission04.Def.id, Mission04.StrandedWagonGoal, "Fenwick's Whetstone",
             "A pocket stone from Oda's tool roll.", "+3 attack damage", "attack", damage: 3);
+        // det-ok: Fixed keepsake with read-only fields.
         static readonly CampaignKeepsake Lamp = new CampaignKeepsake(8, Mission07.Def.id, Mission07.BeaconGoalIndex, "Beacon Lamp",
             "A lamp kept burning at the crossing.", "+2 sight cells", "explore", sight: 2);
         public static readonly IReadOnlyList<CampaignKeepsake> All = Array.AsReadOnly(new[] { Buckler, Cloak, Whetstone, Lamp });
