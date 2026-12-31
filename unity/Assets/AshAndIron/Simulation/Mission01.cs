@@ -11,7 +11,7 @@ namespace AshAndIron.Game.Rules
         const string Footman = "Footman", Peasant = "Peasant", Grunt = "Grunt", Spearman = "Spearman", Cleaver = "Cleaver";
         public const string Leader = "Rukk Sackback";
         // trigger numbers that `after` and `unless` point at
-        const int HobDown = 1, ShrineClear = 3, CartClear = 6, MillClear = 8, PenClear = 13, PenFreed = 14, FiresOut = 22, CampRouted = 24, JoryDown = 31, WatDown = 32;
+        const int HobDown = 1, ShrineClear = 3, CartClear = 6, MillClear = 8, BellReached = 11, PenClear = 13, PenFreed = 14, FiresOut = 22, CampRouted = 24, JoryDown = 31, WatDown = 32;
 
         static MissionPlace Foe(string kind, int x, int y, string tag, string from = null, int health = 0) =>
             Put(1, kind, x, y, tag).From(from).Named(null, health);
@@ -100,7 +100,7 @@ namespace AshAndIron.Game.Rules
                         Tell(Aldren, "New iron. This axe has barely seen a stump.", "chief"),
                         Tell(Nera, "Nera. My brother rang that bell.", "nera"),
                         Tell(Aldren, "The villagers saw tracks toward the reeds.", "trail")),
-                    Win()),
+                    Win()).AlsoAfter(BellReached),
                 /* 26 */ On(Dead("spring"), Heal("well")),
                 /* 27 */ After(PenFreed, Time(7 * Second), Spawn(1, "return", 39, 16, MissionOrder.Attack, "pen", Grunt, Grunt).Named(null, health: 115)),
                 /* 28 */ On(Dead("spring"), Say(Hob, "Cold water. Even my feet are grateful.")).Unless(HobDown),

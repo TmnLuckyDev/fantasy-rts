@@ -141,6 +141,7 @@ namespace AshAndIron.Game.Rules
             {
                 var t = d.triggers[i];
                 if (m.fired[i] >= 0 || (t.after >= 0 && m.fired[t.after] < 0) ||
+                    (t.requires >= 0 && m.fired[t.requires] < 0) ||
                     (t.unless != null && Array.Exists(t.unless, u => m.fired[u] >= 0)) || !MissionHolds(s, d, t, earlierChoices)) continue;
                 m.fired[i] = s.tick;
                 for (int j = 0; j < t.actions.Length && s.outcome.Length == 0; j++)
