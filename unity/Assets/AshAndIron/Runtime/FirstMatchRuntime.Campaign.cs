@@ -221,8 +221,10 @@ namespace AshAndIron.Game
         // A mission from its start, with the heroes the campaign record gives it.
         public bool StartMission(string id)
         {
-            // AI-524: a restart keeps the chosen difficulty and skills
-            var next = FirstMatchCampaign.Start(FirstMatchCampaign.Load(new PlayerPrefsSetupStore()), id, picks: flow?.CampaignPicks(id), difficulty: flow?.CampaignDifficulty);
+            var progress = FirstMatchCampaign.Load(new PlayerPrefsSetupStore());
+            var next = InMission && state.mission.id == id
+                ? FirstMatchCampaign.Restart(progress, state)
+                : FirstMatchCampaign.Start(progress, id, picks: flow?.CampaignPicks(id), difficulty: flow?.CampaignDifficulty);
             if (next == null) return false;
             CampaignSave.Clear(SavePath);
             if (!ShowMission(next)) return false;

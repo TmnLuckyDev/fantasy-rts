@@ -154,9 +154,11 @@ public static partial class FirstMatchFixtureVerifier
 
     // Three players with distinct command cadence, scouting, reinforcement and target selection.
     // All use production orders. Only the trigger-order cases above set positions or hit points.
-    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null)
+    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null) =>
+        PlayNarrows(StartNarrows(difficulty), player, reload, trace, seed, tick, director, saveCheck);
+
+    static MatchState PlayNarrows(MatchState s, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null)
     {
-        var s = StartNarrows(difficulty);
         var workers = s.units.FindAll(u => u.team == 0 && u.kind == "Peasant");
         int cadence = new[] { 5, 3, 2 }[player] * Second + (seed == 0 ? 0 : seed - 15);
         var hero = s.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);

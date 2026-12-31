@@ -35,6 +35,12 @@ static partial class Program
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
         else if (args.Length > 0 && args[0] == "--save-storm") FirstMatchFixtureVerifier.RunSaveStorm(args.Skip(1).ToArray());
+        else if (args.Length == 1 && args[0] == "--campaign-row")
+        {
+            var keys = new StringBuilder();
+            FirstMatchFixtureVerifier.VerifyCampaignRow(keys);
+            Console.WriteLine("MISSION_OK" + keys);
+        }
         else if (args.Length > 0 && args[0] == "--opening-fixtures") FirstMatchFixtureVerifier.RunOpeningFixtures();
         else if (args.Length == 1 && args[0] == "--middle-rehearsal") MiddleCampaign.Rehearse();
         else if (args.Length == 1 && args[0] == "--middle-fixtures") FirstMatchFixtureVerifier.RunMiddleFixtures();
@@ -367,12 +373,12 @@ namespace UnityEngine
 
         public static T FromJson<T>(string text) => System.Text.Json.JsonSerializer.Deserialize<T>(text, Options);
 
-        public static void FromJsonOverwrite(string text, object value)
+        public static void FromJsonOverwrite(string text, object target)
         {
-            var bin = System.Text.Json.JsonSerializer.Deserialize(text, value.GetType(), Options);
             using var json = System.Text.Json.JsonDocument.Parse(text);
-            foreach (var field in value.GetType().GetFields())
-                if (json.RootElement.TryGetProperty(field.Name, out _)) field.SetValue(value, field.GetValue(bin));
+            foreach (var field in target.GetType().GetFields())
+                if (!field.IsStatic && !field.IsNotSerialized && json.RootElement.TryGetProperty(field.Name, out var value))
+                    field.SetValue(target, System.Text.Json.JsonSerializer.Deserialize(value.GetRawText(), field.FieldType, Options));
         }
     }
 }

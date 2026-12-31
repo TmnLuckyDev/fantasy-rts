@@ -20,6 +20,7 @@
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/MatchSaveStore*.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/CampaignStore.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/FirstMatchSetup.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.CampaignRow.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/FirstMatchTalkScenes.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionEnemy.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionCore.cs" />

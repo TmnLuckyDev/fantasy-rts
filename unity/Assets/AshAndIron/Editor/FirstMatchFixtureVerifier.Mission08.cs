@@ -234,6 +234,12 @@ public static partial class FirstMatchFixtureVerifier
         var earlier = seed == 0 || player == 0 ? CampaignChoice.None : CampaignChoice.SparedWorkers;
         if (seed != 0 && player == 2) earlier |= CampaignChoice.LitBeacon;
         var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, picks: picks, difficulty: difficulty, earlierChoices: earlier);
+        return PlayIronbreak(s, player, reload, trace, seed, tick, director, saveCheck);
+    }
+
+    static MatchState PlayIronbreak(MatchState s, int player, bool reload, Action<MatchState> trace = null,
+        int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null)
+    {
         var orders = new IronbreakPlayer(player, seed, director);
         if (saveCheck != null) s = saveCheck(s);
         while (s.outcome == "" && s.tick < 25 * 60 * Second)

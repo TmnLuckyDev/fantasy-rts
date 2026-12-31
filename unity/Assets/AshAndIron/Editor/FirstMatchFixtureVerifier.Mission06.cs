@@ -137,9 +137,12 @@ public static partial class FirstMatchFixtureVerifier
 
     // Public simulation commands only. Route knowledge substitutes for reading the map.
     public static (MatchState state, int heroPercent, int soldiersLost, int villagersLost) PlayMission06(
-        string difficulty, int player, int variant, bool reload, Action<MatchState> each = null, Func<MatchState, MatchState> saveCheck = null)
+        string difficulty, int player, int variant, bool reload, Action<MatchState> each = null, Func<MatchState, MatchState> saveCheck = null) =>
+        PlayMission06(FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty), player, variant, reload, each, saveCheck);
+
+    static (MatchState state, int heroPercent, int soldiersLost, int villagersLost) PlayMission06(
+        MatchState s, int player, int variant, bool reload, Action<MatchState> each = null, Func<MatchState, MatchState> saveCheck = null)
     {
-        var s = FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty);
         var route = new System.Collections.Generic.List<(int x, int y, int goal)>
         {
             (39, 40, -1), (29, 39, -1), (19, 34, -1), (10, 25, -1), (8, 26, 0), (8, 22, -1)

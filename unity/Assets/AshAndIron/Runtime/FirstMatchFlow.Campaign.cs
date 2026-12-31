@@ -364,13 +364,15 @@ namespace AshAndIron.Game
             return LaunchMission(CampaignPick);
         }
 
-        bool LaunchMission(int i)
+        bool LaunchMission(int i, MatchState previous = null)
         {
             var id = CampaignPageText.Missions[i].Id;
-            var s = FirstMatchCampaign.Start(CampaignProgress, id, CampaignMissions(), CampaignPicks(id), CampaignDifficulty);
+            var s = previous == null
+                ? FirstMatchCampaign.Start(CampaignProgress, id, CampaignMissions(), CampaignPicks(id), CampaignDifficulty)
+                : FirstMatchCampaign.Restart(CampaignProgress, previous, CampaignMissions());
             if (s == null || campaignLaunch == null) { Toast("Could not start the mission."); return false; }
             CampaignSave.Clear(campaignPath);
-            Debug.Log("AI524_MISSION action=start id=" + id + " difficulty=" + CampaignDifficulty);
+            Debug.Log("AI524_MISSION action=start id=" + id + " difficulty=" + s.seats.difficulty);
             EnterMission(s, false); return true;
         }
 
@@ -445,8 +447,9 @@ namespace AshAndIron.Game
         public bool TryMissionAgain(float now)
         {
             if (!CampaignEndVisible || !Accept(now)) return false;
-            int i = CampaignIndex(getState().mission.id);
-            return i >= 0 && AcknowledgeCampaignResult() && LaunchMission(i);
+            var previous = getState();
+            int i = CampaignIndex(previous.mission.id);
+            return i >= 0 && AcknowledgeCampaignResult() && LaunchMission(i, previous);
         }
         public bool ToCampaign(float now)
         {

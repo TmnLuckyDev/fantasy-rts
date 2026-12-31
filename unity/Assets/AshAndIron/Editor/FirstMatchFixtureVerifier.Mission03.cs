@@ -34,9 +34,11 @@ public static partial class FirstMatchFixtureVerifier
     static readonly string[] Mission03Route = { "cart", "toll", "gate", "pens", "guard", "hall" };
     static readonly int[] Mission03X = { 37, 36, 66, 74, 79, 81 }, Mission03Y = { 34, 5, 28, 24, 27, 28 };
 
-    public static Mission03Run PlayMission03(string difficulty, Mission03Player p, int maxTicks = 75 * 60 * 20, Func<MatchState, MatchState> each = null, Func<MatchState, MatchState> saveCheck = null)
+    public static Mission03Run PlayMission03(string difficulty, Mission03Player p, int maxTicks = 75 * 60 * 20, Func<MatchState, MatchState> each = null, Func<MatchState, MatchState> saveCheck = null) =>
+        PlayMission03(FirstMatchSimulation.NewMission(Mission03.Id, difficulty: difficulty), p, maxTicks, each, saveCheck);
+
+    static Mission03Run PlayMission03(MatchState s, Mission03Player p, int maxTicks = 75 * 60 * Second, Func<MatchState, MatchState> each = null, Func<MatchState, MatchState> saveCheck = null)
     {
-        var s = FirstMatchSimulation.NewMission(Mission03.Id, difficulty: difficulty);
         if (saveCheck != null) s = saveCheck(s);
         var bot = new Mission03Bot { s = s, p = p, run = new Mission03Run { state = s } };
         for (int i = 0; i < maxTicks && s.outcome.Length == 0; i++)
@@ -120,7 +122,7 @@ public static partial class FirstMatchFixtureVerifier
             Economy(hall);
         }
 
-        void Economy(MatchUnit hall)
+        public void Economy(MatchUnit hall)
         {
             var workers = s.units.FindAll(u => u.team == 0 && u.hp > 0 && FirstMatchSimulation.IsWorker(u));
             if (s.tick - lastIdle >= p.idleEvery)
