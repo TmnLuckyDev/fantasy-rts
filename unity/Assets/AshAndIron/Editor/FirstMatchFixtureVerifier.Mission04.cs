@@ -37,11 +37,26 @@ public static partial class FirstMatchFixtureVerifier
                 start.tick = seconds * Second - 1;
                 FirstMatchSimulation.Step(start);
                 var raiders = start.units.Where(u => u.team == 1 && u.order == "Advance").ToArray();
-                Equal(waveSize, raiders.Length, "deployment count at " + seconds);
-                bool split = difficulty == MatchSetup.Hard && seconds >= 340;
+                bool lastHard = difficulty == MatchSetup.Hard && seconds == 545;
+                Equal(lastHard ? 5 : waveSize, raiders.Length, "deployment count at " + seconds);
+                bool split = difficulty == MatchSetup.Hard && seconds >= 340 && !lastHard;
                 Equal(split, raiders.Any(u => u.x > 79) && raiders.Any(u => u.x < 78), "split deployment at " + seconds);
-                Equal(difficulty == MatchSetup.Hard && seconds == 545, raiders.Any(u => u.kind == "Siege Engine"), "last Hard siege engine");
+                True(!raiders.Any(u => u.kind == "Siege Engine"), "no siege engine in a main wave");
             }
+
+            foreach (var e in start.units.Where(u => u.team == 1)) e.hp = 0;
+            start.tick = 565 * Second - 2;
+            FirstMatchSimulation.Step(start);
+            Equal(0, start.units.Count(u => u.team == 1), "no reinforcement before the delay ends");
+            FirstMatchSimulation.Step(start);
+            var reserve = start.units.Where(u => u.team == 1 && u.order == "Advance").ToArray();
+            if (difficulty == MatchSetup.Hard)
+            {
+                Equal(2, reserve.Length, "two Hard dawn reinforcements");
+                True(reserve.All(u => u.x > 79) && reserve.Any(u => u.kind == "Siege Engine"),
+                    "the last siege engine approaches from the east");
+            }
+            else Equal(0, reserve.Length, "no delayed reserve below Hard");
         }
 
         // Hero-first (waits, or leaves and returns), defenders-first, and skipped.

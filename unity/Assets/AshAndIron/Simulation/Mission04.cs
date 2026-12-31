@@ -34,7 +34,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-04", map = "twinmere-basin",
+            id = "c1-04", map = "twinmere-basin", revision = 2,
             bank0 = new[] { 300, 250, 250 },
             // Holding the Hall can win with defences alone, and its timer always supplies an outcome.
             heroMayReturn = true, recoveryUntil = Opening, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 3, 0 },
@@ -95,8 +95,7 @@ namespace AshAndIron.Game.Rules
                 /* 15 */ Reserve(EastThree, "east-3", true),
                 /* 16 */ After(EastThree, Dead("east-3"), Say(Oda, "Even the stones look tired.")),
                 /* 17 */ On(Time(540 * Second), Say(Oda, "Daylight. I was beginning to take it personally.")),
-                /* 18 */ After(Dawn, Time(5 * Second), Spawn(1, "last", 72, 32, MissionOrder.Attack, Home, Grunt, Grunt, Cleaver, Spearman, Spearman),
-                    Spawn(1, "last", 84, 44, MissionOrder.Attack, Home, "Ogre", Cleaver, "Siege Engine").From(MatchSetup.Hard)),
+                /* 18 */ After(Dawn, Time(5 * Second), Spawn(1, "last", 72, 32, MissionOrder.Attack, Home, Grunt, Grunt, Cleaver, Spearman, Spearman)),
                 /* 19 */ Reserve(FinalWave, "last", false),
                 /* 20 */ On(Time(HoldUntil), Done(0),
                     Say(Aldren, "Dawn. And no riders."),
@@ -104,6 +103,8 @@ namespace AshAndIron.Game.Rules
                     Say(Aldren, "Then we go to Gorak. Today.")),
                 /* 21 */ After(Hold, Time(0), Fail(1)).Unless(WagonIn),
                 /* 22 */ After(Hold, Time(30 * Second), Win()),
+                /* 23 */ After(FinalWave, Time(20 * Second),
+                    Spawn(1, "last", 96, 44, MissionOrder.Attack, Home, "Ogre", "Siege Engine").From(MatchSetup.Hard)),
             },
         };
     }
