@@ -137,7 +137,7 @@ public static partial class FirstMatchFixtureVerifier
 
     // Public simulation commands only. Route knowledge substitutes for reading the map.
     public static (MatchState state, int heroPercent, int soldiersLost, int villagersLost) PlayMission06(
-        string difficulty, int player, int variant, bool reload, Action<MatchState> each = null)
+        string difficulty, int player, int variant, bool reload, Action<MatchState> each = null, Func<MatchState, MatchState> saveCheck = null)
     {
         var s = FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty);
         var route = new System.Collections.Generic.List<(int x, int y, int goal)>
@@ -161,6 +161,7 @@ public static partial class FirstMatchFixtureVerifier
         int cadence = (player == 0 ? 31 : player == 1 ? 23 : 15) + variant % 7;
         int next = cadence, resumeAt = -1;
         bool resumed = false;
+        if (saveCheck != null) s = saveCheck(s);
         each?.Invoke(s);
         while (s.outcome == "" && s.tick < 12 * 60 * Second)
         {
@@ -244,6 +245,7 @@ public static partial class FirstMatchFixtureVerifier
             }
 
             FirstMatchSimulation.Step(s);
+            if (saveCheck != null) s = saveCheck(s);
             each?.Invoke(s);
         }
 

@@ -15,6 +15,7 @@ namespace AshAndIron.Game
         const string WebSavedAtKey = "AshAndIron.FirstMatch.Save.At"; // AI-092: UTC ticks of the last write, for the menu
 
         // AI-523: a path ending in ".mission" is the mission's slot, with its own web keys. Each slot holds only its own kind of match.
+        internal const int Revision = 1;
         public const string MissionSuffix = ".mission";
         static bool MissionSlot(string path) => path != null && path.EndsWith(MissionSuffix, StringComparison.Ordinal);
         static string Web(string path, string key) => MissionSlot(path) ? key.Replace(".FirstMatch.", ".Mission.") : key;
@@ -46,7 +47,10 @@ namespace AshAndIron.Game
             if (FirstMatchMissions.Is(state) != MissionSlot(path)) throw new InvalidDataException("A mission and a skirmish have their own save slots.");
 #if UNITY_WEBGL && !UNITY_EDITOR
             var current = PlayerPrefs.GetString(Web(path, WebCurrentKey), "");
-            if (TryParse(current, out _)) PlayerPrefs.SetString(Web(path, WebPreviousKey), current);
+            if (TryParse(current, out var saved) && SameSlotMatch(saved, state))
+                PlayerPrefs.SetString(Web(path, WebPreviousKey), current);
+            else if (MissionSlot(path) && !CanKeepMissionBackup(PlayerPrefs.GetString(Web(path, WebPreviousKey), ""), state))
+                PlayerPrefs.DeleteKey(Web(path, WebPreviousKey));
             PlayerPrefs.SetString(Web(path, WebCurrentKey), Text(state));
             PlayerPrefs.SetString(Web(path, WebSavedAtKey), DateTime.UtcNow.Ticks.ToString());
             beforeFlush?.Invoke();
@@ -55,24 +59,36 @@ namespace AshAndIron.Game
             var temp = path + ".tmp";
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(temp, Text(state));
-            if (File.Exists(path)) File.Replace(temp, path, path + ".previous");
+            var previous = path + ".previous";
+            bool rotate = File.Exists(path) && (!MissionSlot(path) || CanKeepMissionBackup(Stored(path, false), state));
+            if (MissionSlot(path) && !rotate && File.Exists(previous) && !CanKeepMissionBackup(Stored(path, true), state))
+                File.Delete(previous);
+            if (File.Exists(path)) File.Replace(temp, path, rotate ? previous : null);
             else File.Move(temp, path);
             if (beforeFlush != null) { beforeFlush(); PlayerPrefs.Save(); }
 #endif
         }
 
+        static bool SameSlotMatch(MatchState saved, MatchState state) =>
+            !FirstMatchMissions.Is(state) || saved.mission.id == state.mission.id;
+
+        static bool CanKeepMissionBackup(string text, MatchState state) =>
+            TryParse(text, out var saved) && SameSlotMatch(saved, state);
+
         public static bool TryLoad(string path, out MatchState state, out MatchSaveLoadResult result) =>
             TryLoad(path, out state, out result, restorePrevious: true);
 
-        internal static bool TryLoad(string path, out MatchState state, out MatchSaveLoadResult result, bool restorePrevious)
+        internal static bool TryLoad(string path, out MatchState state, out MatchSaveLoadResult result, bool restorePrevious, string missionId = null)
         {
             state = null;
             result = MatchSaveLoadResult.Invalid;
+            bool Accept(MatchState candidate) => FirstMatchMissions.Is(candidate) == MissionSlot(path) &&
+                (missionId == null || candidate.mission.id == missionId);
 #if UNITY_WEBGL && !UNITY_EDITOR
             try
             {
                 var current = PlayerPrefs.GetString(Web(path, WebCurrentKey), "");
-                if (TryParse(current, out state) && FirstMatchMissions.Is(state) == MissionSlot(path))
+                if (TryParse(current, out state) && Accept(state))
                 {
                     result = MatchSaveLoadResult.Current;
                     return true;
@@ -80,7 +96,7 @@ namespace AshAndIron.Game
 
                 state = null;
                 var previous = PlayerPrefs.GetString(Web(path, WebPreviousKey), "");
-                if (!TryParse(previous, out var savedPrevious) || FirstMatchMissions.Is(savedPrevious) != MissionSlot(path)) return false;
+                if (!TryParse(previous, out var savedPrevious) || !Accept(savedPrevious)) return false;
                 state = savedPrevious;
                 if (!restorePrevious) { result = MatchSaveLoadResult.PreviousReadOnly; return true; }
                 if (!string.IsNullOrEmpty(current)) ArchiveWebValue(current);
@@ -95,7 +111,7 @@ namespace AshAndIron.Game
                 return state != null;
             }
 #else
-            if (TryRead(path, out state) && FirstMatchMissions.Is(state) == MissionSlot(path))
+            if (TryRead(path, out state) && Accept(state))
             {
                 result = MatchSaveLoadResult.Current;
                 return true;
@@ -103,7 +119,7 @@ namespace AshAndIron.Game
 
             state = null;
             string previous = path + ".previous";
-            if (!TryRead(previous, out var savedPrevious) || FirstMatchMissions.Is(savedPrevious) != MissionSlot(path)) return false;
+            if (!TryRead(previous, out var savedPrevious) || !Accept(savedPrevious)) return false;
             state = savedPrevious;
             if (!restorePrevious) { result = MatchSaveLoadResult.PreviousReadOnly; return true; }
             try
@@ -180,7 +196,7 @@ namespace AshAndIron.Game
 
         public static bool IsValid(MatchState state)
         {
-            if (state == null || state.revision != 1 || state.tick < 0 || state.nextId < 12 ||
+            if (state == null || state.revision != Revision || state.tick < 0 || state.nextId < 12 ||
                 state.bank == null || state.bank.Length != 6 || state.used == null || state.used.Length != 2 ||
                 state.reserved == null || state.reserved.Length != 2 || state.units == null || state.buildings == null)
                 return false;
@@ -197,10 +213,38 @@ namespace AshAndIron.Game
                 maxId = Math.Max(maxId, entity.id);
             }
             foreach (var amount in state.bank) if (amount < 0) return false;
-            if (!FirstMatchMissions.Fits(state.mission)) return false; // AI-522: a changed or unknown mission is not resumed
+            if (!FirstMatchMissions.Fits(state.mission)) return false;
+            if (FirstMatchMissions.Is(state) && !ValidMission(state)) return false;
             if (!MapSaveValid(state) || !FirstMatchComputerMemory.Valid(state)) return false;
             return state.nextId > maxId && state.used[0] >= 0 && state.used[1] >= 0 &&
                 state.reserved[0] >= 0 && state.reserved[1] >= 0;
+        }
+
+        static bool ValidMission(MatchState state)
+        {
+            var def = FirstMatchMissions.Of(state);
+            var mission = state.mission;
+            if (state.settings?.map != def.map || state.outcome == null || state.outcomeReason == null ||
+                mission.dialogueRead < 0 || mission.dialogueRead > mission.said.Count || mission.dialoguePage < 0 ||
+                mission.sceneCursor < 0 || (long)mission.sceneCursor > (long)mission.said.Count + 1 || mission.sceneLine < 0 || mission.scenePage < 0 ||
+                mission.props == null)
+                return false;
+            foreach (var tag in mission.tagged) if (tag == null) return false;
+            foreach (int tick in mission.fired) if (tick < -1 || tick > state.tick) return false;
+            foreach (int goal in mission.goals) if (goal < 0 || goal > (int)MissionGoalState.Failed) return false;
+            foreach (int entry in mission.said)
+            {
+                if (entry < 0) return false;
+                int trigger = entry / FirstMatchMissions.ActionStride, action = entry % FirstMatchMissions.ActionStride;
+                if (trigger >= def.triggers.Length || action >= def.triggers[trigger].actions.Length || mission.fired[trigger] < 0)
+                    return false;
+                var kind = def.triggers[trigger].actions[action].act;
+                if (kind != MissionDo.Say && kind != MissionDo.Talk) return false;
+            }
+            if (mission.sceneLine == 0) return true;
+            int index = mission.sceneCursor - 1;
+            return index >= 0 && index < mission.said.Count &&
+                FirstMatchMissions.SceneAt(state, index) is { } lines && mission.sceneLine < lines.Length;
         }
 
         // AI-362: five display names changed; kinds are stored by name, so an older save is rewritten before it is parsed.

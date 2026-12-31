@@ -154,7 +154,7 @@ public static partial class FirstMatchFixtureVerifier
 
     // Three players with distinct command cadence, scouting, reinforcement and target selection.
     // All use production orders. Only the trigger-order cases above set positions or hit points.
-    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false)
+    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false, Func<MatchState, MatchState> saveCheck = null)
     {
         var s = StartNarrows(difficulty);
         var workers = s.units.FindAll(u => u.team == 0 && u.kind == "Peasant");
@@ -188,6 +188,7 @@ public static partial class FirstMatchFixtureVerifier
             if (director) FirstMatchKits.TryLearn(s, 0, FirstMatchKits.RallyingHorn, out _);
         }
 
+        if (saveCheck != null) s = saveCheck(s);
         while (s.outcome == "" && s.tick <= 15 * 60 * Second + Mission07.ClosingTicks)
         {
             if (reload && !saved && Ferry() is MatchUnit crossing && crossing.x >= 40 &&
@@ -284,6 +285,7 @@ public static partial class FirstMatchFixtureVerifier
                 }
             }
             FirstMatchSimulation.Step(s);
+            if (saveCheck != null) s = saveCheck(s);
             tick?.Invoke(s);
         }
         trace?.Invoke(s, "finish");

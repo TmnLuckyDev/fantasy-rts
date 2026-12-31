@@ -113,7 +113,7 @@ namespace AshAndIron.Game
             public void Follow(MatchState s)
             {
                 if (ReferenceEquals(match, s)) return;
-                match = s; Page = 0;
+                match = s; Page = s.mission.dialoguePage;
                 At = Math.Max(0, Math.Min(s.mission.dialogueRead, FirstMatchMissions.LineCount(s)));
             }
             // AI-537: talk scenes are not for this box.
@@ -136,8 +136,17 @@ namespace AshAndIron.Game
                     return n;
                 }
             }
-            public void Next(int pages) { if (++Page >= pages) AdvanceLine(); }
-            void AdvanceLine() { Page = 0; match.mission.dialogueRead = ++At; }
+            public void Next(int pages)
+            {
+                if (Page >= pages - 1) AdvanceLine();
+                else match.mission.dialoguePage = ++Page;
+            }
+
+            void AdvanceLine()
+            {
+                Page = match.mission.dialoguePage = 0;
+                match.mission.dialogueRead = ++At;
+            }
         }
 
         // Which goals have just appeared or ended. The first look at a match that is already running reports nothing.
@@ -273,7 +282,7 @@ namespace AshAndIron.Game
         // When the last line goes, its place stays dead for half a second: a tap meant for the box gives no order.
         void NextTalk()
         {
-            talk.Next(talkPages.Count); talkShown = 0;
+            talk.Next(talkPages.Count); talkShown = 0; Save();
             if (talk.Up) return;
             talkGone = Hud().ToPixels(talkRect); talkGoneUntil = Time.unscaledTime + VanishedSeconds; talkRect = Rect.zero;
         }

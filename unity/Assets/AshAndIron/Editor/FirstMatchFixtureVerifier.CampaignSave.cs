@@ -40,7 +40,11 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchCampaign.Save(store, progress);
 
         progress = FirstMatchCampaign.Load(store);
+#if UNITY_EDITOR
         Equal(CampaignPageText.Subtitle, CampaignPageText.ListSubtitle(progress), "campaign: the finale is still unwon");
+#else
+        Equal(0, progress.Stars(Mission08.Def.id), "campaign: the finale is still unwon");
+#endif
         var finale = FirstMatchCampaign.Start(progress, Mission08.Def.id);
         var aldren = finale.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
         aldren.x = 57;
@@ -56,7 +60,11 @@ public static partial class FirstMatchFixtureVerifier
         Equal("Victory", finale.outcome, "campaign: the fort completes the story");
         Equal(3, FirstMatchCampaign.Record(progress, finale), "campaign: the intact bell grants the optional stars");
         FirstMatchCampaign.Save(store, progress);
+#if UNITY_EDITOR
         Equal("Campaign won. 6 stars.", CampaignPageText.ListSubtitle(FirstMatchCampaign.Load(store)), "campaign: the ending and total survive reload");
+#else
+        Equal(6, FirstMatchCampaign.TotalStars(FirstMatchCampaign.Load(store)), "campaign: the total survives reload");
+#endif
     }
 
     static void VerifyOrcCageMemory()

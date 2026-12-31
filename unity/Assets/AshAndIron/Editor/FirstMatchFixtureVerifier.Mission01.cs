@@ -105,17 +105,20 @@ public static partial class FirstMatchFixtureVerifier
         public int Ticks, FirstBlood, HeroEnd, HeroLowest, MenLost, Stars, LevelTick, MeanGap, MaxGap; // gaps: from the last blow of a fight to the first of the next
     }
 
-    public static Mission01Run PlayMission01(string difficulty, int seed, bool careless, Cell[] route, Action<MatchState> look = null, bool plain = false, int reload = 0)
+    public static Mission01Run PlayMission01(string difficulty, int seed, bool careless, Cell[] route, Action<MatchState> look = null, bool plain = false, int reload = 0, Func<MatchState, MatchState> saveCheck = null)
     {
         var s = FirstMatchSimulation.NewMission(Mission01.Def.id, null, null, null, difficulty);
         var p = new Mission01Player(seed) { Careless = careless, Plain = plain, Route = route };
         var four = s.units.FindAll(u => u.team == 0 && u.kind == "Footman").ConvertAll(u => u.id);
         int level = 0, blow = 0, gaps = 0, gapSum = 0, gapMax = 0;
         var health = new Dictionary<int, int>();
+        if (saveCheck != null) s = saveCheck(s);
         for (int i = 0; i < 900 * Second && s.outcome.Length == 0; i++)
         {
             if (reload > 0 && s.tick % reload == 0) { s = MatchSaveStore.Parse(MatchSaveStore.Text(s)); True(MatchSaveStore.IsValid(s), "a saved mission loads at " + s.tick); }
-            p.Act(s); FirstMatchSimulation.Step(s); look?.Invoke(s);
+            p.Act(s); FirstMatchSimulation.Step(s);
+            if (saveCheck != null) s = saveCheck(s);
+            look?.Invoke(s);
             bool struck = false;
             foreach (var u in s.units) { if (health.TryGetValue(u.id, out var was) && u.hp < was) struck = true; health[u.id] = u.hp; }
             if (struck)

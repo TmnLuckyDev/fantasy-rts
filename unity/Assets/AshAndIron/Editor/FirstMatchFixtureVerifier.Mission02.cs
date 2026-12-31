@@ -80,16 +80,18 @@ public static partial class FirstMatchFixtureVerifier
     }
 
     public static (string Outcome, int Ticks, int Hero, int Losses, ulong Hash) PlayMission02(
-        string difficulty, int skill, int seed, bool reload = false, Action<MatchState> look = null)
+        string difficulty, int skill, int seed, bool reload = false, Action<MatchState> look = null, Func<MatchState, MatchState> saveCheck = null)
     {
         var s = FirstMatchSimulation.NewMission(Mission02.Def.id, null, null, null, difficulty);
         var started = s.units.FindAll(u => u.team == 0 && !FirstMatchRaces.IsHero(u.kind)).ConvertAll(u => u.id);
         var player = new ReedmarshPlayer(skill, seed);
+        if (saveCheck != null) s = saveCheck(s);
         while (s.tick < 420 * Second && s.outcome.Length == 0)
         {
             if (reload && s.tick > 0 && s.tick % (10 * Second) == 0) s = ReloadReedmarsh(s);
             player.Act(s);
             FirstMatchSimulation.Step(s);
+            if (saveCheck != null) s = saveCheck(s);
             look?.Invoke(s);
         }
         var hero = MissionHero(s);
