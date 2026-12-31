@@ -136,6 +136,26 @@ namespace AshAndIron.Game
             return entry != null && (entry.stars >= 2 || (entry.optionalGoals & (1 << goal)) != 0);
         }
 
+        // Older victories already record the finds, even while keepsakes are disabled.
+        public static int KeepsakesFor(CampaignRecord record, string missionId)
+        {
+            if (!CampaignKeepsakes.Enabled) return 0;
+            int allowed = CampaignKeepsakes.Allowed(missionId), earned = 0;
+            foreach (var item in CampaignKeepsakes.All)
+                if ((allowed & item.Bit) != 0 && DidOptional(record, item.MissionId, item.Goal))
+                    earned |= item.Bit;
+            return earned;
+        }
+
+        public static CampaignKeepsake KeepsakeFound(MatchState state)
+        {
+            if (!CampaignKeepsakes.Enabled || !FirstMatchMissions.Is(state) || state.outcome != "Victory") return null;
+            foreach (var item in CampaignKeepsakes.All)
+                if (state.mission.id == item.MissionId && state.mission.goals[item.Goal] == (int)MissionGoalState.Done)
+                    return item;
+            return null;
+        }
+
         public static string[] BriefMemory(CampaignRecord r, string id)
         {
             if (id != Mission07.Def.id) return null;
@@ -185,7 +205,7 @@ namespace AshAndIron.Game
                 if (DidOptional(r, Mission05.Def.id, Mission05.SpareWorkersGoalIndex)) earlier |= CampaignChoice.SparedWorkers;
                 if (DidOptional(r, Mission07.Def.id, Mission07.BeaconGoalIndex)) earlier |= CampaignChoice.LitBeacon;
             }
-            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty, earlier);
+            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty, earlier, KeepsakesFor(r, id));
         }
 
         // A resumed attempt can have different briefing choices from the current menu preferences.
@@ -226,8 +246,12 @@ namespace AshAndIron.Game
     {
         public readonly CampaignSaveState State;
         public readonly string MissionId, Reason; // Reason: a line the menu can show when a save needs attention
+        public readonly int Keepsakes;
         public bool CanResume => State == CampaignSaveState.Ready;
-        public CampaignSaveInfo(CampaignSaveState state, string missionId = "", string reason = "") { State = state; MissionId = missionId; Reason = reason; }
+        public CampaignSaveInfo(CampaignSaveState state, string missionId = "", string reason = "", int keepsakes = 0)
+        {
+            State = state; MissionId = missionId; Reason = reason; Keepsakes = keepsakes;
+        }
     }
 
     // Every method takes the skirmish save path (the runtime's SavePath). A running mission autosaves with
@@ -256,7 +280,7 @@ namespace AshAndIron.Game
                 (current.MissionId.Length != 0 && current.MissionId != previous.MissionId)) return current;
             recovered = true;
             state = backup;
-            return previous.CanResume ? new CampaignSaveInfo(previous.State, previous.MissionId, RecoveryReason) : previous;
+            return previous.CanResume ? new CampaignSaveInfo(previous.State, previous.MissionId, RecoveryReason, previous.Keepsakes) : previous;
         }
 
         static CampaignSaveInfo Inspect(string text, out MatchState state)
@@ -277,9 +301,11 @@ namespace AshAndIron.Game
                 if (definition == null) return new CampaignSaveInfo(CampaignSaveState.Changed, id, GoneReason);
                 if (s.mission.revision != definition.revision)
                     return new CampaignSaveInfo(CampaignSaveState.Changed, id, ChangedReason);
+                if (s.campaignKeepsakes != 0 && !CampaignKeepsakes.Enabled)
+                    return new CampaignSaveInfo(CampaignSaveState.Changed, id, ChangedReason);
                 if (!MatchSaveStore.IsValid(s)) return damaged;
                 state = s;
-                return new CampaignSaveInfo(CampaignSaveState.Ready, id);
+                return new CampaignSaveInfo(CampaignSaveState.Ready, id, keepsakes: s.campaignKeepsakes);
             }
             catch { return damaged; }
         }

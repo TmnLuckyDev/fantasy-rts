@@ -1703,7 +1703,7 @@ namespace AshAndIron.Game.Rules
         // AI-340: pulled out of Damage unchanged, so PendingDamage predicts an arrow's hit with the same terms.
         static int HitBonusSum(MatchState s, int team, string kind, MatchUnit b, int extra, int attacker) =>
             FirstMatchProgression.AttackBonus(s, team, kind) - FirstMatchProgression.ArmorBonus(s, b.team, b.kind) - FirstMatchWalls.ArmorBonus(s, b) + extra + FirstMatchHeroes.DamageBonus(s, team, kind) + FirstMatchHeroes.PassiveBonus(s, team, kind, b) + FirstMatchKits.HitBonus(s, team, kind, attacker, b) + FirstMatchAbilities.HitBonus(s, attacker, kind, b) // AI-161b: an open unit-ability window (Steady Aim); AI-123: fortification levels; AI-186: hero level damage
-            - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers
+            + CampaignKeepsakes.Attack(s, team, kind) - CampaignKeepsakes.Armour(s, b) - FirstMatchAbilities.ArmorAura(s, b) + FirstMatchAbilities.SiegeAura(s, attacker, kind, b) + FirstMatchRaces.GhoulBonus(kind, b); // AI-161d: Stoneheart Aura, Siege Command, Ghoul vs workers
 
         static int HitDamage(MatchState s, int team, string kind, MatchUnit target, int extra, int attacker)
         {

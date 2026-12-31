@@ -15,7 +15,7 @@ namespace AshAndIron.Game.Rules
         // Null for an unknown mission or a map that does not load. `heroXp` is the XP carried over ([0] Vanguard, [1] Pathfinder),
         // held between the mission's hero level and limit. `learned` and `picks` are kit skill ids (AI-528): learned before, and
         // chosen on the start page (null = the mission's default). Triggers already true at tick 0 (opening lines) have fired.
-        public static MatchState NewMission(string id, int[] heroXp = null, int[] learned = null, int[] picks = null, string difficulty = null, CampaignChoice earlierChoices = CampaignChoice.None)
+        public static MatchState NewMission(string id, int[] heroXp = null, int[] learned = null, int[] picks = null, string difficulty = null, CampaignChoice earlierChoices = CampaignChoice.None, int campaignKeepsakes = 0)
         {
             var d = FirstMatchMissions.Get(id);
             var terrain = d == null ? null : FirstMatchMaps.Get(d.map);
@@ -38,6 +38,8 @@ namespace AshAndIron.Game.Rules
             }
 
             var m = s.mission = new MatchMission { version = FirstMatchMissions.Version, id = d.id, revision = d.revision };
+            if (CampaignKeepsakes.Enabled && campaignKeepsakes != 0)
+                s.campaignKeepsakes = campaignKeepsakes & CampaignKeepsakes.Allowed(id);
             m.fired = new int[d.triggers.Length]; m.goals = new int[d.goals.Length]; m.props = new int[d.areas.Length];
             for (int i = 0; i < m.fired.Length; i++) m.fired[i] = -1;
             s.nextId = 1;

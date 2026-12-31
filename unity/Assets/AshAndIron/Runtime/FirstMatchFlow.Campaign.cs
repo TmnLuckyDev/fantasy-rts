@@ -123,8 +123,8 @@ namespace AshAndIron.Game
 
     // Layouts in HUD units. Sizes follow CSS px: Css is CSS px per unit (the same before and after AI-511).
     public struct CampaignListLayout { public Rect Panel, Title, Subtitle, Back, Go; public Rect[] Rows; public float Bottom; public int Columns; }
-    public struct CampaignBriefLayout { public Rect Panel, Number, Title, Hero, GoalHead, Note, Primary, Back, Restart; public Rect[] Skills, Lines, Goals, Difficulty; public float Bottom; }
-    public struct CampaignEndLayout { public Rect Panel, Title, Verdict, Stars, Primary, Again, Campaign; public Rect[] Reasons, Lines; public float Bottom; }
+    public struct CampaignBriefLayout { public Rect Panel, Number, Title, Hero, GoalHead, Note, Primary, Back, Restart; public Rect[] Skills, Lines, Goals, Difficulty, Keepsakes; public float Bottom; }
+    public struct CampaignEndLayout { public Rect Panel, Title, Verdict, Stars, Primary, Again, Campaign, Keepsake; public Rect[] Reasons, Lines; public float Bottom; }
 
     public static class CampaignLayouts
     {
@@ -164,14 +164,16 @@ namespace AshAndIron.Game
 
         // `choices`: the skill buttons under the hero (0 when the mission leaves nothing to choose). A short screen shows fewer
         // briefing lines rather than smaller buttons: the talk in the mission says them anyway.
-        public static CampaignBriefLayout Brief(HudLayout h, int lines, int goals, bool resume, int choices = 0, bool note = true)
+        public static CampaignBriefLayout Brief(HudLayout h, int lines, int goals, bool resume, int choices = 0, bool note = true, int keepsakes = 0)
         {
             var l = new CampaignBriefLayout();
             Frame(h, out var x, out var w, out var top, out var room, out var u);
             float fu = Font(h), pad = 8 * u, g = 4 * u, numberH = fu * 1.25f, titleH = fu * 1.8f, headH = fu * 1.3f, noteH = note ? fu * 2.5f : 0;
             float goalH = fu * (goals > 2 ? 1.35f : 2.5f), heroH = Mathf.Max(48 * u, fu * 3f), touch = 48 * u, primary = 54 * u, line = Mathf.Max(46 * u, fu * 3.6f);
             int columns = choices <= 4 ? Mathf.Max(1, choices) : (choices + 1) / 2, rows = choices == 0 ? 0 : (choices + columns - 1) / columns;
-            float Fixed() => pad + numberH + titleH + g + heroH + rows * (touch + g) + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
+            float itemH = Mathf.Max(30 * u, fu * 2.4f);
+            int itemRows = (keepsakes + 1) / 2;
+            float Fixed() => pad + numberH + titleH + g + heroH + rows * (touch + g) + itemRows * (itemH + g) + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
             if (Fixed() > room) goalH = fu * 1.3f;
             if (Fixed() > room) { goalH = fu * 1.15f; noteH = note ? fu * 1.3f : 0; headH = fu * 1.15f; titleH = fu * 1.6f; }
             if (Fixed() > room)
@@ -192,7 +194,12 @@ namespace AshAndIron.Game
             l.Skills = new Rect[choices];
             float sw = (w0 - (columns - 1) * g) / columns;
             for (int i = 0; i < choices; i++) l.Skills[i] = new Rect(x0 + (i % columns) * (sw + g), y + g + (i / columns) * (touch + g), sw, touch);
-            y += rows * (touch + g) + g;
+            y += rows * (touch + g);
+            l.Keepsakes = new Rect[keepsakes];
+            float itemW = keepsakes == 1 ? w0 : (w0 - g) * .5f;
+            for (int i = 0; i < keepsakes; i++)
+                l.Keepsakes[i] = new Rect(x0 + (i % 2) * (itemW + g), y + g + (i / 2) * (itemH + g), itemW, itemH);
+            y += itemRows * (itemH + g) + g;
             l.GoalHead = new Rect(x0, y, w0, headH); y += headH;
             l.Goals = new Rect[goals];
             for (int i = 0; i < goals; i++) { l.Goals[i] = new Rect(x0, y, w0, goalH); y += goalH; }
@@ -206,13 +213,14 @@ namespace AshAndIron.Game
             return l;
         }
 
-        public static CampaignEndLayout End(HudLayout h, int reasons, int lines, bool again)
+        public static CampaignEndLayout End(HudLayout h, int reasons, int lines, bool again, bool keepsake = false)
         {
             var l = new CampaignEndLayout();
             Frame(h, out var x, out var w, out var top, out var room, out var u);
             float fu = Font(h), pad = 10 * u, g = 6 * u, titleH = fu * 1.5f, verdictH = fu * 2.8f, starsH = 52 * u, reasonH = fu * 2.5f;
             float touch = 48 * u, primary = 56 * u, line = Mathf.Max(44 * u, fu * 3.7f);
-            float fixedH = pad + titleH + verdictH + starsH + g + reasons * reasonH + g + g + primary + g + touch + pad;
+            float itemH = keepsake ? Mathf.Max(50 * u, fu * 3.8f) : 0;
+            float fixedH = pad + titleH + verdictH + starsH + g + reasons * reasonH + g + itemH + g + primary + g + touch + pad;
             if (lines > 0 && fixedH + lines * (line + g) > room)
             {
                 float shorter = Mathf.Max(32 * u, starsH - (fixedH + lines * (line + g) - room));
@@ -227,7 +235,9 @@ namespace AshAndIron.Game
             l.Stars = new Rect(x0, y, w0, starsH); y += starsH + g;
             l.Reasons = new Rect[reasons];
             for (int i = 0; i < reasons; i++) { l.Reasons[i] = new Rect(x0, y, w0, reasonH); y += reasonH; }
-            y += g; l.Lines = new Rect[lines];
+            y += g;
+            if (keepsake) { l.Keepsake = new Rect(x0, y, w0, itemH); y += itemH; }
+            l.Lines = new Rect[lines];
             for (int i = 0; i < lines; i++) { l.Lines[i] = new Rect(x0, y, w0, line); y += line + g; }
             y += g; l.Primary = new Rect(x0, y, w0, primary); y += primary + g;
             if (again) { float half = (w0 - g) * .5f; l.Again = new Rect(x0, y, half, touch); l.Campaign = new Rect(x0 + half + g, y, half, touch); }
@@ -729,6 +739,21 @@ namespace AshAndIron.Game
             if (tapped >= 0) PickMission(tapped, now);
         }
 
+        void DrawKeepsake(Rect r, CampaignKeepsake item, float u, bool found = false)
+        {
+            GUI.DrawTexture(r, Grad("#5A4526", "#3A2E1E"), ScaleMode.StretchToFill);
+            Outline(r, Hex("#886E4D"), 1);
+            float side = Mathf.Min(24 * u, r.height - 4 * u);
+            var icon = FirstMatchHudIcons.Get(item.Icon);
+            if (icon != null) GUI.DrawTexture(new Rect(r.x + 4 * u, r.center.y - side * .5f, side, side), icon, ScaleMode.ScaleToFit);
+            float x = r.x + side + 8 * u, w = r.xMax - x - 4 * u, row = r.height / (found ? 3 : 2);
+            FitLine(new Rect(x, r.y, w, row), found ? "Found " + item.Name : item.Name, cSpeaker);
+            var wrap = cSmall.wordWrap; cSmall.wordWrap = false;
+            FitLine(new Rect(x, r.y + row, w, row), item.Effect, cSmall);
+            if (found) FitLine(new Rect(x, r.y + 2 * row, w, row), item.Description, cSmall);
+            cSmall.wordWrap = wrap;
+        }
+
         void DrawCampaignBrief(HudLayout h, float now)
         {
             var m = CampaignPageText.Missions[CampaignPick]; var d = FirstMatchMissions.Get(m.Id);
@@ -740,12 +765,18 @@ namespace AshAndIron.Game
             var goals = CampaignPageText.BriefGoals(d);
             var hero = FirstMatchMissions.Hero(d); var note = CampaignNote(CampaignPick);
             int choices = FirstMatchMissions.KitChoices(m.Id).Length;
-            var l = CampaignLayouts.Brief(h, lines.Count, goals.Count, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0); float u = 1f / CampaignLayouts.Css(h);
+            int keepsakes = resume ? campaignSave.Keepsakes : FirstMatchCampaign.KeepsakesFor(campaignRecord, d.id);
+            var items = new List<CampaignKeepsake>();
+            if (keepsakes != 0)
+                foreach (var item in CampaignKeepsakes.All)
+                    if ((keepsakes & item.Bit) != 0) items.Add(item);
+            var l = CampaignLayouts.Brief(h, lines.Count, goals.Count, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0, items.Count); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Number, "MISSION " + (CampaignPick + 1), cSpeaker);
             FitLine(l.Title, m.Name, cTitle);
             for (int i = 0; i < l.Lines.Length; i++) DrawSpeakerLine(l.Lines[i], lines[i][0], lines[i][1], u);
             if (hero != null) DrawCampaignHero(l, d, hero, u);
+            for (int i = 0; i < items.Count; i++) DrawKeepsake(l.Keepsakes[i], items[i], u);
             Tint(new Rect(l.GoalHead.x, l.GoalHead.y - 3 * u, l.GoalHead.width, 1), Hex("#64543C"));
             GUI.Label(l.GoalHead, "GOALS", cSpeaker);
             for (int i = 0; i < goals.Count; i++)
@@ -790,7 +821,8 @@ namespace AshAndIron.Game
                 lines[lines.Length - 1] = new[] { "Mission", explanation };
             }
             var reasons = CampaignPageText.StarReasons(d, s.mission);
-            var l = CampaignLayouts.End(h, reasons.Length, lines.Length, won); float u = 1f / CampaignLayouts.Css(h);
+            var keepsake = FirstMatchCampaign.KeepsakeFound(s);
+            var l = CampaignLayouts.End(h, reasons.Length, lines.Length, won, keepsake != null); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Title, "MISSION " + (i + 1) + "  ·  " + m.Name, cSpeaker);
             cVerdict.normal.textColor = won ? Hex("#F7D15C") : Hex("#E56B52");
@@ -802,6 +834,7 @@ namespace AshAndIron.Game
                 GUI.DrawTexture(new Rect(x - big * .5f, l.Stars.center.y - big * .5f, big, big), k < CampaignEarned ? starOn : starOff);
             }
             for (int k = 0; k < reasons.Length; k++) DrawStarLine(l.Reasons[k], k < CampaignEarned, reasons[k], u);
+            if (keepsake != null) DrawKeepsake(l.Keepsake, keepsake, u, found: true);
             for (int k = 0; k < l.Lines.Length; k++) DrawSpeakerLine(l.Lines[k], lines[k][0], lines[k][1], u);
             if (next >= 0) { if (Btn(l.Primary, "NEXT MISSION", cPrimary, true)) { NextMission(now); return; } }
             else if (!won) { if (Btn(l.Primary, "TRY AGAIN", cPrimary, true)) { TryMissionAgain(now); return; } }

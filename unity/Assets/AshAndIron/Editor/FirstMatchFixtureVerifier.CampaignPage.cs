@@ -161,6 +161,17 @@ public static partial class FirstMatchFixtureVerifier
                     var e = CampaignLayouts.End(h, 3, 2, resume);
                     parts = new List<Rect>(e.Lines) { e.Title, e.Verdict, e.Stars, e.Primary, e.Campaign }; parts.AddRange(e.Reasons); if (resume) parts.Add(e.Again);
                     Page("end", e.Panel, parts, e.Primary, e.Campaign);
+                    var withKeepsakes = CampaignLayouts.Brief(h, 2, 2, resume, 6, keepsakes: 4);
+                    parts = new List<Rect>(withKeepsakes.Lines) { withKeepsakes.Number, withKeepsakes.Title,
+                        withKeepsakes.Hero, withKeepsakes.GoalHead, withKeepsakes.Note, withKeepsakes.Primary, withKeepsakes.Back };
+                    parts.AddRange(withKeepsakes.Goals); parts.AddRange(withKeepsakes.Difficulty);
+                    parts.AddRange(withKeepsakes.Skills); parts.AddRange(withKeepsakes.Keepsakes);
+                    if (resume) parts.Add(withKeepsakes.Restart);
+                    Page("brief with keepsakes", withKeepsakes.Panel, parts, withKeepsakes.Primary, withKeepsakes.Back);
+                    var found = CampaignLayouts.End(h, 3, 0, true, keepsake: true);
+                    parts = new List<Rect>(found.Reasons) { found.Title, found.Verdict, found.Stars, found.Keepsake,
+                        found.Primary, found.Campaign, found.Again };
+                    Page("victory with keepsake", found.Panel, parts, found.Primary, found.Campaign);
                 }
                 if (!big) // the first visit (PRACTICE row) keeps a title
                 {

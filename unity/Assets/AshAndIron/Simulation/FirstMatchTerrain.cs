@@ -62,7 +62,7 @@ namespace AshAndIron.Game.Rules
         public static void RecomputeFog(MatchState s)
         {
             var t = Of(s); int w = t == null ? FirstMatchVisibility.Width : t.Width, h = t == null ? FirstMatchVisibility.Height : t.Height;
-            FirstMatchVisibility.Recompute(s.humanVisibility, w, h, FirstMatchRaces.PlayerTeam, s.units, s.buildings);
+            FirstMatchVisibility.Recompute(s.humanVisibility, w, h, FirstMatchRaces.PlayerTeam, s.units, s.buildings, s);
             FirstMatchKits.ApplyFlareFog(s, FirstMatchRaces.PlayerTeam, w, h);
             if (FirstMatchTwoSeats.Human1(s))
             {

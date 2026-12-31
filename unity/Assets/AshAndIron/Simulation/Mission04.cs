@@ -35,6 +35,8 @@ namespace AshAndIron.Game.Rules
         static MissionTrigger Reserve(int wave, string tag, bool east) =>
             After(wave, Time(0), Reinforcements(tag, east)).Unless(HardFlank);
 
+        public const int StrandedWagonGoal = 1;
+
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
@@ -79,12 +81,12 @@ namespace AshAndIron.Game.Rules
                 /* 2 */ Wave(75, "south-1", false),
                 /* 3 */ After(2, Dead("south-1"), Say(Aldren, "He came for an answer. He can have mine.")),
                 /* 4 */ Wave(150, "east-1", true),
-                /* 5 */ On(Time(180 * Second), Show(1), Reveal(Wagon),
+                /* 5 */ On(Time(180 * Second), Show(StrandedWagonGoal), Reveal(Wagon),
                     Spawn(1, Guards, 63, 34, MissionOrder.Hold, null, Grunt, Spearman),
                     Spawn(1, Guards, 64, 34, MissionOrder.Hold, null, Cleaver).From(MatchSetup.Hard),
                     Say(Bess, "That's my wagon. It won't mend its own wheel.", livingSpeakerTag: "bess")),
                 /* 6 */ After(WreckAppears, Dead(Guards)),
-                /* 7 */ After(GuardsFall, Reach(Wagon, Hero), Done(1), Give(0, 0, 200),
+                /* 7 */ After(GuardsFall, Reach(Wagon, Hero), Done(StrandedWagonGoal), Give(0, 0, 200),
                     SetProp(Wagon, MissionPropState.Open), Say(Bess, "Two hundred stone. I counted every lump.", livingSpeakerTag: "bess")).Unless(Hold),
                 /* 8 */ Wave(255, "south-2", false),
                 /* 9 */ On(Time(340 * Second), MainForce("east-2", true),

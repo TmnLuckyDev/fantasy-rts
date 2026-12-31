@@ -17,6 +17,8 @@ namespace AshAndIron.Game.Rules
             Put(1, kind, x, y, tag).From(from).Named(null, health);
         static MissionAction Loot(int x, int y, string from = null) => Spawn(1, "loot", x, y, MissionOrder.Attack, "westbank", Grunt).From(from);
 
+        public const int ReeveChestGoal = 3;
+
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
@@ -69,9 +71,9 @@ namespace AshAndIron.Game.Rules
                 /* 1 */ On(Dead("hob")),
                 /* 2 */ On(Reach("shrine", Hero), Say(Hob, "Orcs sat on the old stone. No manners.")).Unless(HobDown, ShrineClear),
                 /* 3 */ On(Dead("shrine"), Say(Aldren, "Raiders this far west? In daylight?")),
-                /* 4 */ On(Reach("north", Hero), Show(3)),
+                /* 4 */ On(Reach("north", Hero), Show(ReeveChestGoal)),
                 /* 5 */ On(Reach("north", Hero), Say(Hob, "That's the reeve's cart. It has visitors.")).Unless(HobDown, CartClear),
-                /* 6 */ On(Dead("cart"), Heal("north"), Done(3), Spawn(0, "jory", 22, 27, MissionOrder.Hold, null, Footman).Named(Jory),
+                /* 6 */ On(Dead("cart"), Heal("north"), Done(ReeveChestGoal), Spawn(0, "jory", 22, 27, MissionOrder.Hold, null, Footman).Named(Jory),
                     SetProp("north", MissionPropState.Open), Say(Jory, "I hid under it. Tactically.")),
                 /* 7 */ On(Reach("south", Hero), Show(4), Say(Wat, "Don't hit me! I only grind the flour!")).Unless(MillClear),
                 /* 8 */ On(Dead("mill"), Done(4), Spawn(0, "wat", 27, 6, MissionOrder.Hold, null, Footman).Named(Wat),
