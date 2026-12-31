@@ -233,9 +233,11 @@ public static partial class FirstMatchFixtureVerifier
         readonly Cell[] route;
         int leg = -1, nextEconomy, nextOrder, lastRally;
 
-        public IronbreakPlayer(int player)
+        public IronbreakPlayer(int player, int variant = 0)
         {
             this.player = player;
+            nextEconomy = variant * 7;
+            nextOrder = variant * 11;
             route = player == 0
                 ? new[] { new Cell(53, 14), new Cell(66, 14), new Cell(77, 14), new Cell(105, 36), new Cell(107, 51), new Cell(140, 38), new Cell(140, 57), new Cell(138, 64) }
                 : new[] { new Cell(53, 14), new Cell(66, 14), new Cell(77, 14), new Cell(79, 35), new Cell(85, 49),
@@ -277,6 +279,7 @@ public static partial class FirstMatchFixtureVerifier
                 var nearby = army.Where(u => Distance(u, lead.x, lead.y) <= 22).ToList();
                 if (hero != null && player > 0)
                 {
+                    if (player == 2) FirstMatchKits.TryLearn(s, 0, FirstMatchKits.ShoulderCharge, out _);
                     if (Distance(hero, enemy.x, enemy.y) <= 4)
                         FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _);
                     if (player == 2 && !FirstMatchRaces.Of(enemy.kind).IsStructure)

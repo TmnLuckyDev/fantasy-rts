@@ -43,18 +43,30 @@ public static partial class FirstMatchFixtureVerifier
         int startXp = Xp(), startLearned = s.kits?.learned[0] ?? 0;
         var kit = Sorted(s.kits?.skill.Take(FirstMatchKits.Slots).Where(id => id > 0) ?? Enumerable.Empty<int>());
         int variant = seed - 1 + (attempt - 1) * 31;
-        var act = CurvePlayer(s, player, variant);
-        int limit = (mission.id == Mission03.Id ? 20 * 60 : 15 * 60) * Second;
+        int limit = 25 * 60 * Second;
         var observations = new CurveObservations();
         observations.Observe(s);
-        while (s.tick < limit && s.outcome.Length == 0)
+        void BeforeStep(MatchState state, int gold)
         {
-            int gold = s.bank[0];
-            act();
-            observations.Commands(s, gold);
-            FirstMatchSimulation.Step(s);
-            observations.Observe(s);
+            observations.Commands(state, gold);
+            observations.Observe(state);
         }
+        if (mission.id == Mission06.Id)
+            PlayMission06(difficulty, player, variant, false, s, BeforeStep);
+        else if (mission.id == Mission07.Def.id)
+            PlayNarrows(difficulty, player, false, null, s, variant, BeforeStep);
+        else
+        {
+            var act = CurvePlayer(s, player, variant);
+            while (s.tick < limit && s.outcome.Length == 0)
+            {
+                int gold = s.bank[0];
+                act();
+                BeforeStep(s, gold);
+                FirstMatchSimulation.Step(s);
+            }
+        }
+        observations.Observe(s);
 
         int stars = FirstMatchCampaign.Record(record, s);
         int endXp = Xp();
@@ -93,6 +105,15 @@ public static partial class FirstMatchFixtureVerifier
                         bot.Think();
                     bot.TrackHero();
                 };
+            case "c1-04":
+                var hold = new Mission04Player(CurvePlayers[player], variant + 1);
+                return () => hold.Tick(s);
+            case "c1-05":
+                var camp = new EmptyCampPlayer(player, variant);
+                return () => camp.Act(s);
+            case "c1-08":
+                var fort = new IronbreakPlayer(player, variant);
+                return () => fort.Act(s);
             default:
                 throw new InvalidOperationException("No campaign lab player for " + s.mission.id);
         }
@@ -134,7 +155,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             bool up = false;
             int alive = 0;
-            foreach (var u in s.units)
+            foreach (var u in s.units.Concat(s.ferry?.cargo ?? Enumerable.Empty<MatchUnit>()))
             {
                 if (u.team != 0 || FirstMatchRaces.IsHeadquarters(u.kind)) continue;
                 if (FirstMatchRaces.IsHero(u.kind)) { up |= u.hp > 0; continue; }
@@ -143,7 +164,7 @@ public static partial class FirstMatchFixtureVerifier
                 units.Add(u.id);
                 Fielded.Add(u.kind);
                 if (u.order == "Attack" || u.order == "Gather" || u.order == "Build" ||
-                    u.fightTarget != 0 || u.cooldown > 0 || u.kind == "Scout" && u.order == "Move")
+                    u.fightTarget != 0 || u.cooldown > 0 || (u.kind == "Scout" || FirstMatchRaces.IsShip(u.kind)) && u.order == "Move")
                     Used.Add(u.kind);
             }
             Losses = units.Count - alive;
@@ -163,6 +184,7 @@ namespace AshAndIron.Game
     // Campaign persistence is supplied by Unity. This lab uses the in-memory campaign record.
     public interface ISetupStore
     {
+        bool TrySet(string key, string value);
         string Get(string key, string fallback);
         void Set(string key, string value);
     }

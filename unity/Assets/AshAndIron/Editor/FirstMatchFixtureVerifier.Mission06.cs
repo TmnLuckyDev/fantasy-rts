@@ -137,9 +137,9 @@ public static partial class FirstMatchFixtureVerifier
 
     // Public simulation commands only. Route knowledge substitutes for reading the map.
     public static (MatchState state, int heroPercent, int soldiersLost, int villagersLost) PlayMission06(
-        string difficulty, int player, int variant, bool reload)
+        string difficulty, int player, int variant, bool reload, MatchState start = null, Action<MatchState, int> beforeStep = null)
     {
-        var s = FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty);
+        var s = start ?? FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty);
         var route = new System.Collections.Generic.List<(int x, int y, int goal)>
         {
             (39, 40, -1), (29, 39, -1), (19, 34, -1), (10, 25, -1), (8, 26, 0), (8, 22, -1)
@@ -159,7 +159,7 @@ public static partial class FirstMatchFixtureVerifier
         route.Add((4, 5, 1));
         int leg = 0;
         int cadence = (player == 0 ? 31 : player == 1 ? 23 : 15) + variant % 7;
-        int next = cadence, resumeAt = -1;
+        int next = cadence + (start == null ? 0 : variant), resumeAt = -1;
         bool resumed = false;
         while (s.outcome == "" && s.tick < 12 * 60 * Second)
         {
@@ -172,6 +172,7 @@ public static partial class FirstMatchFixtureVerifier
                 resumed = true;
             }
 
+            int gold = s.bank[0];
             if (s.tick >= next)
             {
                 next = s.tick + cadence;
@@ -242,6 +243,7 @@ public static partial class FirstMatchFixtureVerifier
                 }
             }
 
+            beforeStep?.Invoke(s, gold);
             FirstMatchSimulation.Step(s);
         }
 
