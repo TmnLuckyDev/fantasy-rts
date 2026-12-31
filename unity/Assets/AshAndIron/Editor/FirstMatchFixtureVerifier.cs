@@ -594,6 +594,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyCampaignMaps, autoKeys); // AI-521
         Timed(VerifyUnseenWalls, autoKeys); // AI-517
         Timed(VerifyReview30, autoKeys); // AI-536
+        Timed(VerifyRememberedWalls, autoKeys); // AI-555
         Timed(VerifyMissionTalk, autoKeys);
         Timed(VerifyCampaignPage, autoKeys);
         Timed(VerifyAi535Rank2, autoKeys); // AI-535

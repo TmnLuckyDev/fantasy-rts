@@ -433,11 +433,47 @@ namespace AshAndIron.Game.Rules
         public static bool Known(MatchState s, int team, MatchUnit b) =>
             b.team == team || !FirstMatchTwoSeats.HumanSeat(s, team) || (b.seen & (1 << team)) != 0 || FirstMatchTerrain.Fog(s, team, b.x, b.y) == 2;
 
-        // A structure does not move, so a seat that has had it in sight keeps knowing it for as long as it stands. Runs after every fog recompute.
+        // Refresh each visible remembered cell from live enemy wall occupancy. Hidden cells retain their last observation.
         internal static void RememberSeen(MatchState s)
         {
-            foreach (var b in s.buildings) Remember(s, b);
+            int width = FirstMatchTerrain.Width(s), height = FirstMatchTerrain.Height(s);
+            var observed = occupiedRouteCells ??= new HashSet<int>();
+            observed.Clear();
+            foreach (var b in s.buildings)
+            {
+                Remember(s, b);
+                int team = 1 - b.team;
+                if (b.hp > 0 && IsWall(b.kind) && FirstMatchTwoSeats.HumanSeat(s, team) && FirstMatchTerrain.Fog(s, team, b.x, b.y) == 2)
+                    observed.Add(RememberWall(s, team, b.y * width + b.x));
+            }
+            if (s.rememberedWalls?.Count > 0)
+                s.rememberedWalls.RemoveAll(key => !observed.Contains(key) &&
+                    FirstMatchVisibility.At(FirstMatchTwoSeats.FogOf(s, key % 2), width, height,
+                        (key / 2) % width, (key / 2) / width) == 2);
             foreach (var u in s.units) if (FirstMatchSimulation.IsHeadquarters(u)) Remember(s, u);
+        }
+
+        // Saves from AI-517 only carry knowledge on surviving structures.
+        public static void RestoreLegacyWallMemory(MatchState s)
+        {
+            if (s.rememberedWalls?.Count > 0 || s.buildings == null) return;
+            int width = FirstMatchTerrain.Width(s), height = FirstMatchTerrain.Height(s);
+            foreach (var b in s.buildings)
+            {
+                int team = 1 - b.team;
+                if (b.hp > 0 && FirstMatchTwoSeats.HumanSeat(s, team) && (b.seen & (1 << team)) != 0 && IsWall(b.kind) &&
+                    b.x >= 0 && b.x < width && b.y >= 0 && b.y < height)
+                    RememberWall(s, team, b.y * width + b.x);
+            }
+        }
+
+        static int RememberWall(MatchState s, int team, int cell)
+        {
+            var walls = s.rememberedWalls ??= new List<int>();
+            int key = cell * 2 + team;
+            int index = walls.BinarySearch(key);
+            if (index < 0) walls.Insert(~index, key);
+            return key;
         }
 
         static void Remember(MatchState s, MatchUnit b)
@@ -472,7 +508,8 @@ namespace AshAndIron.Game.Rules
             foreach (var b in s.buildings) AddBlocker(s, b, w, h, team, worker, known, cells, ref unknown);
             foreach (var u in s.units)
                 if (FirstMatchSimulation.IsHeadquarters(u)) AddBlocker(s, u, w, h, team, worker, known, cells, ref unknown);
-            if (!worker && known && !unknown) return View(s, team, AllSlot, false);
+            bool addedMemory = known && FirstMatchTwoSeats.HumanSeat(s, team) && AddRememberedWalls(s, team, w * h, cells);
+            if (!worker && known && !unknown && !addedMemory) return View(s, team, AllSlot, false);
             if (cells.Count == 0) return null;
             var view = Views.GetOrCreateValue(s); var last = view.Cells[slot];
             if (last != null && view.Terrain[slot] != null && last.Length == cells.Count)
@@ -495,6 +532,24 @@ namespace AshAndIron.Game.Rules
             terrain.CloseCells(source, cells);
             view.Cells[slot] = cells.ToArray();
             return terrain;
+        }
+
+        // det-ok: Membership only, reused by observation refresh and route view building.
+        [ThreadStatic] static HashSet<int> occupiedRouteCells;
+
+        static bool AddRememberedWalls(MatchState s, int team, int cellCount, List<int> cells)
+        {
+            if (!(s.rememberedWalls?.Count > 0)) return false;
+            var occupied = occupiedRouteCells ??= new HashSet<int>();
+            occupied.Clear();
+            foreach (int cell in cells) occupied.Add(cell);
+            int before = cells.Count;
+            foreach (int key in s.rememberedWalls)
+            {
+                int cell = key / 2;
+                if (key >= 0 && key % 2 == team && cell < cellCount && occupied.Add(cell)) cells.Add(cell);
+            }
+            return cells.Count != before;
         }
 
         static void AddBlocker(MatchState s, MatchUnit b, int width, int height, int team, bool worker, bool known, List<int> cells, ref bool unknown)
