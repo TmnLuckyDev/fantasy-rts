@@ -26,7 +26,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = Id, map = "c1-delve", race1 = MatchSetup.Human,
+            id = Id, map = "c1-delve", revision = 2, race1 = MatchSetup.Human,
             heroLevel = new[] { 1, 3 }, heroLimit = new[] { 0, 4 },
             targetTicks = 9 * 60 * Second, easyHealth = 45,
             skills = new[] { "caltrop-line", "quickdraw", "marked-quarry" },
@@ -112,8 +112,7 @@ namespace AshAndIron.Game.Rules
                     Spawn(0, Villagers, 27, 12, MissionOrder.Hold, null, Peasant, Peasant, Peasant, Peasant, Peasant, Peasant, Peasant),
                     Say("Tam", "Nera? I knew you'd hear the bell.")),
                 After(VillagersFreed, Time(5 * Second),
-                    Chase("gaolers", 12, 23, "rock", Footman, Footman),
-                    Chase("gaolers", 12, 24, "rock", Pikeman).From(MatchSetup.Hard)),
+                    Chase("gaolers", 12, 23, "rock", Footman, Footman)).Unless(HardWatch),
                 After(VillagersFreed, Time(13 * Second),
                     Chase("shift", 17, 17, "fork", Footman),
                     Chase("shift", 18, 16, "fork", Archer).From(MatchSetup.Normal)),
@@ -140,6 +139,9 @@ namespace AshAndIron.Game.Rules
                     Farewell("Tam"), Win()).Unless(TamLost),
                 After(ReadyWithCages, Reach(Exit, Hero), Done(1),
                     Farewell("Nera"), Win()),
+                After(VillagersFreed, Time(12 * Second),
+                    Chase("gaolers", 12, 23, "drain", Footman, Footman).From(MatchSetup.Hard),
+                    Chase("gaolers", 12, 24, "drain", Pikeman).From(MatchSetup.Hard)),
             }
         };
     }
