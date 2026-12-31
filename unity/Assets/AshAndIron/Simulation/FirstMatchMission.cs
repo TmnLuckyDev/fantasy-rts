@@ -22,6 +22,9 @@ namespace AshAndIron.Game.Rules
         public string[] defaultKit;              // AI-528: skill keys taken when more are open than the hero has slots (null: the Standard kit)
         public int easyHealth;                   // AI-526: extra health in percent for the player's units on Easy
         public bool heroMayReturn;               // false (no base): a fallen hero loses the mission; true (a base): it is bought back at the hall for the full price, at any hall level
+        public int recoveryUntil = -1;          // once this trigger fires, the scripted win can finish without units
+        public int heroNeededUntil = -1;        // a main goal still needs the campaign hero until this trigger fires
+        public string defensiveWinTarget;       // a tower or projectile can win by destroying this tagged objective
         public MissionPlace[] place = new MissionPlace[0];
         public string[] buildings, units, research; // kinds and research lines (and WallUpgrades) allowed; an empty list allows none
         public string[] skills;                  // SkillDef.Key of the hero kit skills allowed
@@ -215,6 +218,14 @@ namespace AshAndIron.Game.Rules
     public static partial class FirstMatchMissions
     {
         public const int Version = 1, ActionStride = 64;
+        public const string NoArmy = "mission_no_army", NoRequiredHero = "mission_no_hero";
+
+        public static string DefeatExplanation(MatchState s) => s.outcomeReason switch
+        {
+            NoArmy => "No troops or workers remain, and you cannot recruit replacements.",
+            NoRequiredHero => "The Warden has fallen and cannot be recruited again.",
+            _ => ""
+        };
         // det-ok: Fixed campaign order, one line per mission. Read only.
         public static readonly MissionDef[] All =
         {

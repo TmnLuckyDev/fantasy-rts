@@ -20,7 +20,7 @@ namespace AshAndIron.Game.Rules
         public static readonly MissionDef Def = new MissionDef
         {
             id = "c1-08", revision = 2, map = "ironbreak-pass", race1 = MatchSetup.Human, computer = true,
-            hall0 = 1, hall1 = 2, heroMayReturn = true, easyHealth = 40,
+            hall0 = 1, hall1 = 2, heroMayReturn = true, recoveryUntil = FortFallen, defensiveWinTarget = "fort", easyHealth = 40,
             heroLevel = new[] { 4, 1 }, heroLimit = new[] { 5, 0 },
             targetTicks = 15 * 60 * Second,
             bank0 = new[] { 500, 350, 200 }, bank1 = new[] { 240, 200, 125 },
@@ -104,70 +104,5 @@ namespace AshAndIron.Game.Rules
                 /* 14 */ On(NoRecovery(), Lose()).Unless(FortFallen),
             },
         };
-
-        // A surviving worker can rebuild by order and even a single soldier can still attack.
-        // Count paid orders and their refunds before deciding that a player with neither is out.
-        internal static bool CanRecover(MatchState s)
-        {
-            const int player = FirstMatchRaces.PlayerTeam;
-            int dismissible = 0;
-            foreach (var u in s.units)
-            {
-                if (u.team != player || u.hp <= 0) continue;
-                if (CanRecoverWith(u.kind)) return true;
-                if (FirstMatchScout.IsScout(u)) dismissible += FirstMatchTroops.Pop(u.kind);
-            }
-            if (s.ferry?.cargo != null)
-                foreach (var u in s.ferry.cargo)
-                    if (u.team == player && u.hp > 0 && CanRecoverWith(u.kind)) return true;
-
-            var fort = FirstMatchScout.Hall(s, FirstMatchRaces.ComputerTeam);
-            if (fort != null)
-            {
-                if (s.missiles.list.Exists(shot => shot.team == player && shot.target == fort.id)) return true;
-                foreach (var b in s.buildings)
-                    if (b.team == player && b.hp > 0 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower &&
-                        FirstMatchCombat.InReach(b.kind, b.x, b.y, fort.kind, fort.x, fort.y,
-                            FirstMatchProgression.RangeBonus(s, player, b.kind)) && FirstMatchSimulation.CanSee(s, b, fort))
-                        return true;
-            }
-
-            var hall = FirstMatchScout.Hall(s, player);
-            int room = FirstMatchSimulation.PopulationLimit(s, player) - s.used[player] + dismissible;
-            if (hall == null || room <= 0) return false;
-
-            int gold = s.bank[0], wood = s.bank[1];
-            AddRefunds(s, hall, ref gold, ref wood);
-            foreach (var b in s.buildings)
-                if (b.team == player && b.hp > 0 && b.order == "Ready") AddRefunds(s, b, ref gold, ref wood);
-
-            if (CanRecruit(s, hall, room, gold, wood)) return true;
-            foreach (var b in s.buildings)
-                if (b.team == player && b.hp > 0 && b.order == "Ready" && CanRecruit(s, b, room, gold, wood))
-                    return true;
-            return false;
-        }
-
-        static bool CanRecoverWith(string kind) => FirstMatchRaces.IsWorker(kind) || FirstMatchRaces.IsCombat(kind);
-
-        static void AddRefunds(MatchState s, MatchUnit producer, ref int gold, ref int wood)
-        {
-            for (int i = 0; i < producer.queued; i++)
-            {
-                string kind = FirstMatchTroops.KindAt(s, producer, i);
-                gold += FirstMatchTroops.GoldCost(kind);
-                wood += FirstMatchTroops.UnitWood(kind);
-            }
-        }
-
-        static bool CanRecruit(MatchState s, MatchUnit producer, int room, int gold, int wood)
-        {
-            foreach (string kind in FirstMatchRaces.Kinds)
-                if (CanRecoverWith(kind) && FirstMatchTroops.Trains(s, producer, kind) &&
-                    FirstMatchMissions.TrainOpen(s, producer.team, kind) && room >= FirstMatchTroops.Pop(kind) &&
-                    gold >= FirstMatchTroops.GoldCost(kind) && wood >= FirstMatchTroops.UnitWood(kind))
-                    return true;
-            return false;
-        }
     }
 }

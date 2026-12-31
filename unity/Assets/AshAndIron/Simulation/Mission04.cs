@@ -9,7 +9,7 @@ namespace AshAndIron.Game.Rules
         const string Home = "home", Wagon = "wagon", Guards = "wagon-guard";
         const string Aldren = "Aldren", Oda = "Oda", Bess = "Bess", Wat = "Wat";
         const string Grunt = "Grunt", Spearman = "Spearman", Cleaver = "Cleaver";
-        const int HoldUntil = 600 * Second;
+        const int HoldUntil = 600 * Second, Opening = 1;
         const int WreckAppears = 5, GuardsFall = 6, WagonIn = 7;
         const int EastTwo = 9, HardFlank = 10, SouthThree = 12, EastThree = 14, Dawn = 17, FinalWave = 18, Hold = 20;
 
@@ -36,7 +36,8 @@ namespace AshAndIron.Game.Rules
         {
             id = "c1-04", map = "twinmere-basin",
             bank0 = new[] { 300, 250, 250 },
-            heroMayReturn = true, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 3, 0 },
+            // Holding the Hall can win with defences alone, and its timer always supplies an outcome.
+            heroMayReturn = true, recoveryUntil = Opening, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 3, 0 },
             targetTicks = 660 * Second,
             buildings = new[] { "Farm", "Barracks", "Archery Range", "Guard Tower", "Wall" },
             units = new[] { "Peasant", "Footman", "Pikeman", "Archer", "Aldren the Warden" },

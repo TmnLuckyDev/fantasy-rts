@@ -148,11 +148,155 @@ namespace AshAndIron.Game.Rules
             }
             if (s.outcome.Length == 0)
             {
-                if (d == Mission05.Def && Mission05.ChestUnreachable(s)) MissionEnd(s, d, "Defeat", MissionGoalState.Failed);
-                else redraw |= MissionOrders(s);
+                if (d.heroMayReturn && (d.recoveryUntil < 0 || m.fired[d.recoveryUntil] < 0))
+                {
+                    string reason = MissionRecoveryFailure(s, d);
+                    if (reason != "")
+                    {
+                        // Mission 8 already has a recovery trigger in its save layout.
+                        int legacyTrigger = Array.FindIndex(d.triggers, t => t.when.when == MissionWhen.NoRecovery);
+                        if (legacyTrigger >= 0) m.fired[legacyTrigger] = s.tick;
+                        MissionEnd(s, d, "Defeat", MissionGoalState.Failed);
+                        s.outcomeReason = reason;
+                    }
+                }
+                if (s.outcome.Length == 0) redraw |= MissionOrders(s);
             }
             if (redraw) FirstMatchTerrain.RecomputeFog(s);
         }
+
+        static string MissionRecoveryFailure(MatchState s, MissionDef d)
+        {
+            const int player = FirstMatchRaces.PlayerTeam;
+            bool needsHero = d.heroNeededUntil >= 0 && s.mission.fired[d.heroNeededUntil] < 0;
+            bool worker = false, army = false;
+            int dismissible = 0, carriedGold = 0, carriedWood = 0, carriedStone = 0;
+            foreach (var u in s.units)
+            {
+                if (u.team != player || u.hp <= 0) continue;
+                if (FirstMatchRaces.IsHero(u.kind)) return "";
+                if (IsWorker(u))
+                {
+                    if (u.cargoType == 0) carriedGold += u.cargo;
+                    if (u.cargoType == 1) carriedWood += u.cargo;
+                    if (u.cargoType == 2) carriedStone += u.cargo;
+                    worker = true;
+                }
+                army |= IsCombat(u);
+                if (IsWorker(u) || FirstMatchScout.IsScout(u)) dismissible += FirstMatchTroops.Pop(u.kind);
+            }
+            if (s.ferry?.cargo != null)
+                foreach (var u in s.ferry.cargo)
+                    if (u.team == player && u.hp > 0 && (needsHero ? FirstMatchRaces.IsHero(u.kind) : IsWorker(u) || IsCombat(u))) return "";
+
+            if (!needsHero && (worker || army || MissionDefencesCanWin(s, d))) return "";
+
+            int gold = s.bank[0], wood = s.bank[1], stone = s.bank[2];
+            var hall = FirstMatchScout.Hall(s, player);
+            if (hall != null) MissionRecruitRefunds(s, hall, ref gold, ref wood);
+            foreach (var b in s.buildings)
+            {
+                if (b.team != player || b.hp <= 0) continue;
+                if (b.order == "Ready") MissionRecruitRefunds(s, b, ref gold, ref wood);
+                if (b.order == "Building")
+                {
+                    int duration = FirstMatchTroops.BuildTicks(b.kind);
+                    wood += FirstMatchTroops.BuildWood(b.kind) * (duration - b.work) / duration;
+                    stone += FirstMatchTroops.BuildStone(b.kind) * (duration - b.work) / duration;
+                }
+            }
+
+            // Refunding all queues also releases their reservations. A Scout can be dismissed for room.
+            int room = PopulationLimit(s, player) - s.used[player] + dismissible;
+            if (needsHero)
+            {
+                if (hall == null) return FirstMatchMissions.NoRequiredHero;
+                string hero = FirstMatchMissions.Hero(d).Kind;
+                // An existing army can make room by fighting. Dismissible workers can instead gather and build housing.
+                if (room <= 0 && army && (s.units.Exists(u => u.team != player && u.hp > 0) ||
+                    s.buildings.Exists(b => b.team != player && b.hp > 0))) room = 1;
+                if (MissionCanRecruit(s, hall, hero, room, gold, wood)) return "";
+
+                string workerKind = FirstMatchRaces.Trained(s, player, Role.Worker);
+                if (!worker && !MissionCanRecruit(s, hall, workerKind, room, gold, wood)) return FirstMatchMissions.NoRequiredHero;
+                if (!worker) gold -= FirstMatchTroops.GoldCost(workerKind);
+                gold += carriedGold + MissionResourceAvailable(s, 0, FirstMatchTroops.GoldCost(hero));
+                int heroWood = FirstMatchTroops.UnitWood(hero);
+                if (worker && room <= 0 && PopulationLimit(s, player) < FirstMatchSettings.Cap(s))
+                {
+                    string farm = FirstMatchRaces.Trained(s, player, Role.Farm);
+                    int farmWood = FirstMatchTroops.BuildWood(farm);
+                    int farmStone = FirstMatchTroops.BuildStone(farm);
+                    if (FirstMatchMissions.BuildOpen(s, player, farm) &&
+                        wood + carriedWood + MissionResourceAvailable(s, 1, farmWood + heroWood) >= farmWood + heroWood &&
+                        stone + carriedStone + MissionResourceAvailable(s, 2, farmStone) >= farmStone)
+                        room = 1;
+                }
+                wood += carriedWood + MissionResourceAvailable(s, 1, heroWood);
+                return MissionCanRecruit(s, hall, hero, room, gold, wood) ? "" : FirstMatchMissions.NoRequiredHero;
+            }
+
+            if (hall != null && MissionCanRecruitUseful(s, hall, room, gold, wood)) return "";
+            foreach (var b in s.buildings)
+                if (b.team == player && b.hp > 0 && b.order == "Ready" && MissionCanRecruitUseful(s, b, room, gold, wood))
+                    return "";
+            return FirstMatchMissions.NoArmy;
+        }
+
+        static int MissionResourceAvailable(MatchState s, int resource, int needed)
+        {
+            if (FirstMatchDeposits.Stock(s, resource) == 0) return needed;
+            var terrain = FirstMatchTerrain.Of(s);
+            int remaining = 0;
+            for (int y = 0; y < terrain.Height; y++)
+            for (int x = 0; x < terrain.Width; x++)
+            {
+                if (FirstMatchDeposits.TileResource(s, x, y) != resource) continue;
+                remaining += FirstMatchDeposits.Remaining(s, resource, x, y);
+                if (remaining >= needed) return needed;
+            }
+            return remaining;
+        }
+
+        static bool MissionDefencesCanWin(MatchState s, MissionDef d)
+        {
+            if (d.defensiveWinTarget == null) return false;
+            foreach (var entry in s.mission.tagged)
+            {
+                if (entry.tag != d.defensiveWinTarget) continue;
+                var target = Find(s, entry.id) ?? FindById(s.buildings, entry.id);
+                if (target == null || target.hp <= 0) continue;
+                if (s.missiles.list.Exists(shot => shot.team == FirstMatchRaces.PlayerTeam && shot.target == target.id)) return true;
+                foreach (var b in s.buildings)
+                    if (b.team == FirstMatchRaces.PlayerTeam && b.hp > 0 && b.order == "Ready" &&
+                        FirstMatchRaces.RoleOf(b.kind) == Role.Tower && Reaches(s, b, b.x, b.y, target) && CanSee(s, b, target))
+                        return true;
+            }
+            return false;
+        }
+
+        static void MissionRecruitRefunds(MatchState s, MatchUnit producer, ref int gold, ref int wood)
+        {
+            for (int i = 0; i < producer.queued; i++)
+            {
+                string kind = FirstMatchTroops.KindAt(s, producer, i);
+                gold += FirstMatchTroops.GoldCost(kind);
+                wood += FirstMatchTroops.UnitWood(kind);
+            }
+        }
+
+        static bool MissionCanRecruitUseful(MatchState s, MatchUnit producer, int room, int gold, int wood)
+        {
+            foreach (string kind in FirstMatchRaces.Kinds)
+                if ((FirstMatchRaces.IsWorker(kind) || FirstMatchRaces.IsCombat(kind)) &&
+                    MissionCanRecruit(s, producer, kind, room, gold, wood)) return true;
+            return false;
+        }
+
+        static bool MissionCanRecruit(MatchState s, MatchUnit producer, string kind, int room, int gold, int wood) =>
+            FirstMatchTroops.Trains(s, producer, kind) && FirstMatchMissions.TrainOpen(s, producer.team, kind) &&
+            (!FirstMatchRaces.IsHero(kind) || FirstMatchTroops.HeroTierReached(s, producer.team, kind)) &&
+            room >= FirstMatchTroops.Pop(kind) && gold >= FirstMatchTroops.GoldCost(kind) && wood >= FirstMatchTroops.UnitWood(kind);
 
         static bool MissionHolds(MatchState s, MissionDef d, MissionTrigger t)
         {
@@ -173,7 +317,7 @@ namespace AshAndIron.Game.Rules
                     foreach (var u in s.units) if (u.team == c.team && u.hp > 0 && u.kind == c.who && IsHeadquarters(u)) n++;
                     return n >= c.count;
                 case MissionWhen.NoRecovery:
-                    return d.id == Mission08.Def.id && !Mission08.CanRecover(s);
+                    return false; // Legacy Mission 8 slot. Recovery runs after the authored triggers.
                 case MissionWhen.Hit:
                     foreach (var e in s.mission.tagged)
                     {

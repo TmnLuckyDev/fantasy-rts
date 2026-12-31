@@ -722,7 +722,14 @@ namespace AshAndIron.Game
             var d = FirstMatchMissions.Of(s); int i = CampaignIndex(s.mission.id);
             if (d == null || i < 0) { Show(); return; }
             var m = CampaignPageText.Missions[i]; bool won = s.outcome == "Victory"; int next = CampaignAfter(s);
-            var lines = won ? new string[0][] : m.Lost; var reasons = CampaignPageText.StarReasons(d);
+            var explanation = FirstMatchMissions.DefeatExplanation(s);
+            var lines = won ? new string[0][] : m.Lost;
+            if (!won && explanation.Length > 0)
+            {
+                Array.Resize(ref lines, lines.Length + 1);
+                lines[lines.Length - 1] = new[] { "Mission", explanation };
+            }
+            var reasons = CampaignPageText.StarReasons(d);
             var l = CampaignLayouts.End(h, reasons.Length, lines.Length, won); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Title, "MISSION " + (i + 1) + "  ·  " + m.Name, cSpeaker);
