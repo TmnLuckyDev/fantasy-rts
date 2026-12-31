@@ -257,7 +257,7 @@ namespace AshAndIron.Game
         public static int CampaignIndex(string id) => Array.FindIndex(CampaignPageText.Missions, m => m.Id == id);
         public static bool CampaignBuilt(int i) => i >= 0 && i < CampaignPageText.Missions.Length && FirstMatchMissions.Get(CampaignPageText.Missions[i].Id) != null;
         public bool CampaignOpen(int i) => CampaignBuilt(i) && FirstMatchCampaign.Unlocked(CampaignProgress, CampaignPageText.Missions[i].Id, CampaignMissions());
-        bool CampaignSaveLost => CampaignSaved.Reason.Length > 0;
+        bool CampaignSaveLost => !CampaignSaved.CanResume && CampaignSaved.Reason.Length > 0;
 
         // The mission the page points at: the first open one without a star, else the last one that exists.
         public int CampaignNext
@@ -280,7 +280,7 @@ namespace AshAndIron.Game
         void CampaignShowList()
         {
             campaignStale = true; CampaignPage = CampaignPageKind.List; CampaignPick = CampaignNext;
-            if (CampaignSaveLost) Toast(campaignSave.Reason);
+            if (CampaignSaved.Reason.Length > 0) Toast(campaignSave.Reason);
         }
 
         public bool PickMission(int i, float now)
@@ -329,7 +329,7 @@ namespace AshAndIron.Game
         public string CampaignNote(int i)
         {
             var id = CampaignPageText.Missions[i].Id; var save = CampaignSaved;
-            if (CampaignCanResume(i)) return "";
+            if (CampaignCanResume(i)) return save.Reason;
             if (save.CanResume) return "Starting here ends your saved mission " + (CampaignIndex(save.MissionId) + 1) + ".";
             if (CampaignSaveLost && (save.MissionId == id || save.MissionId.Length == 0)) return save.Reason;
             var d = FirstMatchMissions.Get(id);

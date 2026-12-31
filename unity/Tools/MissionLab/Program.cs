@@ -34,6 +34,7 @@ static partial class Program
         }
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
+        else if (args.Length > 0 && args[0] == "--save-storm") FirstMatchFixtureVerifier.RunSaveStorm(args.Skip(1).ToArray());
         else if (args.Length > 0 && args[0] == "--opening-fixtures") FirstMatchFixtureVerifier.RunOpeningFixtures();
         else if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
@@ -184,26 +185,34 @@ public static partial class FirstMatchFixtureVerifier
         VerifyMission08(keys);
         Console.WriteLine("MISSION_OK" + keys);
     }
-    static string PlayLongNight(string difficulty, int variant)
+    static string PlayLongNight(string difficulty, int variant, Func<MatchState, MatchState> saveCheck = null)
     {
         var match = FirstMatchSimulation.NewMission(Mission04.Def.id, difficulty: difficulty);
         var player = new Mission04Player("good", variant);
+        if (saveCheck != null) match = saveCheck(match);
         while (match.outcome == "" && match.tick < 650 * MissionScript.Second)
         {
             player.Tick(match);
             FirstMatchSimulation.Step(match);
+            if (saveCheck != null) match = saveCheck(match);
         }
         return match.outcome;
     }
 
     // One army, public orders, and targets limited to visible enemies.
-    static string PlayEmptyCamp(string difficulty, int variant)
+    static string PlayEmptyCamp(string difficulty, int variant, Func<MatchState, MatchState> saveCheck = null)
     {
         var match = FirstMatchSimulation.NewMission(Mission05.Def.id, difficulty: difficulty);
         var route = new[] { new Cell(30, 15), new Cell(65, 32), new Cell(92, 54), new Cell(100, 57) };
         int leg = 0;
         int cadence = 35 + variant;
-        for (; match.outcome == "" && match.tick < 30 * 60 * MissionScript.Second; FirstMatchSimulation.Step(match))
+        if (saveCheck != null) match = saveCheck(match);
+        void Step()
+        {
+            FirstMatchSimulation.Step(match);
+            if (saveCheck != null) match = saveCheck(match);
+        }
+        for (; match.outcome == "" && match.tick < 30 * 60 * MissionScript.Second; Step())
         {
             if (match.tick % cadence != 0) continue;
             var workers = match.units.Where(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.IsWorker(u.kind)).ToArray();
@@ -277,6 +286,11 @@ public static partial class FirstMatchFixtureVerifier
 
 namespace AshAndIron.Game
 {
+    static class FirstMatchOrcShowcase
+    {
+        public static MatchSetup SeatOverride(MatchSetup setup) => setup;
+    }
+
     static class FirstMatchMapSource
     {
         // Program already installed the disk-backed map reader.
@@ -290,6 +304,9 @@ namespace UnityEngine
     {
         public static void Save() => throw new NotSupportedException();
         public static void SetString(string key, string value) => throw new NotSupportedException();
+        public static bool HasKey(string key) => throw new NotSupportedException();
+        public static string GetString(string key, string fallback = "") => throw new NotSupportedException();
+        public static void DeleteKey(string key) => throw new NotSupportedException();
     }
 
     // The real MatchSaveStore runs in this lab. Substitute only Unity's JSON library.
@@ -297,16 +314,39 @@ namespace UnityEngine
     {
         static readonly System.Text.Json.JsonSerializerOptions Options =
             new System.Text.Json.JsonSerializerOptions { IncludeFields = true };
+        static readonly System.Text.Json.JsonSerializerOptions WriteOptions =
+            new System.Text.Json.JsonSerializerOptions { IncludeFields = true, Converters = { new UnitFields() } };
 
-        public static string ToJson(object value)
+        sealed class UnitFields : System.Text.Json.Serialization.JsonConverter<MatchUnit>
+        {
+            public override MatchUnit Read(ref System.Text.Json.Utf8JsonReader reader, Type type,
+                System.Text.Json.JsonSerializerOptions options) => throw new NotSupportedException();
+
+            public override void Write(System.Text.Json.Utf8JsonWriter writer, MatchUnit value,
+                System.Text.Json.JsonSerializerOptions options) =>
+                System.Text.Json.JsonSerializer.Serialize(writer, SerializedFields(value), options);
+        }
+
+        public static string ToJson(object value) =>
+            System.Text.Json.JsonSerializer.Serialize(SerializedFields(value), WriteOptions);
+
+        static System.Collections.Generic.Dictionary<string, object> SerializedFields(object value)
         {
             var fields = new System.Collections.Generic.Dictionary<string, object>();
             foreach (var field in value.GetType().GetFields())
                 if (!field.IsStatic && !field.IsNotSerialized) fields.Add(field.Name, field.GetValue(value));
-            return System.Text.Json.JsonSerializer.Serialize(fields, Options);
+            return fields;
         }
 
         public static T FromJson<T>(string text) => System.Text.Json.JsonSerializer.Deserialize<T>(text, Options);
+
+        public static void FromJsonOverwrite(string text, object value)
+        {
+            var bin = System.Text.Json.JsonSerializer.Deserialize(text, value.GetType(), Options);
+            using var json = System.Text.Json.JsonDocument.Parse(text);
+            foreach (var field in value.GetType().GetFields())
+                if (json.RootElement.TryGetProperty(field.Name, out _)) field.SetValue(value, field.GetValue(bin));
+        }
     }
 }
 #endif

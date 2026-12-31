@@ -170,7 +170,7 @@ namespace AshAndIron.Game
     public readonly struct CampaignSaveInfo
     {
         public readonly CampaignSaveState State;
-        public readonly string MissionId, Reason; // Reason: "" when None or Ready, else a line the menu can show
+        public readonly string MissionId, Reason; // Reason: a line the menu can show when a save needs attention
         public bool CanResume => State == CampaignSaveState.Ready;
         public CampaignSaveInfo(CampaignSaveState state, string missionId = "", string reason = "") { State = state; MissionId = missionId; Reason = reason; }
     }
@@ -182,7 +182,8 @@ namespace AshAndIron.Game
         public const string ChangedReason = "This mission has changed since you saved. Start it again.",
             GoneReason = "The saved mission is no longer in the game.", DamagedReason = "The saved mission could not be read. Start it again.",
             NewReason = "The mission save is from a newer game version. Update the game to resume.",
-            OldReason = "The mission save is from an older game version. Start the mission again.";
+            OldReason = "The mission save is from an older game version. Start the mission again.",
+            RecoveryReason = "The latest save could not be read. You can resume an earlier save.";
 
         public static string PathFor(string skirmishPath) => skirmishPath + MatchSaveStore.MissionSuffix;
         public static void Write(string skirmishPath, MatchState state, Action beforeFlush = null) => MatchSaveStore.Save(PathFor(skirmishPath), state, beforeFlush);
@@ -200,7 +201,7 @@ namespace AshAndIron.Game
                 (current.MissionId.Length != 0 && current.MissionId != previous.MissionId)) return current;
             recovered = true;
             state = backup;
-            return previous;
+            return previous.CanResume ? new CampaignSaveInfo(previous.State, previous.MissionId, RecoveryReason) : previous;
         }
 
         static CampaignSaveInfo Inspect(string text, out MatchState state)

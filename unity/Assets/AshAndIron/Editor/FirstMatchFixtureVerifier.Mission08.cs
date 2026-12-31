@@ -206,15 +206,17 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
-    public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null)
+    public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null, Func<MatchState, MatchState> saveCheck = null)
     {
         var learned = FirstMatchMissions.Kit(Mission08.Def.id, null);
         var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, difficulty: difficulty);
         var orders = new IronbreakPlayer(player);
+        if (saveCheck != null) s = saveCheck(s);
         while (s.outcome == "" && s.tick < 25 * 60 * Second)
         {
             orders.Act(s);
             FirstMatchSimulation.Step(s);
+            if (saveCheck != null) s = saveCheck(s);
             if (reload && s.tick == 450 * Second)
             {
                 var saved = MatchSaveStore.Parse(MatchSaveStore.Text(s));

@@ -227,7 +227,7 @@ namespace AshAndIron.Game
             if (state.settings?.map != def.map || state.outcome == null || state.outcomeReason == null ||
                 mission.dialogueRead < 0 || mission.dialogueRead > mission.said.Count || mission.dialoguePage < 0 ||
                 mission.sceneCursor < 0 || (long)mission.sceneCursor > (long)mission.said.Count + 1 || mission.sceneLine < 0 || mission.scenePage < 0 ||
-                mission.props == null || mission.lostEnemyBuildings == null)
+                mission.props == null)
                 return false;
             foreach (var tag in mission.tagged) if (tag == null) return false;
             foreach (int tick in mission.fired) if (tick < -1 || tick > state.tick) return false;
