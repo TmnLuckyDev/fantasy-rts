@@ -1,0 +1,10 @@
+AIREPLAY 1
+setup human - normal nocomputer
+settings first-land 500 2000,1000,200 0,0,0 0,0,0 1
+ticks 831
+every 100
+heroes 0,0
+kit standard
+cmd 0 0 Issue 12 27 13 0 0 0 Move
+cmd 351 0 Train 1 0 0 0 0 0 Nera the Pathfinder
+cmd 351 0 Train 1 0 0 0 0 0 Aldren the Warden

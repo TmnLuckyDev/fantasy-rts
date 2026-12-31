@@ -115,6 +115,11 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchCampaign.Record(r, Won("test-party", 60), order); FirstMatchCampaign.Record(r, Won("test-party", 60), order);
         Equal(60, FirstMatchCampaign.StartHeroes(r, "test-all", order)[0].xp, "replays do not stack");
 
+        first.kits.skill[0] = FirstMatchKits.ShoulderCharge;
+        FirstMatchCampaign.Record(r, first, order);
+        Equal(FirstMatchKits.RallyingHorn, FirstMatchCampaign.StartHeroes(r, "test-all", order)[0].skills[0],
+            "an equal-XP replay cannot replace the learned skill with a different kit choice");
+
         FirstMatchCampaign.Save(store, r);
         var back = FirstMatchCampaign.Load(store);
         True(back.Stars("test-all") == 3 && back.Of("test-party").heroes[0].skills.Length == 1 && FirstMatchCampaign.Next(back, order) == "test-hold", "saved and read");

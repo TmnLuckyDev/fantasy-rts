@@ -85,6 +85,7 @@ namespace AshAndIron.Game.Rules
             var e = s.heroes;
             if (e == null) h = Add(h, -1);
             else { h = Add(h, e.version); h = Ints(h, e.xp, false); h = Ints(h, e.recover, false); h = Ints(h, e.ready, false); h = Ints(h, e.cry, false); }
+            if (e != null && e.fallen != 0) { h = Add(h, -586); h = Add(h, e.fallen); }
             var fe = s.ferry; h = Add(h, fe == null ? -1 : fe.version); h = Units(h, fe?.cargo); h = Ints(h, fe?.ship?.ToArray());
             var ab = s.abilities; h = Add(h, ab == null ? -1 : ab.version); h = Add(h, ab?.timers == null ? 0 : ab.timers.Count);
             if (ab?.timers != null) foreach (var x in ab.timers) { h = Add(h, x.unit); h = Add(h, x.readyAt); h = Add(h, x.activeUntil); }

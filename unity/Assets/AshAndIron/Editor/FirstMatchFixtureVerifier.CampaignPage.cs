@@ -19,10 +19,21 @@ public static partial class FirstMatchFixtureVerifier
         keys.Append(" campaign_page=1");
     }
 
+    sealed class CampaignWriteTestStore : ISetupStore
+    {
+        readonly MemorySetupStore backing = new MemorySetupStore();
+        public bool RejectProgress;
+        public bool Has(string key) => backing.Has(key);
+        public string Get(string key, string fallback) => backing.Get(key, fallback);
+        public void Set(string key, string value) => TrySet(key, value);
+        public bool TrySet(string key, string value) =>
+            !(RejectProgress && key == FirstMatchCampaign.Key) && backing.TrySet(key, value);
+    }
+
     static void CampaignPageScript(string path)
     {
         var one = FirstMatchMissions.Get("c1-01");
-        var store = new MemorySetupStore(); MatchState current = null; bool resumed = false; int launches = 0; float now = 0;
+        var store = new CampaignWriteTestStore(); MatchState current = null; bool resumed = false; int launches = 0; float now = 0;
         var flow = MakeFlow(store, false, state: () => current);
         flow.AttachCampaign(path, (s, r) => { current = s; resumed = r; launches++; });
         flow.Show();
@@ -48,7 +59,14 @@ public static partial class FirstMatchFixtureVerifier
         var left = current; True(flow.ResumeMission(now += 1) && resumed && current != left && current.tick == left.tick, "page: resume");
 
         for (int i = 0; i < current.mission.goals.Length; i++) current.mission.goals[i] = (int)MissionGoalState.Done; // the win itself is VerifyMission01's
-        current.outcome = "Victory"; flow.CampaignAutosave(current);
+        current.outcome = "Victory";
+        store.RejectProgress = true;
+        flow.CampaignAutosave(current);
+        True(CampaignSave.TryLoad(path, out var savedWin, out _) && !store.Has(FirstMatchCampaign.Key) &&
+            savedWin.outcome == "Victory", "page: a failed record leaves a resumable victory");
+        store.RejectProgress = false;
+        current = savedWin;
+        flow.CampaignAutosave(current);
         FirstMatchTalkScenes.Shared.Follow(current);
         FirstMatchTalkScenes.Shared.Skip(Time.unscaledTime - 1f);
         True(flow.CampaignEndVisible && !flow.ResultVisible && flow.Blocking, "page: its own end screen, no skirmish result or medals");
@@ -85,6 +103,8 @@ public static partial class FirstMatchFixtureVerifier
         flow.CampaignAutosave(current);
         True(current.outcome == "Victory" && !flow.CampaignEndVisible, "page: the closing talk holds the end screen");
         True(FirstMatchCampaign.Load(store).Stars(Mission03.Id) > 0, "page: progress is stored during the closing talk");
+
+        Equal(4, flow.CampaignAfter(current), "page: mission 5 follows mission 3 while mission 4 is unavailable");
 
         Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
         True(!CampaignPageText.BriefLines(one)[0][1].Contains("test"), "page: mission 1 speaks for itself");

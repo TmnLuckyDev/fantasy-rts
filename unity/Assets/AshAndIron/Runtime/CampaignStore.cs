@@ -59,7 +59,7 @@ namespace AshAndIron.Game
             return r;
         }
 
-        public static void Save(ISetupStore store, CampaignRecord r) { if (r.version <= Version) store.Set(Key, JsonUtility.ToJson(r)); }
+        public static bool Save(ISetupStore store, CampaignRecord r) => r.version <= Version && store.TrySet(Key, JsonUtility.ToJson(r));
 
         // One for the win, one for the optional goal, one for both within the mission's target time.
         public static int StarsFor(MatchState s)
@@ -100,8 +100,13 @@ namespace AshAndIron.Game
                         }
                     end.skills = learned.ToArray();
                 }
-                var best = entry.heroes[slot]; // a weaker replay changes nothing: less XP, or the same XP with fewer skills learned
-                if (end.xp > best.xp || (end.xp == best.xp && end.skills.Length >= best.skills.Length)) entry.heroes[slot] = end;
+                var best = entry.heroes[slot];
+                if (end.xp < best.xp) continue;
+                // Keep the recorded skill set if the replay chose a different kit. A replay can
+                // improve that set by retaining all of it and learning more.
+                foreach (int skill in best.skills)
+                    if (Array.IndexOf(end.skills, skill) < 0) { end.skills = best.skills; break; }
+                entry.heroes[slot] = end;
             }
             return stars;
         }
@@ -180,7 +185,7 @@ namespace AshAndIron.Game
         public static string PathFor(string skirmishPath) => skirmishPath + MatchSaveStore.MissionSuffix;
         public static void Write(string skirmishPath, MatchState state, Action beforeFlush = null) => MatchSaveStore.Save(PathFor(skirmishPath), state, beforeFlush);
 
-        // Reads only. Ready: TryLoad will resume it. An ended mission is None.
+        // A saved victory can resume at the result when its campaign record write failed.
         public static CampaignSaveInfo Read(string skirmishPath)
         {
             var path = PathFor(skirmishPath);
@@ -201,7 +206,7 @@ namespace AshAndIron.Game
                 var id = s.mission.id;
                 if (!FirstMatchMissions.Fits(s.mission)) return new CampaignSaveInfo(CampaignSaveState.Changed, id, FirstMatchMissions.Get(id) == null ? GoneReason : ChangedReason);
                 if (!MatchSaveStore.IsValid(s)) return damaged;
-                return s.outcome.Length > 0 ? new CampaignSaveInfo(CampaignSaveState.None, id) : new CampaignSaveInfo(CampaignSaveState.Ready, id);
+                return s.outcome == "Defeat" ? new CampaignSaveInfo(CampaignSaveState.None, id) : new CampaignSaveInfo(CampaignSaveState.Ready, id);
             }
             catch { return damaged; }
         }

@@ -31,3 +31,9 @@ Developer test mission (development builds only): `?campaigndev=win`, `=lose` or
 - The closing lines on the end page may repeat AI-537's closing talk.
 - Changed or damaged saves checked in the fixture only. No real phone, large text or landscape.
 - At 320 the "Hold a number below" hint covers part of the field above Deselect (existing hint).
+
+## Checkpoint 2026-12-30, second part (head 7ac139fb)
+
+- Done, in code: int/batch6, AI-527 and mission 1 (3efad637) merged; hero and skills on the briefing; briefing lines from the mission; difficulty and picks passed at the start and on restart; first-visit title fit; narrow resource bar without words. The developer test mission (`?campaigndev`) is removed: mission 1 is real.
+- Not verified: no passing fixture run on this head (the last two runs ended without a result while another Unity was starting on this worktree), no build, nothing seen, mission 1 not played.
+- Next: `quick.sh ai-404 'VerifyCampaignPage(k); VerifyRealSharpness(k)'`, then one Web build and play mission 1 from the menu at 320x568 and 360x640.

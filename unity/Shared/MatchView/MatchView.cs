@@ -50,6 +50,7 @@ namespace AshAndIron.Game.View
         public readonly System.Collections.Generic.List<ViewCorpse> Corpses = new System.Collections.Generic.List<ViewCorpse>();
         public readonly System.Collections.Generic.List<ViewResearchJob> Jobs = new System.Collections.Generic.List<ViewResearchJob>();
         public readonly System.Collections.Generic.List<int> TakenKeys = new System.Collections.Generic.List<int>(), Taken = new System.Collections.Generic.List<int>(); // stock taken per deposit
+        public int FallenHeroes; // bit per seat and hero role, in HeroXp order
         public readonly int[] Research = new int[2 * Lines], HeroXp = new int[4]; // [seat * Lines + line], [seat * 2 + hero]
         public const int KitSlots = 3; // AI-301i: hero kits, as the rules' MatchKits: [seat] and [seat * KitSlots + slot]; all zero without one
         public readonly int[] KitHero = new int[2], KitLearned = new int[2], KitSkill = new int[2 * KitSlots], KitReady = new int[2 * KitSlots],
@@ -60,6 +61,7 @@ namespace AshAndIron.Game.View
         public void Clear()
         {
             Keep.Clear(); Shots.Clear(); Corpses.Clear(); Summons.Clear(); Jobs.Clear(); TakenKeys.Clear(); Taken.Clear();
+            FallenHeroes = 0;
             System.Array.Clear(Research, 0, Research.Length); System.Array.Clear(HeroXp, 0, HeroXp.Length);
             foreach (var a in new[] { KitHero, KitLearned, KitSkill, KitReady, KitUntil, KitData, KitBurn }) System.Array.Clear(a, 0, a.Length);
         }

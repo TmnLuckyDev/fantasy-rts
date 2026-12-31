@@ -15,9 +15,13 @@ public static partial class FirstMatchFixtureVerifier
         Equal(host, RoomHeroKits.Restore("human", 0, host), "room_kits: restore current choice");
         Equal("", RoomHeroKits.Restore("human", 1, host), "room_kits: stored choice keyed by hero");
         Equal("", RoomHeroKits.Restore("orc", 1, "damaged"), "room_kits: corrupt choice uses Standard");
+        var previous = "1" + host.Substring(1);
+        Equal(host, RoomHeroKits.Restore("human", 0, previous), "room_kits: previous save becomes a current offer");
+        True(!RoomHeroKits.TryDecode("human", 0, previous, out _, out var reason), "room_kits: previous version cannot send its old offer");
+        Equal("different_hero_rules", reason, "room_kits: previous version reason");
         var old = "0" + host.Substring(1);
         Equal("", RoomHeroKits.Restore("human", 0, old), "room_kits: stale choice uses Standard");
-        True(!RoomHeroKits.TryDecode("human", 0, old, out _, out var reason), "room_kits: refuse stale wire choice");
+        True(!RoomHeroKits.TryDecode("human", 0, old, out _, out reason), "room_kits: refuse stale wire choice");
         Equal("different_hero_rules", reason, "room_kits: old rule reason");
 
         var unapproved = new HeroLoadout(1, new[] { HeroTables.WarCry, 24 }, new[] { 1, 1 });
@@ -27,11 +31,11 @@ public static partial class FirstMatchFixtureVerifier
         var illegal = "0:" + RoomHeroKits.RuleVersion + ":" + Convert.ToBase64String(forged) + "|1:" + guest;
         True(!RoomKitStart.TryRead(illegal, setup, RoomHeroKits.TryDecode, out _, out reason), "room_kits: refuse forged wire choice");
         Equal("Invalid host hero kit (unapproved_rank_one_skill).", reason, "room_kits: clear wire refusal");
-        var forgedGuest = new HeroLoadout(4, new[] { HeroTables.ArrowStorm, 36 }, new[] { 1, 1 });
+        var forgedGuest = new HeroLoadout(4, new[] { HeroTables.ArrowStorm, 34 }, new[] { 1, 1 });
         True(HeroLoadoutRules.TryPack(forgedGuest, out forged), "room_kits: pack unapproved guest input directly");
         illegal = "0:" + host + "|1:" + RoomHeroKits.RuleVersion + ":" + Convert.ToBase64String(forged);
         True(!RoomKitStart.TryRead(illegal, setup, RoomHeroKits.TryDecode, out _, out reason), "room_kits: refuse forged guest choice");
-        Equal("Invalid guest hero kit (unapproved_rank_one_skill).", reason, "room_kits: clear guest refusal");
+        Equal("Invalid guest hero kit (not_in_pool).", reason, "room_kits: clear guest refusal");
         raider.Ranks[1] = 2;
         True(!RoomHeroKits.TryEncode(4, raider, out _, out reason), "room_kits: refuse rank two");
         Equal("rank_invalid", reason, "room_kits: rank reason");

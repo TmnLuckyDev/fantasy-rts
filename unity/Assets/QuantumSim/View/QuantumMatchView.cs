@@ -165,7 +165,11 @@ namespace AshAndIron.QuantumSim.View
             if (f.TryResolveDictionary(g->WTaken, out var taken))
                 foreach (var kv in taken) { b.TakenKeys.Add(kv.Key); b.Taken.Add(kv.Value); }
             for (int i = 0; i < b.Research.Length; i++) b.Research[i] = g->WResearchLevel[i];
-            for (int i = 0; i < 4; i++) b.HeroXp[i] = g->WHeroXp[i];
+            for (int i = 0; i < 4; i++)
+            {
+                b.HeroXp[i] = WorldSim.HeroXpAt(f, i);
+                if (WorldSim.HeroFellAt(f, i)) b.FallenHeroes |= 1 << i;
+            }
             for (int i = 0; i < 2 * BuildRules.KeepSlots; i++) if (g->WKeep[i] != 0) b.Keep.Add(i / BuildRules.KeepSlots * 100 + g->WKeep[i] - 1); // AI-502
             WorldSim.ReadKits(f, b.KitHero, b.KitLearned, b.KitSkill, b.KitReady, b.KitUntil, b.KitData, b.KitBurn); // AI-301i
         }

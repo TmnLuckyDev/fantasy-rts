@@ -58,17 +58,23 @@ namespace AshAndIron.Game.Rules
 
         // The wanted cell, else the nearest free open one (ties by y then x); no free cell near: the unit is not placed.
         static void MissionPut(MatchState s, MissionDef d, int team, string kind, int wx, int wy, string tag, MissionOrder order, string area,
-            string name, string portrait, int health)
+            string name, string portrait, int health, MatchUnit transport = null)
         {
-            int x = 0, y = 0, best = int.MaxValue;
-            for (int cy = wy - MissionCellSearch; cy <= wy + MissionCellSearch; cy++)
-            for (int cx = wx - MissionCellSearch; cx <= wx + MissionCellSearch; cx++)
+            int x = wx, y = wy, best = int.MaxValue;
+            bool ship = FirstMatchRaces.IsShip(kind);
+            if (transport == null)
             {
-                int dist = (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy);
-                if (dist >= best || !FirstMatchTerrain.IsPassable(s, cx, cy) || Occupied(s, cx, cy)) continue;
-                best = dist; x = cx; y = cy;
+                for (int cy = wy - MissionCellSearch; cy <= wy + MissionCellSearch; cy++)
+                for (int cx = wx - MissionCellSearch; cx <= wx + MissionCellSearch; cx++)
+                {
+                    int dist = (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy);
+                    if (dist >= best || Occupied(s, cx, cy)) continue;
+                    if (ship ? !FirstMatchTerrain.IsWater(s, cx, cy) : !FirstMatchTerrain.IsPassable(s, cx, cy)) continue;
+                    best = dist; x = cx; y = cy;
+                }
+                if (best == int.MaxValue) return;
             }
-            if (best == int.MaxValue) return;
+            else { x = transport.x; y = transport.y; }
             int id = s.nextId++;
             if (team == FirstMatchRaces.PlayerTeam && s.seats.difficulty == MatchSetup.Easy && FirstMatchRaces.Of(kind).IsUnit) health += d.easyHealth; // AI-526
             var unit = new MatchUnit { id = id, team = team, kind = kind, x = x, y = y, targetX = x, targetY = y, hp = FirstMatchRaces.SpawnHp(kind) };
@@ -82,6 +88,7 @@ namespace AshAndIron.Game.Rules
                 unit.hp += FirstMatchHeroes.HpBonus(s, team, kind) + FirstMatchRaces.SpawnHp(kind) * health / 100; s.units.Add(unit);
                 if (!scriptedEnemy && FirstMatchRaces.UsesPopulation(kind)) s.used[team] += FirstMatchTroops.Pop(kind);
             }
+            if (transport != null) FirstMatchFerry.Embark(s, unit, transport);
             if (tag == null && (order == MissionOrder.Hold || order == MissionOrder.Free) && !hero && !scriptedEnemy && name == null && portrait == null && health == 0) return;
             var target = d.Area(area);
             s.mission.tagged.Add(new MissionUnit { id = id, tag = tag, name = name, portrait = portrait, health = health, hero = hero, order = (int)order, ax = x, ay = y, bx = target?.CentreX ?? x, by = target?.CentreY ?? y });
@@ -139,9 +146,157 @@ namespace AshAndIron.Game.Rules
                 for (int j = 0; j < t.actions.Length && s.outcome.Length == 0; j++)
                     redraw |= MissionAct(s, d, t.actions[j], i * FirstMatchMissions.ActionStride + j);
             }
-            if (s.outcome.Length == 0) MissionOrders(s);
+            if (s.outcome.Length == 0)
+            {
+                if (d.heroMayReturn && (d.recoveryUntil < 0 || m.fired[d.recoveryUntil] < 0))
+                {
+                    string reason = MissionRecoveryFailure(s, d);
+                    if (reason != "")
+                    {
+                        // Mission 8 already has a recovery trigger in its save layout.
+                        int legacyTrigger = Array.FindIndex(d.triggers, t => t.when.when == MissionWhen.NoRecovery);
+                        if (legacyTrigger >= 0) m.fired[legacyTrigger] = s.tick;
+                        MissionEnd(s, d, "Defeat", MissionGoalState.Failed);
+                        s.outcomeReason = reason;
+                    }
+                }
+                if (s.outcome.Length == 0) redraw |= MissionOrders(s);
+            }
             if (redraw) FirstMatchTerrain.RecomputeFog(s);
         }
+
+        static string MissionRecoveryFailure(MatchState s, MissionDef d)
+        {
+            const int player = FirstMatchRaces.PlayerTeam;
+            bool needsHero = d.heroNeededUntil >= 0 && s.mission.fired[d.heroNeededUntil] < 0;
+            bool worker = false, army = false;
+            int dismissible = 0, carriedGold = 0, carriedWood = 0, carriedStone = 0;
+            foreach (var u in s.units)
+            {
+                if (u.team != player || u.hp <= 0) continue;
+                if (FirstMatchRaces.IsHero(u.kind)) return "";
+                if (IsWorker(u))
+                {
+                    if (u.cargoType == 0) carriedGold += u.cargo;
+                    if (u.cargoType == 1) carriedWood += u.cargo;
+                    if (u.cargoType == 2) carriedStone += u.cargo;
+                    worker = true;
+                }
+                army |= IsCombat(u);
+                if (IsWorker(u) || FirstMatchScout.IsScout(u)) dismissible += FirstMatchTroops.Pop(u.kind);
+            }
+            if (s.ferry?.cargo != null)
+                foreach (var u in s.ferry.cargo)
+                    if (u.team == player && u.hp > 0 && (needsHero ? FirstMatchRaces.IsHero(u.kind) : IsWorker(u) || IsCombat(u))) return "";
+
+            if (!needsHero && (worker || army || MissionDefencesCanWin(s, d))) return "";
+
+            int gold = s.bank[0], wood = s.bank[1], stone = s.bank[2];
+            var hall = FirstMatchScout.Hall(s, player);
+            if (hall != null) MissionRecruitRefunds(s, hall, ref gold, ref wood);
+            foreach (var b in s.buildings)
+            {
+                if (b.team != player || b.hp <= 0) continue;
+                if (b.order == "Ready") MissionRecruitRefunds(s, b, ref gold, ref wood);
+                if (b.order == "Building")
+                {
+                    int duration = FirstMatchTroops.BuildTicks(b.kind);
+                    wood += FirstMatchTroops.BuildWood(b.kind) * (duration - b.work) / duration;
+                    stone += FirstMatchTroops.BuildStone(b.kind) * (duration - b.work) / duration;
+                }
+            }
+
+            // Refunding all queues also releases their reservations. A Scout can be dismissed for room.
+            int room = PopulationLimit(s, player) - s.used[player] + dismissible;
+            if (needsHero)
+            {
+                if (hall == null) return FirstMatchMissions.NoRequiredHero;
+                string hero = FirstMatchMissions.Hero(d).Kind;
+                // An existing army can make room by fighting. Dismissible workers can instead gather and build housing.
+                if (room <= 0 && army && (s.units.Exists(u => u.team != player && u.hp > 0) ||
+                    s.buildings.Exists(b => b.team != player && b.hp > 0))) room = 1;
+                if (MissionCanRecruit(s, hall, hero, room, gold, wood)) return "";
+
+                string workerKind = FirstMatchRaces.Trained(s, player, Role.Worker);
+                if (!worker && !MissionCanRecruit(s, hall, workerKind, room, gold, wood)) return FirstMatchMissions.NoRequiredHero;
+                if (!worker) gold -= FirstMatchTroops.GoldCost(workerKind);
+                gold += carriedGold + MissionResourceAvailable(s, 0, FirstMatchTroops.GoldCost(hero));
+                int heroWood = FirstMatchTroops.UnitWood(hero);
+                if (worker && room <= 0 && PopulationLimit(s, player) < FirstMatchSettings.Cap(s))
+                {
+                    string farm = FirstMatchRaces.Trained(s, player, Role.Farm);
+                    int farmWood = FirstMatchTroops.BuildWood(farm);
+                    int farmStone = FirstMatchTroops.BuildStone(farm);
+                    if (FirstMatchMissions.BuildOpen(s, player, farm) &&
+                        wood + carriedWood + MissionResourceAvailable(s, 1, farmWood + heroWood) >= farmWood + heroWood &&
+                        stone + carriedStone + MissionResourceAvailable(s, 2, farmStone) >= farmStone)
+                        room = 1;
+                }
+                wood += carriedWood + MissionResourceAvailable(s, 1, heroWood);
+                return MissionCanRecruit(s, hall, hero, room, gold, wood) ? "" : FirstMatchMissions.NoRequiredHero;
+            }
+
+            if (hall != null && MissionCanRecruitUseful(s, hall, room, gold, wood)) return "";
+            foreach (var b in s.buildings)
+                if (b.team == player && b.hp > 0 && b.order == "Ready" && MissionCanRecruitUseful(s, b, room, gold, wood))
+                    return "";
+            return FirstMatchMissions.NoArmy;
+        }
+
+        static int MissionResourceAvailable(MatchState s, int resource, int needed)
+        {
+            if (FirstMatchDeposits.Stock(s, resource) == 0) return needed;
+            var terrain = FirstMatchTerrain.Of(s);
+            int remaining = 0;
+            for (int y = 0; y < terrain.Height; y++)
+            for (int x = 0; x < terrain.Width; x++)
+            {
+                if (FirstMatchDeposits.TileResource(s, x, y) != resource) continue;
+                remaining += FirstMatchDeposits.Remaining(s, resource, x, y);
+                if (remaining >= needed) return needed;
+            }
+            return remaining;
+        }
+
+        static bool MissionDefencesCanWin(MatchState s, MissionDef d)
+        {
+            if (d.defensiveWinTarget == null) return false;
+            foreach (var entry in s.mission.tagged)
+            {
+                if (entry.tag != d.defensiveWinTarget) continue;
+                var target = Find(s, entry.id) ?? FindById(s.buildings, entry.id);
+                if (target == null || target.hp <= 0) continue;
+                if (s.missiles.list.Exists(shot => shot.team == FirstMatchRaces.PlayerTeam && shot.target == target.id)) return true;
+                foreach (var b in s.buildings)
+                    if (b.team == FirstMatchRaces.PlayerTeam && b.hp > 0 && b.order == "Ready" &&
+                        FirstMatchRaces.RoleOf(b.kind) == Role.Tower && Reaches(s, b, b.x, b.y, target) && CanSee(s, b, target))
+                        return true;
+            }
+            return false;
+        }
+
+        static void MissionRecruitRefunds(MatchState s, MatchUnit producer, ref int gold, ref int wood)
+        {
+            for (int i = 0; i < producer.queued; i++)
+            {
+                string kind = FirstMatchTroops.KindAt(s, producer, i);
+                gold += FirstMatchTroops.GoldCost(kind);
+                wood += FirstMatchTroops.UnitWood(kind);
+            }
+        }
+
+        static bool MissionCanRecruitUseful(MatchState s, MatchUnit producer, int room, int gold, int wood)
+        {
+            foreach (string kind in FirstMatchRaces.Kinds)
+                if ((FirstMatchRaces.IsWorker(kind) || FirstMatchRaces.IsCombat(kind)) &&
+                    MissionCanRecruit(s, producer, kind, room, gold, wood)) return true;
+            return false;
+        }
+
+        static bool MissionCanRecruit(MatchState s, MatchUnit producer, string kind, int room, int gold, int wood) =>
+            FirstMatchTroops.Trains(s, producer, kind) && FirstMatchMissions.TrainOpen(s, producer.team, kind) &&
+            (!FirstMatchRaces.IsHero(kind) || FirstMatchTroops.HeroTierReached(s, producer.team, kind)) &&
+            room >= FirstMatchTroops.Pop(kind) && gold >= FirstMatchTroops.GoldCost(kind) && wood >= FirstMatchTroops.UnitWood(kind);
 
         static bool MissionHolds(MatchState s, MissionDef d, MissionTrigger t)
         {
@@ -161,6 +316,8 @@ namespace AshAndIron.Game.Rules
                     foreach (var b in s.buildings) if (b.team == c.team && b.hp > 0 && b.order == "Ready" && b.kind == c.who) n++;
                     foreach (var u in s.units) if (u.team == c.team && u.hp > 0 && u.kind == c.who && IsHeadquarters(u)) n++;
                     return n >= c.count;
+                case MissionWhen.NoRecovery:
+                    return false; // Legacy Mission 8 slot. Recovery runs after the authored triggers.
                 case MissionWhen.Hit:
                     foreach (var e in s.mission.tagged)
                     {
@@ -202,7 +359,16 @@ namespace AshAndIron.Game.Rules
             {
                 case MissionDo.Spawn:
                     if (!FirstMatchMissions.There(s, a.from)) break;
-                    foreach (var kind in a.kinds) MissionPut(s, d, a.team, kind, a.x, a.y, a.tag, a.order, a.area, a.name, a.portrait, a.health);
+                    MatchUnit transport = null;
+                    if (a.transport != null)
+                    {
+                        transport = Find(s, m.tagged.Find(e => e.tag == a.transport)?.id ?? 0);
+                        if (!FirstMatchFerry.IsTransport(transport) || transport.hp <= 0 || transport.team != a.team) break;
+                        int load = FirstMatchFerry.Load(s, transport.id);
+                        foreach (var kind in a.kinds) load += FirstMatchTroops.Pop(kind);
+                        if (load > FirstMatchFerry.Capacity) break;
+                    }
+                    foreach (var kind in a.kinds) MissionPut(s, d, a.team, kind, a.x, a.y, a.tag, a.order, a.area, a.name, a.portrait, a.health, transport);
                     return true;
                 case MissionDo.Say: case MissionDo.Talk: m.said.Add(at); break;
                 case MissionDo.Prop:
@@ -266,9 +432,10 @@ namespace AshAndIron.Game.Rules
                 if (!d.goals[i].optional && s.mission.goals[i] == (int)MissionGoalState.Active) s.mission.goals[i] = (int)left;
         }
 
-        // Patrol and attack are renewed whenever the unit stands Idle and fights nobody. A patrol heads for the farther end.
-        static void MissionOrders(MatchState s)
+        // Standing orders resume when the unit is idle. A patrol heads for the farther end.
+        static bool MissionOrders(MatchState s)
         {
+            bool redraw = false;
             foreach (var e in s.mission.tagged)
             {
                 if (e.order == (int)MissionOrder.Hold || e.order == (int)MissionOrder.Free) continue;
@@ -278,7 +445,14 @@ namespace AshAndIron.Game.Rules
                 if (e.order == (int)MissionOrder.Patrol &&
                     (u.x - e.ax) * (u.x - e.ax) + (u.y - e.ay) * (u.y - e.ay) > (u.x - e.bx) * (u.x - e.bx) + (u.y - e.by) * (u.y - e.by)) { x = e.ax; y = e.ay; }
                 if (u.x != x || u.y != y) Issue(s, u.team, u.id, IsCombat(u) ? "Advance" : "Move", x, y, 0);
+                else if (e.order == (int)MissionOrder.Land)
+                {
+                    if (FirstMatchFerry.Aboard(s, u.id) > 0)
+                        redraw |= Issue(s, u.team, u.id, FirstMatchFerry.UnloadOrder, x, y, 0) == "";
+                    if (FirstMatchFerry.Aboard(s, u.id) == 0) e.order = (int)MissionOrder.Free;
+                }
             }
+            return redraw;
         }
     }
 }

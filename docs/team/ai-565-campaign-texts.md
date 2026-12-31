@@ -1,0 +1,13 @@
+# AI-565 · Human campaign text review
+
+**Status** Ready for the coordinator's Unity gate. Codex owns this pass on `codex/ai-565-campaign-texts`, based on `codex/gathered` at `17384a3f`, which already includes `int/batch7`. Copy and campaign display changes are in `da5be4ed`. The [campaign text inventory](ai-565-campaign-text-table.md) includes all eight missions and the shared campaign screens.
+
+**What changed.** The briefing exposed later objectives, including the chest in The Empty Camp, and showed all three ore-shed objectives at once. It now takes only the opening goals from mission data. End cards name a single optional goal only once the player has discovered it. Mission 06 now plays Nera's existing line before the defeat card. The copy pass aligned Corven and Great Hall with their established names, used Rukk Sackback's approved display name, clarified objectives and tightened awkward lines while keeping the speakers' voices. Starting units, story beats, unlocks, attack timing, maps and mission revisions are unchanged.
+
+**What was measured.** The UTF-8 table has 344 rows. The longest measured string is 57 characters. The pass checked spelling, naming, story voice, originality and reveal timing, including the side gate and the ledger reveal. The reviewed copy gives no farm-building advice or advance attack warnings. The .NET 5.0.401 audit built cleanly on Windows and checked opening goal selection in all eight missions, undiscovered end-card goals and Nera's defeat scene. Its 507 match hashes matched the base byte for byte across all three difficulties, including a forced Aldren loss on each. No sampled hash moved and no expected hash was edited.
+
+MissionLab returned `MISSION_OK` for all 10 fixture keys, with 218 wins in 222 scripted runs. Missions 05 and 06 each won 10 of 12 on Hard, matching the gather results. That run began before the final presentation change to Nera's defeat line. The final build passed the separate scene and hash checks above.
+
+**Unity gate.** In Unity 6000.6.5f1, check portrait WebGL wrapping, clipping and punctuation in list, briefing, HUD, talk scenes and end cards. The inventory contains 53 straight ASCII apostrophes and zero hyphens or dashes in player-facing text. The GUI label styles inherit the runtime skin, so the player font's rendered glyphs still need a visual check. Verify that Mission 06 plays Nera's defeat line before the card and that Mission 08 shows the ledger reveal only after the fort falls.
+
+**Exact next action.** Run `FirstMatchFixtureVerifier.RunOpeningEconomy` in Unity 6000.6.5f1 on `codex/ai-565-campaign-texts` and compare the pinned hashes.

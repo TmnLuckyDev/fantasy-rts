@@ -81,7 +81,7 @@ namespace AshAndIron.Game
                 case FirstMatchKits.CaltropLine: return "Spikes slow enemies " + power + "% for " + s + " s.";
                 case FirstMatchKits.BloodRush: return "Faster and +" + rush + " damage until a kill or " + s + " s.";
                 case FirstMatchKits.ThickHide: return "Always: " + power + " less damage per hit, " + value + "% slower.";
-                case FirstMatchKits.HurledAxe: return "Throws an axe at one enemy for " + power + ".";
+                case FirstMatchKits.HurledAxe: return "Throws an axe at one enemy for " + power + " damage.";
                 case FirstMatchKits.FirePot: return "Burns enemies where it lands: " + power + ", then more.";
                 case FirstMatchKits.Scavenger: return "Always: each kill by the hero heals " + power + " HP.";
                 case FirstMatchKits.PaceBreaker: return "Breaks off and runs " + power + "% faster for " + s + " s.";

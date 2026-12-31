@@ -35,6 +35,10 @@ public static partial class FirstMatchFixtureVerifier
             if (talk.At != 0 || talk.Page != 1) throw new Exception("MissionHud: a long line takes a second tap");
             talk.Next(2);
             if (!talk.Up || talk.Line.Text == first) throw new Exception("MissionHud: the second line");
+            var savedParty = MatchSaveStore.Parse(MatchSaveStore.Text(party));
+            var resumedTalk = new FirstMatchCampaignHud.Talk(); resumedTalk.Follow(savedParty);
+            if (!resumedTalk.Up || resumedTalk.At != 1 || resumedTalk.Line.Text != talk.Line.Text)
+                throw new Exception("MissionHud: resume preserves unread dialogue");
             talk.Next(1);
             if (talk.Up) throw new Exception("MissionHud: the queue must empty");
             var pages = FirstMatchCampaignHud.Pages("one two three four five", t => t.Length <= 9);
@@ -59,7 +63,7 @@ public static partial class FirstMatchFixtureVerifier
             var late = new FirstMatchCampaignHud.Watch(); late.Look(home);
             if (late.News.Count != 0) throw new Exception("MissionHud: a loaded match reports no old news");
             var again = new FirstMatchCampaignHud.Talk(); again.Follow(home);
-            if (!again.Up || again.Waiting != 0) throw new Exception("MissionHud: a loaded match shows its last line only");
+            if (!again.Up || again.At != 0) throw new Exception("MissionHud: an older save starts with its earliest line");
 
             if (FirstMatchPortraits.Face(party, "Aldren") == null || FirstMatchPortraits.Face(party, "Gorak").team != 1 || FirstMatchPortraits.Face(party, "Nobody") != null)
                 throw new Exception("MissionHud: faces");

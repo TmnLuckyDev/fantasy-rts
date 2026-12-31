@@ -16,21 +16,39 @@ namespace AshAndIron.Game
         public sealed class Mission
         {
             public string Id, Name;
+            public Color32 GroundTint;
             public string[][] Lost = new string[0][]; // { speaker, line }; everything else that is said lives in the mission itself
         }
 
-        static Mission M(int n, string name) => new Mission { Id = "c1-0" + n, Name = name };
+        // AI-540: sRGB ground colours at low opacity. Fog is drawn over the tint.
+        static readonly Color32 Morning = new Color32(237, 195, 112, 20);
+        static readonly Color32 Noon = new Color32(212, 215, 181, 7);
+        static readonly Color32 Evening = new Color32(196, 103, 87, 33);
+        static readonly Color32 Night = new Color32(60, 91, 161, 32);
+        static readonly Color32 Underground = new Color32(129, 94, 137, 34);
+
+        static Mission M(int n, string name, Color32 tint) =>
+            new Mission { Id = "c1-0" + n, Name = name, GroundTint = tint };
 
         public static readonly Mission[] Missions =
         {
             new Mission
             {
-                Id = "c1-01", Name = "The Silent Bell",
+                Id = "c1-01", Name = "The Silent Bell", GroundTint = Morning,
                 Lost = new[] { new[] { "Oda", "Fall back, Warden. We try again." } },
             },
-            M(2, "Eyes in the Reeds"), M(3, "Smoke at Ashford"), M(4, "The Long Night"), M(5, "The Empty Camp"),
-            M(6, "Under the Hill"), M(7, "The Iron Ships"), M(8, "Ring the Bells"),
+            M(2, "Eyes in the Reeds", Morning), M(3, "Smoke at Ashford", Noon),
+            M(4, "The Long Night", Night), M(5, "The Empty Camp", Noon),
+            M(6, "Under the Hill", Underground), M(7, "The Iron Ships", Evening),
+            M(8, "Ring the Bells", Evening),
         };
+
+        public static Color32 GroundTint(string missionId)
+        {
+            foreach (var mission in Missions)
+                if (mission.Id == missionId) return mission.GroundTint;
+            return default;
+        }
 
         // The speakers who have hero art; everyone else gets an emblem with their initial.
         public static bool HeroArt(string speaker, out string race, out string kind)
@@ -55,19 +73,37 @@ namespace AshAndIron.Game
             return lines;
         }
 
+        public static List<MissionGoal> BriefGoals(MissionDef d)
+        {
+            var goals = new List<MissionGoal>();
+            foreach (var t in d.triggers)
+            {
+                if (t.when.when != MissionWhen.Time || t.when.count != 0 || t.after >= 0) continue;
+                foreach (var a in t.actions)
+                    if (a.act == MissionDo.Show && !goals.Contains(d.goals[a.goal])) goals.Add(d.goals[a.goal]);
+            }
+            return goals;
+        }
+
         public static string Clock(int ticks) { int s = ticks / 20; return s / 60 + ":" + (s % 60).ToString("00"); }
 
         // The stars a mission can really give (FirstMatchCampaign.StarsFor): one without an optional goal.
         public static int MaxStars(MissionDef d) { foreach (var g in d.goals) if (g.optional) return 3; return 1; }
 
-        public static string[] StarReasons(MissionDef d)
+        public static string[] StarReasons(MissionDef d, MatchMission progress = null)
         {
-            var optional = new List<string>();
-            foreach (var g in d.goals) if (g.optional) optional.Add(g.text);
-            if (optional.Count == 0) return new[] { "Win the mission" };
-            bool one = optional.Count == 1;
-            return new[] { "Win the mission", one ? "Optional: " + optional[0] : "All optional goals",
-                d.targetTicks > 0 ? (one ? "Both" : "All of it") + " within " + Clock(d.targetTicks) : one ? "Both in the same game" : "All in the same game" };
+            int count = 0;
+            string known = null;
+            for (int i = 0; i < d.goals.Length; i++)
+            {
+                if (!d.goals[i].optional) continue;
+                count++;
+                if (progress != null && progress.goals[i] != (int)MissionGoalState.Hidden) known = d.goals[i].text;
+            }
+            if (count == 0) return new[] { "Win the mission" };
+            string optional = count > 1 ? "All optional goals" : known == null ? "Complete the optional goal" : "Optional: " + known;
+            return new[] { "Win the mission", optional,
+                d.targetTicks > 0 ? "Meet both requirements within " + Clock(d.targetTicks) : "Meet both requirements in one mission" };
         }
     }
 
@@ -123,7 +159,8 @@ namespace AshAndIron.Game
             int columns = choices <= 4 ? Mathf.Max(1, choices) : (choices + 1) / 2, rows = choices == 0 ? 0 : (choices + columns - 1) / columns;
             float Fixed() => pad + numberH + titleH + g + heroH + rows * (touch + g) + g + headH + goals * goalH + g + noteH + touch + g + primary + g + touch + pad;
             if (Fixed() > room) goalH = fu * 1.3f;
-            while (lines > 0 && Fixed() + lines * (line + g) > room) { if (line > 42 * u) line = Mathf.Max(42 * u, line - 2 * u); else lines--; }
+            // 42.01, not 42: rounding can leave the line a hair above 42 for ever, and the page would hang
+            while (lines > 0 && Fixed() + lines * (line + g) > room) { if (line > 42.01f * u) line = Mathf.Max(42 * u, line - 2 * u); else lines--; }
             if (Fixed() > room) { goalH = fu * 1.15f; noteH = note ? fu * 1.3f : 0; headH = fu * 1.15f; titleH = fu * 1.6f; }
             float ph = Fixed() + lines * (line + g), y = top + Mathf.Max(0, (room - ph) * .5f);
             l.Panel = new Rect(x, y, w, ph);
@@ -345,15 +382,37 @@ namespace AshAndIron.Game
             else if (campaignPath != null) { CampaignSave.Write(campaignPath, s); campaignStale = true; }
         }
 
-        // Once per ended match: the record, then the slot is emptied, so nothing can be recorded again after a reload.
+        MatchState campaignPendingVictory;
+        bool campaignPendingSaved;
+        float campaignRetryAt;
+
+        // Only discard the recoverable mission after its win is durable.
         public void CampaignFinished(MatchState s)
         {
             if (!FirstMatchMissions.Is(s) || s.outcome.Length == 0 || ReferenceEquals(campaignEnded, s)) return;
+            if (!ReferenceEquals(campaignPendingVictory, s))
+            {
+                campaignPendingVictory = s;
+                campaignPendingSaved = false;
+                campaignRetryAt = 0;
+            }
+            if (Time.unscaledTime < campaignRetryAt) return;
             var record = FirstMatchCampaign.Load(store);
             CampaignEarned = FirstMatchCampaign.Record(record, s, CampaignMissions());
-            if (CampaignEarned > 0) FirstMatchCampaign.Save(store, record);
+            if (CampaignEarned > 0 && !FirstMatchCampaign.Save(store, record))
+            {
+                if (!campaignPendingSaved && campaignPath != null)
+                {
+                    try { CampaignSave.Write(campaignPath, s); campaignPendingSaved = true; }
+                    catch (Exception e) { Debug.LogWarning("Could not save the campaign result: " + e.Message); }
+                }
+                campaignStale = true;
+                campaignRetryAt = Time.unscaledTime + 2f;
+                return;
+            }
             if (campaignPath != null) CampaignSave.Clear(campaignPath);
             campaignEnded = s;
+            campaignPendingVictory = null;
             campaignStale = true;
             Debug.Log("AI524_MISSION action=end id=" + s.mission.id + " outcome=" + s.outcome + " stars=" + CampaignEarned);
         }
@@ -361,8 +420,11 @@ namespace AshAndIron.Game
         // The mission after a won one, if it can be played; else -1.
         public int CampaignAfter(MatchState s)
         {
-            int i = CampaignIndex(s.mission.id) + 1;
-            return s.outcome == "Victory" && i > 0 && CampaignOpen(i) ? i : -1;
+            int current = CampaignIndex(s.mission.id);
+            if (s.outcome != "Victory" || current < 0) return -1;
+            for (int i = current + 1; i < CampaignPageText.Missions.Length; i++)
+                if (CampaignOpen(i)) return i;
+            return -1;
         }
         public bool NextMission(float now)
         {
@@ -635,9 +697,10 @@ namespace AshAndIron.Game
             var m = CampaignPageText.Missions[CampaignPick]; var d = FirstMatchMissions.Get(m.Id);
             if (d == null) { CampaignPage = CampaignPageKind.List; return; }
             bool resume = CampaignCanResume(CampaignPick);
-            var lines = CampaignPageText.BriefLines(d); var hero = FirstMatchMissions.Hero(d); var note = CampaignNote(CampaignPick);
+            var lines = CampaignPageText.BriefLines(d); var goals = CampaignPageText.BriefGoals(d);
+            var hero = FirstMatchMissions.Hero(d); var note = CampaignNote(CampaignPick);
             int choices = FirstMatchMissions.KitChoices(m.Id).Length;
-            var l = CampaignLayouts.Brief(h, lines.Count, d.goals.Length, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0); float u = 1f / CampaignLayouts.Css(h);
+            var l = CampaignLayouts.Brief(h, lines.Count, goals.Count, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Number, "MISSION " + (CampaignPick + 1), cSpeaker);
             FitLine(l.Title, m.Name, cTitle);
@@ -645,7 +708,8 @@ namespace AshAndIron.Game
             if (hero != null) DrawCampaignHero(l, d, hero, u);
             Tint(new Rect(l.GoalHead.x, l.GoalHead.y - 3 * u, l.GoalHead.width, 1), Hex("#64543C"));
             GUI.Label(l.GoalHead, "GOALS", cSpeaker);
-            for (int i = 0; i < d.goals.Length; i++) DrawStarLine(l.Goals[i], !d.goals[i].optional, (d.goals[i].optional ? "Optional: " : "") + d.goals[i].text, u);
+            for (int i = 0; i < goals.Count; i++)
+                DrawStarLine(l.Goals[i], !goals[i].optional, (goals[i].optional ? "Optional: " : "") + goals[i].text, u);
             if (note.Length > 0) Centred(l.Note, note, cSmall);
             var chosen = CampaignDifficulty;
             for (int i = 0; i < 3; i++)
@@ -678,7 +742,14 @@ namespace AshAndIron.Game
             var d = FirstMatchMissions.Of(s); int i = CampaignIndex(s.mission.id);
             if (d == null || i < 0) { Show(); return; }
             var m = CampaignPageText.Missions[i]; bool won = s.outcome == "Victory"; int next = CampaignAfter(s);
-            var lines = won ? new string[0][] : m.Lost; var reasons = CampaignPageText.StarReasons(d);
+            var explanation = FirstMatchMissions.DefeatExplanation(s);
+            var lines = won ? new string[0][] : m.Lost;
+            if (!won && explanation.Length > 0)
+            {
+                Array.Resize(ref lines, lines.Length + 1);
+                lines[lines.Length - 1] = new[] { "Mission", explanation };
+            }
+            var reasons = CampaignPageText.StarReasons(d, s.mission);
             var l = CampaignLayouts.End(h, reasons.Length, lines.Length, won); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Title, "MISSION " + (i + 1) + "  ·  " + m.Name, cSpeaker);
@@ -694,6 +765,8 @@ namespace AshAndIron.Game
             for (int k = 0; k < l.Lines.Length; k++) DrawSpeakerLine(l.Lines[k], lines[k][0], lines[k][1], u);
             if (next >= 0) { if (Btn(l.Primary, "NEXT MISSION", cPrimary, true)) { NextMission(now); return; } }
             else if (!won) { if (Btn(l.Primary, "TRY AGAIN", cPrimary, true)) { TryMissionAgain(now); return; } }
+            else if (ReferenceEquals(campaignPendingVictory, s))
+                Centred(l.Primary, "Could not save your victory. Retrying.", cButton);
             else Centred(l.Primary, i + 1 < CampaignPageText.Missions.Length ? "The next mission is coming later." : "The campaign is won.", cButton);
             if (won && Btn(l.Again, "TRY AGAIN", cButton)) { TryMissionAgain(now); return; }
             if (Btn(l.Campaign, "CAMPAIGN", cButton)) ToCampaign(now);

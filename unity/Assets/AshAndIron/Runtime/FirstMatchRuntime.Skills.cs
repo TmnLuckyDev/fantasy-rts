@@ -44,7 +44,7 @@ namespace AshAndIron.Game
         {
             switch (id)
             {
-                case FirstMatchKits.RallyingHorn: return FirstMatchHudIcons.Cry;
+                case FirstMatchKits.RallyingHorn: return FirstMatchHudIcons.Army;
                 case FirstMatchKits.ShoulderCharge: return FirstMatchHudIcons.Charge;
                 case FirstMatchKits.MarkedQuarry: return FirstMatchHudIcons.Quarry;
                 case FirstMatchKits.RaidersMark: return FirstMatchHudIcons.Mark;

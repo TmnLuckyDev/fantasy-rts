@@ -35,6 +35,18 @@ namespace AshAndIron.Game
         }
 
         public MissionSpoken Current => FirstMatchMissions.SceneAt(match, next)[Line];
+        public bool KeepsCamera => FirstMatchMissions.SceneKeepsCamera(match, next);
+
+        // A prop action is saved when the talk is queued. Hold its old look until the line revealing it.
+        public bool BeforePropLight(MatchState s, string area)
+        {
+            if (!Pending(s)) return false;
+            var lines = FirstMatchMissions.SceneAt(s, next);
+            for (int i = Line + 1; i < lines.Length; i++)
+                if (lines[i].lightProp == area) return true;
+            return false;
+        }
+
         public int Key => next * 64 + Line; // changes with every line
 
         public void Advance(float now)

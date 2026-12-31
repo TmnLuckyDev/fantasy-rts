@@ -149,34 +149,41 @@ namespace AshAndIron.Game.Rules
         static MatchUnit Producer(MatchState s, int team, int id) =>
             s.buildings.Find(b => b.id == id && b.team == team && b.hp > 0) ?? s.units.Find(u => u.id == id && u.team == team && u.hp > 0 && FirstMatchRaces.IsHeadquarters(u.kind));
 
+        public static bool HeroTierReached(MatchState s, int team, string kind) =>
+            FirstMatchProgression.HallLevel(s, team) >= FirstMatchProgression.MaxHallLevel ||
+            FirstMatchMissions.HeroReturns(s, team, kind) || FirstMatchHeroes.Fallen(s, team, kind);
+
         // Queues one unit of `kind` at the owned producer `producerId`. Spends gold and reserves one population at once
         // (AI-009 recruit). Returns "" or the notice; `reason` is a stable code. A rejection leaves the state unchanged.
         public static string Train(MatchState s, int team, int producerId, string kind, out string reason)
         {
-            reason = "";
-            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) reason = TrainEnded;
-            else
+            reason = TrainingBlock(s, team, producerId, kind);
+            if (reason.Length > 0) return TrainNotice(reason, kind, FirstMatchRaces.RaceOf(s, team));
+            s.bank[team * 3] -= GoldCost(kind);
+            s.bank[team * 3 + 1] -= UnitWood(kind);
+            s.reserved[team] += Pop(kind);
+            Append(Producer(s, team, producerId), kind);
+            return "";
+        }
+
+        public static string TrainingBlock(MatchState s, int team, int producerId, string kind)
+        {
+            if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return TrainEnded;
+            var p = Producer(s, team, producerId);
+            if (p == null) return TrainProducer;
+            if (!Trains(s, p, kind)) return TrainWrongProducer;
+            if (!FirstMatchMissions.TrainOpen(s, team, kind)) return FirstMatchMissions.Locked;
+            if (!FirstMatchRaces.IsHeadquarters(p.kind) && p.order != "Ready") return TrainUnfinished;
+            if (p.queued >= QueueLimit) return TrainQueueFull;
+            if (FirstMatchRaces.IsHero(kind))
             {
-                var p = Producer(s, team, producerId);
-                int gold = GoldCost(kind);
-                if (p == null) reason = TrainProducer;
-                else if (!Trains(s, p, kind)) reason = TrainWrongProducer;
-                else if (!FirstMatchMissions.TrainOpen(s, team, kind)) reason = FirstMatchMissions.Locked; // AI-527
-                else if (!FirstMatchRaces.IsHeadquarters(p.kind) && p.order != "Ready") reason = TrainUnfinished;
-                else if (p.queued >= QueueLimit) reason = TrainQueueFull;
-                else if (FirstMatchRaces.IsHero(kind) && !FirstMatchMissions.HeroReturns(s, team, kind) && FirstMatchProgression.HallLevel(s, team) < FirstMatchProgression.MaxHallLevel) reason = TrainTier; // AI-186: unitTier 3 (economy.ts:186)
-                else if (FirstMatchRaces.IsHero(kind) && HasHero(s, team)) reason = TrainHeroLimit; // match.ts:1177
-                else if (s.bank[team * 3] < gold) reason = TrainGold;
-                else if (s.bank[team * 3 + 1] < UnitWood(kind)) reason = TrainWood;
-                else if (s.used[team] + s.reserved[team] + Pop(kind) > FirstMatchSimulation.PopulationLimit(s, team)) reason = TrainPopulation;
-                else
-                {
-                    s.bank[team * 3] -= gold; s.bank[team * 3 + 1] -= UnitWood(kind); s.reserved[team] += Pop(kind);
-                    Append(p, kind);
-                    return "";
-                }
+                if (!HeroTierReached(s, team, kind)) return TrainTier;
+                if (HasHero(s, team)) return TrainHeroLimit;
             }
-            return TrainNotice(reason, kind, FirstMatchRaces.RaceOf(s, team));
+            if (s.bank[team * 3] < GoldCost(kind)) return TrainGold;
+            if (s.bank[team * 3 + 1] < UnitWood(kind)) return TrainWood;
+            if (s.used[team] + s.reserved[team] + Pop(kind) > FirstMatchSimulation.PopulationLimit(s, team)) return TrainPopulation;
+            return "";
         }
 
         // Cancels the newest queued unit at the producer and refunds its full gold and reservation (AI-009 cancel last).

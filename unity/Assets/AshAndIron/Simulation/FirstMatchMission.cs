@@ -22,6 +22,9 @@ namespace AshAndIron.Game.Rules
         public string[] defaultKit;              // AI-528: skill keys taken when more are open than the hero has slots (null: the Standard kit)
         public int easyHealth;                   // AI-526: extra health in percent for the player's units on Easy
         public bool heroMayReturn;               // false (no base): a fallen hero loses the mission; true (a base): it is bought back at the hall for the full price, at any hall level
+        public int recoveryUntil = -1;          // once this trigger fires, the scripted win can finish without units
+        public int heroNeededUntil = -1;        // a main goal still needs the campaign hero until this trigger fires
+        public string defensiveWinTarget;       // a tower or projectile can win by destroying this tagged objective
         public MissionPlace[] place = new MissionPlace[0];
         public string[] buildings, units, research; // kinds and research lines (and WallUpgrades) allowed; an empty list allows none
         public string[] skills;                  // SkillDef.Key of the hero kit skills allowed
@@ -43,8 +46,8 @@ namespace AshAndIron.Game.Rules
         public bool attacks = true, rebuild = true;
     }
 
-    public enum MissionOrder { Hold, Patrol, Attack, Free }
-    public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit }
+    public enum MissionOrder { Hold, Patrol, Attack, Free, Land }
+    public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit, NoRecovery }
     public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop, Release, SendAttack, Heal, LevelUp }
     public enum MissionPropState { Closed, Open, Lit }
     public enum MissionGoalState { Hidden, Active, Done, Failed }
@@ -65,7 +68,7 @@ namespace AshAndIron.Game.Rules
     // AI-537: one line of a talk scene. `look`: an area name, a unit tag or MissionScript.Hero; null keeps the camera where it is.
     public sealed class MissionSpoken
     {
-        public string speaker, text, look;
+        public string speaker, text, look, lightProp;
     }
 
     public sealed class MissionArea
@@ -98,10 +101,12 @@ namespace AshAndIron.Game.Rules
         public MissionDo act;
         public string text, speaker, tag, area; // text: dialogue line, or the kind / research line / skill key to open
         public string[] kinds;                  // Spawn
+        public string transport;                // Spawn aboard a tagged Transport
         public MissionOrder order;
         public int team, x, y, goal, gold, wood, stone;
         // AI-537
         public MissionSpoken[] lines;            // Talk
+        public bool keepCamera;                 // Talk: keep its framing when it ends
         public MissionPropState state;           // Prop
         public string name, portrait, from;      // Spawn: as on MissionPlace
         public int health;
@@ -142,8 +147,14 @@ namespace AshAndIron.Game.Rules
 
         public static MissionAction Spawn(int team, string tag, int x, int y, MissionOrder order, string area, params string[] kinds) =>
             new MissionAction { act = MissionDo.Spawn, team = team, tag = tag, x = x, y = y, order = order, area = area, kinds = kinds };
-        public static MissionSpoken Tell(string speaker, string text, string look = null) => new MissionSpoken { speaker = speaker, text = text, look = look };
+        public static MissionAction SpawnAboard(int team, string transport, string tag, params string[] kinds) =>
+            new MissionAction { act = MissionDo.Spawn, team = team, transport = transport, tag = tag, kinds = kinds };
+        public static MissionSpoken Tell(string speaker, string text, string look = null, string lightProp = null) =>
+            new MissionSpoken { speaker = speaker, text = text, look = look, lightProp = lightProp };
         public static MissionAction Talk(params MissionSpoken[] lines) => new MissionAction { act = MissionDo.Talk, lines = lines };
+        public static MissionAction ClosingTalk(params MissionSpoken[] lines) =>
+            new MissionAction { act = MissionDo.Talk, lines = lines, keepCamera = true };
+        public static MissionCondition NoRecovery() => new MissionCondition { when = MissionWhen.NoRecovery };
         public static MissionAction SetProp(string area, MissionPropState state) => new MissionAction { act = MissionDo.Prop, area = area, state = state };
         public static MissionCondition Hit(string tag) => new MissionCondition { when = MissionWhen.Hit, who = tag }; // AI-526: one of them is hurt or gone
         public static MissionAction Heal(string area) => new MissionAction { act = MissionDo.Heal, area = area };   // AI-526: the player's units in it, to full health
@@ -172,6 +183,7 @@ namespace AshAndIron.Game.Rules
         public List<MissionUnit> tagged = new List<MissionUnit>(); // tagged, ordered and hero units; kept after death
         public List<string> opened = new List<string>();
         public List<int> said = new List<int>(); // dialogue lines and talk scenes in order: trigger * FirstMatchMissions.ActionStride + action
+        public int dialogueRead;           // first unread line in said, saved for the campaign HUD
         public int[] props = new int[0];         // AI-537: by area: MissionPropState
         public List<string> lostEnemyBuildings = new List<string>();
     }
@@ -206,12 +218,25 @@ namespace AshAndIron.Game.Rules
     public static partial class FirstMatchMissions
     {
         public const int Version = 1, ActionStride = 64;
+        public const string NoArmy = "mission_no_army", NoRequiredHero = "mission_no_hero";
+
+        public static string DefeatExplanation(MatchState s) => s.outcomeReason switch
+        {
+            NoArmy => "No troops or workers remain, and you cannot recruit replacements.",
+            NoRequiredHero => "The Warden has fallen and cannot be recruited again.",
+            _ => ""
+        };
         // det-ok: Fixed campaign order, one line per mission. Read only.
         public static readonly MissionDef[] All =
         {
             Mission01.Def,
             Mission02.Def,
             Mission03.Def,
+            Mission04.Def,
+            Mission05.Def,
+            Mission06.Def,
+            Mission07.Def,
+            Mission08.Def,
         };
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
@@ -241,6 +266,8 @@ namespace AshAndIron.Game.Rules
             var a = SaidAt(s, index);
             return a.act == MissionDo.Talk ? a.lines : null;
         }
+
+        public static bool SceneKeepsCamera(MatchState s, int index) => SaidAt(s, index).keepCamera;
 
         static MissionAction SaidAt(MatchState s, int index)
         {
@@ -401,7 +428,10 @@ namespace AshAndIron.Game.Rules
                     {
                         if (a.lines == null || a.lines.Length == 0) return at + "empty talk";
                         foreach (var l in a.lines)
+                        {
                             if (l.look != null && l.look != MissionScript.Hero && d.Area(l.look) == null && !Tagged(d, l.look)) return at + "nothing to look at: " + l.look;
+                            if (l.lightProp != null && d.Area(l.lightProp)?.prop == null) return at + "area without a prop " + l.lightProp;
+                        }
                     }
                     if ((a.act == MissionDo.Reveal || a.act == MissionDo.Heal) && d.Area(a.area) == null) return at + "unknown area " + a.area;
                     if (a.act == MissionDo.LevelUp && (a.goal < 2 || a.goal > 5)) return at + "bad level " + a.goal;
@@ -410,12 +440,17 @@ namespace AshAndIron.Game.Rules
                     if ((a.act == MissionDo.Show || a.act == MissionDo.Done || a.act == MissionDo.Fail) && (a.goal < 0 || a.goal >= d.goals.Length)) return at + "unknown goal " + a.goal;
                     if (a.act != MissionDo.Spawn) continue;
                     if (NeedsArea(a.order) && d.Area(a.area) == null) return at + "order without an area";
+                    if (a.order == MissionOrder.Land && (a.kinds.Length != 1 || FirstMatchRaces.RoleOf(a.kinds[0]) != Role.Transport || a.team != 0))
+                        return at + "landing order needs a player Transport";
+                    if (a.transport != null && (!Tagged(d, a.transport) || a.order != MissionOrder.Hold ||
+                        Array.Exists(a.kinds, k => !FirstMatchRaces.Of(k).IsUnit || FirstMatchRaces.IsShip(k) || FirstMatchRaces.IsHeadquarters(k))))
+                        return at + "invalid passengers or transport";
                     foreach (var k in a.kinds) if (FirstMatchRaces.RoleOf(k) == null) return at + "unknown kind " + k;
                 }
             }
             return "";
         }
 
-        static bool NeedsArea(MissionOrder order) => order == MissionOrder.Patrol || order == MissionOrder.Attack;
+        static bool NeedsArea(MissionOrder order) => order == MissionOrder.Patrol || order == MissionOrder.Attack || order == MissionOrder.Land;
     }
 }
