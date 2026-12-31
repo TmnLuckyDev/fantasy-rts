@@ -180,14 +180,13 @@ public static partial class FirstMatchFixtureVerifier
 
         for (int i = 1; i < workers.Count; i++)
             if (player > 0) Check(FirstMatchSimulation.Issue(s, 0, workers[i].id, "Gather", i < 4 ? 0 : 1, 0, 0), "order gather");
-        if (player == 2)
+        Move(hero, player == 2 ? 18 : 26, player == 2 ? 38 : 22);
+        if (player == 2 || director)
         {
-            Move(hero, 18, 38);
             FirstMatchKits.TryLearn(s, 0, FirstMatchKits.LastStand, out _);
             FirstMatchKits.TryLearn(s, 0, FirstMatchKits.ShoulderCharge, out _);
             if (director) FirstMatchKits.TryLearn(s, 0, FirstMatchKits.RallyingHorn, out _);
         }
-        else Move(hero, 26, 22);
 
         while (s.outcome == "" && s.tick <= 15 * 60 * Second + Mission07.ClosingTicks)
         {

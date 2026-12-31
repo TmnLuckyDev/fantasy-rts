@@ -217,10 +217,13 @@ public static partial class FirstMatchFixtureVerifier
 
     public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null, int seed = 0, Action<MatchState> tick = null, bool director = false)
     {
-        var learned = FirstMatchMissions.Kit(Mission08.Def.id, null);
+        var picks = director && player == 1
+            ? new[] { FirstMatchKits.RallyingHorn, FirstMatchKits.ShoulderCharge, FirstMatchKits.LastStand }
+            : null;
+        var learned = FirstMatchMissions.Kit(Mission08.Def.id, picks);
         var earlier = seed == 0 || player == 0 ? CampaignChoice.None : CampaignChoice.SparedWorkers;
         if (seed != 0 && player == 2) earlier |= CampaignChoice.LitBeacon;
-        var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, difficulty: difficulty, earlierChoices: earlier);
+        var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, picks: picks, difficulty: difficulty, earlierChoices: earlier);
         var orders = new IronbreakPlayer(player, seed, director);
         while (s.outcome == "" && s.tick < 25 * 60 * Second)
         {
@@ -296,8 +299,8 @@ public static partial class FirstMatchFixtureVerifier
                     if (Distance(hero, enemy.x, enemy.y) <= 4)
                         FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _);
                     if (director && Distance(hero, enemy.x, enemy.y) <= 4)
-                        foreach (int skill in FirstMatchMissions.Kit(Mission08.Def.id))
-                            if (FirstMatchKits.Table.Skill(skill).Kind != SkillKinds.Passive)
+                        foreach (int skill in s.kits.skill.Take(FirstMatchKits.Slots))
+                            if (skill != 0 && FirstMatchKits.Table.Skill(skill).Kind != SkillKinds.Passive)
                                 FirstMatchKits.TryCast(s, 0, hero.id, skill, enemy.x, enemy.y, out _);
                     if (player == 2 && !FirstMatchRaces.Of(enemy.kind).IsStructure)
                         FirstMatchKits.TryCast(s, 0, hero.id, FirstMatchKits.ShoulderCharge, enemy.x, enemy.y, out _);

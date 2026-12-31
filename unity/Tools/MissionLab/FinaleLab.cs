@@ -18,7 +18,7 @@ static class FinaleLab
         void Observe(MatchState state)
         {
             signature |= FirstMatchHeroes.CooldownLeft(state, 0) > 0;
-            for (int i = 1; i < FirstMatchKits.Slots; i++)
+            for (int i = 0; i < FirstMatchKits.Slots; i++)
                 if (state.kits.ready[i] > state.tick)
                     cast.Add(state.kits.skill[i]);
             int count = FirstMatchMissions.LineCount(state);
@@ -30,8 +30,15 @@ static class FinaleLab
             string at = FormattableString.Invariant($"{state.tick / (double)MissionScript.Second:F1}s");
             for (; lines < count; lines++)
             {
-                var line = FirstMatchMissions.Line(state, lines);
-                Console.WriteLine($"{at} {line.Speaker}: {line.Text}");
+                var scene = FirstMatchMissions.SceneAt(state, lines);
+                if (scene == null)
+                {
+                    var line = FirstMatchMissions.Line(state, lines);
+                    Console.WriteLine($"{at} {line.Speaker}: {line.Text}");
+                }
+                else
+                    foreach (var line in scene)
+                        Console.WriteLine($"{at} closing {line.speaker}: {line.text}");
             }
             if (dead != kills) Console.WriteLine($"{at} enemy losses {kills}");
             if (built != state.stats.buildingsBuilt[0] || trained != state.stats.unitsTrained[0])
@@ -86,6 +93,13 @@ static class FinaleLab
                 ticks += s.tick;
                 maxQuiet = Math.Max(maxQuiet, s.tick - lastBeat);
                 if (seed == 15) Console.WriteLine($"{mission} {player} {difficulty} hash={MatchHash.Compute(s):x16} beats={string.Join(",", s.mission.fired)}");
+                if (s.outcome != "Victory")
+                {
+                    var aldren = s.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
+                    Console.WriteLine($"{mission} {player} {difficulty} seed={seed} outcome={s.outcome} " +
+                        $"hero={aldren?.x},{aldren?.y} order={aldren?.order} aim={aldren?.targetX},{aldren?.targetY} " +
+                        $"beats={string.Join(",", s.mission.fired)}");
+                }
             }
             Console.WriteLine(FormattableString.Invariant(
                 $"{mission} {player} {difficulty} wins={wins}/{seeds} seconds={ticks / (double)(seeds * MissionScript.Second):F1} hero={hero}/{seeds} lost={losses / (double)seeds:F1} quiet={maxQuiet / (double)MissionScript.Second:F1}"));
