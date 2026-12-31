@@ -174,6 +174,7 @@ namespace AshAndIron.Game.Rules
         static readonly int[] DirY = { -1, 0, 0, 1, -1, -1, 1, 1 };
         // The shared base view's map-derived memos and route buffer have one simulation-thread owner.
         readonly Dictionary<int, int[]> fields = new Dictionary<int, int[]>();
+        readonly Stack<int[]> unusedFields = new Stack<int[]>();
         readonly Queue<int> fieldOrder = new Queue<int>();
         readonly Queue<int> fieldFrontier = new Queue<int>();
         readonly Dictionary<long, int> steps = new Dictionary<long, int>();
@@ -195,6 +196,8 @@ namespace AshAndIron.Game.Rules
         {
             Array.Copy(source.open, Grid.open, Grid.open.Length);
             foreach (var c in cells) Grid.open[c] = false;
+            // det-ok: Every pooled buffer is overwritten before use. Buffer order is irrelevant.
+            foreach (var field in fields.Values) unusedFields.Push(field);
             fields.Clear(); fieldOrder.Clear(); steps.Clear(); depositLists.Clear(); buildSites.Clear();
             for (int i = 0; i < deposits.Length; i++) deposits[i] = -2;
         }
@@ -224,8 +227,15 @@ namespace AshAndIron.Game.Rules
         public int Distance(int x, int y, int tx, int ty)
         {
             if (!InBounds(x, y)) return -1;
+            if (!IsPassable(x, y))
+                return x == Math.Clamp(tx, 0, Width - 1) && y == Math.Clamp(ty, 0, Height - 1) ? 0 : -1;
             return Field(tx, ty)[y * Width + x];
         }
+
+        // Open endpoints are symmetric. A blocked endpoint can only be the goal,
+        // so keep the original direction for those queries.
+        internal int DistanceFrom(int x, int y, int tx, int ty) =>
+            IsPassable(x, y) && IsPassable(tx, ty) ? Distance(tx, ty, x, y) : Distance(x, y, tx, ty);
 
         // One movement step toward (tx,ty). The AI-137 route's first cell when it is free; otherwise the AI-036 fallback: the
         // free neighbour with the lowest breadth-first distance, which must be lower than the current one (else stay).
@@ -233,9 +243,14 @@ namespace AshAndIron.Game.Rules
         {
             if (x == tx && y == ty) return new Cell(x, y);
             tx = Math.Clamp(tx, 0, Width - 1); ty = Math.Clamp(ty, 0, Height - 1);
+            bool openGoal = IsPassable(tx, ty);
+            // A successful route to an open goal already proves that its first step
+            // has a finite distance. Build the breadth-first field only for fallback.
+            if (Map != null && openGoal && RouteStep(x, y, tx, ty, -1, out int rx, out int ry) &&
+                (blocked == null || !blocked(rx, ry))) return new Cell(rx, ry);
             var field = Field(tx, ty);
             int current = InBounds(x, y) ? field[y * Width + x] : -1;
-            if (Map != null && RouteStep(x, y, tx, ty, current, out int sx, out int sy) && field[sy * Width + sx] >= 0 && (blocked == null || !blocked(sx, sy)))
+            if (Map != null && !openGoal && RouteStep(x, y, tx, ty, current, out int sx, out int sy) && field[sy * Width + sx] >= 0 && (blocked == null || !blocked(sx, sy)))
                 return new Cell(sx, sy);
             int best = -1, bestX = x, bestY = y;
             int gx = Math.Sign(tx - x), gy = Math.Sign(ty - y);
@@ -281,7 +296,13 @@ namespace AshAndIron.Game.Rules
             tx = Math.Clamp(tx, 0, Width - 1); ty = Math.Clamp(ty, 0, Height - 1);
             int key = ty * Width + tx;
             if (fields.TryGetValue(key, out var field)) return field;
-            field = new int[Width * Height];
+            if (fields.Count >= FieldCacheLimit)
+            {
+                int oldest = fieldOrder.Dequeue();
+                field = fields[oldest];
+                fields.Remove(oldest);
+            }
+            else field = unusedFields.Count > 0 ? unusedFields.Pop() : new int[Width * Height];
             Array.Fill(field, -1);
             var open = Grid.open;
             field[key] = 0;
@@ -302,8 +323,6 @@ namespace AshAndIron.Game.Rules
                     fieldFrontier.Enqueue(neighbor);
                 }
             }
-            // Keep recently built fields when one new goal would overflow the cache.
-            if (fields.Count >= FieldCacheLimit) fields.Remove(fieldOrder.Dequeue());
             fields.Add(key, field);
             fieldOrder.Enqueue(key);
             return field;

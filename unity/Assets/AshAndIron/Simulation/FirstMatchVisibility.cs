@@ -71,6 +71,14 @@ namespace AshAndIron.Game.Rules
             RevealFrom(cells, width, height, team, buildings);
         }
 
+        internal static void Recompute(int[] cells, int width, int height, int team, List<MatchUnit> units, List<MatchUnit> buildings)
+        {
+            if (cells == null || cells.Length != width * height) throw new ArgumentException("Visibility must cover the map.", nameof(cells));
+            for (int i = 0; i < cells.Length; i++) if (cells[i] == 2) cells[i] = 1;
+            foreach (var unit in units) RevealFrom(cells, width, height, team, unit);
+            foreach (var building in buildings) RevealFrom(cells, width, height, team, building);
+        }
+
         public static int At(int[] cells, int width, int height, int x, int y)
         {
             if (cells == null || cells.Length != width * height || x < 0 || y < 0 || x >= width || y >= height) return 0;
@@ -94,6 +102,15 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
+        internal static bool Sees(int team, MatchUnit target, MatchUnit viewer, List<MatchUnit> units, List<MatchUnit> buildings)
+        {
+            if (target == null) return false;
+            if (InRadius(viewer, team, target)) return true;
+            foreach (var e in units) if (InRadius(e, team, target)) return true;
+            foreach (var e in buildings) if (InRadius(e, team, target)) return true;
+            return false;
+        }
+
         static bool InRadius(MatchUnit e, int team, MatchUnit target)
         {
             if (e == null || e.team != team || e.hp <= 0) return false;
@@ -107,16 +124,22 @@ namespace AshAndIron.Game.Rules
 
         static void RevealFrom(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> entities)
         {
-            foreach (var entity in entities)
+            foreach (var entity in entities) RevealFrom(cells, width, height, team, entity);
+        }
+
+        static void RevealFrom(int[] cells, int width, int height, int team, MatchUnit entity)
+        {
+            if (entity == null || entity.team != team || entity.hp <= 0) return;
+            int radius = Radius(entity), radiusSquared = radius * radius;
+            int top = Math.Max(0, entity.y - radius), bottom = Math.Min(height - 1, entity.y + radius);
+            int left = Math.Max(0, entity.x - radius), right = Math.Min(width - 1, entity.x + radius);
+            for (int y = top; y <= bottom; y++)
             {
-                if (entity == null || entity.team != team || entity.hp <= 0) continue;
-                var radius = Radius(entity);
-                for (var y = Math.Max(0, entity.y - radius); y <= Math.Min(height - 1, entity.y + radius); y++)
-                for (var x = Math.Max(0, entity.x - radius); x <= Math.Min(width - 1, entity.x + radius); x++)
+                int dy = y - entity.y, row = y * width;
+                for (int x = left; x <= right; x++)
                 {
-                    var dx = x - entity.x;
-                    var dy = y - entity.y;
-                    if (dx * dx + dy * dy <= radius * radius) cells[y * width + x] = 2;
+                    int dx = x - entity.x;
+                    if (dx * dx + dy * dy <= radiusSquared) cells[row + x] = 2;
                 }
             }
         }

@@ -43,8 +43,9 @@ namespace AshAndIron.Game.Rules
         // while population or a free spawn cell is missing.
         public static void ProductionTick(MatchState s)
         {
-            foreach (var hall in s.units.ToArray())
+            for (int i = 0, count = s.units.Count; i < count; i++)
             {
+                var hall = s.units[i];
                 if (hall.hp <= 0 || !FirstMatchSimulation.IsHeadquarters(hall)) continue;
                 FirstMatchTroops.MaskQueue(hall); if (hall.queued <= 0) continue;
                 // AI-099: the head's kind sets its work ticks and spawn (Peasant 95, Scout 110), FIFO.

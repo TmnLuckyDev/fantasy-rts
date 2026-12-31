@@ -60,8 +60,9 @@ namespace AshAndIron.Game.Rules
         {
             var list = s.missiles.list; if (list.Count == 0) return;
             List<MatchMissile> due = null;
+            s.dueMissiles?.Clear();
             for (int i = 0; i < list.Count; i++)
-                if (list[i].arrives <= s.tick) { (due ??= new List<MatchMissile>()).Add(list[i]); list.RemoveAt(i); i--; }
+                if (list[i].arrives <= s.tick) { (due ??= s.dueMissiles ??= new List<MatchMissile>()).Add(list[i]); list.RemoveAt(i); i--; }
             if (due == null) return;
             foreach (var e in due)
             {
@@ -69,6 +70,7 @@ namespace AshAndIron.Game.Rules
                 if (b == null || b.hp <= 0) continue; // wasted: no damage, stat or population change
                 hit(s, e, b, strike);
             }
+            due.Clear();
         }
     }
 }

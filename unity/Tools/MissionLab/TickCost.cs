@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using AshAndIron.Game.Rules;
 
@@ -23,8 +23,8 @@ static partial class Program
         const int count = 1000;
         var state = start();
         for (int i = 0; i < count; i++) FirstMatchSimulation.Step(state);
-        // Some authored openings lose unattended. Warm the code on a separate match in that case.
-        if (state.tick != count || state.outcome.Length != 0) state = start();
+        if (state.tick != count || state.outcome.Length != 0)
+            throw new InvalidOperationException(name + " ended during warm-up.");
 
         var times = new long[count];
         var bytes = new long[count];

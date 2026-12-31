@@ -9,6 +9,9 @@
   <PropertyGroup Condition="'$(TraceOnly)' != 'true'">
     <DefineConstants>MISSION_FIXTURE</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(TickCostBaseline)' == 'true'">
+    <DefineConstants>$(DefineConstants);TICK_COST_BASELINE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Simulation/*.cs" />
     <Compile Include="$(RulesRoot)/Shared/MatchView/*.cs" />
