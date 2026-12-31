@@ -18,7 +18,7 @@ namespace AshAndIron.Game.Rules
 
     public static class CampaignKeepsakes
     {
-        public static readonly bool Enabled = false;
+        public static readonly bool Enabled = true; // AI-539: accepted 1 January 2027 (delegated by the user); every mission is winnable with none of them
 
         static readonly CampaignKeepsake Buckler = new CampaignKeepsake(1, Mission01.Def.id, Mission01.ReeveChestGoal, "Reeve's Buckler",
             "A dented shield from the reeve's chest.", "+1 armour", "shield", armour: 1);
