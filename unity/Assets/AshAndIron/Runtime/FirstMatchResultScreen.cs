@@ -124,6 +124,8 @@ namespace AshAndIron.Game
             {
                 var ending = Ending(h, easier, medals, goalLine, note); // AI-472
                 if (ending.Panel.yMax <= h.Height - h.InsetB) return ending;
+                if (h.Width - h.InsetL - h.InsetR >= 300 * h.UnitsPerCss)
+                    return WideEnding(h, easier, medals, goalLine, note);
                 float innerWidth = h.Width - h.InsetL - h.InsetR, compactWidth = Mathf.Min(innerWidth - 24, h.Wide(420));
                 float compactControl = Mathf.Max(h.ControlH, 48 * h.UnitsPerCss);
                 return CompactResult(h, h.InsetL + (innerWidth - compactWidth) * .5f, compactWidth,

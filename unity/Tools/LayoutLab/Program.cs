@@ -13,6 +13,7 @@ static class Program
     static readonly Dictionary<string, long> PeakTicks = new();
     static readonly Dictionary<Type, FieldInfo[]> Fields = new();
     static readonly (string Name, Rect Rect)[] Rects = new (string, Rect)[80];
+    static readonly RematchStatus[] Rematches = (RematchStatus[])Enum.GetValues(typeof(RematchStatus));
     static HudLayout hud;
     static string size;
     static int evaluations;
@@ -156,19 +157,20 @@ static class Program
         for (int i = 0; i < 4; i++) buttons[i + 2] = FirstMatchHud.GroupSlot(awareness, i);
         CheckButtons("awareness", start, warm, buttons);
 
+        foreach (bool online in new[] { false, true })
         foreach (int state in new[] { 0, 1, 2 })
         {
             bool saved = state == 1, back = state == 2;
             start = Stopwatch.GetTimestamp();
-            var menu = FirstMatchSetupScreen.Compute(hud, saved, back, 5, true, true);
+            var menu = FirstMatchSetupScreen.Compute(hud, saved, back, 5, online, true);
             if (!warm) Time("menu", start);
             Check("menu", menu, "|Help|Medals|Campaign|Practice|Skip|Cards|Hero|Play|Resume|Difficulty|Map|Settings|Opponent|Online|Back|",
                 "|Help|Medals|Campaign|Practice|Skip|Cards|Hero|Play|Resume|Difficulty|Map|Settings|Opponent|Online|Back|", true);
             start = Stopwatch.GetTimestamp();
-            var quiet = FirstMatchSetupScreen.Compute(hud, saved, back, 5, true);
+            var quiet = FirstMatchSetupScreen.Compute(hud, saved, back, 5, online);
             if (!warm) Time("menu", start);
             Check("menu", quiet, "|Help|Medals|Campaign|Cards|Hero|Play|Resume|Difficulty|Map|Settings|Opponent|Online|Back|",
-                "|Help|Medals|Campaign|Cards|Hero|Play|Resume|Difficulty|Map|Settings|Opponent|Online|Back|", true);
+                MenuSlots(quiet), true);
             if (Math.Abs(menu.Play.y - quiet.Play.y) * hud.CssScale > Epsilon ||
                 Math.Abs(menu.Play.x - quiet.Play.x) * hud.CssScale > Epsilon)
                 Fail("menu", "PLAY moves with practice");
@@ -178,9 +180,12 @@ static class Program
         start = Stopwatch.GetTimestamp(); Check("brief", CampaignLayouts.Brief(hud, 2, 4, true, 6), "|Skills|Difficulty|Primary|Back|Restart|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("brief", CampaignLayouts.Brief(hud, 2, 1, false), "|Skills|Difficulty|Primary|Back|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("campaign end", CampaignLayouts.End(hud, 3, 2, true), "|Primary|Again|Campaign|", null, false, warm, start);
+        start = Stopwatch.GetTimestamp(); Check("campaign loss", CampaignLayouts.End(hud, 3, 0, false), "|Primary|Campaign|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("kit", FirstMatchKitScreen.Compute(hud, 6), "|Standard|Rows|Back|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("how", FirstMatchSetupScreen.ComputeHow(hud, true), "|Practice|Back|", null, false, warm, start);
-        start = Stopwatch.GetTimestamp(); Check("pick map", FirstMatchPick.Compute(hud, PickKind.Map, 6, true, 3), "|Rows|Styles|Back|", null, false, warm, start);
+        start = Stopwatch.GetTimestamp(); Check("pick map", FirstMatchPick.Compute(hud, PickKind.Map, 6, false), "|Rows|Styles|Back|", null, false, warm, start);
+        start = Stopwatch.GetTimestamp(); Check("pick opponent", FirstMatchPick.Compute(hud, PickKind.Opponent, 5, false, 5), "|Rows|Styles|Back|", null, false, warm, start);
+        start = Stopwatch.GetTimestamp(); Check("pick first land", FirstMatchPick.Compute(hud, PickKind.Opponent, 5, true), "|Rows|Back|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("pick race", FirstMatchPick.Compute(hud, PickKind.Player, 5, true), "|Rows|Back|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("medals", FirstMatchMedals.ComputeList(hud), "|Back|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("confirm", FirstMatchSetupScreen.ComputeConfirm(hud), "|Keep|Replace|", null, false, warm, start);
@@ -194,8 +199,17 @@ static class Program
         }
         start = Stopwatch.GetTimestamp(); Check("invite", FirstMatchOnlineScreen.Compute(hud, OnlineStep.Join, true), "|Go|Cancel|", null, false, warm, start);
         start = Stopwatch.GetTimestamp(); Check("result", FirstMatchResultScreen.Compute(hud, easier: true, medals: 3, goalLine: true), "|PlayAgain|Menu|Easier|", null, false, warm, start);
-        start = Stopwatch.GetTimestamp(); Check("online result", FirstMatchResultScreen.Compute(hud, true, RematchStatus.Waiting), "|Menu|CancelRematch|", null, false, warm, start);
+        foreach (RematchStatus rematch in Rematches)
+        {
+            start = Stopwatch.GetTimestamp();
+            Check("online result", FirstMatchResultScreen.Compute(hud, true, rematch),
+                "|Menu|Rematch|CancelRematch|", null, false, warm, start);
+        }
     }
+
+    static string MenuSlots(SetupLayout menu) =>
+        "|Help|Medals|Campaign|Practice|Skip|Cards|Hero|Play|Resume|Difficulty|Map|Settings|Opponent|Online|Back|Info|" +
+        (menu.ShowTitle ? "Tag|TitleA|TitleB|Ornament|" : menu.OneLine ? "TitleA|" : "");
 
     static void CheckButtons(string page, long start, bool warm, Rect[] buttons)
     {

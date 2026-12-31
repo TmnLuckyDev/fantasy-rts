@@ -1320,6 +1320,7 @@ namespace AshAndIron.Game
             if (!menuOpen && sheet != SheetKind.None && FirstMatchSheet.Compute(h, sheet).CoversCommands)
             {
                 DrawSheet(h);
+                GUI.matrix = Matrix4x4.identity;
                 return;
             }
             DrawHudFrame(h.Bottom, false);
