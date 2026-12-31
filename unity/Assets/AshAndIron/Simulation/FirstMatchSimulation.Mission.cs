@@ -15,7 +15,7 @@ namespace AshAndIron.Game.Rules
         // Null for an unknown mission or a map that does not load. `heroXp` is the XP carried over ([0] Vanguard, [1] Pathfinder),
         // held between the mission's hero level and limit. `learned` and `picks` are kit skill ids (AI-528): learned before, and
         // chosen on the start page (null = the mission's default). Triggers already true at tick 0 (opening lines) have fired.
-        public static MatchState NewMission(string id, int[] heroXp = null, int[] learned = null, int[] picks = null, string difficulty = null)
+        public static MatchState NewMission(string id, int[] heroXp = null, int[] learned = null, int[] picks = null, string difficulty = null, CampaignChoice earlierChoices = CampaignChoice.None)
         {
             var d = FirstMatchMissions.Get(id);
             var terrain = d == null ? null : FirstMatchMaps.Get(d.map);
@@ -52,7 +52,7 @@ namespace AshAndIron.Game.Rules
             FirstMatchMissiles.Ensure(s);
             FirstMatchDeposits.Ensure(s);
             FirstMatchTerrain.RecomputeFog(s);
-            MissionStep(s);
+            MissionStep(s, earlierChoices);
             return s;
         }
 
@@ -129,7 +129,7 @@ namespace AshAndIron.Game.Rules
         }
 
         // Fixed order: a fallen hero, the triggers in list order (later ones see what earlier ones did this tick), then the standing orders.
-        static void MissionStep(MatchState s)
+        static void MissionStep(MatchState s, CampaignChoice earlierChoices = CampaignChoice.None)
         {
             var m = s.mission; var d = FirstMatchMissions.Get(m.id);
             if (d == null || s.outcome.Length > 0) return;
@@ -141,7 +141,7 @@ namespace AshAndIron.Game.Rules
             {
                 var t = d.triggers[i];
                 if (m.fired[i] >= 0 || (t.after >= 0 && m.fired[t.after] < 0) ||
-                    (t.unless != null && Array.Exists(t.unless, u => m.fired[u] >= 0)) || !MissionHolds(s, d, t)) continue;
+                    (t.unless != null && Array.Exists(t.unless, u => m.fired[u] >= 0)) || !MissionHolds(s, d, t, earlierChoices)) continue;
                 m.fired[i] = s.tick;
                 for (int j = 0; j < t.actions.Length && s.outcome.Length == 0; j++)
                     redraw |= MissionAct(s, d, t.actions[j], i * FirstMatchMissions.ActionStride + j);
@@ -298,7 +298,7 @@ namespace AshAndIron.Game.Rules
             (!FirstMatchRaces.IsHero(kind) || FirstMatchTroops.HeroTierReached(s, producer.team, kind)) &&
             room >= FirstMatchTroops.Pop(kind) && gold >= FirstMatchTroops.GoldCost(kind) && wood >= FirstMatchTroops.UnitWood(kind);
 
-        static bool MissionHolds(MatchState s, MissionDef d, MissionTrigger t)
+        static bool MissionHolds(MatchState s, MissionDef d, MissionTrigger t, CampaignChoice earlierChoices)
         {
             var c = t.when;
             switch (c.when)
@@ -316,6 +316,10 @@ namespace AshAndIron.Game.Rules
                     foreach (var b in s.buildings) if (b.team == c.team && b.hp > 0 && b.order == "Ready" && b.kind == c.who) n++;
                     foreach (var u in s.units) if (u.team == c.team && u.hp > 0 && u.kind == c.who && IsHeadquarters(u)) n++;
                     return n >= c.count;
+                case MissionWhen.HallLevel:
+                    return FirstMatchProgression.HallLevel(s, c.team) >= c.count;
+                case MissionWhen.CampaignChoice:
+                    return (earlierChoices & (CampaignChoice)c.count) != 0;
                 case MissionWhen.NoRecovery:
                     return false; // Legacy Mission 8 slot. Recovery runs after the authored triggers.
                 case MissionWhen.Hit:

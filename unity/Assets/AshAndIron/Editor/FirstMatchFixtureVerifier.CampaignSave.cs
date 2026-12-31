@@ -22,7 +22,40 @@ public static partial class FirstMatchFixtureVerifier
             CampaignRecordScript(list);
         }
         finally { FirstMatchMissions.Extra = before; Directory.Delete(folder, true); }
+        CampaignFinaleProgress();
         keys.Append(" campaign_save=1");
+    }
+
+    static void CampaignFinaleProgress()
+    {
+        var store = new MemorySetupStore();
+        var progress = FirstMatchCampaign.Load(store);
+        var camp = FirstMatchCampaign.Start(progress, Mission05.Def.id);
+        camp.outcome = "Victory";
+        camp.mission.goals[Mission05.SpareWorkersGoalIndex] = (int)MissionGoalState.Done;
+        Equal(1, FirstMatchCampaign.Record(progress, camp), "campaign: only one of the camp's optional goals was met");
+        Equal(1 << Mission05.SpareWorkersGoalIndex, progress.Of(Mission05.Def.id).optionalGoals, "campaign: the choice is stored");
+        progress.missions.Add(new CampaignMissionRecord { id = Mission07.Def.id, stars = 2 });
+        FirstMatchCampaign.Save(store, progress);
+
+        progress = FirstMatchCampaign.Load(store);
+        Equal(CampaignPageText.Subtitle, CampaignPageText.ListSubtitle(progress), "campaign: the finale is still unwon");
+        var finale = FirstMatchCampaign.Start(progress, Mission08.Def.id);
+        var aldren = finale.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
+        aldren.x = 57;
+        aldren.y = 15;
+        finale.progression.hall[0] = 2;
+        int wood = finale.bank[1];
+        FirstMatchSimulation.Step(finale);
+        finale.tick += 8 * Second;
+        FirstMatchSimulation.Step(finale);
+        Equal(wood + 100, finale.bank[1], "campaign: both callbacks survive the progress reload");
+        MissionKill(finale, "fort");
+        MissionSteps(finale, 2);
+        Equal("Victory", finale.outcome, "campaign: the fort completes the story");
+        Equal(3, FirstMatchCampaign.Record(progress, finale), "campaign: the intact bell grants the optional stars");
+        FirstMatchCampaign.Save(store, progress);
+        Equal("Campaign won. 6 stars.", CampaignPageText.ListSubtitle(FirstMatchCampaign.Load(store)), "campaign: the ending and total survive reload");
     }
 
     static bool Refused(Action write)

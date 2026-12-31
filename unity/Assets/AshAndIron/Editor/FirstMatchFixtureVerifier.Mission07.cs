@@ -61,6 +61,9 @@ public static partial class FirstMatchFixtureVerifier
             Equal(0, complete.TicksLeft, "no clock during the ending");
             var closingSave = MatchSaveStore.Parse(MatchSaveStore.Text(beforeLimit));
             True(MatchSaveStore.IsValid(closingSave), "valid save with a pending ending");
+            var scene = new FirstMatchTalkScenes();
+            True(scene.Pending(closingSave) && scene.KeepsCamera, "the saved finale holds the camera");
+            Equal("captives", scene.Current.look, "the finale frames the freed captives");
             FinishNarrows(beforeLimit);
             FinishNarrows(closingSave);
             Equal("Victory", beforeLimit.outcome, "a timely win survives the closing lines");
@@ -151,11 +154,11 @@ public static partial class FirstMatchFixtureVerifier
 
     // Three players with distinct command cadence, scouting, reinforcement and target selection.
     // All use production orders. Only the trigger-order cases above set positions or hit points.
-    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace)
+    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false)
     {
         var s = StartNarrows(difficulty);
         var workers = s.units.FindAll(u => u.team == 0 && u.kind == "Peasant");
-        int cadence = new[] { 5, 3, 2 }[player] * Second;
+        int cadence = new[] { 5, 3, 2 }[player] * Second + (seed == 0 ? 0 : seed - 15);
         var hero = s.units.Find(u => u.team == 0 && u.kind == FirstMatchRaces.AldrenTheWarden);
         int heroId = hero.id;
         bool reinforced = false, boarded = false, saved = false;
@@ -177,13 +180,13 @@ public static partial class FirstMatchFixtureVerifier
 
         for (int i = 1; i < workers.Count; i++)
             if (player > 0) Check(FirstMatchSimulation.Issue(s, 0, workers[i].id, "Gather", i < 4 ? 0 : 1, 0, 0), "order gather");
-        if (player == 2)
+        Move(hero, player == 2 ? 18 : 26, player == 2 ? 38 : 22);
+        if (player == 2 || director)
         {
-            Move(hero, 18, 38);
             FirstMatchKits.TryLearn(s, 0, FirstMatchKits.LastStand, out _);
             FirstMatchKits.TryLearn(s, 0, FirstMatchKits.ShoulderCharge, out _);
+            if (director) FirstMatchKits.TryLearn(s, 0, FirstMatchKits.RallyingHorn, out _);
         }
-        else Move(hero, 26, 22);
 
         while (s.outcome == "" && s.tick <= 15 * 60 * Second + Mission07.ClosingTicks)
         {
@@ -260,9 +263,10 @@ public static partial class FirstMatchFixtureVerifier
                             foreach (var u in army)
                                 if (u.order != "Attack" || u.work != enemy.id)
                                     FirstMatchSimulation.Issue(s, 0, u.id, "Attack", enemy.x, enemy.y, enemy.id);
-                            if (hero != null && player == 2 && Distance(hero, enemy.x, enemy.y) <= 2)
+                            if (hero != null && (player == 2 || director) && Distance(hero, enemy.x, enemy.y) <= (director ? 4 : 2))
                             {
                                 FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _);
+                                if (director) FirstMatchKits.TryCast(s, 0, hero.id, FirstMatchKits.RallyingHorn, hero.x, hero.y, out _);
                                 FirstMatchKits.TryCast(s, 0, hero.id, FirstMatchKits.ShoulderCharge, enemy.x, enemy.y, out _);
                             }
                         }
@@ -270,12 +274,17 @@ public static partial class FirstMatchFixtureVerifier
                         {
                             if (Distance(front, point.x, point.y) <= 2 && leg + 1 < route.Length) point = route[++leg];
                             if (front.order != "Advance" || front.targetX != point.x || front.targetY != point.y)
+                            {
                                 FirstMatchSimulation.IssueGroup(s, 0, army.Select(u => u.id).ToArray(), "Advance", point.x, point.y, out _);
+                                if (director && hero != null)
+                                    FirstMatchSimulation.Issue(s, 0, hero.id, "Advance", point.x, point.y, 0);
+                            }
                         }
                     }
                 }
             }
             FirstMatchSimulation.Step(s);
+            tick?.Invoke(s);
         }
         trace?.Invoke(s, "finish");
         if (reload) True(saved, "tested a save with live cargo");

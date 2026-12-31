@@ -85,6 +85,11 @@ namespace AshAndIron.Game
             return goals;
         }
 
+        public static string ListSubtitle(CampaignRecord progress) =>
+            progress.Stars(Mission08.Def.id) > 0
+                ? "Campaign won. " + FirstMatchCampaign.TotalStars(progress) + " stars."
+                : Subtitle;
+
         public static string Clock(int ticks) { int s = ticks / 20; return s / 60 + ":" + (s % 60).ToString("00"); }
 
         // The stars a mission can really give (FirstMatchCampaign.StarsFor): one without an optional goal.
@@ -643,7 +648,7 @@ namespace AshAndIron.Game
             var l = CampaignLayouts.List(h, CampaignPageText.Missions.Length); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             FitLine(l.Title, CampaignPageText.Title, cTitle);
-            Centred(l.Subtitle, CampaignPageText.Subtitle, cSmall);
+            FitLine(l.Subtitle, CampaignPageText.ListSubtitle(CampaignProgress), cSmall);
             int next = CampaignNext;
             // The road: a line from number to number, gold as far as the missions are open.
             for (int i = 0; i + 1 < l.Rows.Length; i++)

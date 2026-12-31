@@ -8,6 +8,7 @@ namespace AshAndIron.Game.Rules
     {
         const string Aldren = "Aldren", Corven = "Corven", Nera = "Nera", Hob = "Hob";
         const string Home = "home", Hall = "hall", Workers = "orc-workers", Chest = "chest", Shrine = "shrine";
+        public const int SpareWorkersGoalIndex = 2;
         const int WorkersLost = 2, HallFell = 7, ChestRead = 8, Arrest = 9;
 
         static MissionEnemy Enemy(int firstWave, int interval, int size) => new MissionEnemy
@@ -83,9 +84,9 @@ namespace AshAndIron.Game.Rules
             triggers = new[]
             {
                 /* 0 */ On(Dead(Home), Lose()),
-                /* 1 */ On(Time(0), Show(0), Show(2),
+                /* 1 */ On(Time(0), Show(0), Show(SpareWorkersGoalIndex),
                     Say(Corven, "End it, Warden. The Crown is patient, not slow.")),
-                /* 2 */ On(Lost(Workers), Fail(2)),
+                /* 2 */ On(Lost(Workers), Fail(SpareWorkersGoalIndex)),
                 /* 3 */ On(Stands(Stables), Spawn(0, "gift", 14, 4, MissionOrder.Hold, null, Knight, Knight),
                     Say(Hob, "The Steward's gift. Fine horses. No bill.")),
                 /* 4 */ On(Reach("beds", Hero), Say(Nera, "These beds are cold. Weeks cold.")),
@@ -104,7 +105,7 @@ namespace AshAndIron.Game.Rules
                     Say(Hob, "Sir? Do we... sir?"),
                     Say(Aldren, "Put it down, Hob. All of you.")),
                 /*10 */ On(Reach("old-workers", Hero), Say(Nera, "Two old hands. They have put their tools down.")).Unless(WorkersLost),
-                /*11 */ After(Arrest, Time(28 * Second), Done(2)).Unless(WorkersLost),
+                /*11 */ After(Arrest, Time(28 * Second), Done(SpareWorkersGoalIndex)).Unless(WorkersLost),
                 /*12 */ After(Arrest, Time(28 * Second), Win()),
             }
         };

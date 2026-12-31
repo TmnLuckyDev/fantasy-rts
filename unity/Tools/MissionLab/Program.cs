@@ -37,6 +37,9 @@ static partial class Program
         else if (args.Length > 0 && args[0] == "--opening-fixtures") FirstMatchFixtureVerifier.RunOpeningFixtures();
         else if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
+        else if (args.Length > 0 && args[0] == "--finale") FinaleLab.Run(args);
+        else if (args.Length > 0 && args[0] == "--finale-director") FinaleLab.Direct(args);
+        else if (args.Length == 1 && args[0] == "--finale-fixtures") FirstMatchFixtureVerifier.RunFinaleFixtures();
         else if (args.Length > 0 && args[0] == "--mission-six") FirstMatchFixtureVerifier.RunMissionSix(args);
         else if (args.Length == 1 && args[0] == "--mission-six-fixture") FirstMatchFixtureVerifier.RunMissionSixFixture();
         else if (args.Length == 2 && args[0] == "--stall-search") RunStallSearch(int.Parse(args[1]));
@@ -102,6 +105,14 @@ public static partial class FirstMatchFixtureVerifier
         VerifyMission01(keys);
         VerifyMission02(keys);
         VerifyMission03(keys);
+        Console.WriteLine("MISSION_OK" + keys);
+    }
+
+    public static void RunFinaleFixtures()
+    {
+        var keys = new StringBuilder();
+        VerifyMission07(keys);
+        VerifyMission08(keys);
         Console.WriteLine("MISSION_OK" + keys);
     }
 

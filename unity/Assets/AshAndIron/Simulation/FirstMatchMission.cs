@@ -47,7 +47,7 @@ namespace AshAndIron.Game.Rules
     }
 
     public enum MissionOrder { Hold, Patrol, Attack, Free, Land }
-    public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit, NoRecovery }
+    public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit, NoRecovery, CampaignChoice, HallLevel }
     public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop, Release, SendAttack, Heal, LevelUp }
     public enum MissionPropState { Closed, Open, Lit }
     public enum MissionGoalState { Hidden, Active, Done, Failed }
@@ -154,6 +154,8 @@ namespace AshAndIron.Game.Rules
         public static MissionAction Talk(params MissionSpoken[] lines) => new MissionAction { act = MissionDo.Talk, lines = lines };
         public static MissionAction ClosingTalk(params MissionSpoken[] lines) =>
             new MissionAction { act = MissionDo.Talk, lines = lines, keepCamera = true };
+        public static MissionCondition HallLevel(int level, int team = 0) => new MissionCondition { when = MissionWhen.HallLevel, count = level, team = team };
+        public static MissionCondition EarlierChoice(CampaignChoice choice) => new MissionCondition { when = MissionWhen.CampaignChoice, count = (int)choice };
         public static MissionCondition NoRecovery() => new MissionCondition { when = MissionWhen.NoRecovery };
         public static MissionAction SetProp(string area, MissionPropState state) => new MissionAction { act = MissionDo.Prop, area = area, state = state };
         public static MissionCondition Hit(string tag) => new MissionCondition { when = MissionWhen.Hit, who = tag }; // AI-526: one of them is hurt or gone
