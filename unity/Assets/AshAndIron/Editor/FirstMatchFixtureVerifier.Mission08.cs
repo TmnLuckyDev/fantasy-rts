@@ -215,13 +215,13 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
-    public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null, int seed = 0, Action<MatchState> tick = null)
+    public static MatchState PlayIronbreak(string difficulty, int player, bool reload, Action<MatchState> trace = null, int seed = 0, Action<MatchState> tick = null, bool director = false)
     {
         var learned = FirstMatchMissions.Kit(Mission08.Def.id, null);
         var earlier = seed == 0 || player == 0 ? CampaignChoice.None : CampaignChoice.SparedWorkers;
         if (seed != 0 && player == 2) earlier |= CampaignChoice.LitBeacon;
         var s = FirstMatchSimulation.NewMission(Mission08.Def.id, learned: learned, difficulty: difficulty, earlierChoices: earlier);
-        var orders = new IronbreakPlayer(player, seed);
+        var orders = new IronbreakPlayer(player, seed, director);
         while (s.outcome == "" && s.tick < 25 * 60 * Second)
         {
             orders.Act(s);
@@ -242,12 +242,14 @@ public static partial class FirstMatchFixtureVerifier
     sealed class IronbreakPlayer
     {
         readonly int player, cadenceOffset, departureOffset;
+        readonly bool director;
         readonly Cell[] route;
         int leg = -1, nextEconomy, nextOrder, lastRally;
 
-        public IronbreakPlayer(int player, int seed)
+        public IronbreakPlayer(int player, int seed, bool director)
         {
             this.player = player;
+            this.director = director;
             cadenceOffset = seed == 0 ? 0 : seed - 15;
             departureOffset = cadenceOffset * Second;
             route = player == 0
@@ -289,10 +291,14 @@ public static partial class FirstMatchFixtureVerifier
             if (enemy != null)
             {
                 var nearby = army.Where(u => Distance(u, lead.x, lead.y) <= 22).ToList();
-                if (hero != null && player > 0)
+                if (hero != null && (player > 0 || director))
                 {
                     if (Distance(hero, enemy.x, enemy.y) <= 4)
                         FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _);
+                    if (director && Distance(hero, enemy.x, enemy.y) <= 4)
+                        foreach (int skill in FirstMatchMissions.Kit(Mission08.Def.id))
+                            if (FirstMatchKits.Table.Skill(skill).Kind != SkillKinds.Passive)
+                                FirstMatchKits.TryCast(s, 0, hero.id, skill, enemy.x, enemy.y, out _);
                     if (player == 2 && !FirstMatchRaces.Of(enemy.kind).IsStructure)
                         FirstMatchKits.TryCast(s, 0, hero.id, FirstMatchKits.ShoulderCharge, enemy.x, enemy.y, out _);
                     if (nearby.Count >= 4 && hero.hp * 3 < FirstMatchProgression.MaxHp(s, hero))
@@ -309,10 +315,10 @@ public static partial class FirstMatchFixtureVerifier
             }
 
             // The first sortie scouts the pass. Each player takes time at home preparing an assault.
-            if (leg < 0 && s.tick < (player == 0 ? 425 : player == 1 ? 495 : 450) * Second + departureOffset) return;
+            if (leg < 0 && s.tick < (director ? 25 : player == 0 ? 425 : player == 1 ? 495 : 450) * Second + departureOffset) return;
             if (leg < 0 || (leg + 1 < route.Length && Distance(lead, route[leg].x, route[leg].y) <= 4)) leg++;
             var goal = route[leg];
-            if (leg >= 3 && s.tick < (player == 0 ? 655 : player == 1 ? 625 : 637) * Second + departureOffset)
+            if (!director && leg >= 3 && s.tick < (player == 0 ? 655 : player == 1 ? 625 : 637) * Second + departureOffset)
             {
                 var staging = route[leg - 1];
                 Rally(s, army, staging.x, staging.y);
@@ -320,7 +326,7 @@ public static partial class FirstMatchFixtureVerifier
             }
             if (player > 0 && leg < 4)
             {
-                var reserve = army.Where(u => !HeroUnit(u)).OrderBy(u => u.id).Take(player * 4).ToList();
+                var reserve = army.Where(u => !HeroUnit(u)).OrderBy(u => u.id).Take(director ? 2 : player * 4).ToList();
                 var raiders = s.units.Where(u => u.team == 1 && u.hp > 0 && !Worker(u) && u.x < 38 && Visible(s, u)).ToList();
                 foreach (var guard in reserve)
                 {

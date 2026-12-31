@@ -6,6 +6,52 @@ using AshAndIron.Game.Rules;
 
 static class FinaleLab
 {
+    public static void Direct(string[] args)
+    {
+        int mission = int.Parse(args[1]);
+        int player = args.Length > 2 ? int.Parse(args[2]) : 2;
+        string difficulty = args.Length > 3 ? args[3] : MatchSetup.Normal;
+        int seed = args.Length > 4 ? int.Parse(args[4]) : 15;
+        int lines = 0, lastBeat = 0, maxGap = 0, dead = 0, built = 0, trained = 0;
+        var cast = new System.Collections.Generic.HashSet<int>();
+        bool signature = false;
+        void Observe(MatchState state)
+        {
+            signature |= FirstMatchHeroes.CooldownLeft(state, 0) > 0;
+            for (int i = 1; i < FirstMatchKits.Slots; i++)
+                if (state.kits.ready[i] > state.tick)
+                    cast.Add(state.kits.skill[i]);
+            int count = FirstMatchMissions.LineCount(state);
+            int kills = state.stats.enemiesKilled[0] + state.stats.buildingsRazed[0];
+            if (lines == count && dead == kills && built == state.stats.buildingsBuilt[0] &&
+                trained == state.stats.unitsTrained[0]) return;
+            maxGap = Math.Max(maxGap, state.tick - lastBeat);
+            lastBeat = state.tick;
+            string at = FormattableString.Invariant($"{state.tick / (double)MissionScript.Second:F1}s");
+            for (; lines < count; lines++)
+            {
+                var line = FirstMatchMissions.Line(state, lines);
+                Console.WriteLine($"{at} {line.Speaker}: {line.Text}");
+            }
+            if (dead != kills) Console.WriteLine($"{at} enemy losses {kills}");
+            if (built != state.stats.buildingsBuilt[0] || trained != state.stats.unitsTrained[0])
+                Console.WriteLine($"{at} completed {state.stats.buildingsBuilt[0]} buildings and {state.stats.unitsTrained[0]} recruits");
+            dead = kills;
+            built = state.stats.buildingsBuilt[0];
+            trained = state.stats.unitsTrained[0];
+        }
+
+        var result = mission switch
+        {
+            7 => FirstMatchFixtureVerifier.PlayNarrows(difficulty, player, false, null, seed, Observe, director: true),
+            8 => FirstMatchFixtureVerifier.PlayIronbreak(difficulty, player, false, seed: seed, tick: Observe, director: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(mission))
+        };
+        maxGap = Math.Max(maxGap, result.tick - lastBeat);
+        Console.WriteLine(FormattableString.Invariant(
+            $"{result.outcome} at {result.tick / (double)MissionScript.Second:F1}s; longest gap {maxGap / (double)MissionScript.Second:F1}s; signature {signature}; used {string.Join(",", cast.OrderBy(id => id).Select(id => FirstMatchKits.Table.Skill(id).Name))}; triggers {string.Join(",", result.mission.fired)}"));
+    }
+
     public static void Run(string[] args)
     {
         int seeds = args.Length > 1 ? int.Parse(args[1]) : 30;

@@ -154,7 +154,7 @@ public static partial class FirstMatchFixtureVerifier
 
     // Three players with distinct command cadence, scouting, reinforcement and target selection.
     // All use production orders. Only the trigger-order cases above set positions or hit points.
-    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null)
+    public static MatchState PlayNarrows(string difficulty, int player, bool reload, Action<MatchState, string> trace, int seed = 0, Action<MatchState> tick = null, bool director = false)
     {
         var s = StartNarrows(difficulty);
         var workers = s.units.FindAll(u => u.team == 0 && u.kind == "Peasant");
@@ -185,6 +185,7 @@ public static partial class FirstMatchFixtureVerifier
             Move(hero, 18, 38);
             FirstMatchKits.TryLearn(s, 0, FirstMatchKits.LastStand, out _);
             FirstMatchKits.TryLearn(s, 0, FirstMatchKits.ShoulderCharge, out _);
+            if (director) FirstMatchKits.TryLearn(s, 0, FirstMatchKits.RallyingHorn, out _);
         }
         else Move(hero, 26, 22);
 
@@ -263,9 +264,10 @@ public static partial class FirstMatchFixtureVerifier
                             foreach (var u in army)
                                 if (u.order != "Attack" || u.work != enemy.id)
                                     FirstMatchSimulation.Issue(s, 0, u.id, "Attack", enemy.x, enemy.y, enemy.id);
-                            if (hero != null && player == 2 && Distance(hero, enemy.x, enemy.y) <= 2)
+                            if (hero != null && (player == 2 || director) && Distance(hero, enemy.x, enemy.y) <= (director ? 4 : 2))
                             {
                                 FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _);
+                                if (director) FirstMatchKits.TryCast(s, 0, hero.id, FirstMatchKits.RallyingHorn, hero.x, hero.y, out _);
                                 FirstMatchKits.TryCast(s, 0, hero.id, FirstMatchKits.ShoulderCharge, enemy.x, enemy.y, out _);
                             }
                         }
@@ -273,7 +275,11 @@ public static partial class FirstMatchFixtureVerifier
                         {
                             if (Distance(front, point.x, point.y) <= 2 && leg + 1 < route.Length) point = route[++leg];
                             if (front.order != "Advance" || front.targetX != point.x || front.targetY != point.y)
+                            {
                                 FirstMatchSimulation.IssueGroup(s, 0, army.Select(u => u.id).ToArray(), "Advance", point.x, point.y, out _);
+                                if (director && hero != null)
+                                    FirstMatchSimulation.Issue(s, 0, hero.id, "Advance", point.x, point.y, 0);
+                            }
                         }
                     }
                 }
