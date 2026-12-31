@@ -22,7 +22,6 @@ parts = [
     section("FirstMatchOnlineMenu", "    public struct OnlineMenuLayout", "        // AI-470: connection trouble.")
     + section("FirstMatchOnlineMenu", "        public static OnlineMenuLayout Compute", "        // Minutes and seconds")
     + "}",
-    section("FirstMatchTalkScenes", "    public struct DialogueLayout", "    // AI-537: which line"),
     section("FirstMatchPick", "    public enum PickKind", "    public static class FirstMatchPick")
     + "public static class FirstMatchPick {"
     + section("FirstMatchPick", "        // A title row", "\n    }\n") + "}",
