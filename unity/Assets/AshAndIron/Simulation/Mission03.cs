@@ -29,11 +29,11 @@ namespace AshAndIron.Game.Rules
             Group(place, "cart", 37, 34, Grunt, 3, 6, 10);
             Group(place, "toll", 36, 5, Grunt, 2, 4, 7);
             Group(place, "toll", 36, 5, Spearman, 1, 2, 4);
-            Group(place, "gate", 66, 28, Grunt, 4, 10, 15);
+            Group(place, "gate", 66, 28, Grunt, 4, 10, 13);
             Group(place, "gate", 66, 28, Spearman, 2, 5, 7);
-            Group(place, "pens", 74, 24, Grunt, 6, 14, 24);
-            Group(place, "guard", 79, 27, Grunt, 6, 14, 20);
-            Group(place, "guard", 79, 27, Cleaver, 1, 5, 9);
+            Group(place, "pens", 74, 24, Grunt, 6, 14, 19);
+            Group(place, "guard", 79, 27, Grunt, 6, 14, 17);
+            Group(place, "guard", 79, 27, Cleaver, 1, 5, 7);
 
             var triggers = new List<MissionTrigger>
             {
@@ -84,12 +84,12 @@ namespace AshAndIron.Game.Rules
             {
                 // Every raid is one stronger, up to three more. From minute 18 they grow again: a camp nobody commands falls.
                 int more = Math.Min(3, (minute - 4) / 2) + Math.Max(0, Math.Min(12, (minute - 16) / 2));
-                triggers.Add(RaidAt(minute, minute == 4 ? "raid1" : "raid", 2 + more, 4 + more, 6 + more));
+                triggers.Add(RaidAt(minute, minute == 4 ? "raid1" : "raid", 2 + more, 4 + more, 5 + more));
             }
 
             return new MissionDef
             {
-                id = Id, map = FirstMatchSettings.AshfordOriginal, revision = 4,
+                id = Id, map = FirstMatchSettings.AshfordOriginal, revision = 5,
                 bank0 = new[] { 275, 150, 60 }, heroLevel = new[] { 2, 1 }, heroLimit = new[] { 3, 0 }, heroMayReturn = true, defensiveWinTarget = "hall",
                 targetTicks = 10 * Minute,
                 buildings = new[] { "Town Hall", "Farm" }, units = new[] { Peasant, Footman }, research = new string[0],
