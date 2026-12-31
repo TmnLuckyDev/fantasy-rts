@@ -165,7 +165,7 @@ namespace AshAndIron.Game
         }
     }
 
-    public enum CampaignSaveState { None, Ready, Changed, Damaged }
+    public enum CampaignSaveState { None, Ready, Changed, Damaged, Unsupported }
 
     public readonly struct CampaignSaveInfo
     {
@@ -180,41 +180,72 @@ namespace AshAndIron.Game
     public static class CampaignSave
     {
         public const string ChangedReason = "This mission has changed since you saved. Start it again.",
-            GoneReason = "The saved mission is no longer in the game.", DamagedReason = "The saved mission could not be read. Start it again.";
+            GoneReason = "The saved mission is no longer in the game.", DamagedReason = "The saved mission could not be read. Start it again.",
+            NewReason = "The mission save is from a newer game version. Update the game to resume.",
+            OldReason = "The mission save is from an older game version. Start the mission again.";
 
         public static string PathFor(string skirmishPath) => skirmishPath + MatchSaveStore.MissionSuffix;
         public static void Write(string skirmishPath, MatchState state, Action beforeFlush = null) => MatchSaveStore.Save(PathFor(skirmishPath), state, beforeFlush);
 
-        // A saved victory can resume at the result when its campaign record write failed.
-        public static CampaignSaveInfo Read(string skirmishPath)
+        public static CampaignSaveInfo Read(string skirmishPath) => ReadSlot(PathFor(skirmishPath), out _, out _);
+
+        static CampaignSaveInfo ReadSlot(string path, out MatchState state, out bool recovered)
         {
-            var path = PathFor(skirmishPath);
+            state = null; recovered = false;
             if (!MatchSaveStore.HasAny(path)) return new CampaignSaveInfo(CampaignSaveState.None);
-            var current = Inspect(MatchSaveStore.Stored(path, false));
+            var current = Inspect(MatchSaveStore.Stored(path, false), out state);
             if (current.State != CampaignSaveState.Damaged) return current;
-            var previous = Inspect(MatchSaveStore.Stored(path, true)); // MatchSaveStore.TryLoad falls back to it
-            return previous.State == CampaignSaveState.Ready ? previous : current;
+            var previous = Inspect(MatchSaveStore.Stored(path, true), out var backup);
+            if (previous.State == CampaignSaveState.Damaged ||
+                (current.MissionId.Length != 0 && current.MissionId != previous.MissionId)) return current;
+            recovered = true;
+            state = backup;
+            return previous;
         }
 
-        static CampaignSaveInfo Inspect(string text)
+        static CampaignSaveInfo Inspect(string text, out MatchState state)
         {
+            state = null;
             var damaged = new CampaignSaveInfo(CampaignSaveState.Damaged, "", DamagedReason);
             try
             {
                 var s = string.IsNullOrEmpty(text) ? null : MatchSaveStore.Parse(text);
-                if (s == null || !FirstMatchMissions.Is(s)) return damaged;
+                if (string.IsNullOrEmpty(s?.mission?.id)) return damaged;
                 var id = s.mission.id;
-                if (!FirstMatchMissions.Fits(s.mission)) return new CampaignSaveInfo(CampaignSaveState.Changed, id, FirstMatchMissions.Get(id) == null ? GoneReason : ChangedReason);
+                damaged = new CampaignSaveInfo(CampaignSaveState.Damaged, id, DamagedReason);
+                if (s.revision > MatchSaveStore.Revision || s.mission.version > FirstMatchMissions.Version)
+                    return new CampaignSaveInfo(CampaignSaveState.Unsupported, id, NewReason);
+                if (s.revision < MatchSaveStore.Revision || s.mission.version < FirstMatchMissions.Version)
+                    return new CampaignSaveInfo(CampaignSaveState.Unsupported, id, OldReason);
+                var definition = FirstMatchMissions.Get(id);
+                if (definition == null) return new CampaignSaveInfo(CampaignSaveState.Changed, id, GoneReason);
+                if (s.mission.revision != definition.revision)
+                    return new CampaignSaveInfo(CampaignSaveState.Changed, id, ChangedReason);
                 if (!MatchSaveStore.IsValid(s)) return damaged;
-                return s.outcome == "Defeat" ? new CampaignSaveInfo(CampaignSaveState.None, id) : new CampaignSaveInfo(CampaignSaveState.Ready, id);
+                state = s;
+                return new CampaignSaveInfo(CampaignSaveState.Ready, id);
             }
             catch { return damaged; }
         }
 
-        public static bool TryLoad(string skirmishPath, out MatchState state, out CampaignSaveInfo info)
+        public static bool TryLoad(string skirmishPath, out MatchState state, out CampaignSaveInfo info, string expectedMissionId = null)
         {
-            state = null; info = Read(skirmishPath);
-            return info.CanResume && MatchSaveStore.TryLoad(PathFor(skirmishPath), out state, out _);
+            state = null;
+            var path = PathFor(skirmishPath);
+            info = ReadSlot(path, out var loaded, out bool recovered);
+            if (!info.CanResume) return false;
+            if (expectedMissionId != null && info.MissionId != expectedMissionId)
+            {
+                info = new CampaignSaveInfo(CampaignSaveState.Damaged, info.MissionId, "The save belongs to a different mission.");
+                return false;
+            }
+            if (!recovered || MatchSaveStore.TryLoad(path, out loaded, out _, restorePrevious: true, missionId: info.MissionId))
+            {
+                state = loaded;
+                return true;
+            }
+            info = new CampaignSaveInfo(CampaignSaveState.Damaged, info.MissionId, DamagedReason);
+            return false;
         }
 
         // Before a mission starts (so no other mission's older generation stays) and after it ends.

@@ -257,7 +257,7 @@ namespace AshAndIron.Game
         public static int CampaignIndex(string id) => Array.FindIndex(CampaignPageText.Missions, m => m.Id == id);
         public static bool CampaignBuilt(int i) => i >= 0 && i < CampaignPageText.Missions.Length && FirstMatchMissions.Get(CampaignPageText.Missions[i].Id) != null;
         public bool CampaignOpen(int i) => CampaignBuilt(i) && FirstMatchCampaign.Unlocked(CampaignProgress, CampaignPageText.Missions[i].Id, CampaignMissions());
-        bool CampaignSaveLost => CampaignSaved.State == CampaignSaveState.Changed || CampaignSaved.State == CampaignSaveState.Damaged;
+        bool CampaignSaveLost => CampaignSaved.Reason.Length > 0;
 
         // The mission the page points at: the first open one without a star, else the last one that exists.
         public int CampaignNext
@@ -363,37 +363,38 @@ namespace AshAndIron.Game
         public bool ResumeMission(float now)
         {
             if (CampaignPage == CampaignPageKind.None || campaignLaunch == null || !Accept(now)) return false;
-            if (!CampaignSave.TryLoad(campaignPath, out var s, out var info)) { campaignStale = true; Toast(info.Reason.Length > 0 ? info.Reason : "There is no saved mission."); return false; }
+            var expected = CampaignPage == CampaignPageKind.Brief ? CampaignPageText.Missions[CampaignPick].Id : CampaignSaved.MissionId;
+            if (!CampaignSave.TryLoad(campaignPath, out var s, out var info, expected)) { campaignStale = true; Toast(info.Reason.Length > 0 ? info.Reason : "There is no saved mission."); return false; }
             Debug.Log("AI524_MISSION action=resume id=" + s.mission.id + " tick=" + s.tick);
             EnterMission(s, true); return true;
         }
 
         void EnterMission(MatchState s, bool resumed)
         {
-            SetupVisible = false; CampaignPage = CampaignPageKind.None; campaignStale = true; campaignEnded = null; ToastText = "";
+            SetupVisible = false; CampaignPage = CampaignPageKind.None; campaignStale = true; campaignEnded = null; campaignAcknowledged = false; ToastText = "";
             DismissPracticeOffer();
             campaignLaunch(s, resumed);
         }
 
-        // Every autosave of a mission comes here: its own slot while it runs, the progress record once it has ended.
+        // Keep the result and closing talk resumable until the player leaves the result screen.
         public void CampaignAutosave(MatchState s)
         {
+            if (campaignAcknowledged) return;
+            if (campaignPath != null) { CampaignSave.Write(campaignPath, s); campaignStale = true; }
             if (s.outcome.Length > 0) CampaignFinished(s);
-            else if (campaignPath != null) { CampaignSave.Write(campaignPath, s); campaignStale = true; }
         }
 
         MatchState campaignPendingVictory;
-        bool campaignPendingSaved;
+        bool campaignAcknowledged;
         float campaignRetryAt;
 
-        // Only discard the recoverable mission after its win is durable.
+        // The progress record can retry independently of the resumable result.
         public void CampaignFinished(MatchState s)
         {
             if (!FirstMatchMissions.Is(s) || s.outcome.Length == 0 || ReferenceEquals(campaignEnded, s)) return;
             if (!ReferenceEquals(campaignPendingVictory, s))
             {
                 campaignPendingVictory = s;
-                campaignPendingSaved = false;
                 campaignRetryAt = 0;
             }
             if (Time.unscaledTime < campaignRetryAt) return;
@@ -401,16 +402,10 @@ namespace AshAndIron.Game
             CampaignEarned = FirstMatchCampaign.Record(record, s, CampaignMissions());
             if (CampaignEarned > 0 && !FirstMatchCampaign.Save(store, record))
             {
-                if (!campaignPendingSaved && campaignPath != null)
-                {
-                    try { CampaignSave.Write(campaignPath, s); campaignPendingSaved = true; }
-                    catch (Exception e) { Debug.LogWarning("Could not save the campaign result: " + e.Message); }
-                }
                 campaignStale = true;
                 campaignRetryAt = Time.unscaledTime + 2f;
                 return;
             }
-            if (campaignPath != null) CampaignSave.Clear(campaignPath);
             campaignEnded = s;
             campaignPendingVictory = null;
             campaignStale = true;
@@ -430,18 +425,31 @@ namespace AshAndIron.Game
         {
             if (!CampaignEndVisible) return false;
             int i = CampaignAfter(getState()); if (i < 0 || !Accept(now)) return false;
+            if (!AcknowledgeCampaignResult()) return false;
             Show(); CampaignPick = i; CampaignPage = CampaignPageKind.Brief; return true; // its briefing first
         }
         public bool TryMissionAgain(float now)
         {
             if (!CampaignEndVisible || !Accept(now)) return false;
             int i = CampaignIndex(getState().mission.id);
-            return i >= 0 && LaunchMission(i);
+            return i >= 0 && AcknowledgeCampaignResult() && LaunchMission(i);
         }
         public bool ToCampaign(float now)
         {
             if (!CampaignEndVisible || !Accept(now)) return false;
+            if (!AcknowledgeCampaignResult()) return false;
             Show(); return true; // Show() lands on the campaign page after a mission
+        }
+
+        bool AcknowledgeCampaignResult()
+        {
+            var s = getState();
+            CampaignFinished(s);
+            if (!ReferenceEquals(campaignEnded, s)) return false;
+            if (campaignPath != null) CampaignSave.Clear(campaignPath);
+            campaignAcknowledged = true;
+            campaignStale = true;
+            return true;
         }
 
         // What the menu should have ready for a start from this page.

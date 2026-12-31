@@ -71,11 +71,12 @@ public static partial class FirstMatchFixtureVerifier
         FirstMatchTalkScenes.Shared.Skip(Time.unscaledTime - 1f);
         True(flow.CampaignEndVisible && !flow.ResultVisible && flow.Blocking, "page: its own end screen, no skirmish result or medals");
         Equal(3, flow.CampaignEarned, "page: three stars");
-        Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "page: the slot is empty after the end");
+        True(CampaignSave.TryLoad(path, out var result, out _) && result.outcome == "Victory", "page: the result remains resumable");
         var text = store.Get(FirstMatchCampaign.Key, ""); flow.CampaignFinished(current);
         Equal(text, store.Get(FirstMatchCampaign.Key, ""), "page: recorded once");
         True(flow.NextMission(now += 1) && flow.CampaignPage == CampaignPageKind.Brief && flow.CampaignPick == 1 && flow.CampaignOpen(1), "page: next mission is unlocked");
 
+        Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "page: acknowledging the result clears the slot");
         True(flow.StartMission(now += 1), "page: the second starts");
         Equal(MatchSetup.Hard, current.seats.difficulty, "page: mission 2 keeps the chosen difficulty");
         current.outcome = "Defeat"; flow.CampaignAutosave(current);

@@ -183,7 +183,8 @@ namespace AshAndIron.Game.Rules
         public List<MissionUnit> tagged = new List<MissionUnit>(); // tagged, ordered and hero units; kept after death
         public List<string> opened = new List<string>();
         public List<int> said = new List<int>(); // dialogue lines and talk scenes in order: trigger * FirstMatchMissions.ActionStride + action
-        public int dialogueRead;           // first unread line in said, saved for the campaign HUD
+        public int sceneCursor, sceneLine, scenePage; // queue index plus one (zero in older saves), and first unread scene line
+        public int dialogueRead, dialoguePage;           // first unread line in said, saved for the campaign HUD
         public int[] props = new int[0];         // AI-537: by area: MissionPropState
         public List<string> lostEnemyBuildings = new List<string>();
     }
