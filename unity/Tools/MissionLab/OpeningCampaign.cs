@@ -75,7 +75,9 @@ static class OpeningCampaign
         int seeds = args.Length > 1 ? int.Parse(args[1]) : 30;
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
         string selected = args.Length > 2 ? args[2] : null;
-        bool trace = args.Length > 3 && args[3] == "--director-trace";
+        bool trace = args.Contains("--director-trace");
+        string playerFilter = args.FirstOrDefault(arg => arg.StartsWith("--player=", StringComparison.Ordinal));
+        int? selectedPlayer = playerFilter == null ? null : int.Parse(playerFilter.Substring("--player=".Length));
         var ids = middle ? new[] { Mission04.Def.id, Mission05.Def.id, Mission06.Id }
             : new[] { Mission01.Def.id, Mission02.Def.id, Mission03.Id };
         foreach (string id in ids)
@@ -87,6 +89,7 @@ static class OpeningCampaign
                 for (int player = 0; player < 3; player++)
                 for (int seed = 1; seed <= seeds; seed++)
                 {
+                    if (selectedPlayer.HasValue && selectedPlayer.Value != player) continue;
                     var director = new Director(trace);
                     if (trace) Console.Error.WriteLine($"{id} {difficulty} player {player} seed {seed}");
                     if (middle)

@@ -25,6 +25,7 @@ namespace AshAndIron.Game
             if (!InMission || gameCamera == null) return;
             var d = FirstMatchMissions.Of(state);
             if (d == null) return;
+            presentation?.SetCampaignGroundTint(state);
             if (findsMatch == null)
             {
                 findsMatch = state;
@@ -37,9 +38,21 @@ namespace AshAndIron.Game
                 var area = d.areas[f.area];
                 int now = f.area < state.mission.props.Length ? state.mission.props[f.area] : 0;
                 if (now == (int)MissionPropState.Lit && Scenes.BeforePropLight(state, area.name)) now = (int)MissionPropState.Closed;
-                if (f.root == null || f.state != now) BuildFind(f, area, (MissionPropState)now);
+                // The scripted discoveries can be scouted before the story puts
+                // their props on the board. Leave them absent until that beat.
+                bool hidden = d == Mission04.Def && area.name == "wagon" && !Mission04.WagonArrived(state)
+                    || d == Mission05.Def && area.name == "chest" && !Mission05.ChestFound(state);
+                if (hidden)
+                {
+                    if (f.root != null) f.root.SetActive(false);
+                    continue;
+                }
                 bool explored = f.cell >= 0 && f.cell < state.humanVisibility.Length && state.humanVisibility[f.cell] > 0;
+                bool opened = explored && f.root != null && f.root.activeSelf && f.state != now &&
+                    now == (int)MissionPropState.Open && (d == Mission04.Def || d == Mission05.Def || d == Mission06.Def);
+                if (f.root == null || f.state != now) BuildFind(f, area, (MissionPropState)now);
                 f.root.SetActive(explored);
+                if (opened) PlayWorld(SoundCue.Place, area.CentreX, area.CentreY);
                 if (!explored) continue;
                 float beat = FirstMatchComfort.Calm ? 0f : Mathf.Sin(Time.unscaledTime * 3f);
                 if (f.mark != null) f.mark.transform.localPosition = new Vector3(0, 0, 0) + gameCamera.transform.up * (1.25f + .07f * beat);

@@ -1,6 +1,7 @@
-﻿#if MISSION_FIXTURE
+#if MISSION_FIXTURE
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
 using static AshAndIron.Game.Rules.FirstMatchRaces;
@@ -17,6 +18,11 @@ static class MiddleCampaign
             FirstMatchFixtureVerifier.PlayMission06(difficulty, player, seed - 1, reload: false, each: observe);
             return;
         }
+        if (id == Mission05.Def.id && player == 0)
+        {
+            FirstMatchFixtureVerifier.PlayEmptyCamp(difficulty, seed - 1, each: observe, useSkills: false);
+            return;
+        }
         var state = FirstMatchSimulation.NewMission(id, difficulty: difficulty);
         var defender = new FirstMatchFixtureVerifier.Mission04Player(new[] { "new", "average", "good" }[player], seed);
         var expedition = new Expedition(player, seed);
@@ -28,6 +34,46 @@ static class MiddleCampaign
             FirstMatchSimulation.Step(state);
             observe(state);
         }
+    }
+
+    public static void Rehearse()
+    {
+        Exercise(Mission04.Def.id, FirstMatchKits.ShoulderCharge, FirstMatchKits.RallyingHorn);
+        Exercise(Mission04.Def.id, FirstMatchKits.Brace);
+        Exercise(Mission05.Def.id, FirstMatchKits.ShoulderCharge, FirstMatchKits.RallyingHorn, FirstMatchKits.BannerPlant);
+        Exercise(Mission06.Id, FirstMatchKits.Quickdraw, FirstMatchKits.CaltropLine, FirstMatchKits.MarkedQuarry);
+    }
+
+    static void Exercise(string id, params int[] skills)
+    {
+        var casts = new HashSet<int>();
+        bool signature = false;
+        Play(id, MatchSetup.Normal, 2, 1, s =>
+        {
+            if (s.outcome.Length > 0) return;
+            var hero = s.units.Find(u => u.team == 0 && u.hp > 0 && IsHero(u.kind));
+            if (hero == null) return;
+            foreach (int skill in skills) FirstMatchKits.TryLearn(s, 0, skill, out _);
+            var foe = s.units.Find(u => u.team == 1 && u.hp > 0 && Math.Abs(u.x - hero.x) <= 3 &&
+                Math.Abs(u.y - hero.y) <= 3 && FirstMatchTerrain.Fog(s, u.x, u.y) == 2);
+            if (foe != null)
+            {
+                if (!signature) signature = FirstMatchHeroes.TryCast(s, 0, hero.id, hero.x, hero.y, out _) == "";
+                foreach (int skill in skills.Where(skill => !casts.Contains(skill)))
+                {
+                    bool aimed = skill == FirstMatchKits.ShoulderCharge || skill == FirstMatchKits.MarkedQuarry ||
+                        skill == FirstMatchKits.CaltropLine;
+                    if (FirstMatchKits.TryCast(s, 0, hero.id, skill, aimed ? foe.x : hero.x, aimed ? foe.y : hero.y, out _) == "")
+                        casts.Add(skill);
+                }
+            }
+            signature |= FirstMatchHeroes.CooldownLeft(s, 0) > 0;
+            foreach (int skill in skills)
+                if (FirstMatchKits.CooldownLeft(s, 0, skill) > 0) casts.Add(skill);
+        });
+        if (!signature || casts.Count != skills.Length)
+            throw new InvalidOperationException($"{id} rehearsal cast {string.Join(",", casts)} of {string.Join(",", skills)}");
+        Console.WriteLine($"{id} signature and {string.Join(", ", skills.Select(skill => FirstMatchKits.Table.Skill(skill).Name))}");
     }
 
     sealed class Expedition

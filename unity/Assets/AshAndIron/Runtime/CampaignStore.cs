@@ -17,9 +17,12 @@ namespace AshAndIron.Game
     public sealed class CampaignMissionRecord
     {
         public string id;
+        public OrcCageChoice orcCages; // the latest completed Under the Hill route
         public int stars;                                  // 1..3, best kept
         public CampaignHero[] heroes = new CampaignHero[0]; // at the end of the won mission: [0] Vanguard, [1] Pathfinder
     }
+
+    public enum OrcCageChoice { Unknown, LeftClosed, Opened }
 
     [Serializable]
     public sealed class CampaignRecord
@@ -82,6 +85,9 @@ namespace AshAndIron.Game
             var entry = r.Of(id);
             if (entry == null) r.missions.Add(entry = new CampaignMissionRecord { id = id });
             entry.stars = Math.Max(entry.stars, stars);
+            if (id == Mission06.Id)
+                entry.orcCages = s.mission.goals[Mission06.OrcCagesGoal] == (int)MissionGoalState.Done
+                    ? OrcCageChoice.Opened : OrcCageChoice.LeftClosed;
             entry.heroes = Pair(entry.heroes);
             var kit = s.kits != null && s.kits.version != 0 ? FirstMatchKits.Table.Hero(s.kits.hero[0]) : null;
             for (int slot = 0; slot < 2; slot++)
@@ -109,6 +115,17 @@ namespace AshAndIron.Game
                 entry.heroes[slot] = end;
             }
             return stars;
+        }
+
+        public static string[] BriefMemory(CampaignRecord r, string id)
+        {
+            if (id != Mission07.Def.id) return null;
+            switch (r.Of(Mission06.Id)?.orcCages)
+            {
+                case OrcCageChoice.Opened: return new[] { "Gorak", "I remember who opened the cage." };
+                case OrcCageChoice.LeftClosed: return new[] { "Aldren", "The orcs' cage is still locked in my head." };
+                default: return null;
+            }
         }
 
         public static string Next(CampaignRecord r, IReadOnlyList<MissionDef> missions = null)

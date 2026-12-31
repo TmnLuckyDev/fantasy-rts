@@ -7,6 +7,8 @@ namespace AshAndIron.Game.Rules
     {
         public const string Id = "c1-06";
         const string Aldren = "aldren", Villagers = "villagers", Exit = "exit";
+        const int HobFreed = 19;
+        public const int OrcCagesGoal = 2;
         const int NormalWatch = 1, HardWatch = 2, TamLost = 3, HardLoss = 7, NormalLoss = 8, EasyLoss = 9,
             CellsClear = 17, AldrenFreed = 18, StrongroomClear = 20, RockClear = 22, VillagersFreed = 23,
             CagesClear = 27, CagesOpened = 29, AldrenOut = 30, Escaped = 31, CaptainClear = 32,
@@ -26,7 +28,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = Id, map = "c1-delve", race1 = MatchSetup.Human,
+            id = Id, revision = 2, map = "c1-delve", race1 = MatchSetup.Human,
             heroLevel = new[] { 1, 3 }, heroLimit = new[] { 0, 4 },
             targetTicks = 9 * 60 * Second, easyHealth = 45,
             skills = new[] { "caltrop-line", "quickdraw", "marked-quarry" },
@@ -46,8 +48,8 @@ namespace AshAndIron.Game.Rules
                 Guard(Footman, 37, 27, "strongroom", health: 80), Guard(Archer, 40, 28, "strongroom"),
                 Guard(Footman, 24, 14, "rock", health: 100), Guard(Pikeman, 27, 15, "rock", MatchSetup.Normal),
                 Guard(Archer, 29, 14, "rock", MatchSetup.Hard),
-                Guard(Footman, 31, 5, "drain", health: 110), Guard(Archer, 33, 5, "drain", MatchSetup.Normal),
-                Guard(Pikeman, 31, 6, "drain", MatchSetup.Hard),
+                Guard(Footman, 31, 5, "drain", health: 110), Guard(Archer, 17, 4, "exit-watch", MatchSetup.Normal),
+                Guard(Pikeman, 16, 5, "exit-watch", MatchSetup.Hard),
                 Guard(Footman, 12, 4, "exit-watch", health: 90), Guard(Archer, 15, 4, "exit-watch"),
                 Guard(Crossbowman, 13, 5, "exit-watch", MatchSetup.Hard, health: 100),
                 Guard(Footman, 47, 16, "cages", health: 90), Guard(Archer, 50, 16, "cages"),
@@ -74,7 +76,9 @@ namespace AshAndIron.Game.Rules
             },
             triggers = new[]
             {
-                On(Time(0), Show(0), Talk(Tell("Nera", "He's down there. So is Tam.", Hero))),
+                On(Time(0), Show(0), Talk(
+                    Tell("Nera", "Corven's cart came to this mine.", Hero),
+                    Tell("Nera", "Aldren's down there. So is Tam."))),
                 // The initial posts mark difficulty before either guard can move.
                 On(Reach("normal-post", "normal-watch", team: 1)),
                 On(Reach("hard-post", "hard-watch", team: 1)),
@@ -95,7 +99,7 @@ namespace AshAndIron.Game.Rules
                 On(Dead("prison")),
                 After(CellsClear, Reach("aldren-door", Hero), SetProp("aldren-door", MissionPropState.Open),
                     Spawn(0, Aldren, 5, 26, MissionOrder.Hold, null, Peasant).Named("Aldren", health: 220, portrait: AldrenTheWarden),
-                    Done(0), Show(1), Reveal("rock"), Heal("cells"),
+                    Done(0), Show(1), Reveal("rock"), Heal("cells"), LevelUp(3),
                     Talk(Tell("Aldren", "You broke the law to get me out.", Aldren),
                          Tell("Nera", "Your law. I never liked it.", Hero))),
                 After(CellsClear, Reach("hob-door", Hero), SetProp("hob-door", MissionPropState.Open),
@@ -121,7 +125,7 @@ namespace AshAndIron.Game.Rules
                     Chase("drain-watch", 23, 4, Exit, Footman, Archer).From(MatchSetup.Hard)),
                 On(Dead("cages")),
                 On(Reach("cages", Hero), Show(2), Say("Gorak", "Open it, and I will remember.")),
-                After(CagesClear, Reach("orc-door", Hero), Done(2), SetProp("orc-door", MissionPropState.Open),
+                After(CagesClear, Reach("orc-door", Hero), Done(OrcCagesGoal), SetProp("orc-door", MissionPropState.Open),
                     Chase("captain", 46, 11, "fork", Footman).Named("Captain Venn", 210),
                     Chase("captain", 47, 12, "fork", Archer),
                     Chase("captain", 46, 12, "fork", Pikeman).From(MatchSetup.Normal)),
@@ -131,15 +135,18 @@ namespace AshAndIron.Game.Rules
                 After(Escaped, Dead("exit-watch")),
                 After(CaptainClear, Dead("exit-watch")),
                 After(ReadyAtTunnel, Reach(Exit, Hero), Done(1),
-                    ClosingTalk(Tell("Tam", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
+                    ClosingTalk(Tell("Aldren", "The mine's behind us. The work isn't.", Aldren),
+                        Tell("Tam", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
                     .Unless(CagesOpened, TamLost),
                 After(ReadyAtTunnel, Reach(Exit, Hero), Done(1),
-                    ClosingTalk(Tell("Nera", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
+                    ClosingTalk(Tell("Aldren", "The mine's behind us. The work isn't.", Aldren),
+                        Tell("Nera", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
                     .Unless(CagesOpened),
                 After(ReadyWithCages, Reach(Exit, Hero), Done(1),
                     Farewell("Tam"), Win()).Unless(TamLost),
                 After(ReadyWithCages, Reach(Exit, Hero), Done(1),
                     Farewell("Nera"), Win()),
+                After(HobFreed, Reach("drain", "hob"), Say("Hob", "First a cell. Now a drain. Fine posting.")),
             }
         };
     }

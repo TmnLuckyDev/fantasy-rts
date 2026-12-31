@@ -27,7 +27,7 @@ namespace AshAndIron.Game
         Renderer fogRenderer;
         Mesh groundMesh, fogMesh; // AI-513
         MeshRenderer campaignGroundTint;
-        string groundTintMission;
+        Color32 groundTint;
         static readonly Sprite[] commandGlyphs = new Sprite[(int)MarkerKind.Cast + 1];
         SpriteRenderer orderMarker;
         float orderMarkerUntil, markerStart, markerBase;
@@ -116,7 +116,7 @@ namespace AshAndIron.Game
         {
             var terrain = mapId == null || mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
             ClearCampaignGroundTint();
-            groundTintMission = null;
+            groundTint = default;
             if (worldRoot != null) { FirstMatchGroundDetail.Free(worldRoot); Kill(worldRoot); }
             if (fogTexture != null) Kill(fogTexture);
             if (fogMaterial != null) Kill(fogMaterial);
@@ -170,10 +170,10 @@ namespace AshAndIron.Game
         // and under fog (2995), props and sprites. The built-in white texture adds no allocation.
         public void SetCampaignGroundTint(MatchState state)
         {
-            var missionId = FirstMatchMissions.Is(state) ? state.mission.id : null;
-            if (groundTintMission == missionId || fogRenderer == null) return;
-            groundTintMission = missionId;
-            var tint = CampaignPageText.GroundTint(missionId);
+            if (fogRenderer == null) return;
+            var tint = CampaignPageText.SceneTint(state);
+            if (groundTint.Equals(tint)) return;
+            groundTint = tint;
             if (tint.a == 0) { ClearCampaignGroundTint(); return; }
 
             if (campaignGroundTint == null)

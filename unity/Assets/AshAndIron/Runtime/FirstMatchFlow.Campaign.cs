@@ -50,6 +50,15 @@ namespace AshAndIron.Game
             return default;
         }
 
+        public static Color32 SceneTint(MatchState state)
+        {
+            if (!FirstMatchMissions.Is(state)) return default;
+            string id = state.mission.id;
+            if (id == Mission04.Def.id && state.tick >= Mission04.DawnTick) return Morning;
+            if (id == Mission05.Def.id && Mission05.ArrestUnderway(state)) return Evening;
+            return GroundTint(id);
+        }
+
         // The speakers who have hero art; everyone else gets an emblem with their initial.
         public static bool HeroArt(string speaker, out string race, out string kind)
         {
@@ -697,7 +706,10 @@ namespace AshAndIron.Game
             var m = CampaignPageText.Missions[CampaignPick]; var d = FirstMatchMissions.Get(m.Id);
             if (d == null) { CampaignPage = CampaignPageKind.List; return; }
             bool resume = CampaignCanResume(CampaignPick);
-            var lines = CampaignPageText.BriefLines(d); var goals = CampaignPageText.BriefGoals(d);
+            var lines = CampaignPageText.BriefLines(d);
+            var memory = FirstMatchCampaign.BriefMemory(campaignRecord, d.id);
+            if (memory != null) lines.Add(memory);
+            var goals = CampaignPageText.BriefGoals(d);
             var hero = FirstMatchMissions.Hero(d); var note = CampaignNote(CampaignPick);
             int choices = FirstMatchMissions.KitChoices(m.Id).Length;
             var l = CampaignLayouts.Brief(h, lines.Count, goals.Count, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0); float u = 1f / CampaignLayouts.Css(h);

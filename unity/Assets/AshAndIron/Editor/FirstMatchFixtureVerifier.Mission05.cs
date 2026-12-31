@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using System.Linq;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
 using static AshAndIron.Game.Rules.FirstMatchRaces;
@@ -59,7 +60,7 @@ public static partial class FirstMatchFixtureVerifier
                 resumed = ReloadMission05(resumed);
                 Equal(MatchHash.Compute(s), MatchHash.Compute(resumed), "same chest after a mid-arrest save");
 
-                int arrestTicks = 9 * Second - (!spare && (mask & 8) != 0 ? 1 : 0);
+                int arrestTicks = Mission05.ArrestArrivalTicks - (!spare && (mask & 8) != 0 ? 1 : 0);
                 MissionSteps(s, arrestTicks);
                 MissionSteps(resumed, arrestTicks);
                 int ridersMoved = 0;
@@ -70,11 +71,10 @@ public static partial class FirstMatchFixtureVerifier
                     if (rider != null && rider.x > tag.ax + 2) ridersMoved++;
                 }
                 Equal(4, ridersMoved, "all four arresting Knights move up from behind");
-                Equal("Put it down, Hob. All of you.", FirstMatchMissions.Line(s, FirstMatchMissions.LineCount(s) - 1).Text,
+                int closing = FirstMatchMissions.LineCount(s) - 1;
+                Equal("Put it down, Hob. All of you.", FirstMatchMissions.SceneAt(s, closing)?.Last().text,
                     "the last arrest line precedes victory");
-                Equal("", s.outcome, "closing dialogue has time before the outcome");
-                MissionSteps(s, 28 * Second);
-                MissionSteps(resumed, 28 * Second);
+                True(FirstMatchMissions.SceneKeepsCamera(s, closing), "the arrest holds its framing");
                 Equal("Victory", s.outcome, "Aldren reading the chest leads to victory");
                 Equal(MatchHash.Compute(s), MatchHash.Compute(resumed), "loaded and uninterrupted victory match");
                 Equal(spare ? MissionGoalState.Done : MissionGoalState.Failed, (MissionGoalState)s.mission.goals[2], "workers' fate");
@@ -89,7 +89,7 @@ public static partial class FirstMatchFixtureVerifier
             MissionKill(together, "hall");
             FirstMatchSimulation.Step(together);
             Equal(4, Riders05(together), "standing at the chest when the hall falls works");
-            MissionSteps(together, 37 * Second - 1);
+            MissionSteps(together, Mission05.ArrestArrivalTicks - 1);
             MissionKill(together, "home");
             FirstMatchSimulation.Step(together);
             Equal("Defeat", together.outcome, "Town Hall loss wins precedence on the last tick");
@@ -107,7 +107,7 @@ public static partial class FirstMatchFixtureVerifier
             True(MissionHero(replacement)?.hp > 0, "Aldren returns");
             DownMission05(replacement, "hall");
             VisitMission05(replacement, "chest");
-            MissionSteps(replacement, 37 * Second);
+            MissionSteps(replacement, Mission05.ArrestArrivalTicks);
             Equal("Victory", replacement.outcome, "the returned hero can finish the mission");
         }
         keys.Append(" mission05=1");
