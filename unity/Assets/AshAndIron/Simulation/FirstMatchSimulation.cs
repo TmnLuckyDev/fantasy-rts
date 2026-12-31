@@ -324,7 +324,7 @@ namespace AshAndIron.Game.Rules
             {
                 if (e.hp <= 0) continue;
                 bool structure = IsHeadquarters(e) || list == s.buildings;
-                if (!structure && e.team == team && e.x == x && e.y == y && IsWorker(e)) continue;
+                if (!structure && !FirstMatchWalls.IsWall(kind) && e.team == team && e.x == x && e.y == y && IsWorker(e)) continue;
                 int need = structure ? radius + BuildRadius(e.kind) : radius + UnitRadius + 2;
                 if ((long)((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y)) * 1024 >= (long)need * need) continue;
                 int fog = FirstMatchTerrain.Fog(s, team, e.x, e.y);
@@ -1215,7 +1215,8 @@ namespace AshAndIron.Game.Rules
         // search, so each forced step reduces the hop count to the outside, even in a dense block.
         static Cell ExitStep(MatchState s, MatchUnit u)
         {
-            bool Open(int x, int y) => FirstMatchTerrain.IsPassable(s, x, y) && !StructureAt(s, x, y, 1 - u.team);
+            var route = FirstMatchWalls.View(s, u.team, true);
+            bool Open(int x, int y) => (route?.IsPassable(x, y) ?? FirstMatchTerrain.IsPassable(s, x, y)) && !StructureAt(s, x, y, 1 - u.team);
             int dir = u.team == 0 ? 1 : -1, vertical = FirstMatchTerrain.Of(s) == null ? 1 : dir;
             var start = new Cell(u.x, u.y);
             Cell fallback = start;
