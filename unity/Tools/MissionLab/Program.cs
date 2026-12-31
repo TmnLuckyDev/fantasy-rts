@@ -35,6 +35,8 @@ static partial class Program
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
         else if (args.Length > 0 && args[0] == "--opening-fixtures") FirstMatchFixtureVerifier.RunOpeningFixtures();
+        else if (args.Length == 1 && args[0] == "--middle-fixtures") FirstMatchFixtureVerifier.RunMiddleFixtures();
+        else if (args.Length > 0 && args[0] == "--middle-campaign") OpeningCampaign.Run(args, middle: true);
         else if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
         else if (args.Length > 0 && args[0] == "--mission-six") FirstMatchFixtureVerifier.RunMissionSix(args);
@@ -102,6 +104,15 @@ public static partial class FirstMatchFixtureVerifier
         VerifyMission01(keys);
         VerifyMission02(keys);
         VerifyMission03(keys);
+        Console.WriteLine("MISSION_OK" + keys);
+    }
+
+    public static void RunMiddleFixtures()
+    {
+        var keys = new StringBuilder();
+        VerifyMission04(keys);
+        VerifyMission05(keys);
+        VerifyMission06(keys);
         Console.WriteLine("MISSION_OK" + keys);
     }
 

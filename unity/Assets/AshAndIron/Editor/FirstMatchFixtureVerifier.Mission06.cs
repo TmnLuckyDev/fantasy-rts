@@ -137,7 +137,7 @@ public static partial class FirstMatchFixtureVerifier
 
     // Public simulation commands only. Route knowledge substitutes for reading the map.
     public static (MatchState state, int heroPercent, int soldiersLost, int villagersLost) PlayMission06(
-        string difficulty, int player, int variant, bool reload)
+        string difficulty, int player, int variant, bool reload, Action<MatchState> each = null)
     {
         var s = FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty);
         var route = new System.Collections.Generic.List<(int x, int y, int goal)>
@@ -161,6 +161,7 @@ public static partial class FirstMatchFixtureVerifier
         int cadence = (player == 0 ? 31 : player == 1 ? 23 : 15) + variant % 7;
         int next = cadence, resumeAt = -1;
         bool resumed = false;
+        each?.Invoke(s);
         while (s.outcome == "" && s.tick < 12 * 60 * Second)
         {
             if (reload && !resumed && resumeAt >= 0 && s.tick >= resumeAt)
@@ -174,7 +175,7 @@ public static partial class FirstMatchFixtureVerifier
 
             if (s.tick >= next)
             {
-                next = s.tick + cadence;
+                next = s.tick + cadence + (variant < 7 ? 0 : (variant / 7 + s.tick / Second) % 4);
                 var hero = MissionHero(s);
                 var soldiers = s.units.Where(u => u.team == 0 && u.hp > 0 && IsCombat(u.kind)).ToArray();
                 var escorts = s.units.Where(u => u.team == 0 && u.hp > 0 && u.kind == Peasant).ToArray();
@@ -243,6 +244,7 @@ public static partial class FirstMatchFixtureVerifier
             }
 
             FirstMatchSimulation.Step(s);
+            each?.Invoke(s);
         }
 
         var nera = MissionHero(s);
