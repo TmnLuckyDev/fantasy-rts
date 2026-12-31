@@ -125,7 +125,7 @@ namespace AshAndIron.Game.Rules
                 On(Time(433 * Second), Say("Nera", "So much for the dry bench.")),
                 On(Time(469 * Second), Say("Nera", "Oda could name every stone by its bad side.")),
                 On(Time(505 * Second), Say("Nera", "The Crown must have better roads than this.")),
-                On(Time(575 * Second), Say("Nera", "I can see the road. It's empty both ways.")),
+                On(Time(575 * Second), Say("Nera", "No riders on the Crown road.")),
             },
         };
     }

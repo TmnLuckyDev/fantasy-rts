@@ -48,7 +48,7 @@ namespace AshAndIron.Game.Rules
                 Guard(Footman, 37, 27, "strongroom", health: 80), Guard(Archer, 40, 28, "strongroom"),
                 Guard(Footman, 24, 14, "rock", health: 100), Guard(Pikeman, 27, 15, "rock", MatchSetup.Normal),
                 Guard(Archer, 29, 14, "rock", MatchSetup.Hard),
-                Guard(Footman, 31, 5, "drain", health: 110), Guard(Archer, 17, 4, "exit-watch", MatchSetup.Normal),
+                Guard(Footman, 18, 5, "exit-watch", health: 110), Guard(Archer, 17, 4, "exit-watch", MatchSetup.Normal),
                 Guard(Pikeman, 16, 5, "exit-watch", MatchSetup.Hard),
                 Guard(Footman, 12, 4, "exit-watch", health: 90), Guard(Archer, 15, 4, "exit-watch"),
                 Guard(Crossbowman, 13, 5, "exit-watch", MatchSetup.Hard, health: 100),

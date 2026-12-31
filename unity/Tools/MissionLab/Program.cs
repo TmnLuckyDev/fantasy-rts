@@ -230,13 +230,15 @@ public static partial class FirstMatchFixtureVerifier
 
             var army = match.units.Where(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !FirstMatchRaces.IsWorker(u.kind)).ToArray();
             var hero = army.FirstOrDefault(u => u.kind == FirstMatchRaces.AldrenTheWarden);
+            var hall = FirstMatchScout.Hall(match, 0);
+            if (hero == null && hall != null && hall.queued == 0)
+                FirstMatchTroops.Train(match, 0, hall.id, FirstMatchRaces.AldrenTheWarden, out _);
             foreach (var producer in match.buildings.Where(b => b.team == 0 && b.hp > 0 && b.queued == 0).ToArray())
             {
                 string kind = producer.kind switch
                 {
                     "Barracks" when hero != null && army.Length < 25 => "Footman",
                     "Archery Range" when hero != null && army.Length < 25 => "Archer",
-                    "Town Hall" when hero == null => FirstMatchRaces.AldrenTheWarden,
                     _ => null
                 };
                 if (kind == null) continue;

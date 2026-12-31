@@ -136,7 +136,7 @@ static class MiddleCampaign
                 if (workers[i].order == "Idle")
                     FirstMatchSimulation.Issue(s, 0, workers[i].id, "Gather", i < 3 ? 0 : 1, 0, 0);
             MatchUnit Building(string kind) => s.buildings.Find(b => b.team == 0 && b.hp > 0 && b.kind == kind);
-            var hall = Building(TownHall);
+            var hall = FirstMatchScout.Hall(s, 0);
             if (hero == null && hall != null) FirstMatchTroops.Train(s, 0, hall.id, AldrenTheWarden, out _);
             var worker = workers.FirstOrDefault(u => u.order != "Build");
             var stables = Building(Stables);
@@ -159,4 +159,3 @@ static class MiddleCampaign
     }
 }
 #endif
-
