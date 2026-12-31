@@ -54,7 +54,12 @@ namespace Quantum
         {
             var e = f.Create();
             f.Add(e, new WorldUnit { Id = id, Team = team, Role = role, Hp = UnitMaxHp(f, team, role), X = x, Y = y, TargetX = x, TargetY = y, Order = Idle });
-            if (WorldRules.IsHero(role)) f.Global->WLiveHeroId[team] = id;
+            if (WorldRules.IsHero(role))
+            {
+                f.Global->WLiveHeroId[team] = id;
+                int slot = HeroSlot(team, role);
+                f.Global->WHeroXp[slot] = HeroXpAt(f, slot);
+            }
             if (!WorldRules.IsStructure(role)) f.Add(e, new NavAgent { GoalX = x, GoalY = y, Class = IsShip(role) ? NavWorld.Water : NavWorld.Land });
             return e;
         }
@@ -526,11 +531,12 @@ namespace Quantum
         }
 
         // Walk out through friendly footprints if the current order cannot take another step.
-        static void ExitStep(Frame f, WorldUnit* u, out int nx, out int ny)
+        static void ExitStep(Frame f, Actors* a, WorldUnit* u, out int nx, out int ny)
         {
             var nav = Nav(f);
             int team = u->Team, dir = team == 0 ? 1 : -1, vertical = nav.Index == 0 ? 1 : dir;
-            bool Open(int x, int y) => OpenCell(f, x, y) && !StructureAt(x, y, 1 - team);
+            var route = StructureTerrain(f, a, team, true, nav)?.Nav ?? nav;
+            bool Open(int x, int y) => route.Passable(x, y) && OpenCell(f, x, y) && !StructureAt(x, y, 1 - team);
             int start = u->Y * nav.W + u->X;
             int fallback = start;
             var queue = new Queue<(int cell, int first)>();
@@ -565,7 +571,7 @@ namespace Quantum
                 u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team) + AbilitySpeedStep(f, a, u);
                 if (u->Movement < pace) return true;
             }
-            ExitStep(f, u, out int nx, out int ny);
+            ExitStep(f, a, u, out int nx, out int ny);
             if (nx == u->X && ny == u->Y) return false;
             u->Movement = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0;
             int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy);
@@ -729,7 +735,13 @@ namespace Quantum
             // AI-296: Destroy may invalidate the component pointers in a->A, so nothing reads them after the first removal.
             EntityRef* dead = stackalloc EntityRef[a->N];
             int deadCount = 0;
-            for (int i = 0; i < a->N; i++) if (a->A[i]->Hp <= 0 && a->A[i]->FerryShip == 0) dead[deadCount++] = a->E[i];
+            for (int i = 0; i < a->N; i++)
+            {
+                var unit = a->A[i];
+                if (unit->Hp > 0 || unit->FerryShip != 0) continue;
+                RecordHeroFall(f, unit);
+                dead[deadCount++] = a->E[i];
+            }
             for (int i = 0; i < deadCount; i++) f.Destroy(dead[i]);
             WorldFog.Recompute(f); // AI-240: commands and the next step read the final sight of this tick.
         }

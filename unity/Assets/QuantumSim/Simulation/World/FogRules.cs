@@ -8,7 +8,7 @@ namespace Quantum
 
     public static unsafe class WorldFog
     {
-        const int WordsPerSeat = NavWorld.MaxCells / 64;
+        internal const int WordsPerSeat = NavWorld.MaxCells / 64;
         const int NormalDetection = 36, ScoutDetection = 112, RevealTicks = 60;
 
         public static bool Human(Frame f, int team) => team == 0 || (team == 1 && f.Global->WComputerSeat1 == 0);
@@ -43,7 +43,8 @@ namespace Quantum
         // AI-296: a match start also forgets exploration, so a second NewMatch on one Frame cannot inherit it.
         public static void Initialize(Frame f)
         {
-            for (int i = 0; i < 2 * WordsPerSeat; i++) f.Global->WFogVisible[i] = f.Global->WFogExplored[i] = 0;
+            for (int i = 0; i < 2 * WordsPerSeat; i++)
+                f.Global->WFogVisible[i] = f.Global->WFogExplored[i] = f.Global->WRememberedWalls[i] = 0;
             Recompute(f);
         }
 
@@ -80,6 +81,8 @@ namespace Quantum
                 {
                     int at = team * WordsPerSeat + word;
                     f.Global->WFogExplored[at] |= f.Global->WFogVisible[at];
+                    // Refresh visible cells from enemy wall occupancy below. Keep observations under fog.
+                    f.Global->WRememberedWalls[at] &= ~f.Global->WFogVisible[at];
                 }
 
             // AI-517 (FirstMatchWalls.RememberSeen): a structure does not move, so a seat that has had it in sight keeps knowing it.
@@ -88,7 +91,11 @@ namespace Quantum
             {
                 int other = 1 - site->Team;
                 if (site->Hp <= 0 || other < 0 || other >= teams || !WorldRules.IsStructure(site->Role) || !nav.InBounds(site->X, site->Y)) continue;
-                if (AtIndex(f, other, site->Y * nav.W + site->X) == 2) site->Seen |= 1 << other;
+                int cell = site->Y * nav.W + site->X;
+                if (AtIndex(f, other, cell) != 2) continue;
+                site->Seen |= 1 << other;
+                if (site->Role == WorldRules.Wall)
+                    f.Global->WRememberedWalls[other * WordsPerSeat + cell / 64] |= 1UL << (cell % 64);
             }
         }
 

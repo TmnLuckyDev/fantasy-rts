@@ -105,17 +105,20 @@ public static partial class FirstMatchFixtureVerifier
         public int Ticks, FirstBlood, HeroEnd, HeroLowest, MenLost, Stars, LevelTick, MeanGap, MaxGap; // gaps: from the last blow of a fight to the first of the next
     }
 
-    public static Mission01Run PlayMission01(string difficulty, int seed, bool careless, Cell[] route, Action<MatchState> look = null, bool plain = false, int reload = 0)
+    public static Mission01Run PlayMission01(string difficulty, int seed, bool careless, Cell[] route, Action<MatchState> look = null, bool plain = false, int reload = 0, Func<MatchState, MatchState> saveCheck = null)
     {
         var s = FirstMatchSimulation.NewMission(Mission01.Def.id, null, null, null, difficulty);
         var p = new Mission01Player(seed) { Careless = careless, Plain = plain, Route = route };
         var four = s.units.FindAll(u => u.team == 0 && u.kind == "Footman").ConvertAll(u => u.id);
         int level = 0, blow = 0, gaps = 0, gapSum = 0, gapMax = 0;
         var health = new Dictionary<int, int>();
+        if (saveCheck != null) s = saveCheck(s);
         for (int i = 0; i < 900 * Second && s.outcome.Length == 0; i++)
         {
             if (reload > 0 && s.tick % reload == 0) { s = MatchSaveStore.Parse(MatchSaveStore.Text(s)); True(MatchSaveStore.IsValid(s), "a saved mission loads at " + s.tick); }
-            p.Act(s); FirstMatchSimulation.Step(s); look?.Invoke(s);
+            p.Act(s); FirstMatchSimulation.Step(s);
+            if (saveCheck != null) s = saveCheck(s);
+            look?.Invoke(s);
             bool struck = false;
             foreach (var u in s.units) { if (health.TryGetValue(u.id, out var was) && u.hp < was) struck = true; health[u.id] = u.hp; }
             if (struck)
@@ -213,10 +216,10 @@ public static partial class FirstMatchFixtureVerifier
         {
             new[] { "bell", "kill:pen", "pen", "kill:camp", "kill:chief" },
             new[] { "camp", "kill:camp", "chief", "kill:chief", "bell", "kill:pen", "pen" },
-            new[] { "chief", "kill:chief", "kill:camp", "kill:pen", "pen" },
+            new[] { "chief", "kill:chief", "kill:camp", "kill:pen", "pen", "bell" },
             new[] { "kill:pen", "pen", "bell", "shrine", "kill:shrine", "kill:chief", "kill:camp" },
             new[] { "shrine", "kill:shrine", "village", "bell", "kill:pen", "pen", "north", "kill:cart", "south", "kill:mill", "lookout", "ford", "kill:loot", "well", "camp", "kill:camp", "chief", "kill:chief" },
-            new[] { "kill:shrine", "shrine", "kill:cart", "north", "kill:mill", "south", "kill:pen", "pen", "kill:freed", "kill:camp", "kill:chief" },
+            new[] { "kill:shrine", "shrine", "kill:cart", "north", "kill:mill", "south", "kill:pen", "pen", "kill:freed", "kill:camp", "kill:chief", "bell" },
             new[] { "bell", "kill:hob", "kill:jory", "shrine", "north", "pen", "kill:pen", "pen", "camp", "kill:camp", "kill:chief" },
         };
         foreach (var order in orders)
@@ -252,6 +255,9 @@ public static partial class FirstMatchFixtureVerifier
         var alone = FirstMatchSimulation.NewMission(Mission01.Def.id);
         alone.units.RemoveAll(u => u.team == 0 && !FirstMatchRaces.IsHero(u.kind));
         foreach (var step in new[] { "kill:pen", "pen", "kill:camp", "kill:chief" }) Mission01Do(alone, step);
+        Equal("", alone.outcome, "winning the fights does not visit the bell tower");
+        Equal((int)MissionGoalState.Active, alone.mission.goals[0], "the unvisited bell stays active");
+        Mission01Do(alone, "bell");
         Equal("Victory", alone.outcome, "the hero alone can finish");
         var fallen = FirstMatchSimulation.NewMission(Mission01.Def.id);
         MissionHero(fallen).hp = 0; FirstMatchSimulation.Step(fallen);
@@ -261,6 +267,7 @@ public static partial class FirstMatchFixtureVerifier
         var full = FirstMatchSimulation.NewMission(Mission01.Def.id);
         var hero = MissionHero(full); hero.x = hero.targetX = 76; hero.y = hero.targetY = 42;
         foreach (var step in new[] { "kill:pen" }) Mission01Do(full, step);
+        Mission01Stand(full, "bell");
         var lady = MissionHero(full); Mission01Stand(full, "pen"); lady.x = lady.targetX = 76; lady.y = lady.targetY = 42;
         Mission01Do(full, "kill:camp"); Mission01Do(full, "kill:chief");
         True(full.units.Exists(u => u.kind == FirstMatchRaces.NeraThePathfinder && (u.x != 76 || u.y != 42)), "Nera joins beside a taken cell");

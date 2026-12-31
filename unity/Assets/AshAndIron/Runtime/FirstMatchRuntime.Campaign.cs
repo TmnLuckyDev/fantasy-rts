@@ -103,7 +103,7 @@ namespace AshAndIron.Game
         }
 
         // Which dialogue line and page is on screen. The match's list only grows; this keeps its own place in it, so lines that come
-        // together wait their turn. A match that is loaded shows its last line again and nothing older.
+        // together wait their turn. Saves keep the first unread line.
         public sealed class Talk
         {
             MatchState match;
@@ -113,8 +113,8 @@ namespace AshAndIron.Game
             public void Follow(MatchState s)
             {
                 if (ReferenceEquals(match, s)) return;
-                match = s; Page = 0;
-                At = s.tick > 0 ? Math.Max(0, FirstMatchMissions.LineCount(s) - 1) : 0;
+                match = s; Page = s.mission.dialoguePage;
+                At = Math.Max(0, Math.Min(s.mission.dialogueRead, FirstMatchMissions.LineCount(s)));
             }
             // AI-537: talk scenes are not for this box.
             public bool Up
@@ -122,7 +122,7 @@ namespace AshAndIron.Game
                 get
                 {
                     if (match == null) return false;
-                    while (At < FirstMatchMissions.LineCount(match) && FirstMatchMissions.SceneAt(match, At) != null) { At++; Page = 0; }
+                    while (At < FirstMatchMissions.LineCount(match) && FirstMatchMissions.SceneAt(match, At) != null) AdvanceLine();
                     return At < FirstMatchMissions.LineCount(match);
                 }
             }
@@ -136,7 +136,17 @@ namespace AshAndIron.Game
                     return n;
                 }
             }
-            public void Next(int pages) { if (++Page >= pages) { Page = 0; At++; } }
+            public void Next(int pages)
+            {
+                if (Page >= pages - 1) AdvanceLine();
+                else match.mission.dialoguePage = ++Page;
+            }
+
+            void AdvanceLine()
+            {
+                Page = match.mission.dialoguePage = 0;
+                match.mission.dialogueRead = ++At;
+            }
         }
 
         // Which goals have just appeared or ended. The first look at a match that is already running reports nothing.
@@ -211,8 +221,10 @@ namespace AshAndIron.Game
         // A mission from its start, with the heroes the campaign record gives it.
         public bool StartMission(string id)
         {
-            // AI-524: a restart keeps the chosen difficulty and skills
-            var next = FirstMatchCampaign.Start(FirstMatchCampaign.Load(new PlayerPrefsSetupStore()), id, picks: flow?.CampaignPicks(id), difficulty: flow?.CampaignDifficulty);
+            var progress = FirstMatchCampaign.Load(new PlayerPrefsSetupStore());
+            var next = InMission && state.mission.id == id
+                ? FirstMatchCampaign.Restart(progress, state)
+                : FirstMatchCampaign.Start(progress, id, picks: flow?.CampaignPicks(id), difficulty: flow?.CampaignDifficulty);
             if (next == null) return false;
             CampaignSave.Clear(SavePath);
             if (!ShowMission(next)) return false;
@@ -272,7 +284,7 @@ namespace AshAndIron.Game
         // When the last line goes, its place stays dead for half a second: a tap meant for the box gives no order.
         void NextTalk()
         {
-            talk.Next(talkPages.Count); talkShown = 0;
+            talk.Next(talkPages.Count); talkShown = 0; Save();
             if (talk.Up) return;
             talkGone = Hud().ToPixels(talkRect); talkGoneUntil = Time.unscaledTime + VanishedSeconds; talkRect = Rect.zero;
         }
@@ -338,7 +350,8 @@ namespace AshAndIron.Game
             missionGoalStyle.wordWrap = true;
             float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
-            goalRect = r; if (!inBar) practiceLineBottom = r.yMax; // messages go under it
+            goalRect = new Rect(r.x, r.y, r.width, Mathf.Max(r.height, 48 * u));
+            if (!inBar) practiceLineBottom = goalRect.yMax; // messages go under it
             GUI.DrawTexture(r, missionShade);
             var colour = missionGoalStyle.normal.textColor;
             if (news == MissionGoalState.Done) missionGoalStyle.normal.textColor = new Color(.62f, .9f, .55f);
@@ -346,7 +359,7 @@ namespace AshAndIron.Game
             else if (head.Length > 0) missionGoalStyle.normal.textColor = Color.white;
             GUI.Label(new Rect(r.x + pad, r.y, r.width - 2 * pad, r.height), words, missionGoalStyle);
             missionGoalStyle.normal.textColor = colour;
-            bool tapped = GUI.Button(r, GUIContent.none, GUIStyle.none);
+            bool tapped = GUI.Button(goalRect, GUIContent.none, GUIStyle.none);
             if (goalsOpen) DrawGoalList(h, r, goals);
             if (tapped) { goalsOpen = !goalsOpen; sound?.Play(SoundCue.UiTap); }
         }
@@ -382,27 +395,24 @@ namespace AshAndIron.Game
             talkRect = Rect.zero;
             if (!talk.Up) return;
             var said = talk.Line;
-            float u = h.UnitsPerCss, pad = 6 * u, face = 44 * u, left = h.InsetL + FirstMatchHud.Margin, inner = h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin;
-            float width = Mathf.Min(inner, 440 * u), textX = pad + face + pad, textW = width - textX - pad, line = talkStyle.fontSize * 1.22f;
+            float two = talkStyle.CalcHeight(new GUIContent("Ag\nAg"), 100 * h.UnitsPerCss) + 1;
+            var layout = FirstMatchDialogueLayout.Talk(h, talkStyle.fontSize * 1.22f, two, MessageUp(h) ? MessageRect(h, 0) : Rect.zero,
+                BigMinimapShown(h) ? h.MiniBig.yMax : 0, goalRect.width > 0 ? goalRect.yMax : 0);
+            if (layout.Panel.width <= 0) return;
+            float textW = layout.Text.width;
             if (talkPagesAt != talk.At || talkPagesWidth != textW)
             {
                 talkPagesAt = talk.At; talkPagesWidth = textW;
-                float two = talkStyle.CalcHeight(new GUIContent("Ag\nAg"), textW) + 1;
                 talkPages = FirstMatchCampaignHud.Pages(said.Text, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= two);
             }
-            float high = Mathf.Max(face, line + talkStyle.CalcHeight(new GUIContent("Ag\nAg"), textW)) + 2 * pad;
-            float under = Mathf.Max(MessageRect(h, 0f).yMax, BigMinimapShown(h) ? h.MiniBig.yMax : 0f) + 4 * u;
-            var r = new Rect(left + (inner - width) * .5f, under, width, high);
-            talkRect = r;
-            DrawPiece(r);
-            var picture = new Rect(r.x + pad, r.y + (r.height - face) * .5f, face, face);
-            DrawFace(picture, said.Speaker);
-            float top = r.y + (r.height - line - talkStyle.CalcHeight(new GUIContent("Ag\nAg"), textW)) * .5f;
-            GUI.Label(new Rect(r.x + textX, top, textW, line), said.Speaker, talkNameStyle);
+            talkRect = layout.Panel;
+            DrawPiece(talkRect);
+            DrawFace(layout.Picture, said.Speaker);
+            GUI.Label(layout.Name, said.Speaker, talkNameStyle);
             int page = Mathf.Min(talk.Page, talkPages.Count - 1), more = talk.Waiting + talkPages.Count - 1 - page;
-            GUI.Label(new Rect(r.x + textX, top, textW, line), more > 0 ? "+" + more + "  >" : ">", talkMoreStyle);
-            GUI.Label(new Rect(r.x + textX, top + line, textW, r.yMax - top - line), talkPages[page], talkStyle);
-            if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
+            GUI.Label(layout.Name, more > 0 ? "+" + more + "  >" : ">", talkMoreStyle);
+            GUI.Label(layout.Text, talkPages[page], talkStyle);
+            if (GUI.Button(talkRect, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
         }
 
         void DrawFace(Rect rect, string speaker) => DrawSpeaker(rect, speaker); // AI-537: the same pictures as in a talk scene

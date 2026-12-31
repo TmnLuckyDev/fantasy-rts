@@ -57,7 +57,7 @@ namespace AshAndIron.Game
                 var building = FirstMatchRaces.Kind(race, stats.Producer.Value);
                 if (closed) { }
                 else if (row.producers.Count == 0) row.locked = own.Exists(p => p.kind == building) ? "Finish the " + building : "Needs " + building;
-                else if (FirstMatchRaces.IsHero(kind) && !FirstMatchMissions.HeroReturns(s, team, kind) && FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) < FirstMatchProgression.MaxHallLevel) row.locked = "Needs Hall level " + FirstMatchProgression.MaxHallLevel;
+                else if (FirstMatchRaces.IsHero(kind) && !FirstMatchTroops.HeroTierReached(s, team, kind)) row.locked = "Needs Hall level " + FirstMatchProgression.MaxHallLevel;
                 else if (FirstMatchRaces.IsHero(kind) && hero) row.locked = "One hero at a time";
                 else if (row.producers.TrueForAll(id => queues[id].Length >= FirstMatchTroops.QueueLimit)) row.locked = "Queue full";
                 else if (s.bank[team * 3] < FirstMatchTroops.GoldCost(kind)) row.locked = "Not enough gold";

@@ -60,7 +60,7 @@ public static partial class FirstMatchFixtureVerifier
 
         var low = BuildArena(500, 500); low.settings.progression = true; low.progression = FirstMatchProgression.Start(low); low.progression.hall[0] = 1;
         var message = HeroLossWatch.Message(low, FirstMatchRaces.AldrenTheWarden);
-        Equal("Aldren has fallen. Recruiting again needs " + hall + " level 3 and 460 gold, 80 wood.", message, "result_hero: below level 3 the level is named");
+        Equal("Aldren has fallen. Recruit again at the " + hall + " for 460 gold, 80 wood.", message, "result_hero: buyback at Hall level 1");
         var head = low.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
         FirstMatchTroops.Train(low, 0, head.id, FirstMatchRaces.AldrenTheWarden, out var why); Equal(FirstMatchTroops.TrainTier, why, "result_hero: as the rules have it");
 

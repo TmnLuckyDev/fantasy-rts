@@ -17,9 +17,13 @@ namespace AshAndIron.Game
     public sealed class CampaignMissionRecord
     {
         public string id;
+        public int optionalGoals;                            // bit per completed optional objective
+        public OrcCageChoice orcCages; // the latest completed Under the Hill route
         public int stars;                                  // 1..3, best kept
         public CampaignHero[] heroes = new CampaignHero[0]; // at the end of the won mission: [0] Vanguard, [1] Pathfinder
     }
+
+    public enum OrcCageChoice { Unknown, LeftClosed, Opened }
 
     [Serializable]
     public sealed class CampaignRecord
@@ -59,7 +63,7 @@ namespace AshAndIron.Game
             return r;
         }
 
-        public static void Save(ISetupStore store, CampaignRecord r) { if (r.version <= Version) store.Set(Key, JsonUtility.ToJson(r)); }
+        public static bool Save(ISetupStore store, CampaignRecord r) => r.version <= Version && store.TrySet(Key, JsonUtility.ToJson(r));
 
         // One for the win, one for the optional goal, one for both within the mission's target time.
         public static int StarsFor(MatchState s)
@@ -82,6 +86,13 @@ namespace AshAndIron.Game
             var entry = r.Of(id);
             if (entry == null) r.missions.Add(entry = new CampaignMissionRecord { id = id });
             entry.stars = Math.Max(entry.stars, stars);
+            var definition = FirstMatchMissions.Of(s);
+            for (int i = 0; i < definition.goals.Length; i++)
+                if (definition.goals[i].optional && s.mission.goals[i] == (int)MissionGoalState.Done)
+                    entry.optionalGoals |= 1 << i;
+            if (id == Mission06.Id)
+                entry.orcCages = s.mission.goals[Mission06.OrcCagesGoal] == (int)MissionGoalState.Done
+                    ? OrcCageChoice.Opened : OrcCageChoice.LeftClosed;
             entry.heroes = Pair(entry.heroes);
             var kit = s.kits != null && s.kits.version != 0 ? FirstMatchKits.Table.Hero(s.kits.hero[0]) : null;
             for (int slot = 0; slot < 2; slot++)
@@ -100,10 +111,60 @@ namespace AshAndIron.Game
                         }
                     end.skills = learned.ToArray();
                 }
-                var best = entry.heroes[slot]; // a weaker replay changes nothing: less XP, or the same XP with fewer skills learned
-                if (end.xp > best.xp || (end.xp == best.xp && end.skills.Length >= best.skills.Length)) entry.heroes[slot] = end;
+                var best = entry.heroes[slot];
+                if (end.xp < best.xp) continue;
+                // Keep the recorded skill set if the replay chose a different kit. A replay can
+                // improve that set by retaining all of it and learning more.
+                foreach (int skill in best.skills)
+                    if (Array.IndexOf(end.skills, skill) < 0) { end.skills = best.skills; break; }
+                entry.heroes[slot] = end;
             }
             return stars;
+        }
+
+        public static int TotalStars(CampaignRecord r)
+        {
+            int stars = 0;
+            foreach (var mission in FirstMatchMissions.All) stars += r.Stars(mission.id);
+            return stars;
+        }
+
+        static bool DidOptional(CampaignRecord record, string id, int goal)
+        {
+            var entry = record.Of(id);
+            // Two stars already means every optional goal was done in older campaign records.
+            return entry != null && (entry.stars >= 2 || (entry.optionalGoals & (1 << goal)) != 0);
+        }
+
+        // Older victories already record the finds, even while keepsakes are disabled.
+        public static int KeepsakesFor(CampaignRecord record, string missionId)
+        {
+            if (!CampaignKeepsakes.Enabled) return 0;
+            int allowed = CampaignKeepsakes.Allowed(missionId), earned = 0;
+            foreach (var item in CampaignKeepsakes.All)
+                if ((allowed & item.Bit) != 0 && DidOptional(record, item.MissionId, item.Goal))
+                    earned |= item.Bit;
+            return earned;
+        }
+
+        public static CampaignKeepsake KeepsakeFound(MatchState state)
+        {
+            if (!CampaignKeepsakes.Enabled || !FirstMatchMissions.Is(state) || state.outcome != "Victory") return null;
+            foreach (var item in CampaignKeepsakes.All)
+                if (state.mission.id == item.MissionId && state.mission.goals[item.Goal] == (int)MissionGoalState.Done)
+                    return item;
+            return null;
+        }
+
+        public static string[] BriefMemory(CampaignRecord r, string id)
+        {
+            if (id != Mission07.Def.id) return null;
+            switch (r.Of(Mission06.Id)?.orcCages)
+            {
+                case OrcCageChoice.Opened: return new[] { "Gorak", "I remember who opened the cage." };
+                case OrcCageChoice.LeftClosed: return new[] { "Aldren", "The orcs' cage is still locked in my head." };
+                default: return null;
+            }
         }
 
         public static string Next(CampaignRecord r, IReadOnlyList<MissionDef> missions = null)
@@ -138,7 +199,26 @@ namespace AshAndIron.Game
         {
             var heroes = StartHeroes(r, id, missions);
             var learned = new List<int>(heroes[0].skills); learned.AddRange(heroes[1].skills); // AI-528: ids are per hero
-            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty);
+            var earlier = CampaignChoice.None;
+            if (id == Mission08.Def.id)
+            {
+                if (DidOptional(r, Mission05.Def.id, Mission05.SpareWorkersGoalIndex)) earlier |= CampaignChoice.SparedWorkers;
+                if (DidOptional(r, Mission07.Def.id, Mission07.BeaconGoalIndex)) earlier |= CampaignChoice.LitBeacon;
+            }
+            return FirstMatchSimulation.NewMission(id, new[] { heroes[0].xp, heroes[1].xp }, learned.ToArray(), picks, difficulty, earlier, KeepsakesFor(r, id));
+        }
+
+        // A resumed attempt can have different briefing choices from the current menu preferences.
+        public static MatchState Restart(CampaignRecord r, MatchState previous, IReadOnlyList<MissionDef> missions = null)
+        {
+            if (!FirstMatchMissions.Is(previous)) return null;
+            int[] picks = null;
+            if (previous.kits?.version == FirstMatchKits.Version)
+            {
+                picks = new int[FirstMatchKits.Slots];
+                Array.Copy(previous.kits.skill, picks, picks.Length);
+            }
+            return Start(r, previous.mission.id, missions, picks, previous.seats.difficulty);
         }
 
         static int At(IReadOnlyList<MissionDef> list, string id)
@@ -160,14 +240,18 @@ namespace AshAndIron.Game
         }
     }
 
-    public enum CampaignSaveState { None, Ready, Changed, Damaged }
+    public enum CampaignSaveState { None, Ready, Changed, Damaged, Unsupported }
 
     public readonly struct CampaignSaveInfo
     {
         public readonly CampaignSaveState State;
-        public readonly string MissionId, Reason; // Reason: "" when None or Ready, else a line the menu can show
+        public readonly string MissionId, Reason; // Reason: a line the menu can show when a save needs attention
+        public readonly int Keepsakes;
         public bool CanResume => State == CampaignSaveState.Ready;
-        public CampaignSaveInfo(CampaignSaveState state, string missionId = "", string reason = "") { State = state; MissionId = missionId; Reason = reason; }
+        public CampaignSaveInfo(CampaignSaveState state, string missionId = "", string reason = "", int keepsakes = 0)
+        {
+            State = state; MissionId = missionId; Reason = reason; Keepsakes = keepsakes;
+        }
     }
 
     // Every method takes the skirmish save path (the runtime's SavePath). A running mission autosaves with
@@ -175,41 +259,75 @@ namespace AshAndIron.Game
     public static class CampaignSave
     {
         public const string ChangedReason = "This mission has changed since you saved. Start it again.",
-            GoneReason = "The saved mission is no longer in the game.", DamagedReason = "The saved mission could not be read. Start it again.";
+            GoneReason = "The saved mission is no longer in the game.", DamagedReason = "The saved mission could not be read. Start it again.",
+            NewReason = "The mission save is from a newer game version. Update the game to resume.",
+            OldReason = "The mission save is from an older game version. Start the mission again.",
+            RecoveryReason = "The latest save could not be read. You can resume an earlier save.";
 
         public static string PathFor(string skirmishPath) => skirmishPath + MatchSaveStore.MissionSuffix;
         public static void Write(string skirmishPath, MatchState state, Action beforeFlush = null) => MatchSaveStore.Save(PathFor(skirmishPath), state, beforeFlush);
 
-        // Reads only. Ready: TryLoad will resume it. An ended mission is None.
-        public static CampaignSaveInfo Read(string skirmishPath)
+        public static CampaignSaveInfo Read(string skirmishPath) => ReadSlot(PathFor(skirmishPath), out _, out _);
+
+        static CampaignSaveInfo ReadSlot(string path, out MatchState state, out bool recovered)
         {
-            var path = PathFor(skirmishPath);
+            state = null; recovered = false;
             if (!MatchSaveStore.HasAny(path)) return new CampaignSaveInfo(CampaignSaveState.None);
-            var current = Inspect(MatchSaveStore.Stored(path, false));
+            var current = Inspect(MatchSaveStore.Stored(path, false), out state);
             if (current.State != CampaignSaveState.Damaged) return current;
-            var previous = Inspect(MatchSaveStore.Stored(path, true)); // MatchSaveStore.TryLoad falls back to it
-            return previous.State == CampaignSaveState.Ready ? previous : current;
+            var previous = Inspect(MatchSaveStore.Stored(path, true), out var backup);
+            if (previous.State == CampaignSaveState.Damaged ||
+                (current.MissionId.Length != 0 && current.MissionId != previous.MissionId)) return current;
+            recovered = true;
+            state = backup;
+            return previous.CanResume ? new CampaignSaveInfo(previous.State, previous.MissionId, RecoveryReason, previous.Keepsakes) : previous;
         }
 
-        static CampaignSaveInfo Inspect(string text)
+        static CampaignSaveInfo Inspect(string text, out MatchState state)
         {
+            state = null;
             var damaged = new CampaignSaveInfo(CampaignSaveState.Damaged, "", DamagedReason);
             try
             {
                 var s = string.IsNullOrEmpty(text) ? null : MatchSaveStore.Parse(text);
-                if (s == null || !FirstMatchMissions.Is(s)) return damaged;
+                if (string.IsNullOrEmpty(s?.mission?.id)) return damaged;
                 var id = s.mission.id;
-                if (!FirstMatchMissions.Fits(s.mission)) return new CampaignSaveInfo(CampaignSaveState.Changed, id, FirstMatchMissions.Get(id) == null ? GoneReason : ChangedReason);
+                damaged = new CampaignSaveInfo(CampaignSaveState.Damaged, id, DamagedReason);
+                if (s.revision > MatchSaveStore.Revision || s.mission.version > FirstMatchMissions.Version)
+                    return new CampaignSaveInfo(CampaignSaveState.Unsupported, id, NewReason);
+                if (s.revision < MatchSaveStore.Revision || s.mission.version < FirstMatchMissions.Version)
+                    return new CampaignSaveInfo(CampaignSaveState.Unsupported, id, OldReason);
+                var definition = FirstMatchMissions.Get(id);
+                if (definition == null) return new CampaignSaveInfo(CampaignSaveState.Changed, id, GoneReason);
+                if (s.mission.revision != definition.revision)
+                    return new CampaignSaveInfo(CampaignSaveState.Changed, id, ChangedReason);
+                if (s.campaignKeepsakes != 0 && !CampaignKeepsakes.Enabled)
+                    return new CampaignSaveInfo(CampaignSaveState.Changed, id, ChangedReason);
                 if (!MatchSaveStore.IsValid(s)) return damaged;
-                return s.outcome.Length > 0 ? new CampaignSaveInfo(CampaignSaveState.None, id) : new CampaignSaveInfo(CampaignSaveState.Ready, id);
+                state = s;
+                return new CampaignSaveInfo(CampaignSaveState.Ready, id, keepsakes: s.campaignKeepsakes);
             }
             catch { return damaged; }
         }
 
-        public static bool TryLoad(string skirmishPath, out MatchState state, out CampaignSaveInfo info)
+        public static bool TryLoad(string skirmishPath, out MatchState state, out CampaignSaveInfo info, string expectedMissionId = null)
         {
-            state = null; info = Read(skirmishPath);
-            return info.CanResume && MatchSaveStore.TryLoad(PathFor(skirmishPath), out state, out _);
+            state = null;
+            var path = PathFor(skirmishPath);
+            info = ReadSlot(path, out var loaded, out bool recovered);
+            if (!info.CanResume) return false;
+            if (expectedMissionId != null && info.MissionId != expectedMissionId)
+            {
+                info = new CampaignSaveInfo(CampaignSaveState.Damaged, info.MissionId, "The save belongs to a different mission.");
+                return false;
+            }
+            if (!recovered || MatchSaveStore.TryLoad(path, out loaded, out _, restorePrevious: true, missionId: info.MissionId))
+            {
+                state = loaded;
+                return true;
+            }
+            info = new CampaignSaveInfo(CampaignSaveState.Damaged, info.MissionId, DamagedReason);
+            return false;
         }
 
         // Before a mission starts (so no other mission's older generation stays) and after it ends.

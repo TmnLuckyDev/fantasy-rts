@@ -132,11 +132,14 @@ namespace AshAndIron.Game.Rules
         static bool Knows(MatchState s, int team, string kind, int skillId) => Learned(s, team, skillId) && HeroOfSeat(s, team).Kind == kind;
         static bool Open(MatchState s, int team, string kind, int skillId) => Knows(s, team, kind, skillId) && s.tick < s.kits.until[team * Slots + SlotOf(s, team, skillId)];
 
-        // LearnSkill: acts for the seat, so a fallen hero's points can still be spent.
+        static bool FallenKitHero(MatchState s, int team) => FirstMatchHeroes.Fallen(s, team, HeroOfSeat(s, team)?.Kind);
+
+        // A fallen normal-match hero keeps its learned skills and ranks until it returns.
         public static string TryLearn(MatchState s, int team, int skillId, out string reason)
         {
             reason = FirstMatchHeroes.CastEnded;
             if (!FirstMatchCombat.CanAcceptGameplay(s.outcome)) return "Match ended. Tap NEW to start another match.";
+            if (FallenKitHero(s, team)) { reason = FirstMatchHeroes.CastDead; return "The hero has fallen."; }
             if (skillId > Rank2Order) return TryRank2(s, team, skillId - Rank2Order, out reason); // AI-535
             int i = SlotOf(s, team, skillId);
             if (i < 0) { reason = CastNoSkill; return "That skill is not in your loadout."; }

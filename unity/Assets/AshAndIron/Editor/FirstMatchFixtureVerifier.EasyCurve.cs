@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -41,10 +42,10 @@ public static partial class FirstMatchFixtureVerifier
     // AI-404: the Easy computer does not stockpile. One match: the player builds up to 20 fighters, stays home for 20 minutes, then attacks and wins.
     // Over those 20 minutes the computer never has more than its home cap plus one wave alive.
     // The scripted match from all five start times; `first` is the one already played at offset 0. One after another: a map's route memos are not locked.
-    static FirstMatchEasyBot.Result[] FiveStarts(FirstMatchEasyBot.Result first, string difficulty, FirstMatchEasyBot.Skill skill, int limit = FirstMatchEasyBot.LimitTicks, int attackAt = -1)
+    static (string Outcome, int EndTick)[] FiveStarts((string Outcome, int EndTick) first, Func<int, (string Outcome, int EndTick)> finish)
     {
-        var rows = new FirstMatchEasyBot.Result[FirstMatchEasyBot.Offsets.Length]; rows[0] = first;
-        for (int i = 1; i < rows.Length; i++) rows[i] = FirstMatchEasyBot.Play(difficulty, skill, FirstMatchEasyBot.Offsets[i], limit, attackAt);
+        var rows = new (string Outcome, int EndTick)[FirstMatchEasyBot.Offsets.Length]; rows[0] = first;
+        for (int i = 1; i < rows.Length; i++) rows[i] = finish(FirstMatchEasyBot.Offsets[i]);
         return rows;
     }
 
@@ -57,7 +58,7 @@ public static partial class FirstMatchFixtureVerifier
         True(peak <= limit, "AI-404: the Easy army stays within the home cap plus one wave over 20 minutes (peak " + peak + ", limit " + limit + ")");
         True(peak >= FirstMatchComputer.Easy.HomeCap && r.Waves >= 10, "AI-404: the Easy computer still fills its cap and keeps sending waves (peak " + peak + ", waves " + r.Waves + ")");
         // One start time says little: the same rules win at some offsets and hold at others (AI-497: 4 of 5 before, 3 of 5 after, the wins sooner).
-        var late = FiveStarts(r, MatchSetup.Easy, FirstMatchEasyBot.Skill.Passive, attack + 12000, attack); string all = string.Join(" ", late.Select(x => x.Outcome + "@" + x.EndTick));
+        var late = FiveStarts((r.Outcome, r.EndTick), offset => FirstMatchEasyBot.Finish(MatchSetup.Easy, FirstMatchEasyBot.Skill.Passive, offset, attack + 12000, attack)); string all = string.Join(" ", late.Select(x => x.Outcome + "@" + x.EndTick));
         True(late.Count(x => x.Outcome == "Victory") >= 3 && late.All(x => x.Outcome != "Defeat"), "AI-404: an attack at 20 minutes with a modest army wins Easy from most start times and never loses (" + all + ")");
         keys.Append(" easy_army_cap=1");
     }

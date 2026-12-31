@@ -14,10 +14,10 @@ namespace AshAndIron.Game
         FirstMatchTalkScenes Scenes => FirstMatchTalkScenes.Shared;
         bool SceneDue => InMission && Scenes.Pending(state);
 
-        bool sceneUp, sceneReturning;
+        bool sceneUp, sceneReturning, sceneKeepsCamera;
         MatchState sceneMatch;
         float sceneHomeSize, sceneClose, sceneBars, sceneShown, sceneQuietUntil, sceneGlide = 1f, sceneGlideSeconds = 1f;
-        int sceneKey = -1, scenePage;
+        int sceneKey = -1;
         string sceneLook; // what was last looked at: a line without a look keeps it
         Vector3 sceneHome, sceneFrom, sceneTo;
         List<string> scenePages; float scenePagesWidth; int scenePagesKey = -1;
@@ -38,16 +38,23 @@ namespace AshAndIron.Game
                 sceneReturning = false;
                 if (sceneKey != Scenes.Key)
                 {
-                    sceneKey = Scenes.Key; sceneShown = 0; scenePage = 0;
-                    sceneLook = Scenes.Current.look ?? sceneLook;
+                    sceneKey = Scenes.Key; sceneShown = 0;
+                    sceneLook = Scenes.CurrentLook ?? sceneLook;
                     Debug.Log("AI537_TALK line=" + sceneKey + " speaker=" + Scenes.Current.speaker + " tick=" + state.tick);
-                    if (LookAt(Scenes.Current.look) is { } cell) Aim(FramedAt(cell));
+                    if (LookAt(sceneLook) is { } cell) Aim(FramedAt(cell));
+                    if (Scenes.Current.lightProp is { } prop && FirstMatchMissions.Of(state).Area(prop)?.prop == "bell")
+                        sound?.Play(SoundCue.Built);
                 }
             }
-            else if (!over && !sceneReturning) { sceneReturning = true; Aim(sceneHome); }
+            else if (!over && sceneKeepsCamera && sceneGlide >= 1f && sceneBars <= 0f && Time.unscaledTime >= sceneQuietUntil)
+            {
+                sceneUp = false;
+                return false;
+            }
+            else if (!over && !sceneKeepsCamera && !sceneReturning) { sceneReturning = true; Aim(sceneHome); }
             sceneBars = calm ? (due ? 1f : 0f) : Mathf.MoveTowards(sceneBars, due ? 1f : 0f, dt / BarSeconds);
             sceneGlide = calm ? 1f : Mathf.Clamp01(sceneGlide + dt / sceneGlideSeconds);
-            sceneClose = calm ? (due ? 1f : 0f) : Mathf.MoveTowards(sceneClose, due || over ? 1f : 0f, dt / ZoomSeconds);
+            sceneClose = calm ? (due || sceneKeepsCamera ? 1f : 0f) : Mathf.MoveTowards(sceneClose, due || over || sceneKeepsCamera ? 1f : 0f, dt / ZoomSeconds);
             gameCamera.orthographicSize = SceneSize(Mathf.SmoothStep(0f, 1f, sceneClose));
             gameCamera.transform.position = Vector3.Lerp(sceneFrom, sceneTo, Mathf.SmoothStep(0f, 1f, sceneGlide));
             ClampCamera();
@@ -55,7 +62,7 @@ namespace AshAndIron.Game
             if (due && sceneBars >= 1f && scenePages != null && scenePagesKey == sceneKey)
             {
                 sceneShown += dt;
-                if (sceneShown > 4f + .07f * scenePages[Mathf.Min(scenePage, scenePages.Count - 1)].Length) NextSceneLine();
+                if (sceneShown > 4f + .07f * scenePages[Mathf.Min(state.mission.scenePage, scenePages.Count - 1)].Length) NextSceneLine();
             }
             if (!due && !over && sceneBars <= 0f && sceneClose <= 0f && sceneGlide >= 1f && Time.unscaledTime >= sceneQuietUntil) { sceneUp = false; gameCamera.orthographicSize = sceneHomeSize; Debug.Log("AI537_TALK over tick=" + state.tick); return false; }
             bool was = paused; paused = true; RenderUnits(); paused = was; // nobody marches on the spot
@@ -69,6 +76,7 @@ namespace AshAndIron.Game
         {
             SyncWorld();
             sceneUp = true; sceneReturning = false; sceneMatch = state; sceneKey = scenePagesKey = -1; sceneLook = null;
+            sceneKeepsCamera = Scenes.KeepsCamera;
             sceneBars = FirstMatchComfort.Calm ? 1f : 0f;
             sceneHome = sceneFrom = sceneTo = gameCamera.transform.position; sceneGlide = 1f;
             sceneHomeSize = gameCamera.orthographicSize; sceneClose = 0f;
@@ -167,14 +175,23 @@ namespace AshAndIron.Game
 
         void NextSceneLine()
         {
-            if (scenePages != null && scenePage + 1 < scenePages.Count) { scenePage++; sceneShown = 0; return; }
+            if (scenePages != null && state.mission.scenePage + 1 < scenePages.Count)
+            {
+                state.mission.scenePage++; sceneShown = 0; Save(); return;
+            }
             Scenes.Advance(Time.unscaledTime); sceneShown = 0;
+            Save();
             if (!Scenes.Pending(state)) sceneQuietUntil = Time.unscaledTime + SceneQuiet;
         }
 
-        float SceneTopHeight(HudLayout h) => h.InsetT + 60f * h.UnitsPerCss;
-        float SceneFace(HudLayout h) => (h.Width < 340f * h.UnitsPerCss ? 64f : 76f) * h.UnitsPerCss;
-        float SceneBottomHeight(HudLayout h) => h.InsetB + SceneFace(h) + 44f * h.UnitsPerCss;
+        float SceneTopHeight(HudLayout h) => FirstMatchDialogueLayout.SceneTop(h);
+        DialogueLayout SceneLayout(HudLayout h)
+        {
+            int font = Mathf.CeilToInt(FirstMatchHud.FontUnits(h.CssScale) * 1.08f);
+            float two = sceneTextStyle == null ? font * 2.5f : sceneTextStyle.CalcHeight(new GUIContent("Ag\nAg"), 100 * h.UnitsPerCss) + 1;
+            return FirstMatchDialogueLayout.Scene(h, font * 1.3f, two);
+        }
+        float SceneBottomHeight(HudLayout h) => SceneLayout(h).Panel.height;
 
         void SceneStyles(HudLayout h)
         {
@@ -199,38 +216,37 @@ namespace AshAndIron.Game
             SceneStyles(h);
             DrawUnitNames(h);
             if (SceneDue) DrawSpeakerMark(h, Scenes.Current.speaker, SceneLand(h));
-            float u = h.UnitsPerCss, b = sceneBars, topH = SceneTopHeight(h), bottomH = SceneBottomHeight(h);
+            var layout = SceneLayout(h);
+            float u = h.UnitsPerCss, b = sceneBars, topH = SceneTopHeight(h), bottomH = layout.Panel.height;
             var top = new Rect(0, topH * (b - 1f), h.Width, topH);
             var bottom = new Rect(0, h.Height - bottomH * b, h.Width, bottomH);
             GUI.DrawTexture(top, sceneDark); GUI.DrawTexture(bottom, sceneDark);
             GUI.DrawTexture(new Rect(0, top.yMax - 2 * u, h.Width, 2 * u), sceneEdge); GUI.DrawTexture(new Rect(0, bottom.y, h.Width, 2 * u), sceneEdge);
             if (!SceneDue) return true;
 
-            float left = h.InsetL + 8 * u, right = h.Width - h.InsetR - 8 * u, button = 48f * u;
-            float barTop = top.y + h.InsetT + 6 * u;
+            layout.Menu.y += top.y; layout.Skip.y += top.y;
+            float slide = bottom.y - layout.Panel.y;
+            layout.Picture.y += slide; layout.Name.y += slide; layout.Text.y += slide; layout.Hint.y += slide;
             // the two buttons come first: the press they take does not also go on to the next line
-            if (state.outcome.Length == 0 && GUI.Button(new Rect(left, barTop, 84 * u, button), Cased("MENU"), p2Style)) { menuOpen = true; MenuPauseUpkeep(); return true; }
-            if (GUI.Button(new Rect(right - 96 * u, barTop, 96 * u, button), Cased("SKIP"), p2Style)) { Scenes.Skip(Time.unscaledTime); sceneQuietUntil = Time.unscaledTime + SceneQuiet; return true; }
+            if (state.outcome.Length == 0 && GUI.Button(layout.Menu, Cased("MENU"), p2Style)) { menuOpen = true; MenuPauseUpkeep(); return true; }
+            if (GUI.Button(layout.Skip, Cased("SKIP"), p2Style)) { Scenes.Skip(Time.unscaledTime); Save(); sceneQuietUntil = Time.unscaledTime + SceneQuiet; return true; }
 
             var said = Scenes.Current;
-            float face = SceneFace(h), inner = Mathf.Min(right - left, 560 * u), x = left + (right - left - inner) * .5f;
-            float textX = x + face + 10 * u, textW = x + inner - textX, two = sceneTextStyle.CalcHeight(new GUIContent("Ag\nAg"), textW) + 1;
+            float textW = layout.Text.width, two = layout.Text.height;
             if (scenePagesKey != sceneKey || scenePagesWidth != textW)
             {
                 scenePagesKey = sceneKey; scenePagesWidth = textW;
                 scenePages = FirstMatchCampaignHud.Pages(said.text, t => sceneTextStyle.CalcHeight(new GUIContent(t), textW) <= two);
-                scenePage = Mathf.Min(scenePage, scenePages.Count - 1);
+                state.mission.scenePage = Mathf.Min(state.mission.scenePage, scenePages.Count - 1);
             }
-            var picture = new Rect(x, bottom.y + 14 * u, face, face);
-            DrawSpeaker(picture, said.speaker);
+            DrawSpeaker(layout.Picture, said.speaker);
             var look = FirstMatchPortraits.Of(said.speaker);
-            float line = sceneNameStyle.fontSize * 1.3f;
             var name = sceneNameStyle.normal.textColor;
             sceneNameStyle.normal.textColor = look == null ? new Color(.98f, .86f, .5f) : Color.Lerp(look.Frame, Color.white, .5f);
-            GUI.Label(new Rect(textX, picture.y - 2 * u, textW, line), said.speaker, sceneNameStyle);
+            GUI.Label(layout.Name, said.speaker, sceneNameStyle);
             sceneNameStyle.normal.textColor = name;
-            GUI.Label(new Rect(textX, picture.y + line + 2 * u, textW, Mathf.Max(two, picture.yMax - picture.y - line)), scenePages[scenePage], sceneTextStyle);
-            GUI.Label(new Rect(textX, picture.yMax, textW, 22 * u), "TAP  >", sceneHintStyle);
+            GUI.Label(layout.Text, scenePages[state.mission.scenePage], sceneTextStyle);
+            GUI.Label(layout.Hint, "TAP  >", sceneHintStyle);
             // a tap anywhere else goes on
             if (GUI.Button(new Rect(0, 0, h.Width, h.Height), GUIContent.none, GUIStyle.none) && sceneShown >= SceneTapAfter && b >= 1f) NextSceneLine();
             return true;

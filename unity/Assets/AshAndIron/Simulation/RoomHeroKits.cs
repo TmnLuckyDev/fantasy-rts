@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AshAndIron.Game.Rules
 {
@@ -8,10 +9,24 @@ namespace AshAndIron.Game.Rules
         public delegate bool Decoder(string race, int heroPick, string code, out int[] packed, out string error);
 
         // Bump the prefix for changes outside the table (approval list, effects, or wire format).
-        public static readonly string RuleVersion = "1-" + FirstMatchKits.Table.Hash().ToString("x8");
+        static readonly string TableVersion = FirstMatchKits.Table.Hash().ToString("x8");
+        static readonly string PreviousSavePrefix = "1-" + TableVersion + ":";
+        public static readonly string RuleVersion = "2-" + TableVersion;
         const int EncodedBytes = 24; // Base64 length of the existing 16-byte HeroLoadout record
+        // det-ok: Built once from fixed rules. The private set is never mutated after initialization.
+        static readonly HashSet<int> ApprovedSkills = BuildApprovedSkills();
 
-        public static bool IsApprovedSkill(int id) => id is 22 or 27 or 28 or 29 or 35 or 37 or 38 or 39;
+        public static int[] Choices(HeroDef hero) =>
+            hero == null ? Array.Empty<int>() : Array.FindAll(hero.Pool, ApprovedSkills.Contains);
+
+        static HashSet<int> BuildApprovedSkills()
+        {
+            var approved = new HashSet<int> { 22, 27, 28, 29, 35, 37, 38, 39 };
+            foreach (var hero in FirstMatchKits.Table.Heroes)
+                foreach (int id in HeroLoadoutRules.StandardKit(FirstMatchKits.Table, hero.Id).Skills)
+                    if (id != 0 && id != hero.Signature) approved.Add(id);
+            return approved;
+        }
 
         public static HeroDef HeroFor(string race, int heroPick) =>
             FirstMatchKits.Table.Hero(race, (int)(heroPick == 1 ? Role.Pathfinder : Role.Vanguard));
@@ -29,8 +44,13 @@ namespace AshAndIron.Game.Rules
             return true;
         }
 
-        public static string Restore(string race, int heroPick, string stored) =>
-            TryDecode(race, heroPick, stored, out _, out _) ? stored : "";
+        // The local save and wire code share a format. Only local reads may upgrade the old version.
+        public static string Restore(string race, int heroPick, string stored)
+        {
+            if (stored != null && stored.StartsWith(PreviousSavePrefix, StringComparison.Ordinal))
+                stored = RuleVersion + ":" + stored.Substring(PreviousSavePrefix.Length);
+            return TryDecode(race, heroPick, stored, out _, out _) ? stored : "";
+        }
 
         public static bool TryDecode(string race, int heroPick, string code, out int[] packed, out string error)
         {
@@ -64,7 +84,7 @@ namespace AshAndIron.Game.Rules
             foreach (int id in canonical.Skills)
             {
                 if (id == 0 || id == hero.Signature) continue;
-                if (!IsApprovedSkill(id)) { error = "unapproved_rank_one_skill"; return false; }
+                if (!ApprovedSkills.Contains(id)) { error = "unapproved_rank_one_skill"; return false; }
                 hasExtra = true;
             }
             if (!hasExtra) { error = "no_kit_skills"; return false; }

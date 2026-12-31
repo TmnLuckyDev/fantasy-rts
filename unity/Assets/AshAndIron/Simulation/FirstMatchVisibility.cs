@@ -10,6 +10,29 @@ namespace AshAndIron.Game.Rules
         public const int CellCount = Width * Height;
         const int AmbushRevealRange = 36, ScoutAmbushRevealRange = 112;
 
+        // det-ok: Fixed integer circle widths from the sight values in the race table.
+        static readonly int[][] SightRows = BuildSightRows();
+
+        static int[][] BuildSightRows()
+        {
+            int largest = 0;
+            // det-ok: A maximum has the same value in every enumeration order.
+            foreach (string kind in FirstMatchRaces.Kinds)
+                largest = Math.Max(largest, FirstMatchRaces.Of(kind).Sight);
+            largest += CampaignKeepsakes.MaxSightBonus;
+            var rows = new int[largest + 1][];
+            for (int radius = 0; radius <= largest; radius++)
+            {
+                rows[radius] = new int[radius + 1];
+                for (int dy = 0, dx = radius; dy <= radius; dy++)
+                {
+                    while (dx * dx + dy * dy > radius * radius) dx--;
+                    rows[radius][dy] = dx;
+                }
+            }
+            return rows;
+        }
+
         public static bool Concealed(MatchState s, MatchUnit unit)
         {
             if (!FirstMatchRaces.HasElfAmbush(unit.kind) || s.tick < unit.ambushRevealedUntil) return false;
@@ -63,12 +86,20 @@ namespace AshAndIron.Game.Rules
             return cells != null && cells.Length == width * height ? cells : new int[width * height];
         }
 
-        public static void Recompute(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> units, IEnumerable<MatchUnit> buildings)
+        public static void Recompute(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> units, IEnumerable<MatchUnit> buildings, MatchState state = null)
         {
             if (cells == null || cells.Length != width * height) throw new ArgumentException("Visibility must cover the map.", nameof(cells));
             for (var i = 0; i < cells.Length; i++) if (cells[i] == 2) cells[i] = 1;
-            RevealFrom(cells, width, height, team, units);
-            RevealFrom(cells, width, height, team, buildings);
+            RevealFrom(cells, width, height, team, units, state);
+            RevealFrom(cells, width, height, team, buildings, state);
+        }
+
+        internal static void Recompute(int[] cells, int width, int height, int team, List<MatchUnit> units, List<MatchUnit> buildings, MatchState state = null)
+        {
+            if (cells == null || cells.Length != width * height) throw new ArgumentException("Visibility must cover the map.", nameof(cells));
+            for (int i = 0; i < cells.Length; i++) if (cells[i] == 2) cells[i] = 1;
+            foreach (var unit in units) RevealFrom(cells, width, height, team, unit, state);
+            foreach (var building in buildings) RevealFrom(cells, width, height, team, building, state);
         }
 
         public static int At(int[] cells, int width, int height, int x, int y)
@@ -94,6 +125,15 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
+        internal static bool Sees(int team, MatchUnit target, MatchUnit viewer, List<MatchUnit> units, List<MatchUnit> buildings)
+        {
+            if (target == null) return false;
+            if (InRadius(viewer, team, target)) return true;
+            foreach (var e in units) if (InRadius(e, team, target)) return true;
+            foreach (var e in buildings) if (InRadius(e, team, target)) return true;
+            return false;
+        }
+
         static bool InRadius(MatchUnit e, int team, MatchUnit target)
         {
             if (e == null || e.team != team || e.hp <= 0) return false;
@@ -105,19 +145,22 @@ namespace AshAndIron.Game.Rules
         // AI-093: the sight column of FirstMatchRaces (Scout 9, Ranged and Halls 6, Barracks, Range and Farm 4, others 5).
         static int Radius(MatchUnit e) => FirstMatchRaces.Of(e.kind).Sight;
 
-        static void RevealFrom(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> entities)
+        static void RevealFrom(int[] cells, int width, int height, int team, IEnumerable<MatchUnit> entities, MatchState state)
         {
-            foreach (var entity in entities)
+            foreach (var entity in entities) RevealFrom(cells, width, height, team, entity, state);
+        }
+
+        static void RevealFrom(int[] cells, int width, int height, int team, MatchUnit entity, MatchState state)
+        {
+            if (entity == null || entity.team != team || entity.hp <= 0) return;
+            int radius = Radius(entity) + CampaignKeepsakes.Sight(state, entity);
+            int top = Math.Max(0, entity.y - radius), bottom = Math.Min(height - 1, entity.y + radius);
+            var rows = SightRows[radius];
+            for (int y = top; y <= bottom; y++)
             {
-                if (entity == null || entity.team != team || entity.hp <= 0) continue;
-                var radius = Radius(entity);
-                for (var y = Math.Max(0, entity.y - radius); y <= Math.Min(height - 1, entity.y + radius); y++)
-                for (var x = Math.Max(0, entity.x - radius); x <= Math.Min(width - 1, entity.x + radius); x++)
-                {
-                    var dx = x - entity.x;
-                    var dy = y - entity.y;
-                    if (dx * dx + dy * dy <= radius * radius) cells[y * width + x] = 2;
-                }
+                int half = rows[Math.Abs(y - entity.y)];
+                int left = Math.Max(0, entity.x - half), right = Math.Min(width - 1, entity.x + half);
+                if (right >= left) cells.AsSpan(y * width + left, right - left + 1).Fill(2);
             }
         }
     }

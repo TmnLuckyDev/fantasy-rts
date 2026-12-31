@@ -32,6 +32,9 @@ namespace AshAndIron.Game
         [NonSerialized] internal List<(MatchUnit attacker, MatchUnit target, int damage)> strikeBatch; // AI-425: empty at tick boundaries
         [NonSerialized] internal List<(MatchUnit unit, Cell next, int stride, bool route)> combatMoves;
         [NonSerialized] internal Dictionary<Cell, MatchUnit> combatClaims;
+        [NonSerialized] internal List<MatchUnit> stepUnits;
+        [NonSerialized] internal List<MatchMissile> dueMissiles;
+        [NonSerialized] internal FirstMatchSimulation.RouteBlocker routeBlocker;
         public int[] bank = {45,55,20,75,55,20};
         public int[] used = {5,4};
         public int[] reserved = {0,0};
@@ -40,6 +43,7 @@ namespace AshAndIron.Game
         [System.NonSerialized] public int surrendered; // AI-270: bit per seat that gave up this tick; the step turns it into the outcome. Not saved: online only, and saves stay as before
         public List<MatchUnit> units = new List<MatchUnit>();
         public List<MatchUnit> buildings = new List<MatchUnit>();
+        [NonSerialized] public List<int> rememberedWalls; // AI-555: sorted (cell * 2 + observing seat), saved by MatchSaveStore
         public MatchStats stats = new MatchStats(); // AI-080: optional, versioned (FirstMatchStats.Ensure)
         public MatchSeats seats = new MatchSeats(); // AI-093: optional, versioned (FirstMatchRaces.Ensure)
         public MatchSettings settings = new MatchSettings(); // AI-105: optional, versioned (FirstMatchSettings.Ensure)
@@ -56,6 +60,7 @@ namespace AshAndIron.Game
         public MatchFerry ferry = new MatchFerry(); // AI-163c: optional, versioned (FirstMatchFerry); embarked units, version 0 until first used
         public MatchAbilities abilities = new MatchAbilities(); // AI-161p: optional, versioned (FirstMatchAbilities); unit ability timers, version 0 until a unit ability is cast
         [NonSerialized] public MatchKits kits = new MatchKits(); // AI-301c: hero loadouts, version 0 without one. MatchSaveStore writes it beside the state
+        [NonSerialized] public int campaignKeepsakes; // mission-start snapshot, saved beside the mission
         [NonSerialized] public MatchMission mission = new MatchMission(); // AI-522: campaign mission, version 0 without one. MatchSaveStore writes it beside the state
         public MatchCorpses corpses = new MatchCorpses(); // AI-161c: optional, versioned (FirstMatchCorpses); corpses and summoned skeletons, version 0 until an Undead match drops a corpse
         public MatchComputerMemory computerMemory = new MatchComputerMemory(); // AI-353b: optional, versioned (FirstMatchComputerMemory); version 0 = empty. Declared before twoSeats so twoSeats stays the last member

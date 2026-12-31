@@ -38,6 +38,53 @@ namespace AshAndIron.QuantumSpike.Editor
                 commands += count; ticks += live.Count;
             }
             Debug.Log("AI301D_KIT_REPLAY_OK ticks=" + ticks + " commands=" + commands);
+            VerifyHeroBuyback();
+        }
+
+        static void VerifyHeroBuyback()
+        {
+            var path = Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity", "ai-586-hero-buy-back.replay");
+            using var emulator = WorldParity.Make(SimScript.Parse(File.ReadAllText(path)));
+            var frame = emulator.Frame;
+            WorldUnit** units = stackalloc WorldUnit*[WorldSim.MaxActors];
+            EntityRef* entities = stackalloc EntityRef[WorldSim.MaxActors];
+            var actors = new WorldSim.Actors { A = units, E = entities };
+            const int seat = 0, hall = 1, skill = 20;
+            const string heroKind = "Aldren the Warden", otherKind = "Nera the Pathfinder";
+            void Check(bool ok, string description)
+            {
+                if (!ok) throw new Exception("AI-586 Quantum buyback: " + description);
+            }
+
+            WorldSim.Collect(frame, &actors);
+            int heroId = frame.Global->WLiveHeroId[seat];
+            var hero = WorldSim.Find(&actors, heroId);
+            Check(hero != null && WorldProgression.HallLevel(frame, seat) == 1, "starting hero and Hall 1");
+            frame.Global->WHeroXp[0] = 240;
+            Check(WorldSim.LearnSkill(frame, seat, skill) == "" && WorldSim.LearnSkill(frame, seat, skill + 100) == "", "learned rank 2");
+            hero->Hp = 0;
+            frame.Global->WUsed[seat]--;
+            emulator.Step();
+
+            WorldSim.Collect(frame, &actors);
+            Check(BuildRules.Train(frame, &actors, seat, hall, otherKind) == "hall_tier", "the other hero still needs Hall 3");
+            Check(!WorldSim.FallenHero(frame, 1, WorldRules.Vanguard), "the other seat has no fall");
+            Check(WorldSim.LearnSkill(frame, seat, 21) == "hero_dead", "learning waits until return");
+            int gold = frame.Global->Bank[0], wood = frame.Global->Bank[1];
+            Check(BuildRules.Train(frame, &actors, seat, hall, heroKind) == "", "Hall 1 accepts buyback");
+            Check(frame.Global->Bank[0] == gold - 460 && frame.Global->Bank[1] == wood - 80, "full price");
+            Check(BuildRules.Train(frame, &actors, seat, hall, heroKind) == "hero_limit", "one hero queued");
+
+            int trainingTicks = WorldRules.Row(frame.Global->WRace[seat], WorldRules.Vanguard).Ticks;
+            for (int i = 1; i < trainingTicks; i++) emulator.Step();
+            Check(frame.Global->WLiveHeroId[seat] == heroId, "full training time");
+            emulator.Step();
+            int returnedId = frame.Global->WLiveHeroId[seat];
+            WorldSim.Collect(frame, &actors);
+            var returned = WorldSim.Find(&actors, returnedId);
+            Check(returnedId != heroId && returned != null && returned->Role == WorldRules.Vanguard, "same hero kind returns");
+            Check(WorldSim.HeroXpAt(frame, 0) == 240 && WorldSim.LearnSkill(frame, seat, skill + 100) == "already_learned", "XP and rank 2 preserved");
+            Debug.Log("AI586_QUANTUM_HERO_BUYBACK_OK");
         }
 
         static List<ulong> Play(SimScript script, out string recording, out int commands)

@@ -25,7 +25,7 @@ namespace AshAndIron.Game
 
         HudLayout WithSkills(HudLayout h)
         {
-            if (SkillStripShown) h.Deselect = FirstMatchSkills.Deselect(h, ArmyShortcutCount() > 0 || ReadSkills() > FirstMatchKits.Slots);
+            if (SkillStripShown) h.Deselect = FirstMatchSkills.Deselect(h, ReadSkills(), ArmyShortcutCount() > 0);
             return MissionLayout(h); // AI-525
         }
 
@@ -44,7 +44,7 @@ namespace AshAndIron.Game
         {
             switch (id)
             {
-                case FirstMatchKits.RallyingHorn: return FirstMatchHudIcons.Cry;
+                case FirstMatchKits.RallyingHorn: return FirstMatchHudIcons.Army;
                 case FirstMatchKits.ShoulderCharge: return FirstMatchHudIcons.Charge;
                 case FirstMatchKits.MarkedQuarry: return FirstMatchHudIcons.Quarry;
                 case FirstMatchKits.RaidersMark: return FirstMatchHudIcons.Mark;
@@ -141,13 +141,13 @@ namespace AshAndIron.Game
                 float x = row.x + icon + 12f, w = take.x - x - 6f;
                 // the largest size from the page's own down to 13.7 CSS px at which name and text stand in the row
                 var words = new GUIContent(FirstMatchSkills.SheetText(b));
-                int size = font; float nameH, textH;
-                while (true)
+                sheetName.fontSize = sheetText.fontSize = font;
+                float nameH = font * 1.25f, textH = sheetText.CalcHeight(words, w);
+                for (int size = font - 1; size >= floor && nameH + textH > row.height - 4f; size--)
                 {
                     sheetName.fontSize = sheetText.fontSize = size;
-                    nameH = size * 1.25f; textH = sheetText.CalcHeight(words, w);
-                    if (size <= floor || nameH + textH <= row.height - 4f) break;
-                    size--;
+                    nameH = size * 1.25f;
+                    textH = sheetText.CalcHeight(words, w);
                 }
                 float top = row.y + Mathf.Max(2f, (row.height - nameH - textH) * .5f);
                 FitLabel(new Rect(x, top, w, nameH), FirstMatchSkills.Name(b.Skill), sheetName, FirstMatchSkills.Short(b.Skill));

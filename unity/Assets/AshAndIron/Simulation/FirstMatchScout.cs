@@ -43,8 +43,9 @@ namespace AshAndIron.Game.Rules
         // while population or a free spawn cell is missing.
         public static void ProductionTick(MatchState s)
         {
-            foreach (var hall in s.units.ToArray())
+            for (int i = 0, count = s.units.Count; i < count; i++)
             {
+                var hall = s.units[i];
                 if (hall.hp <= 0 || !FirstMatchSimulation.IsHeadquarters(hall)) continue;
                 FirstMatchTroops.MaskQueue(hall); if (hall.queued <= 0) continue;
                 // AI-099: the head's kind sets its work ticks and spawn (Peasant 95, Scout 110), FIFO.
@@ -53,6 +54,7 @@ namespace AshAndIron.Game.Rules
                 if (hall.cooldown < ticks || s.used[hall.team] + 1 > FirstMatchSimulation.PopulationLimit(s, hall.team)) continue;
                 if (!FirstMatchSimulation.TrySpawnCell(s, hall, out var cell)) continue;
                 var made = FirstMatchSimulation.Add(s, s.nextId++, hall.team, kind, cell.x, cell.y, FirstMatchTroops.MaxHp(kind) + FirstMatchHeroes.HpBonus(s, hall.team, kind)); FirstMatchStats.Trained(s, hall.team, kind); FirstMatchRally.Apply(s, hall, made); // AI-122
+                FirstMatchHeroes.RecordReturn(s, made);
                 if (made.order == "Idle" && FirstMatchSimulation.IsWorker(made) && !FirstMatchTwoSeats.HumanSeat(s, made.team)) FirstMatchComputer.WorkerSpawned(s, made); // AI-304: a player's worker stays idle
                 hall.cooldown = 0; hall.queued--; FirstMatchTroops.PopHead(hall); s.used[hall.team]++; s.reserved[hall.team] = Math.Max(0, s.reserved[hall.team] - 1);
             }

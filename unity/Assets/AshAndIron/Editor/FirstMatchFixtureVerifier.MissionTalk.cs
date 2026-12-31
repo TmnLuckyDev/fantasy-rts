@@ -6,7 +6,7 @@ using static AshAndIron.Game.Rules.MissionScript;
 
 public static partial class FirstMatchFixtureVerifier
 {
-    // AI-537: talk scenes (skipped or watched, the same match; a reload mid-talk starts it over; the end page waits), named
+    // AI-537: talk scenes (skipped or watched, the same match; a reload mid-talk resumes its unread line; the end page waits), named
     // people with extra health, the lowest difficulty of a unit, and find props.
     static void VerifyMissionTalk(StringBuilder keys)
     {
@@ -32,7 +32,7 @@ public static partial class FirstMatchFixtureVerifier
             a.Advance(0); True(a.Pending(watched) && a.Current.speaker == "Aldren", "the next line");
             var half = MatchSaveStore.Parse(MatchSaveStore.Text(watched));
             var again = new FirstMatchTalkScenes();
-            True(MatchHash.Compute(half) == MatchHash.Compute(watched) && again.Pending(half) && again.Current.speaker == "Oda", "reloaded mid-talk: it starts over");
+            True(MatchHash.Compute(half) == MatchHash.Compute(watched) && again.Pending(half) && again.Current.speaker == "Aldren", "reloaded mid-talk: it resumes the same line");
             while (a.Pending(watched)) a.Advance(0);
             b.Skip(0);
             True(!b.Pending(skipped) && MatchHash.Compute(watched) == MatchHash.Compute(skipped), "watched or skipped, the same match");

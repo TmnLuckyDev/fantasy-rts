@@ -3,6 +3,78 @@ using System.Collections.Generic;
 
 namespace AshAndIron.Game.Rules
 {
+    public sealed class CampaignKeepsake
+    {
+        public readonly int Bit, Goal, Armour, Health, Damage, Sight;
+        public readonly string MissionId, Name, Description, Effect, Icon;
+
+        internal CampaignKeepsake(int bit, string missionId, int goal, string name, string description, string effect,
+            string icon, int armour = 0, int health = 0, int damage = 0, int sight = 0)
+        {
+            Bit = bit; MissionId = missionId; Goal = goal; Name = name; Description = description;
+            Effect = effect; Icon = icon; Armour = armour; Health = health; Damage = damage; Sight = sight;
+        }
+    }
+
+    public static class CampaignKeepsakes
+    {
+        public static readonly bool Enabled = false;
+
+        static readonly CampaignKeepsake Buckler = new CampaignKeepsake(1, Mission01.Def.id, Mission01.ReeveChestGoal, "Reeve's Buckler",
+            "A dented shield from the reeve's chest.", "+1 armour", "shield", armour: 1);
+        static readonly CampaignKeepsake Cloak = new CampaignKeepsake(2, Mission02.Def.id, Mission02.WatchStoneGoal, "Marsh Cloak",
+            "A thick cloak for the wet road.", "+30 health", "heal", health: 30);
+        static readonly CampaignKeepsake Whetstone = new CampaignKeepsake(4, Mission04.Def.id, Mission04.StrandedWagonGoal, "Fenwick's Whetstone",
+            "A pocket stone from Oda's tool roll.", "+3 attack damage", "attack", damage: 3);
+        static readonly CampaignKeepsake Lamp = new CampaignKeepsake(8, Mission07.Def.id, Mission07.BeaconGoalIndex, "Beacon Lamp",
+            "A lamp kept burning at the crossing.", "+2 sight cells", "explore", sight: 2);
+        public static readonly IReadOnlyList<CampaignKeepsake> All = Array.AsReadOnly(new[] { Buckler, Cloak, Whetstone, Lamp });
+
+        public static int Allowed(string missionId)
+        {
+            int earlier = 0;
+            foreach (var mission in FirstMatchMissions.All)
+            {
+                if (mission.id == missionId) return earlier;
+                foreach (var item in All)
+                    if (item.MissionId == mission.id) earlier |= item.Bit;
+            }
+            return 0;
+        }
+
+        static int Active(MatchState state, int team, string kind)
+        {
+            return Enabled && state?.campaignKeepsakes > 0 && team == FirstMatchRaces.PlayerTeam &&
+                FirstMatchMissions.Is(state) && FirstMatchRaces.IsHero(kind) ? state.campaignKeepsakes : 0;
+        }
+
+        internal static int Health(MatchState state, int team, string kind)
+        {
+            int mask = Active(state, team, kind);
+            return (mask & Cloak.Bit) != 0 ? Cloak.Health : 0;
+        }
+
+        internal static int Attack(MatchState state, int team, string kind)
+        {
+            int mask = Active(state, team, kind);
+            return (mask & Whetstone.Bit) != 0 ? Whetstone.Damage : 0;
+        }
+
+        internal static int Armour(MatchState state, MatchUnit target)
+        {
+            int mask = Active(state, target.team, target.kind);
+            return (mask & Buckler.Bit) != 0 ? Buckler.Armour : 0;
+        }
+
+        internal static int MaxSightBonus => Lamp.Sight;
+
+        internal static int Sight(MatchState state, MatchUnit unit)
+        {
+            int mask = Active(state, unit.team, unit.kind);
+            return (mask & Lamp.Bit) != 0 ? Lamp.Sight : 0;
+        }
+    }
+
     // AI-527: what a mission has not opened yet, the player cannot build, train, research or upgrade. The computer seat is never
     // limited, and outside a mission everything is open. AI-528: the hero's kit in a mission.
     public static partial class FirstMatchMissions

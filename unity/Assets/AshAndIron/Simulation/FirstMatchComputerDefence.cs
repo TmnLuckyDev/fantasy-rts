@@ -147,53 +147,61 @@ namespace AshAndIron.Game.Rules
             int w = terrain.Width, h = terrain.Height;
             if (x < 0 || y < 0 || x >= w || y >= h) return false;
             terrain.Base(FirstMatchRaces.PlayerTeam, out int bx, out int by);
-            var closed = new bool[w * h];
+            var open = (bool[])terrain.Grid.open.Clone();
             var keep = new List<Cell> { new Cell(bx, by) };
             foreach (var list in new[] { s.units, s.buildings })
             foreach (var b in list)
-                if (b.team == team && b.hp > 0 && (list == s.buildings || FirstMatchSimulation.IsHeadquarters(b))) { closed[b.y * w + b.x] = true; keep.Add(new Cell(b.x, b.y)); }
+                if (b.team == team && b.hp > 0 && (list == s.buildings || FirstMatchSimulation.IsHeadquarters(b))) { open[b.y * w + b.x] = false; keep.Add(new Cell(b.x, b.y)); }
             for (int r = 0; r < 3; r++) { FirstMatchSimulation.DepositFor(s, team, r, out int gx, out int gy); keep.Add(new Cell(gx, gy)); }
-            var before = Flood(terrain, closed, bx, by);
-            bool was = closed[y * w + x]; closed[y * w + x] = true;
-            var after = Flood(terrain, closed, bx, by);
-            closed[y * w + x] = was;
-            int lost = 0; for (int i = 0; i < before.Length; i++) if (before[i] && !after[i]) lost++;
-            if (lost > (before[y * w + x] ? 1 : 0)) return false;
-            keep.Add(new Cell(x, y));
+            int candidate = y * w + x;
+            if (!open[candidate]) return true;
+            var reached = new byte[open.Length];
+            var queue = new int[open.Length];
+            int before = Flood(open, reached, queue, w, h, bx, by, 1, open.Length);
+            if (reached[candidate] == 0) return true; // Removing an unreachable cell cannot change reachability.
+
+            open[candidate] = false;
+            // Closing a reachable cell can only remove cells. If we find all the remaining cells, the search is done.
+            if (Flood(open, reached, queue, w, h, bx, by, 2, before - 1) != before - 1) return false;
+            // All previously reachable neighbours except the candidate survived. Only its neighbours can lose access.
             foreach (var k in keep)
-                if (Touches(before, w, h, k) && !Touches(after, w, h, k)) return false;
+                if (Math.Abs(k.x - x) <= 1 && Math.Abs(k.y - y) <= 1 && (k.x != x || k.y != y) &&
+                    !Touches(reached, w, h, k)) return false;
             return true;
         }
 
-        static bool Touches(bool[] reached, int w, int h, Cell c)
+        static bool Touches(byte[] reached, int w, int h, Cell c)
         {
             for (int y = c.y - 1; y <= c.y + 1; y++)
             for (int x = c.x - 1; x <= c.x + 1; x++)
-                if ((x != c.x || y != c.y) && x >= 0 && y >= 0 && x < w && y < h && reached[y * w + x]) return true;
+                if ((x != c.x || y != c.y) && x >= 0 && y >= 0 && x < w && y < h && reached[y * w + x] == 2) return true;
             return false;
         }
 
-        // 8-connected, no corner cutting: the walking rule of MapTerrain.CanStep with the structures closed.
-        static bool[] Flood(MapTerrain terrain, bool[] closed, int sx, int sy)
+        // Every allowed diagonal has an open two-step cardinal route, so diagonals add no reachability.
+        static int Flood(bool[] open, byte[] reached, int[] queue, int w, int h, int sx, int sy, byte mark, int target)
         {
-            int w = terrain.Width, h = terrain.Height;
-            bool Open(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && !closed[y * w + x] && terrain.IsPassable(x, y);
-            var reached = new bool[w * h]; var queue = new Queue<int>();
-            for (int y = sy - 1; y <= sy + 1; y++)
-            for (int x = sx - 1; x <= sx + 1; x++)
-                if ((x != sx || y != sy) && Open(x, y)) { reached[y * w + x] = true; queue.Enqueue(y * w + x); }
-            while (queue.Count > 0)
+            int read = 0, count = 0;
+            void Visit(int cell)
             {
-                int cell = queue.Dequeue(), cx = cell % w, cy = cell / w;
-                for (int dy = -1; dy <= 1; dy++)
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    int nx = cx + dx, ny = cy + dy;
-                    if (!Open(nx, ny) || reached[ny * w + nx] || (dx != 0 && dy != 0 && (!Open(cx + dx, cy) || !Open(cx, cy + dy)))) continue;
-                    reached[ny * w + nx] = true; queue.Enqueue(ny * w + nx);
-                }
+                if (!open[cell] || reached[cell] == mark) return;
+                reached[cell] = mark;
+                queue[count++] = cell;
             }
-            return reached;
+
+            for (int y = Math.Max(0, sy - 1); y <= Math.Min(h - 1, sy + 1); y++)
+            for (int x = Math.Max(0, sx - 1); x <= Math.Min(w - 1, sx + 1); x++)
+                if (x != sx || y != sy) Visit(y * w + x);
+
+            while (read < count && count < target)
+            {
+                int cell = queue[read++], x = cell % w;
+                if (x > 0) Visit(cell - 1);
+                if (x + 1 < w) Visit(cell + 1);
+                if (cell >= w) Visit(cell - w);
+                if (cell + w < open.Length) Visit(cell + w);
+            }
+            return count;
         }
 
         // The lowest-id seen enemy fighter or structure near the computer's Hall or any of its buildings.

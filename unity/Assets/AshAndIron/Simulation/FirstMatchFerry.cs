@@ -111,7 +111,7 @@ namespace AshAndIron.Game.Rules
             reason = full ? Full : NoLanding; return full ? "That Transport is full." : "No shore to board from. Move closer to the coast.";
         }
 
-        static void Embark(MatchState s, MatchUnit u, MatchUnit ship)
+        internal static void Embark(MatchState s, MatchUnit u, MatchUnit ship)
         {
             s.units.Remove(u);
             if (s.ferry == null || s.ferry.version != Version) s.ferry = new MatchFerry { version = Version };
@@ -179,6 +179,7 @@ namespace AshAndIron.Game.Rules
                 var ship = FirstMatchSimulation.Find(s, s.ferry.ship[i]);
                 if (ship != null && ship.hp > 0) continue;
                 var u = s.ferry.cargo[i]; s.ferry.cargo.RemoveAt(i); s.ferry.ship.RemoveAt(i);
+                FirstMatchHeroes.RecordFall(s, u);
                 s.stats.unitsLost[u.team]++;
                 if (FirstMatchSimulation.UsesMatchPopulation(s, u)) s.used[u.team] = Math.Max(0, s.used[u.team] - FirstMatchTroops.Pop(u.kind));
             }

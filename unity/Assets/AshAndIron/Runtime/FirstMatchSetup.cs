@@ -3,13 +3,26 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public interface ISetupStore { bool Has(string key); string Get(string key, string fallback); void Set(string key, string value); }
+    public interface ISetupStore { bool Has(string key); string Get(string key, string fallback); void Set(string key, string value); bool TrySet(string key, string value); }
 
     public sealed class PlayerPrefsSetupStore : ISetupStore
     {
         public bool Has(string key) { try { return PlayerPrefs.HasKey(key); } catch { return false; } }
         public string Get(string key, string fallback) { try { return PlayerPrefs.GetString(key, fallback); } catch { return fallback; } }
-        public void Set(string key, string value) { try { PlayerPrefs.SetString(key, value); PlayerPrefs.Save(); } catch { } }
+        public void Set(string key, string value) => TrySet(key, value);
+        public bool TrySet(string key, string value)
+        {
+            string previous;
+            try { previous = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null; }
+            catch { return false; }
+            try { PlayerPrefs.SetString(key, value); PlayerPrefs.Save(); return true; }
+            catch
+            {
+                try { if (previous == null) PlayerPrefs.DeleteKey(key); else PlayerPrefs.SetString(key, previous); }
+                catch { }
+                return false;
+            }
+        }
     }
 
     public sealed class MemorySetupStore : ISetupStore
@@ -18,6 +31,7 @@ namespace AshAndIron.Game
         public bool Has(string key) => map.ContainsKey(key);
         public string Get(string key, string fallback) => map.TryGetValue(key, out var v) ? v : fallback;
         public void Set(string key, string value) => map[key] = value;
+        public bool TrySet(string key, string value) { Set(key, value); return true; }
     }
 
     // AI-092: what the menu may say about the stored solo save.

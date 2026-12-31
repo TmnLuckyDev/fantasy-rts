@@ -26,6 +26,8 @@ namespace AshAndIron.Game
         Material fogMaterial;
         Renderer fogRenderer;
         Mesh groundMesh, fogMesh; // AI-513
+        MeshRenderer campaignGroundTint;
+        Color32 groundTint;
         static readonly Sprite[] commandGlyphs = new Sprite[(int)MarkerKind.Cast + 1];
         SpriteRenderer orderMarker;
         float orderMarkerUntil, markerStart, markerBase;
@@ -44,9 +46,11 @@ namespace AshAndIron.Game
         // match must not keep the old one's seats), and both races' painted atlases are ready before anything is drawn.
         public void BeginViews(MatchState state)
         {
+            SetCampaignGroundTint(state);
             seats = state; FirstMatchSeatColour.Observe(state);
             FirstMatchAtlasArt.Preload(FirstMatchRaces.RaceOf(state, 0), FirstMatchRaces.RaceOf(state, 1));
             FirstMatchAtlasArt.Demand(state); // AI-400d: harbours, ships and the Orc siege engine, once the match has them
+            RefreshMissionScenery(state);
         }
         readonly FirstMatchCorpseView corpseView = new FirstMatchCorpseView();
         MatchState seats; // AI-095b: read-only, for the race of a seat (F-093-05) and the progression HP maximum
@@ -58,6 +62,9 @@ namespace AshAndIron.Game
         Material terrainMaterial;
         readonly List<(SpriteRenderer renderer, int x, int y)> landmarks = new List<(SpriteRenderer, int, int)>();
         FirstMatchEnvArt env; bool envFogSeen; // AI-312d: atlas-mode props (null = default props)
+        FirstMatchEnvArt missionScenery;
+        GameObject missionSceneryRoot;
+        string sceneryMission;
         string worldMap = "";
         int fogW = FirstMatchVisibility.Width, fogH = FirstMatchVisibility.Height;
         int[] fogLast;
@@ -108,6 +115,8 @@ namespace AshAndIron.Game
         public void BuildWorld(string mapId)
         {
             var terrain = mapId == null || mapId == FirstMatchSettings.FirstLand ? null : FirstMatchMaps.Get(mapId);
+            ClearCampaignGroundTint();
+            groundTint = default;
             if (worldRoot != null) { FirstMatchGroundDetail.Free(worldRoot); Kill(worldRoot); }
             if (fogTexture != null) Kill(fogTexture);
             if (fogMaterial != null) Kill(fogMaterial);
@@ -115,6 +124,7 @@ namespace AshAndIron.Game
             if (terrainMaterial != null) Kill(terrainMaterial);
             worldRoot = new GameObject("world");
             landmarks.Clear();
+            ClearMissionScenery();
             env = FirstMatchEnvArt.Available ? new FirstMatchEnvArt(camera, worldRoot.transform) : null; envFogSeen = false;
             if (env != null && camera.transparencySortMode != TransparencySortMode.CustomAxis) { camera.transparencySortMode = TransparencySortMode.CustomAxis; camera.transparencySortAxis = new Vector3(0, 0, 1); }
             worldMap = terrain == null ? FirstMatchSettings.FirstLand : mapId;
@@ -154,6 +164,43 @@ namespace AshAndIron.Game
             if (env != null) { ScatterDecor(FirstMatchVisibility.Width, FirstMatchVisibility.Height, null); env.AddLandmark(FirstMatchLandmarks.Of(FirstMatchSettings.FirstLand)); } // AI-465
             BuildFog();
             DropPrepared();
+        }
+
+        // AI-540: the same plane and apron as the fog. It draws over ground detail (1991)
+        // and under fog (2995), props and sprites. The built-in white texture adds no allocation.
+        public void SetCampaignGroundTint(MatchState state)
+        {
+            if (fogRenderer == null) return;
+            var tint = CampaignPageText.SceneTint(state);
+            if (groundTint.Equals(tint)) return;
+            groundTint = tint;
+            if (tint.a == 0) { ClearCampaignGroundTint(); return; }
+
+            if (campaignGroundTint == null)
+            {
+                var plane = new GameObject("campaign ground tint");
+                plane.transform.SetParent(fogRenderer.transform, false);
+                plane.AddComponent<MeshFilter>().sharedMesh = fogMesh;
+                campaignGroundTint = plane.AddComponent<MeshRenderer>();
+                campaignGroundTint.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                campaignGroundTint.receiveShadows = false;
+                campaignGroundTint.sharedMaterial = new Material(Shader.Find("Sprites/Default"))
+                {
+                    name = "Ash & Iron campaign ground tint",
+                    renderQueue = 1992,
+                    mainTexture = Texture2D.whiteTexture,
+                };
+            }
+            campaignGroundTint.sharedMaterial.color = tint;
+        }
+
+        void ClearCampaignGroundTint()
+        {
+            if (campaignGroundTint == null) return;
+            campaignGroundTint.enabled = false;
+            Kill(campaignGroundTint.sharedMaterial);
+            Kill(campaignGroundTint.gameObject);
+            campaignGroundTint = null;
         }
 
         // AI-312d: sparse deterministic decor on empty grass (about 1 cell in 16): never beside a road, water, rock, forest or deposit, and not on the First Land track.
@@ -299,6 +346,41 @@ namespace AshAndIron.Game
             if (env != null) { ScatterDecor(w, h, map); env.AddLandmark(FirstMatchLandmarks.Of(map.Id)); env.AddMapProps(map); } // AI-465, AI-521
             FirstMatchStartCost.Mark("props");
             BuildFog();
+        }
+
+        void ClearMissionScenery()
+        {
+            if (missionSceneryRoot != null)
+            {
+                missionSceneryRoot.SetActive(false);
+                Kill(missionSceneryRoot);
+            }
+            missionSceneryRoot = null;
+            missionScenery = null;
+            sceneryMission = null;
+        }
+
+        void RefreshMissionScenery(MatchState state)
+        {
+            var id = FirstMatchMissions.Is(state) && state.settings.map == worldMap ? state.mission.id : null;
+            if (sceneryMission != id)
+            {
+                ClearMissionScenery();
+                sceneryMission = id;
+                if (id != null && env != null)
+                {
+                    missionSceneryRoot = new GameObject("mission scenery");
+                    missionSceneryRoot.transform.SetParent(worldRoot.transform, false);
+                    missionScenery = new FirstMatchEnvArt(camera, missionSceneryRoot.transform);
+                    missionScenery.AddMissionProps(id, worldMap);
+                }
+            }
+            // Use scouting even if a presentation option disables the fog overlay.
+            if (missionSceneryRoot == null) return;
+            var visibility = state.humanVisibility;
+            bool ready = visibility != null && visibility.Length == fogW * fogH;
+            missionSceneryRoot.SetActive(ready);
+            if (ready) missionScenery.Refresh(visibility, fogW, fogH);
         }
 
         public GameObject MakeEntity(MatchUnit entity)

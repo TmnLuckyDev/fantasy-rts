@@ -91,6 +91,27 @@ public static class FirstMatchEasyBot
         return r;
     }
 
+    // Some fixtures only consume the terminal outcome and tick. Execute the same bot and rules without
+    // building a wave and army report for those matches.
+    public static (string Outcome, int EndTick) Finish(string difficulty, Skill skill, int offset,
+        int limit = LimitTicks, int attackAt = -1) =>
+        Finish(difficulty, skill, offset, out _, limit, attackAt);
+
+    public static (string Outcome, int EndTick) Finish(string difficulty, Skill skill, int offset,
+        out bool attacked, int limit = LimitTicks, int attackAt = -1)
+    {
+        var s = Start(difficulty);
+        var bot = new Bot(s, skill, offset, attackAt);
+        attacked = false;
+        while (s.tick < limit && s.outcome.Length == 0)
+        {
+            bot.Act();
+            attacked |= bot.Attacking;
+            FirstMatchSimulation.Step(s);
+        }
+        return (s.outcome.Length == 0 ? "Hold" : s.outcome, s.tick);
+    }
+
     static int Living(MatchState s, int team)
     {
         int n = 0;
@@ -104,6 +125,7 @@ public static class FirstMatchEasyBot
         readonly Dictionary<int, int> idleSince = new Dictionary<int, int>();
         int nextTrain, shortSince = -1, turn; bool attacking; readonly bool late;
         public int ArmyPeak;
+        public bool Attacking => attacking;
 
         public Bot(MatchState state, Skill level, int offset, int attackAt)
         {

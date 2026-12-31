@@ -11,6 +11,7 @@ namespace AshAndIron.Game.Rules
     [Serializable]
     public sealed class MatchHeroes
     {
+        public int fallen;                                     // seat and hero role bits, using the XP slot order
         public int version;                                    // FirstMatchHeroes.Version = 1; 0 = unused
         public int[] xp = new int[4];                          // team * 2 + (0 Vanguard, 1 Pathfinder)
         public int[] recover = new int[2];                     // by team: the tick from which the hero heals
@@ -41,8 +42,45 @@ namespace AshAndIron.Game.Rules
         }
 
         public static int Xp(MatchState s, int team, string kind) => !FirstMatchRaces.IsHero(kind) || team < 0 || team > 1 || s.heroes == null || s.heroes.xp == null || s.heroes.xp.Length != 4 ? 0 : Math.Clamp(s.heroes.xp[Slot(team, kind)], 0, MaxXp);
+        public static bool Fallen(MatchState s, int team, string kind)
+        {
+            if (!FirstMatchRaces.IsHero(kind) || FirstMatchMissions.Is(s) || s.settings?.map == FirstMatchMaps.Practice) return false;
+            if (FirstMatchRaces.Kind(FirstMatchRaces.RaceOf(s, team), FirstMatchRaces.RoleOf(kind).Value) != kind || LivingHero(s, team)?.kind == kind) return false;
+            return ((s.heroes?.fallen ?? 0) & (1 << Slot(team, kind))) != 0;
+        }
+
+        internal static void RecordFall(MatchState s, MatchUnit unit)
+        {
+            if (!FirstMatchRaces.IsHero(unit.kind) || FirstMatchMissions.Is(s) || s.settings?.map == FirstMatchMaps.Practice) return;
+            Block(s).fallen |= 1 << Slot(unit.team, unit.kind);
+        }
+
+        // Older saves can prove a fall through the starting roster or XP earned by an absent hero.
+        public static void RestoreFallenHistory(MatchState s)
+        {
+            if (s?.units == null || FirstMatchMissions.Is(s) || s.settings?.map == FirstMatchMaps.Practice) return;
+            for (int team = 0; team < 2; team++)
+            {
+                var race = FirstMatchRaces.RaceOf(s, team);
+                string alive = LivingHero(s, team)?.kind;
+                for (int role = 0; role < 2; role++)
+                {
+                    string kind = FirstMatchRaces.Kind(race, role == 0 ? Role.Vanguard : Role.Pathfinder);
+                    if (kind == alive) continue;
+                    if ((FirstMatchSettings.HeroStart(s) && s.settings.heroes[team] == role) || Xp(s, team, kind) > 0)
+                        Block(s).fallen |= 1 << Slot(team, kind);
+                }
+            }
+        }
+
+        internal static void RecordReturn(MatchState s, MatchUnit unit)
+        {
+            if (s.heroes != null && FirstMatchRaces.IsHero(unit.kind))
+                s.heroes.fallen &= ~(1 << Slot(unit.team, unit.kind));
+        }
+
         public static int LevelOf(MatchState s, int team, string kind) => Level(Xp(s, team, kind));
-        public static int HpBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * HpPerLevel;
+        public static int HpBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * HpPerLevel + CampaignKeepsakes.Health(s, team, kind);
         public static int DamageBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * DamagePerLevel;
 
         static MatchUnit FieldHero(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));

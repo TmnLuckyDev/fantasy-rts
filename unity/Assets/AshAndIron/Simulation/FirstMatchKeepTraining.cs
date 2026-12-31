@@ -55,7 +55,11 @@ namespace AshAndIron.Game.Rules
 
         internal static void Step(MatchState s)
         {
-            if (s.keep == null || s.keep.Count == 0) return;
+            if (s.keep != null && s.keep.Count > 0) TrainKeptUnits(s);
+        }
+
+        static void TrainKeptUnits(MatchState s)
+        {
             for (int team = 0; team < 2; team++)
             {
                 if (!s.keep.Exists(e => e / 100 == team)) continue;
