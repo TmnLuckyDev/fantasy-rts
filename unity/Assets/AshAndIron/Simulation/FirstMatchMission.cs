@@ -165,7 +165,8 @@ namespace AshAndIron.Game.Rules
         public static MissionAction LevelUp(int level) => new MissionAction { act = MissionDo.LevelUp, goal = level }; // AI-526: the player's hero is at least this level
         public static MissionAction Release(string tag) => new MissionAction { act = MissionDo.Release, tag = tag };
         public static MissionAction SendAttack(string tag, string area) => new MissionAction { act = MissionDo.SendAttack, tag = tag, area = area };
-        public static MissionAction Say(string speaker, string text) => new MissionAction { act = MissionDo.Say, speaker = speaker, text = text };
+        public static MissionAction Say(string speaker, string text, string livingSpeakerTag = null) =>
+            new MissionAction { act = MissionDo.Say, speaker = speaker, text = text, tag = livingSpeakerTag };
         public static MissionAction Reveal(string area) => new MissionAction { act = MissionDo.Reveal, area = area };
         public static MissionAction Show(int goal) => new MissionAction { act = MissionDo.Show, goal = goal };
         public static MissionAction Done(int goal) => new MissionAction { act = MissionDo.Done, goal = goal };

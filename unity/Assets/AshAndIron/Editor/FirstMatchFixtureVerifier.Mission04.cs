@@ -72,6 +72,21 @@ public static partial class FirstMatchFixtureVerifier
             Equal(stone + 200, s.bank[2], "wagon stone is awarded once");
         }
 
+        var lostBess = FirstMatchSimulation.NewMission(Mission04.Def.id);
+        MissionKill(lostBess, "bess");
+        lostBess.tick = 180 * Second - 1;
+        FirstMatchSimulation.Step(lostBess);
+        Equal((int)MissionGoalState.Active, lostBess.mission.goals[1], "the wagon appears without Bess");
+        MissionKill(lostBess, "wagon-guard");
+        var wagon = Mission04.Def.Area("wagon");
+        var rescuer = lostBess.units.Single(Mission04Player.OwnHero);
+        rescuer.x = wagon.CentreX;
+        rescuer.y = wagon.CentreY;
+        FirstMatchSimulation.Step(lostBess);
+        Equal((int)MissionGoalState.Done, lostBess.mission.goals[1], "the wagon can be rescued without Bess");
+        True(!Enumerable.Range(0, FirstMatchMissions.LineCount(lostBess))
+            .Any(i => FirstMatchMissions.Line(lostBess, i).Speaker == "Bess"), "only a living Bess speaks at the wagon");
+
         var boundary = FirstMatchSimulation.NewMission(Mission04.Def.id);
         boundary.tick = 600 * Second - 1;
         FirstMatchSimulation.Find(boundary, boundary.mission.tagged.Single(e => e.tag == "home").id).hp = 0;

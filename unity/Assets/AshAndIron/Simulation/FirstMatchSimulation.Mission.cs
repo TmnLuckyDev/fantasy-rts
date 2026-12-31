@@ -375,7 +375,10 @@ namespace AshAndIron.Game.Rules
                     }
                     foreach (var kind in a.kinds) MissionPut(s, d, a.team, kind, a.x, a.y, a.tag, a.order, a.area, a.name, a.portrait, a.health, transport);
                     return true;
-                case MissionDo.Say: case MissionDo.Talk: m.said.Add(at); break;
+                case MissionDo.Say:
+                    if (a.tag == null || m.tagged.Exists(e => e.tag == a.tag && MissionAlive(s, e.id))) m.said.Add(at);
+                    break;
+                case MissionDo.Talk: m.said.Add(at); break;
                 case MissionDo.Prop:
                     for (int i = 0; i < d.areas.Length; i++) if (i < m.props.Length && d.areas[i].name == a.area) m.props[i] = (int)a.state;
                     break;
