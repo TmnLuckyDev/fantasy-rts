@@ -12,10 +12,13 @@ public static partial class FirstMatchFixtureVerifier
     {
         int count = args.Length > 0 ? int.Parse(args[0]) : 1000;
         int offset = args.Length > 1 ? int.Parse(args[1]) : 0;
+        if (count < 1 || offset < 0 || offset > int.MaxValue - count - 568000)
+            throw new ArgumentOutOfRangeException(nameof(args), "Use a positive run count and a nonnegative seed offset.");
         string folder = Path.Combine(Path.GetDirectoryName(typeof(FirstMatchFixtureVerifier).Assembly.Location), "random-save-" + offset);
         Directory.CreateDirectory(folder);
-        string slot = Path.Combine(folder, "match.json");
+        string slot = Path.Combine(folder, $"match-{Environment.ProcessId}.json");
         var difficulties = new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard };
+        int unfinished = 0;
         for (int i = offset; i < offset + count; i++)
         {
             var mission = FirstMatchMissions.All[i % 8];
@@ -25,11 +28,14 @@ public static partial class FirstMatchFixtureVerifier
             var saves = new Random(seed ^ 568);
             int style = random.Next(3), variant = random.Next(12);
             int nextOrder = random.Next(1, 21), orders = 0, reloads = 0;
+            int observedTick = -1;
             int nextSave = saves.Next(1, 41);
             var witness = new MissionAudit(mission);
             MatchState last = null;
             MatchState Visit(MatchState state)
             {
+                Equal(observedTick + 1, state.tick, "every tick is observed");
+                observedTick = state.tick;
                 last = state;
                 witness.Check(state);
                 if (state.tick >= nextSave || state.outcome != "")
@@ -66,6 +72,7 @@ public static partial class FirstMatchFixtureVerifier
                     default: throw new InvalidOperationException(mission.id);
                 }
                 True(reloads > 0, "missing reload");
+                if (last.outcome == "") unfinished++;
                 Console.WriteLine($"RANDOM_MISSION {i} {mission.id} {difficulty} style={style} seed={seed} {(last.outcome == "" ? "Running" : last.outcome)} {last.tick} saves={reloads} orders={orders} {MatchHash.Compute(last):x16} {last.outcomeReason}");
             }
             catch (Exception e)
@@ -77,6 +84,7 @@ public static partial class FirstMatchFixtureVerifier
                 CampaignSave.Clear(slot);
             }
         }
+        Equal(0, unfinished, "runs that exhausted the driver without an outcome");
     }
 
     static void PlayRandomLongNight(string difficulty, int style, int variant, Func<MatchState, MatchState> visit)
