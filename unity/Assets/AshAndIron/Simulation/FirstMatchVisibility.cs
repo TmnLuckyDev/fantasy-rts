@@ -111,12 +111,24 @@ namespace AshAndIron.Game.Rules
             {
                 if (entity == null || entity.team != team || entity.hp <= 0) continue;
                 var radius = Radius(entity);
-                for (var y = Math.Max(0, entity.y - radius); y <= Math.Min(height - 1, entity.y + radius); y++)
-                for (var x = Math.Max(0, entity.x - radius); x <= Math.Min(width - 1, entity.x + radius); x++)
+                // The integer disk is a contiguous span on each row. Walk outwards from the
+                // centre and shrink the half-width as needed, visiting each covered cell once.
+                int radiusSquared = radius * radius, halfWidth = radius;
+                void RevealRow(int y)
                 {
-                    var dx = x - entity.x;
-                    var dy = y - entity.y;
-                    if (dx * dx + dy * dy <= radius * radius) cells[y * width + x] = 2;
+                    if (y < 0 || y >= height) return;
+                    int row = y * width;
+                    int start = Math.Max(0, entity.x - halfWidth);
+                    int end = Math.Min(width - 1, entity.x + halfWidth);
+                    for (int x = start; x <= end; x++) cells[row + x] = 2;
+                }
+
+                RevealRow(entity.y);
+                for (int dy = 1; dy <= radius; dy++)
+                {
+                    while (halfWidth * halfWidth + dy * dy > radiusSquared) halfWidth--;
+                    RevealRow(entity.y - dy);
+                    RevealRow(entity.y + dy);
                 }
             }
         }

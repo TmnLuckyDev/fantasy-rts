@@ -465,7 +465,8 @@ namespace AshAndIron.Game.Rules
 
         static MapTerrain BuildView(MatchState s, int team, bool worker, int slot)
         {
-            var baseTerrain = FirstMatchTerrain.Of(s); int w = FirstMatchTerrain.Width(s), h = FirstMatchTerrain.Height(s);
+            var baseTerrain = FirstMatchTerrain.Of(s);
+            int w = baseTerrain?.Width ?? FirstMatchPath.Width, h = baseTerrain?.Height ?? FirstMatchPath.Height;
             var cells = scratch ??= new List<int>();
             cells.Clear();
             bool unknown = false, known = slot != AllSlot; // the all view asks nothing about sight

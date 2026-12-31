@@ -85,7 +85,7 @@ namespace AshAndIron.Game.Rules
     // AI-117b: loads maps by id through `TextSource` (Runtime installs a Resources reader, WebGL safe: no file access). Parsed once
     // per id and kept for the session. An id that is unknown or fails to parse gives null (LastError says why); the caller then plays first-land.
     // AI-219 (Q-P7): `Loaded` is the only process-wide map cache. A MapTerrain is a pure function of its map id (the file never changes),
-    // so sharing it between matches cannot change a result; its internal memos only skip recomputation. The cache is guarded by a lock;
+    // so sharing it between matches cannot change a result; its internal memos only skip recomputation. Cache misses take a lock;
     // the rules run on one thread per process, and a per-match terrain would need no change to the rules (Of(s) is the only entry).
     public static class FirstMatchMaps
     {
@@ -128,10 +128,17 @@ namespace AshAndIron.Game.Rules
         public static string StartError(FirstMatchMapData map) =>
             map != null && (map.HumanX != map.OrcX || map.HumanY != map.OrcY) && map.Walkable(map.HumanX, map.HumanY) && map.Walkable(map.OrcX, map.OrcY) ? "" : NeedsTwoBases;
 
+        // det-ok: The most recently used successful lookup on this thread. Loaded maps are never replaced.
+        [ThreadStatic] static (string Id, MapTerrain Terrain) lastLoaded;
+
         public static MapTerrain Get(string id)
         {
             if (id == null) return null;
-            lock (Loaded) return GetLocked(id);
+            if (lastLoaded.Id == id) return lastLoaded.Terrain;
+            MapTerrain terrain;
+            lock (Loaded) terrain = GetLocked(id);
+            if (terrain != null) lastLoaded = (id, terrain);
+            return terrain;
         }
 
         static MapTerrain GetLocked(string id)
