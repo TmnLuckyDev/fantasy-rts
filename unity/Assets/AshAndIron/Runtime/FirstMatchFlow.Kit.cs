@@ -89,7 +89,9 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.CssScale), min = 48f * Mathf.Max(1f, h.PxPerCss) / h.Scale, ctl = Mathf.Max(h.ControlH, min), pad = 12, g = 8;
             float inner = h.Width - h.InsetL - h.InsetR, room = h.Height - h.InsetT - h.InsetB - 16;
             float line = fu * 1.4f, pref = Mathf.Max(min, fu * 1.2f * 3.4f + 10), note = fu * 2.6f;
-            bool wide = h.Width > h.Height;
+            int stackedRows = choices + 2;
+            float stackedMin = 2 * pad + 2 * ctl + 2 + line + note + stackedRows * min + (stackedRows + 2) * 2;
+            bool wide = h.Width > h.Height || stackedMin > room;
             float pw = Mathf.Min(inner - 24, wide ? h.Wide(960) : h.Wide(420)), x = h.InsetL + (inner - pw) * .5f, w = pw - 2 * pad;
             if (!wide)
             {

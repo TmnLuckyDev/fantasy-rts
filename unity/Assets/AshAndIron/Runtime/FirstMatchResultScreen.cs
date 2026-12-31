@@ -123,11 +123,11 @@ namespace AshAndIron.Game
             if (!online)
             {
                 var ending = Ending(h, easier, medals, goalLine, note); // AI-472
-                if (ending.Menu.yMax <= h.Height - h.InsetB) return ending;
+                if (ending.Panel.yMax <= h.Height - h.InsetB) return ending;
                 float innerWidth = h.Width - h.InsetL - h.InsetR, compactWidth = Mathf.Min(innerWidth - 24, h.Wide(420));
                 float compactControl = Mathf.Max(h.ControlH, 48 * h.UnitsPerCss);
                 return CompactResult(h, h.InsetL + (innerWidth - compactWidth) * .5f, compactWidth,
-                    FirstMatchHud.FontUnits(h.CssScale), compactControl, RematchStatus.Unavailable, false);
+                    FirstMatchHud.FontUnits(h.CssScale), compactControl, RematchStatus.Unavailable, false, easier);
             }
             var l = new ResultLayout();
             float fu = FirstMatchHud.FontUnits(h.CssScale), rowH = Mathf.Max(28f, fu * 1.9f);
@@ -162,7 +162,7 @@ namespace AshAndIron.Game
         }
 
         // A low window keeps the menu in the same place across all rematch states.
-        static ResultLayout CompactResult(HudLayout h, float x, float width, float font, float control, RematchStatus status, bool online)
+        static ResultLayout CompactResult(HudLayout h, float x, float width, float font, float control, RematchStatus status, bool online, bool easier = false)
         {
             float top = h.InsetT, room = Mathf.Max(0, h.Height - h.InsetB - top), gap = 4 * h.UnitsPerCss;
             float bottom = top + room;
@@ -182,6 +182,11 @@ namespace AshAndIron.Game
                 float buttonWidth = (width - gap) / 2;
                 l.PlayAgain = new Rect(x, menuY, buttonWidth, height);
                 l.Menu = new Rect(l.PlayAgain.xMax + gap, menuY, buttonWidth, height);
+            }
+            if (!online && easier)
+            {
+                contentBottom = menuY - gap - control;
+                l.Easier = new Rect(x, contentBottom, width, control);
             }
             if (online && room >= control && (beside || menuY - top >= control + gap))
             {

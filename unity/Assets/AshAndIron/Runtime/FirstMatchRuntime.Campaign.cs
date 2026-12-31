@@ -395,27 +395,24 @@ namespace AshAndIron.Game
             talkRect = Rect.zero;
             if (!talk.Up) return;
             var said = talk.Line;
-            float u = h.UnitsPerCss, pad = 6 * u, face = 44 * u, left = h.InsetL + FirstMatchHud.Margin, inner = h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin;
-            float width = Mathf.Min(inner, 440 * u), textX = pad + face + pad, textW = width - textX - pad, line = talkStyle.fontSize * 1.22f;
+            float two = talkStyle.CalcHeight(new GUIContent("Ag\nAg"), 100 * h.UnitsPerCss) + 1;
+            var layout = FirstMatchDialogueLayout.Talk(h, talkStyle.fontSize * 1.22f, two, MessageUp(h) ? MessageRect(h, 0) : Rect.zero,
+                BigMinimapShown(h) ? h.MiniBig.yMax : 0, goalRect.width > 0 ? goalRect.yMax : 0);
+            if (layout.Panel.width <= 0) return;
+            float textW = layout.Text.width;
             if (talkPagesAt != talk.At || talkPagesWidth != textW)
             {
                 talkPagesAt = talk.At; talkPagesWidth = textW;
-                float two = talkStyle.CalcHeight(new GUIContent("Ag\nAg"), textW) + 1;
                 talkPages = FirstMatchCampaignHud.Pages(said.Text, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= two);
             }
-            float high = Mathf.Max(face, line + talkStyle.CalcHeight(new GUIContent("Ag\nAg"), textW)) + 2 * pad;
-            float under = Mathf.Max(MessageRect(h, 0f).yMax, BigMinimapShown(h) ? h.MiniBig.yMax : 0f) + 4 * u;
-            var r = new Rect(left + (inner - width) * .5f, under, width, high);
-            talkRect = r;
-            DrawPiece(r);
-            var picture = new Rect(r.x + pad, r.y + (r.height - face) * .5f, face, face);
-            DrawFace(picture, said.Speaker);
-            float top = r.y + (r.height - line - talkStyle.CalcHeight(new GUIContent("Ag\nAg"), textW)) * .5f;
-            GUI.Label(new Rect(r.x + textX, top, textW, line), said.Speaker, talkNameStyle);
+            talkRect = layout.Panel;
+            DrawPiece(talkRect);
+            DrawFace(layout.Picture, said.Speaker);
+            GUI.Label(layout.Name, said.Speaker, talkNameStyle);
             int page = Mathf.Min(talk.Page, talkPages.Count - 1), more = talk.Waiting + talkPages.Count - 1 - page;
-            GUI.Label(new Rect(r.x + textX, top, textW, line), more > 0 ? "+" + more + "  >" : ">", talkMoreStyle);
-            GUI.Label(new Rect(r.x + textX, top + line, textW, r.yMax - top - line), talkPages[page], talkStyle);
-            if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
+            GUI.Label(layout.Name, more > 0 ? "+" + more + "  >" : ">", talkMoreStyle);
+            GUI.Label(layout.Text, talkPages[page], talkStyle);
+            if (GUI.Button(talkRect, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
         }
 
         void DrawFace(Rect rect, string speaker) => DrawSpeaker(rect, speaker); // AI-537: the same pictures as in a talk scene

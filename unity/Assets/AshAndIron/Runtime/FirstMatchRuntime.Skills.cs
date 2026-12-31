@@ -25,7 +25,7 @@ namespace AshAndIron.Game
 
         HudLayout WithSkills(HudLayout h)
         {
-            if (SkillStripShown) h.Deselect = FirstMatchSkills.Deselect(h, ArmyShortcutCount() > 0 || ReadSkills() > FirstMatchKits.Slots);
+            if (SkillStripShown) h.Deselect = FirstMatchSkills.Deselect(h, ReadSkills(), ArmyShortcutCount() > 0);
             return MissionLayout(h); // AI-525
         }
 

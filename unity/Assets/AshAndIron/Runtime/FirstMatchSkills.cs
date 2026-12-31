@@ -200,10 +200,27 @@ namespace AshAndIron.Game
             return d;
         }
 
+        public static UnityEngine.Rect Deselect(HudLayout h, int skills, bool army)
+        {
+            var d = Deselect(h, army || skills > FirstMatchKits.Slots);
+            float touch = 48 * h.UnitsPerCss;
+            int others = skills + (army ? 1 : 0);
+            float usable = d.xMax - h.InsetL - FirstMatchHud.Margin - others * (touch + h.GapX);
+            d.xMin = d.xMax - Math.Min(d.width, Math.Max(touch, usable));
+            return d;
+        }
+
+        public static float ArmyWidthFor(HudLayout h, int skills)
+        {
+            float touch = 48 * h.UnitsPerCss;
+            float usable = h.Deselect.x - h.InsetL - FirstMatchHud.Margin - skills * (touch + h.GapX) - h.GapX;
+            return Math.Min(Math.Max(touch, ArmyWidth), Math.Max(touch, usable));
+        }
+
         public static UnityEngine.Rect ButtonRect(HudLayout h, int i, int n, bool army)
         {
-            var d = Deselect(h, army || n > FirstMatchKits.Slots); // AI-535: four places need DESELECT at its narrow width
-            float left = h.InsetL + FirstMatchHud.Margin, right = d.xMin - h.GapX - (army ? ArmyWidth + h.GapX : 0f);
+            var d = Deselect(h, n, army);
+            float left = h.InsetL + FirstMatchHud.Margin, right = d.xMin - h.GapX - (army ? ArmyWidthFor(h, n) + h.GapX : 0f);
             float w = Math.Min(MaxWidth, (right - left - (n - 1) * h.GapX) / n);
             return new UnityEngine.Rect(left + i * (w + h.GapX), d.y, w, d.height);
         }

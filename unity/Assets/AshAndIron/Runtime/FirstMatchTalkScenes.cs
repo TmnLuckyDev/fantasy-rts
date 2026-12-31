@@ -1,7 +1,60 @@
 using AshAndIron.Game.Rules;
+using UnityEngine;
 
 namespace AshAndIron.Game
 {
+    public struct DialogueLayout
+    {
+        public Rect Panel, Picture, Name, Text, Hint, Menu, Skip;
+    }
+
+    public static class FirstMatchDialogueLayout
+    {
+        public static float SceneTop(HudLayout h) => h.InsetT + 60 * h.UnitsPerCss;
+        public static float SceneFace(HudLayout h) => (h.Width < 340 * h.UnitsPerCss ? 64 : 76) * h.UnitsPerCss;
+
+        public static DialogueLayout Scene(HudLayout h, float line, float twoLines)
+        {
+            float u = h.UnitsPerCss, left = h.InsetL + 8 * u, right = h.Width - h.InsetR - 8 * u;
+            float face = SceneFace(h), width = Mathf.Min(right - left, 560 * u);
+            float x = left + (right - left - width) * .5f, textX = x + face + 10 * u;
+            float textWidth = x + width - textX;
+            float body = Mathf.Max(face, line + twoLines + 6 * u);
+            float barHeight = body + 44 * u + h.InsetB;
+            float top = h.Height - barHeight, y = top + 14 * u;
+            return new DialogueLayout
+            {
+                Panel = new Rect(0, top, h.Width, barHeight),
+                Picture = new Rect(x, y, face, face),
+                Name = new Rect(textX, y, textWidth, line),
+                Text = new Rect(textX, y + line + 2 * u, textWidth, twoLines),
+                Hint = new Rect(textX, y + body + 2 * u, textWidth, 22 * u),
+                Menu = new Rect(left, h.InsetT + 6 * u, 84 * u, 48 * u),
+                Skip = new Rect(right - 96 * u, h.InsetT + 6 * u, 96 * u, 48 * u)
+            };
+        }
+
+        public static DialogueLayout Talk(HudLayout h, float line, float twoLines, Rect message, float mapBottom, float goalBottom)
+        {
+            float u = h.UnitsPerCss, pad = 6 * u, face = 44 * u;
+            float left = h.InsetL + FirstMatchHud.Margin, inner = h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin;
+            float width = Mathf.Min(inner, 440 * u), x = left + (inner - width) * .5f;
+            float height = Mathf.Max(face, line + twoLines) + 2 * pad;
+            float clearTop = Mathf.Max(h.Top.yMax, Mathf.Max(mapBottom, goalBottom));
+            float y = Mathf.Max(clearTop, message.yMax) + 4 * u;
+            if (y + height > h.Deselect.y && clearTop + height + 8 * u <= message.y) y = clearTop + 4 * u;
+            if (y + height > h.Deselect.y) return default; // wait until the land has room
+            float textX = x + 2 * pad + face, textWidth = x + width - textX - pad, top = y + (height - line - twoLines) * .5f;
+            return new DialogueLayout
+            {
+                Panel = new Rect(x, y, width, height),
+                Picture = new Rect(x + pad, y + (height - face) * .5f, face, face),
+                Name = new Rect(textX, top, textWidth, line),
+                Text = new Rect(textX, top + line, textWidth, twoLines)
+            };
+        }
+    }
+
     // AI-537: which line of which talk scene is up. Presentation only: its saved cursor is outside the simulation hash, so the hash
     // is the same whether a talk is watched or skipped. The match stands still while a scene is due.
     public sealed class FirstMatchTalkScenes
