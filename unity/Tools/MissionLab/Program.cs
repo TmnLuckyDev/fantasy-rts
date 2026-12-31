@@ -16,6 +16,7 @@ static partial class Program
     static void Run(string[] args)
     {
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
+        if (args.Length == 1 && args[0] == "--tick-cost") { MeasureTickCost(); return; }
         if (Array.IndexOf(args, "--trace") >= 0)
         {
             foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
