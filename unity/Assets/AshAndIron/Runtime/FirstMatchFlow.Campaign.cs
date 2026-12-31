@@ -73,19 +73,37 @@ namespace AshAndIron.Game
             return lines;
         }
 
+        public static List<MissionGoal> BriefGoals(MissionDef d)
+        {
+            var goals = new List<MissionGoal>();
+            foreach (var t in d.triggers)
+            {
+                if (t.when.when != MissionWhen.Time || t.when.count != 0 || t.after >= 0) continue;
+                foreach (var a in t.actions)
+                    if (a.act == MissionDo.Show && !goals.Contains(d.goals[a.goal])) goals.Add(d.goals[a.goal]);
+            }
+            return goals;
+        }
+
         public static string Clock(int ticks) { int s = ticks / 20; return s / 60 + ":" + (s % 60).ToString("00"); }
 
         // The stars a mission can really give (FirstMatchCampaign.StarsFor): one without an optional goal.
         public static int MaxStars(MissionDef d) { foreach (var g in d.goals) if (g.optional) return 3; return 1; }
 
-        public static string[] StarReasons(MissionDef d)
+        public static string[] StarReasons(MissionDef d, MatchMission progress = null)
         {
-            var optional = new List<string>();
-            foreach (var g in d.goals) if (g.optional) optional.Add(g.text);
-            if (optional.Count == 0) return new[] { "Win the mission" };
-            bool one = optional.Count == 1;
-            return new[] { "Win the mission", one ? "Optional: " + optional[0] : "All optional goals",
-                d.targetTicks > 0 ? (one ? "Both" : "All of it") + " within " + Clock(d.targetTicks) : one ? "Both in the same game" : "All in the same game" };
+            int count = 0;
+            string known = null;
+            for (int i = 0; i < d.goals.Length; i++)
+            {
+                if (!d.goals[i].optional) continue;
+                count++;
+                if (progress != null && progress.goals[i] != (int)MissionGoalState.Hidden) known = d.goals[i].text;
+            }
+            if (count == 0) return new[] { "Win the mission" };
+            string optional = count > 1 ? "All optional goals" : known == null ? "Complete the optional goal" : "Optional: " + known;
+            return new[] { "Win the mission", optional,
+                d.targetTicks > 0 ? "Meet both requirements within " + Clock(d.targetTicks) : "Meet both requirements in one mission" };
         }
     }
 
@@ -679,9 +697,10 @@ namespace AshAndIron.Game
             var m = CampaignPageText.Missions[CampaignPick]; var d = FirstMatchMissions.Get(m.Id);
             if (d == null) { CampaignPage = CampaignPageKind.List; return; }
             bool resume = CampaignCanResume(CampaignPick);
-            var lines = CampaignPageText.BriefLines(d); var hero = FirstMatchMissions.Hero(d); var note = CampaignNote(CampaignPick);
+            var lines = CampaignPageText.BriefLines(d); var goals = CampaignPageText.BriefGoals(d);
+            var hero = FirstMatchMissions.Hero(d); var note = CampaignNote(CampaignPick);
             int choices = FirstMatchMissions.KitChoices(m.Id).Length;
-            var l = CampaignLayouts.Brief(h, lines.Count, d.goals.Length, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0); float u = 1f / CampaignLayouts.Css(h);
+            var l = CampaignLayouts.Brief(h, lines.Count, goals.Count, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Number, "MISSION " + (CampaignPick + 1), cSpeaker);
             FitLine(l.Title, m.Name, cTitle);
@@ -689,7 +708,8 @@ namespace AshAndIron.Game
             if (hero != null) DrawCampaignHero(l, d, hero, u);
             Tint(new Rect(l.GoalHead.x, l.GoalHead.y - 3 * u, l.GoalHead.width, 1), Hex("#64543C"));
             GUI.Label(l.GoalHead, "GOALS", cSpeaker);
-            for (int i = 0; i < d.goals.Length; i++) DrawStarLine(l.Goals[i], !d.goals[i].optional, (d.goals[i].optional ? "Optional: " : "") + d.goals[i].text, u);
+            for (int i = 0; i < goals.Count; i++)
+                DrawStarLine(l.Goals[i], !goals[i].optional, (goals[i].optional ? "Optional: " : "") + goals[i].text, u);
             if (note.Length > 0) Centred(l.Note, note, cSmall);
             var chosen = CampaignDifficulty;
             for (int i = 0; i < 3; i++)
@@ -729,7 +749,7 @@ namespace AshAndIron.Game
                 Array.Resize(ref lines, lines.Length + 1);
                 lines[lines.Length - 1] = new[] { "Mission", explanation };
             }
-            var reasons = CampaignPageText.StarReasons(d);
+            var reasons = CampaignPageText.StarReasons(d, s.mission);
             var l = CampaignLayouts.End(h, reasons.Length, lines.Length, won); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
             Centred(l.Title, "MISSION " + (i + 1) + "  ·  " + m.Name, cSpeaker);

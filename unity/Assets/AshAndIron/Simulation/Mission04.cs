@@ -70,7 +70,7 @@ namespace AshAndIron.Game.Rules
                 /* 1 */ On(Time(0), Show(0), Reveal("workings"),
                     Say(Oda, "Stone holds what men cannot."),
                     Say("Gorak", "Where are our people, Warden?"),
-                    Say("Nera", "He's asking about HIS people. Listen."),
+                    Say("Nera", "His own people, Aldren. Listen."),
                     Say(Aldren, "The Crown's riders will be here at dawn.")),
                 /* 2 */ Wave(75, "south-1", false),
                 /* 3 */ After(2, Dead("south-1"), Say(Aldren, "He came for an answer. He can have mine.")),

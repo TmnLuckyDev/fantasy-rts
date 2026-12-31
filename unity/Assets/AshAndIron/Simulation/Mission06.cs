@@ -69,7 +69,7 @@ namespace AshAndIron.Game.Rules
             },
             goals = new[]
             {
-                Goal("Free Aldren"), Goal("Escort Aldren and the villagers to the tunnel"),
+                Goal("Free Aldren"), Goal("Lead Aldren and the villagers to the tunnel"),
                 Optional("Open the orc cages"), Optional("Search the strongroom"),
             },
             triggers = new[]
@@ -88,8 +88,8 @@ namespace AshAndIron.Game.Rules
                 After(HardLoss, Lost("tam"), Lose()),
                 After(NormalLoss, Lost("tam"), Lose()),
                 After(EasyLoss, Lost("tam"), Lose()),
-                On(Lost(Aldren), Say("Nera", "Aldren. We came all this way."), Lose()),
-                On(Dead("mouth"), Say("Nera", "Hale kept this off the maps for a reason.")),
+                On(Lost(Aldren), ClosingTalk(Tell("Nera", "Aldren. We came all this way.")), Lose()),
+                On(Dead("mouth"), Say("Nera", "Corven kept this off the maps for a reason.")),
                 On(Dead("road"), Say("Nera", "A mine with a toll. Of course.")),
                 On(Dead("haul"), Say("Nera", "Even the rats have a shift down here.")),
                 On(Dead("prison")),
