@@ -10,6 +10,28 @@ namespace AshAndIron.Game.Rules
         public const int CellCount = Width * Height;
         const int AmbushRevealRange = 36, ScoutAmbushRevealRange = 112;
 
+        // det-ok: Fixed integer circle widths from the sight values in the race table.
+        static readonly int[][] SightRows = BuildSightRows();
+
+        static int[][] BuildSightRows()
+        {
+            int largest = 0;
+            // det-ok: A maximum has the same value in every enumeration order.
+            foreach (string kind in FirstMatchRaces.Kinds)
+                largest = Math.Max(largest, FirstMatchRaces.Of(kind).Sight);
+            var rows = new int[largest + 1][];
+            for (int radius = 0; radius <= largest; radius++)
+            {
+                rows[radius] = new int[radius + 1];
+                for (int dy = 0, dx = radius; dy <= radius; dy++)
+                {
+                    while (dx * dx + dy * dy > radius * radius) dx--;
+                    rows[radius][dy] = dx;
+                }
+            }
+            return rows;
+        }
+
         public static bool Concealed(MatchState s, MatchUnit unit)
         {
             if (!FirstMatchRaces.HasElfAmbush(unit.kind) || s.tick < unit.ambushRevealedUntil) return false;
@@ -130,17 +152,14 @@ namespace AshAndIron.Game.Rules
         static void RevealFrom(int[] cells, int width, int height, int team, MatchUnit entity)
         {
             if (entity == null || entity.team != team || entity.hp <= 0) return;
-            int radius = Radius(entity), radiusSquared = radius * radius;
+            int radius = Radius(entity);
             int top = Math.Max(0, entity.y - radius), bottom = Math.Min(height - 1, entity.y + radius);
-            int left = Math.Max(0, entity.x - radius), right = Math.Min(width - 1, entity.x + radius);
+            var rows = SightRows[radius];
             for (int y = top; y <= bottom; y++)
             {
-                int dy = y - entity.y, row = y * width;
-                for (int x = left; x <= right; x++)
-                {
-                    int dx = x - entity.x;
-                    if (dx * dx + dy * dy <= radiusSquared) cells[row + x] = 2;
-                }
+                int half = rows[Math.Abs(y - entity.y)];
+                int left = Math.Max(0, entity.x - half), right = Math.Min(width - 1, entity.x + half);
+                if (right >= left) cells.AsSpan(y * width + left, right - left + 1).Fill(2);
             }
         }
     }

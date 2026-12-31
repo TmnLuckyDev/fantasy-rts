@@ -234,8 +234,15 @@ namespace AshAndIron.Game.Rules
 
         // Open endpoints are symmetric. A blocked endpoint can only be the goal,
         // so keep the original direction for those queries.
-        internal int DistanceFrom(int x, int y, int tx, int ty) =>
-            IsPassable(x, y) && IsPassable(tx, ty) ? Distance(tx, ty, x, y) : Distance(x, y, tx, ty);
+        internal int DistanceFrom(int x, int y, int tx, int ty)
+        {
+            if (IsPassable(x, y) && IsPassable(tx, ty))
+            {
+                if (fields.TryGetValue(ty * Width + tx, out var cached)) return cached[y * Width + x];
+                return Field(x, y)[ty * Width + tx];
+            }
+            return Distance(x, y, tx, ty);
+        }
 
         // One movement step toward (tx,ty). The AI-137 route's first cell when it is free; otherwise the AI-036 fallback: the
         // free neighbour with the lowest breadth-first distance, which must be lower than the current one (else stay).

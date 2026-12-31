@@ -28,8 +28,14 @@ static partial class Program
 
         var times = new long[count];
         var bytes = new long[count];
+        // Let each warmed scenario start with the previous scenario's garbage collected.
+        // Collections triggered by the measured ticks still count toward their wall time.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
         int first = state.tick + 1;
         ulong trace = 14695981039346656037UL;
+        int worstTime = 0, worstBytes = 0;
         for (int i = 0; i < count; i++)
         {
             long allocated = GC.GetAllocatedBytesForCurrentThread();
@@ -38,6 +44,8 @@ static partial class Program
             times[i] = Stopwatch.GetTimestamp() - begin;
             bytes[i] = GC.GetAllocatedBytesForCurrentThread() - allocated;
             if (state.tick != first + i) throw new InvalidOperationException(name + " ended inside the sample.");
+            if (times[i] > times[worstTime]) worstTime = i;
+            if (bytes[i] > bytes[worstBytes]) worstBytes = i;
             trace = unchecked((trace ^ MatchHash.Compute(state)) * 1099511628211UL);
         }
 
@@ -45,6 +53,6 @@ static partial class Program
         Array.Sort(bytes);
         double us = 1000000.0 / Stopwatch.Frequency;
         Console.WriteLine(FormattableString.Invariant(
-            $"{name,-20} {first}-{state.tick}  {(times[499] + times[500]) * us / 2:F2}/{times[999] * us:F2} us  {(bytes[499] + bytes[500]) / 2.0:F0}/{bytes[999]} B  trace {trace:x16}"));
+            $"{name,-20} {first}-{state.tick}  {(times[499] + times[500]) * us / 2:F2}/{times[999] * us:F2} us  {(bytes[499] + bytes[500]) / 2.0:F0}/{bytes[999]} B  trace {trace:x16}  peaks at {first + worstTime}/{first + worstBytes}"));
     }
 }
