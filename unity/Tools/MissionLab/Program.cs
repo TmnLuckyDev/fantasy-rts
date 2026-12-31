@@ -35,6 +35,9 @@ static partial class Program
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
         else if (args.Length > 0 && args[0] == "--opening-fixtures") FirstMatchFixtureVerifier.RunOpeningFixtures();
+        else if (args.Length == 1 && args[0] == "--middle-rehearsal") MiddleCampaign.Rehearse();
+        else if (args.Length == 1 && args[0] == "--middle-fixtures") FirstMatchFixtureVerifier.RunMiddleFixtures();
+        else if (args.Length > 0 && args[0] == "--middle-campaign") OpeningCampaign.Run(args, middle: true);
         else if (args.Length > 0 && args[0] == "--mission-one") RunMissionOne(args);
         else if (args.Length == 1 && args[0] == "--mission-one-fixture") FirstMatchFixtureVerifier.RunMissionOneFixture();
         else if (args.Length > 0 && args[0] == "--finale") FinaleLab.Run(args);
@@ -113,6 +116,15 @@ public static partial class FirstMatchFixtureVerifier
         var keys = new StringBuilder();
         VerifyMission07(keys);
         VerifyMission08(keys);
+        Console.WriteLine("MISSION_OK" + keys);
+    }
+
+    public static void RunMiddleFixtures()
+    {
+        var keys = new StringBuilder();
+        VerifyMission04(keys);
+        VerifyMission05(keys);
+        VerifyMission06(keys);
         Console.WriteLine("MISSION_OK" + keys);
     }
 
@@ -208,13 +220,19 @@ public static partial class FirstMatchFixtureVerifier
     }
 
     // One army, public orders, and targets limited to visible enemies.
-    static string PlayEmptyCamp(string difficulty, int variant)
+    public static string PlayEmptyCamp(string difficulty, int variant, Action<MatchState> each = null, bool useSkills = true)
     {
         var match = FirstMatchSimulation.NewMission(Mission05.Def.id, difficulty: difficulty);
         var route = new[] { new Cell(30, 15), new Cell(65, 32), new Cell(92, 54), new Cell(100, 57) };
         int leg = 0;
-        int cadence = 35 + variant;
-        for (; match.outcome == "" && match.tick < 30 * 60 * MissionScript.Second; FirstMatchSimulation.Step(match))
+        int cadence = (useSkills ? 35 : 60) + variant;
+        void Step()
+        {
+            FirstMatchSimulation.Step(match);
+            each?.Invoke(match);
+        }
+        each?.Invoke(match);
+        for (; match.outcome == "" && match.tick < (useSkills ? 30 : 26) * 60 * MissionScript.Second; Step())
         {
             if (match.tick % cadence != 0) continue;
             var workers = match.units.Where(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.IsWorker(u.kind)).ToArray();
@@ -223,13 +241,15 @@ public static partial class FirstMatchFixtureVerifier
 
             var army = match.units.Where(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.Of(u.kind).IsUnit && !FirstMatchRaces.IsWorker(u.kind)).ToArray();
             var hero = army.FirstOrDefault(u => u.kind == FirstMatchRaces.AldrenTheWarden);
+            var hall = FirstMatchScout.Hall(match, 0);
+            if (hero == null && hall != null && hall.queued == 0)
+                FirstMatchTroops.Train(match, 0, hall.id, FirstMatchRaces.AldrenTheWarden, out _);
             foreach (var producer in match.buildings.Where(b => b.team == 0 && b.hp > 0 && b.queued == 0).ToArray())
             {
                 string kind = producer.kind switch
                 {
                     "Barracks" when hero != null && army.Length < 25 => "Footman",
                     "Archery Range" when hero != null && army.Length < 25 => "Archer",
-                    "Town Hall" when hero == null => FirstMatchRaces.AldrenTheWarden,
                     _ => null
                 };
                 if (kind == null) continue;
@@ -258,7 +278,7 @@ public static partial class FirstMatchFixtureVerifier
 
             if (enemy != null)
             {
-                if (hero != null && Distance(hero, enemy.x, enemy.y) <= 3)
+                if (useSkills && hero != null && Distance(hero, enemy.x, enemy.y) <= 3)
                 {
                     FirstMatchKits.TryLearn(match, 0, FirstMatchKits.ShoulderCharge, out _);
                     FirstMatchKits.TryLearn(match, 0, FirstMatchKits.RallyingHorn, out _);

@@ -18,9 +18,12 @@ namespace AshAndIron.Game
     {
         public string id;
         public int optionalGoals;                            // bit per completed optional objective
+        public OrcCageChoice orcCages; // the latest completed Under the Hill route
         public int stars;                                  // 1..3, best kept
         public CampaignHero[] heroes = new CampaignHero[0]; // at the end of the won mission: [0] Vanguard, [1] Pathfinder
     }
+
+    public enum OrcCageChoice { Unknown, LeftClosed, Opened }
 
     [Serializable]
     public sealed class CampaignRecord
@@ -87,6 +90,9 @@ namespace AshAndIron.Game
             for (int i = 0; i < definition.goals.Length; i++)
                 if (definition.goals[i].optional && s.mission.goals[i] == (int)MissionGoalState.Done)
                     entry.optionalGoals |= 1 << i;
+            if (id == Mission06.Id)
+                entry.orcCages = s.mission.goals[Mission06.OrcCagesGoal] == (int)MissionGoalState.Done
+                    ? OrcCageChoice.Opened : OrcCageChoice.LeftClosed;
             entry.heroes = Pair(entry.heroes);
             var kit = s.kits != null && s.kits.version != 0 ? FirstMatchKits.Table.Hero(s.kits.hero[0]) : null;
             for (int slot = 0; slot < 2; slot++)
@@ -128,6 +134,17 @@ namespace AshAndIron.Game
             var entry = record.Of(id);
             // Two stars already means every optional goal was done in older campaign records.
             return entry != null && (entry.stars >= 2 || (entry.optionalGoals & (1 << goal)) != 0);
+        }
+
+        public static string[] BriefMemory(CampaignRecord r, string id)
+        {
+            if (id != Mission07.Def.id) return null;
+            switch (r.Of(Mission06.Id)?.orcCages)
+            {
+                case OrcCageChoice.Opened: return new[] { "Gorak", "I remember who opened the cage." };
+                case OrcCageChoice.LeftClosed: return new[] { "Aldren", "The orcs' cage is still locked in my head." };
+                default: return null;
+            }
         }
 
         public static string Next(CampaignRecord r, IReadOnlyList<MissionDef> missions = null)

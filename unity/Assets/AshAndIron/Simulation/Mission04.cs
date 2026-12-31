@@ -11,6 +11,10 @@ namespace AshAndIron.Game.Rules
         const string Grunt = "Grunt", Spearman = "Spearman", Cleaver = "Cleaver";
         const int HoldUntil = 600 * Second, Opening = 1;
         const int WreckAppears = 5, GuardsFall = 6, WagonIn = 7;
+        public const int DawnTick = 540 * Second;
+        const int WatDown = 23;
+        public static bool WagonArrived(MatchState s) => s.mission.fired[WreckAppears] >= 0;
+
         const int EastTwo = 9, HardFlank = 10, SouthThree = 12, EastThree = 14, Dawn = 17, FinalWave = 18, Hold = 20;
 
         static MissionAction Raid(string tag, bool east, params string[] kinds) =>
@@ -34,7 +38,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-04", map = "twinmere-basin",
+            id = "c1-04", revision = 2, map = "twinmere-basin",
             bank0 = new[] { 300, 250, 250 },
             // Holding the Hall can win with defences alone, and its timer always supplies an outcome.
             heroMayReturn = true, recoveryUntil = Opening, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 3, 0 },
@@ -60,7 +64,7 @@ namespace AshAndIron.Game.Rules
             areas = new[]
             {
                 Area(Home, 67, 40, 6, 6),
-                Area(Wagon, 60, 33, 6, 5).Shows("chest"), Area("workings", 64, 19, 7, 7),
+                Area(Wagon, 60, 33, 6, 5).Shows("cart"), Area("workings", 64, 19, 7, 7),
                 Area("south-bank", 60, 14, 18, 24),
             },
             goals = new[] { Goal("Hold the Town Hall for ten minutes", Hold), Optional("Bring in the stranded wagon") },
@@ -68,10 +72,10 @@ namespace AshAndIron.Game.Rules
             {
                 /* 0 */ On(Lost(Home), Lose()).Unless(Hold),
                 /* 1 */ On(Time(0), Show(0), Reveal("workings"),
-                    Say(Oda, "Stone holds what men cannot."),
-                    Say("Gorak", "Where are our people, Warden?"),
-                    Say("Nera", "His own people, Aldren. Listen."),
-                    Say(Aldren, "The Crown's riders will be here at dawn.")),
+                    Talk(Tell(Oda, "Stone holds what men cannot.", Home),
+                         Tell(Aldren, "We hold the crossing till the riders come.", Hero),
+                         Tell("Gorak", "Where are our people, Warden?"),
+                         Tell("Nera", "His own people, Aldren. Listen."))),
                 /* 2 */ Wave(75, "south-1", false),
                 /* 3 */ After(2, Dead("south-1"), Say(Aldren, "He came for an answer. He can have mine.")),
                 /* 4 */ Wave(150, "east-1", true),
@@ -94,16 +98,34 @@ namespace AshAndIron.Game.Rules
                     Raid("east-3", false, "Ogre", Cleaver, Spearman).From(MatchSetup.Hard)),
                 /* 15 */ Reserve(EastThree, "east-3", true),
                 /* 16 */ After(EastThree, Dead("east-3"), Say(Oda, "Even the stones look tired.")),
-                /* 17 */ On(Time(540 * Second), Say(Oda, "Daylight. I was beginning to take it personally.")),
-                /* 18 */ After(Dawn, Time(5 * Second), Spawn(1, "last", 72, 32, MissionOrder.Attack, Home, Grunt, Grunt, Cleaver, Spearman, Spearman),
+                /* 17 */ On(Time(DawnTick), Say(Oda, "Daylight. I was beginning to take it personally.")),
+                /* 18 */ After(Dawn, Time(5 * Second), Spawn(1, "last", 72, 32, MissionOrder.Attack, Home, Grunt, Cleaver, Cleaver, Spearman, Spearman),
                     Spawn(1, "last", 84, 44, MissionOrder.Attack, Home, "Ogre", Cleaver, "Siege Engine").From(MatchSetup.Hard)),
                 /* 19 */ Reserve(FinalWave, "last", false),
                 /* 20 */ On(Time(HoldUntil), Done(0),
-                    Say(Aldren, "Dawn. And no riders."),
-                    Say(Oda, "Corven keeps a tidy diary. Odd, that."),
-                    Say(Aldren, "Then we go to Gorak. Today.")),
+                    ClosingTalk(Tell(Aldren, "Dawn. And no riders.", Home),
+                        Tell(Oda, "Corven keeps a tidy diary. Odd, that."),
+                        Tell(Aldren, "Then we go to Gorak. Today.", Hero))),
                 /* 21 */ After(Hold, Time(0), Fail(1)).Unless(WagonIn),
                 /* 22 */ After(Hold, Time(30 * Second), Win()),
+                // Nera reports from the watch. The timing follows the lulls,
+                // independent of deployments or the men lost at the crossing.
+                On(Lost("wat")),
+                After(WagonIn, Reach(Home, "wat"), Say(Wat, "Bess got her wagon. I got the wheel.")).Unless(WatDown, Hold),
+                On(Time(37 * Second), Say("Nera", "Two lakes. Still nowhere dry to sit.")),
+                On(Time(74 * Second), Say("Nera", "The mortar's set. More than I can say for us.")),
+                On(Time(110 * Second), Say("Nera", "The hall's dry. The bread's made its own choice.")),
+                On(Time(146 * Second), Say("Nera", "The east bridge has a fine echo. Just the one.")),
+                On(Time(217 * Second), Say("Nera", "Bess used to call the wagon the quiet job.")),
+                On(Time(253 * Second), Say("Nera", "Someone marked the dry bench. In chalk.")),
+                On(Time(289 * Second), Say("Nera", "A wall has two sides. Accounts show one.")),
+                On(Time(325 * Second), Say("Nera", "The lake's quiet. It never did take a side.")),
+                On(Time(361 * Second), Say("Nera", "The bridge is still ours. It has no opinion.")),
+                On(Time(397 * Second), Say("Nera", "The second loaf is harder than the first wall.")),
+                On(Time(433 * Second), Say("Nera", "So much for the dry bench.")),
+                On(Time(469 * Second), Say("Nera", "Oda could name every stone by its bad side.")),
+                On(Time(505 * Second), Say("Nera", "The Crown must have better roads than this.")),
+                On(Time(575 * Second), Say("Nera", "No riders on the Crown road.")),
             },
         };
     }

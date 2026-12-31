@@ -6,10 +6,14 @@ namespace AshAndIron.Game.Rules
     // AI-547: The Empty Camp, campaign mission 5 on Pinewatch Vale.
     public static class Mission05
     {
+        public const int ArrestArrivalTicks = 9 * Second;
         const string Aldren = "Aldren", Corven = "Corven", Nera = "Nera", Hob = "Hob";
         const string Home = "home", Hall = "hall", Workers = "orc-workers", Chest = "chest", Shrine = "shrine";
         public const int SpareWorkersGoalIndex = 2;
-        const int WorkersLost = 2, HallFell = 7, ChestRead = 8, Arrest = 9;
+        const int WorkersLost = 2, HallFell = 7, ChestRead = 8, Arrest = 9, WorkersMet = 10, HobDown = 15;
+
+        public static bool ChestFound(AshAndIron.Game.MatchState s) => s.mission.fired[HallFell] >= 0;
+        public static bool ArrestUnderway(AshAndIron.Game.MatchState s) => s.mission.fired[ChestRead] >= 0;
 
         static MissionEnemy Enemy(int firstWave, int interval, int size) => new MissionEnemy
         {
@@ -28,10 +32,10 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-05", map = FirstMatchSettings.PinewatchVale, computer = true, heroMayReturn = true, heroNeededUntil = ChestRead, recoveryUntil = ChestRead,
+            id = "c1-05", revision = 2, map = FirstMatchSettings.PinewatchVale, computer = true, heroMayReturn = true, heroNeededUntil = ChestRead, recoveryUntil = ChestRead,
             bank0 = new[] { 400, 300, 200 }, bank1 = new[] { 400, 200, 80 },
             easyHealth = 30, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 4, 0 }, targetTicks = 14 * 60 * Second,
-            enemyEasy = Enemy(220, 150, 4), enemyNormal = Enemy(105, 110, 6), enemyHard = Enemy(80, 95, 8),
+            enemyEasy = Enemy(220, 150, 4), enemyNormal = Enemy(135, 125, 6), enemyHard = Enemy(80, 95, 8),
             buildings = new[] { TownHall, Barracks, ArcheryRange, Farm, GuardTower, Wall, Blacksmith, Stables, SettlementKind },
             units = new[] { Peasant, Footman, Pikeman, Archer, Scout, Knight, Crossbowman },
             skills = new[] { "shoulder-charge", "rallying-horn", "brace", "banner-plant" },
@@ -42,7 +46,7 @@ namespace AshAndIron.Game.Rules
                 Put(0, Peasant, 3, 6), Put(0, Peasant, 4, 4), Put(0, Peasant, 5, 3),
                 Put(0, Peasant, 9, 6), Put(0, Peasant, 8, 8),
                 Put(0, AldrenTheWarden, 19, 9),
-                Put(0, Footman, 18, 8).Named(Hob), Put(0, Footman, 19, 7), Put(0, Footman, 17, 7),
+                Put(0, Footman, 18, 8, "hob").Named(Hob), Put(0, Footman, 19, 7), Put(0, Footman, 17, 7),
                 Put(0, Pikeman, 18, 6), Put(0, Archer, 16, 5).Named(Nera), Put(0, Archer, 18, 4),
 
                 Put(1, BoarFarm, 31, 16), Put(1, WatchTower, 35, 18).From(MatchSetup.Hard),
@@ -50,7 +54,7 @@ namespace AshAndIron.Game.Rules
                 Guard(Spearman, 33, 16, "beds", MatchSetup.Normal), Guard(Grunt, 34, 15, "beds", MatchSetup.Hard),
 
                 Put(1, HuntingGrounds, 69, 33), Put(1, WatchTower, 70, 30).From(MatchSetup.Normal),
-                Guard(Grunt, 66, 31, "fires"), Guard(Spearman, 67, 32, "fires"), Guard(Grunt, 67, 34, "fires"),
+                Guard(Grunt, 66, 31, "fires"), Put(1, Spearman, 67, 32, "fires", MissionOrder.Patrol, "mine-track"), Guard(Grunt, 67, 34, "fires"),
                 Guard(Cleaver, 68, 34, "fires", MatchSetup.Normal), Guard(Spearman, 69, 35, "fires", MatchSetup.Hard),
 
                 Put(1, GreatHall, 101, 57, Hall), Put(1, WarBarracks, 103, 61),
@@ -70,8 +74,9 @@ namespace AshAndIron.Game.Rules
             },
             areas = new[]
             {
-                Area("beds", 26, 11, 12, 11),
-                Area(Shrine, 25, 16, 7, 7).Shows("shrine"), Area("fires", 62, 28, 12, 10), Area("old-workers", 75, 43, 9, 6),
+                Area("beds", 26, 11, 12, 11), Area("trail", 44, 18, 12, 17),
+                Area(Shrine, 25, 16, 7, 7).Shows("shrine"), Area("fires", 62, 28, 12, 10), Area("mine-track", 69, 34, 1, 1),
+                Area("old-workers", 75, 43, 9, 6),
                 Area(Chest, 99, 55, 5, 5).Shows("chest"),
                 Area("rider-nw", 99, 59, 1, 1), Area("rider-sw", 99, 55, 1, 1),
                 Area("rider-ne", 103, 59, 1, 1), Area("rider-se", 103, 55, 1, 1),
@@ -85,7 +90,8 @@ namespace AshAndIron.Game.Rules
             {
                 /* 0 */ On(Dead(Home), Lose()),
                 /* 1 */ On(Time(0), Show(0), Show(SpareWorkersGoalIndex),
-                    Say(Corven, "End it, Warden. The Crown is patient, not slow.")),
+                    Talk(Tell(Corven, "End it, Warden. The Crown is patient, not slow.", Home),
+                         Tell(Aldren, "Pinewatch first. Then this war is over.", Hero))),
                 /* 2 */ On(Lost(Workers), Fail(SpareWorkersGoalIndex)),
                 /* 3 */ On(Stands(Stables), Spawn(0, "gift", 14, 4, MissionOrder.Hold, null, Knight, Knight),
                     Say(Hob, "The Steward's gift. Fine horses. No bill.")),
@@ -99,14 +105,17 @@ namespace AshAndIron.Game.Rules
                     Say(Aldren, "Names. Weights. A price for hands."),
                     Rider("rider-nw", 94, 58), Rider("rider-sw", 94, 56),
                     Rider("rider-ne", 95, 60), Rider("rider-se", 95, 55)),
-                /* 9 */ After(ChestRead, Time(9 * Second),
-                    Say(Aldren, "This is Corven's writing. All of it."),
-                    Say(Corven, "Treason, Warden. Your sword, please."),
-                    Say(Hob, "Sir? Do we... sir?"),
-                    Say(Aldren, "Put it down, Hob. All of you.")),
+                /* 9 */ After(ChestRead, Time(ArrestArrivalTicks),
+                    ClosingTalk(Tell(Corven, "Treason, Warden. Your sword, please.", Chest),
+                        Tell(Hob, "Sir? They brought the prison cart.", "rider-nw"),
+                        Tell(Aldren, "Put it down, Hob. All of you.", Hero))),
                 /*10 */ On(Reach("old-workers", Hero), Say(Nera, "Two old hands. They have put their tools down.")).Unless(WorkersLost),
-                /*11 */ After(Arrest, Time(28 * Second), Done(SpareWorkersGoalIndex)).Unless(WorkersLost),
-                /*12 */ After(Arrest, Time(28 * Second), Win()),
+                /*11 */ After(Arrest, Time(0), Done(SpareWorkersGoalIndex)).Unless(WorkersLost),
+                /*12 */ After(Arrest, Time(0), Win()),
+                /*13 */ On(Reach("trail", Hero), Say(Nera, "Cart ruts. One way. No prints coming back.")).Unless(HallFell),
+                /*14 */ After(ChestRead, Time(4 * Second), Say(Aldren, "This is Corven's writing. All of it.")),
+                /*15 */ On(Lost("hob")),
+                /*16 */ After(WorkersMet, Reach(Chest, "hob"), Say(Hob, "Old Varr had the good sense to walk away.")).Unless(WorkersLost, Arrest, HobDown),
             }
         };
     }

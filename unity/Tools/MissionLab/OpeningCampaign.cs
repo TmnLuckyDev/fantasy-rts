@@ -42,7 +42,8 @@ static class OpeningCampaign
                 beat = true;
             }
             if (FirstMatchHeroes.CooldownLeft(s, 0) > 0 && skills.Add("signature") && trace) Trace(s, "signature");
-            foreach (int id in new[] { FirstMatchKits.ShoulderCharge, FirstMatchKits.PinningShot, FirstMatchKits.SpottersFlare, FirstMatchKits.RallyingHorn })
+            foreach (int id in new[] { FirstMatchKits.ShoulderCharge, FirstMatchKits.PinningShot, FirstMatchKits.SpottersFlare, FirstMatchKits.RallyingHorn, FirstMatchKits.Brace,
+                FirstMatchKits.BannerPlant, FirstMatchKits.CaltropLine, FirstMatchKits.Quickdraw, FirstMatchKits.MarkedQuarry })
                 if (FirstMatchKits.CooldownLeft(s, 0, id) > 0 && skills.Add(id.ToString()) && trace) Trace(s, "cast " + id);
             if (beat || s.outcome.Length > 0)
             {
@@ -69,13 +70,17 @@ static class OpeningCampaign
         }
     }
 
-    public static void Run(string[] args)
+    public static void Run(string[] args, bool middle = false)
     {
         int seeds = args.Length > 1 ? int.Parse(args[1]) : 30;
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
         string selected = args.Length > 2 ? args[2] : null;
-        bool trace = args.Length > 3 && args[3] == "--director-trace";
-        foreach (string id in new[] { Mission01.Def.id, Mission02.Def.id, Mission03.Id })
+        bool trace = args.Contains("--director-trace");
+        string playerFilter = args.FirstOrDefault(arg => arg.StartsWith("--player=", StringComparison.Ordinal));
+        int? selectedPlayer = playerFilter == null ? null : int.Parse(playerFilter.Substring("--player=".Length));
+        var ids = middle ? new[] { Mission04.Def.id, Mission05.Def.id, Mission06.Id }
+            : new[] { Mission01.Def.id, Mission02.Def.id, Mission03.Id };
+        foreach (string id in ids)
         {
             if (selected != null && id != selected) continue;
             foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
@@ -84,9 +89,12 @@ static class OpeningCampaign
                 for (int player = 0; player < 3; player++)
                 for (int seed = 1; seed <= seeds; seed++)
                 {
+                    if (selectedPlayer.HasValue && selectedPlayer.Value != player) continue;
                     var director = new Director(trace);
                     if (trace) Console.Error.WriteLine($"{id} {difficulty} player {player} seed {seed}");
-                    if (id == Mission01.Def.id)
+                    if (middle)
+                        MiddleCampaign.Play(id, difficulty, player, seed, s => director.Observe(s));
+                    else if (id == Mission01.Def.id)
                     {
                         var route = player == 2 ? FirstMatchFixtureVerifier.Mission01Player.Finds : FirstMatchFixtureVerifier.Mission01Player.Road;
                         FirstMatchFixtureVerifier.PlayMission01(difficulty, seed, player == 0, route,

@@ -20,6 +20,7 @@ public static partial class FirstMatchFixtureVerifier
         {
             CampaignSlotScript(list, Path.Combine(folder, "first-match.json"));
             CampaignRecordScript(list);
+            VerifyOrcCageMemory();
         }
         finally { FirstMatchMissions.Extra = before; Directory.Delete(folder, true); }
         CampaignFinaleProgress();
@@ -56,6 +57,27 @@ public static partial class FirstMatchFixtureVerifier
         Equal(3, FirstMatchCampaign.Record(progress, finale), "campaign: the intact bell grants the optional stars");
         FirstMatchCampaign.Save(store, progress);
         Equal("Campaign won. 6 stars.", CampaignPageText.ListSubtitle(FirstMatchCampaign.Load(store)), "campaign: the ending and total survive reload");
+    }
+
+    static void VerifyOrcCageMemory()
+    {
+        var store = new MemorySetupStore();
+        store.Set(FirstMatchCampaign.Key, "{\"version\":1,\"missions\":[{\"id\":\"c1-06\",\"stars\":1}]}");
+        var record = FirstMatchCampaign.Load(store);
+        Equal<string[]>(null, FirstMatchCampaign.BriefMemory(record, Mission07.Def.id), "old records did not choose");
+        var delve = FirstMatchSimulation.NewMission(Mission06.Id);
+        delve.outcome = "Victory";
+        delve.mission.goals[3] = (int)MissionGoalState.Done;
+        foreach (bool opened in new[] { true, false })
+        {
+            delve.mission.goals[Mission06.OrcCagesGoal] = (int)(opened ? MissionGoalState.Done : MissionGoalState.Failed);
+            FirstMatchCampaign.Record(record, delve);
+            True(FirstMatchCampaign.Save(store, record), "cage choice saves");
+            record = FirstMatchCampaign.Load(store);
+            Equal(opened ? "Gorak" : "Aldren", FirstMatchCampaign.BriefMemory(record, Mission07.Def.id)?[0],
+                "the latest victory changes who remembers in the next briefing");
+            Equal(3, record.Stars(Mission06.Id), "the route cannot erase earned optional credit");
+        }
     }
 
     static bool Refused(Action write)
