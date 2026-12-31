@@ -27,7 +27,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed mission data, read only.
         public static readonly MissionDef Def = new MissionDef
         {
-            id = "c1-05", map = FirstMatchSettings.PinewatchVale, computer = true, heroMayReturn = true, heroNeededUntil = ChestRead, recoveryUntil = ChestRead,
+            id = "c1-05", revision = 2, map = FirstMatchSettings.PinewatchVale, computer = true, heroMayReturn = true, heroNeededUntil = ChestRead, recoveryUntil = ChestRead,
             bank0 = new[] { 400, 300, 200 }, bank1 = new[] { 400, 200, 80 },
             easyHealth = 30, heroLevel = new[] { 3, 1 }, heroLimit = new[] { 4, 0 }, targetTicks = 14 * 60 * Second,
             enemyEasy = Enemy(220, 150, 4), enemyNormal = Enemy(105, 110, 6), enemyHard = Enemy(80, 95, 8),
@@ -55,7 +55,6 @@ namespace AshAndIron.Game.Rules
                 Put(1, GreatHall, 101, 57, Hall), Put(1, WarBarracks, 103, 61),
                 Put(1, HuntingGrounds, 104, 55), Put(1, BoarFarm, 105, 61), Put(1, BoarFarm, 106, 52),
                 Put(1, WatchTower, 97, 55).From(MatchSetup.Normal), Put(1, WatchTower, 99, 60).From(MatchSetup.Normal),
-                Put(1, WatchTower, 102, 54).From(MatchSetup.Hard),
                 Put(1, Peon, 107, 54, null, MissionOrder.Free),
                 Put(1, Peon, 108, 57, null, MissionOrder.Free),
                 Put(1, Peon, 107, 59, null, MissionOrder.Free),
