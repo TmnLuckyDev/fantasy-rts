@@ -6,7 +6,7 @@ namespace Quantum
 
     public static unsafe partial class WorldSim
     {
-        // AI-435: workers share an enemy-structure view per seat; other land roles share an all-structure view.
+        // AI-435: workers share a view of walls and enemy structures per seat; other land roles share an all-structure view.
         // AI-517: a fogged seat's views hold only the structures it knows; its other walkers use the all-structure view while that is all of them.
         // Revalidate the exact layout after rollback or a structure death. Wall observations are owned by the frame.
         sealed class WallTerrain
@@ -34,6 +34,7 @@ namespace Quantum
         {
             if (!WorldRules.IsStructure(site->Role)) return;
             int bit = (1 << (1 - site->Team)) | (1 << AllWallSlot) | (1 << 3) | (1 << 4);
+            if (site->Role == WorldRules.Wall) bit |= 1 << site->Team;
             checkedWallSeats &= ~bit;
             closedWallSeats &= ~bit;
             sharedWallSeats &= ~bit;
@@ -69,7 +70,7 @@ namespace Quantum
             for (int i = 0; i < a->N; i++)
             {
                 var site = a->A[i];
-                if (!WorldRules.IsStructure(site->Role) || (worker && site->Team == team) || site->Hp <= 0 || !nav.InBounds(site->X, site->Y)) continue;
+                if (!WorldRules.IsStructure(site->Role) || (worker && site->Team == team && site->Role != WorldRules.Wall) || site->Hp <= 0 || !nav.InBounds(site->X, site->Y)) continue;
                 if (known && !Known(f, team, site)) unknown = true;
                 else cells.Add(site->Y * nav.W + site->X);
             }
