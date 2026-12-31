@@ -32,6 +32,7 @@ namespace AshAndIron.Game.Rules
         // det-ok: Fixed keepsake with read-only fields.
         static readonly CampaignKeepsake Lamp = new CampaignKeepsake(8, Mission07.Def.id, Mission07.BeaconGoalIndex, "Beacon Lamp",
             "A lamp kept burning at the crossing.", "+2 sight cells", "explore", sight: 2);
+        // det-ok: Read-only list of fixed keepsakes.
         public static readonly IReadOnlyList<CampaignKeepsake> All = Array.AsReadOnly(new[] { Buckler, Cloak, Whetstone, Lamp });
 
         public static int Allowed(string missionId)
