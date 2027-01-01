@@ -22,6 +22,16 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2027-01-01 / Coordinator (Claude): Codex's round on main and released
+
+- **On main:** 35b90790, tested tree 42614a77: AI-569, 571, 572, 574 to 579. Room version b7-3, so both players need the new page.
+- **Changed by the coordinator:** AI-569 blocked a hero's signature ability (War Cry and the like) in online matches; that rule was removed and the cast was tried in a real room. Three fixtures follow renamed members. AI-592: ARMY, WORKERS, IDLE and group buttons end SELECT.
+- **Checks:** whole fixture run, 94 parity equal, build check 0 hits, online rematch; two browsers in one room: reload, 20 s cut, 90 s cut, guest leaves the lobby, host leaves the lobby, reload after a rematch, War Cry; mission 1 to victory, missions 3 and 7 opened, taps 30 of 30.
+- **Known limit of the test machine:** two online pairs at once (four browsers) do not get a match started, on the version before this one either. Run online cases one at a time.
+- **Not verified:** a real phone; the guest taking READY back at the very moment the host starts (AI-577) was only checked in code.
+- **With the user:** the Orc campaign outline; PICK FOR ME in a Standard-only rematch (new hero or the same).
+- **Exact next action:** wait for the user's playtest. Codex starts only on the user's word.
+
 ### 2027-01-01 / Coordinator (Claude): messages under the resources (AI-591, AI-592) live; Codex's nine cards joined, in test
 
 - **User decision:** what the characters say may cover gold, wood, stone and population. Every other message stands under them.

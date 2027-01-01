@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 14 | 9 | 5 | 0 |
+| Next | 4 | 2 | 2 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 8 | 2 | 5 | 1 |
-| **Total open** | **36** | 13 | 17 | 6 |
+| **Total open** | **26** | 6 | 14 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -30,66 +30,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: The mission is won only when the living villagers are out, as the goal says.
 - Left: Under the Hill can be won with one villager at the exit while others wait at the rock face (found by AI-551 and AI-585). Count the living ones without making a stall possible.
 - Depends on: none
-
-### AI-569 Rooms stand up to broken input (M)
-
-- Player: a friend with an old page or a bad link breaks nothing
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-571 Code nobody calls (S)
-
-- Player: a smaller and simpler game
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-572 Race table after the new soldier strengths (M)
-
-- Player: fairer races
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-574 A short guide for building missions (S)
-
-- Player: more missions sooner
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-575 Independent review: online (S)
-
-- Player: two players always see the same match
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-576 Independent review: what the player touches (S)
-
-- Player: fewer annoyances
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-577 Repair what the two reviews found (S)
-
-- Player: fewer annoyances
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-578 Outline for the next campaign: the Orcs (S)
-
-- Player: a second campaign to look forward to
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-579 Saves stay small in long matches (S)
-
-- Player: long matches keep saving
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-580 Everything together once more (M)
-
-- Player: a version ready for testing
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
 
 ### AI-516 The next version checked where nobody has looked (S)
 

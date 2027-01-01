@@ -4,6 +4,16 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-580 Everything together once more: DONE 1 January 2027.** Joined, tested and released by the coordinator; see the checkpoint.
+- **AI-579 Saves stay small in long matches: DONE 1 January 2027 (35b90790).** 54,886 to 46,273 bytes after 40 minutes; ai-579-save-size-and-growth.md.
+- **AI-578 Outline for the next campaign, the Orcs: DONE 1 January 2027.** A proposal that waits for the user's yes; ai-578-orc-campaign-outline.da.md.
+- **AI-577 Repair what the two reviews found: DONE 1 January 2027 (35b90790).** 13 repairs; ai-577-review-fixes-two.md.
+- **AI-576 Independent review, what the player touches: DONE 1 January 2027.** Eight findings; ai-576-review-interface.md.
+- **AI-575 Independent review, online: DONE 1 January 2027.** Seven findings; ai-575-review-online.md.
+- **AI-574 A short guide for building missions: DONE 1 January 2027.** campaign-builder-guide.md.
+- **AI-572 Race table after the new soldier strengths: DONE 1 January 2027.** 2,400 matches measured, no number changed; Elf leads on both maps; ai-572-race-table-after-strengths.md.
+- **AI-571 Code nobody calls: DONE 1 January 2027 (35b90790).** 18 unused members removed; ai-571-unused-code.md.
+- **AI-569 Rooms stand up to broken input: DONE 1 January 2027 (35b90790).** Evidence: ai-569-online-input-hardening.md.
 - **AI-590 Campaign playtest: lower buttons, SELECT, messages, locked skills: DONE 1 January 2027.** Codex built it, the coordinator checked and released it (c4aa023e, web-build a0d50144). Evidence: ai-590-campaign-playtest.md and the checkpoint.
 - **AI-539 Keepsakes for the campaign hero: DONE in batch 8 (accepted for the user 1 January 2027, built as AI-588)
 - **AI-567 A thousand random matches: the test program is in batch 8; its rule change (workers stopped by their own walls) was taken out because of the user's decision of 24 December
