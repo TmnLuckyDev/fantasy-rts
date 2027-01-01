@@ -59,7 +59,7 @@ namespace AshAndIron.Game
             if (s == null) { onlineNote = "Online matches are not available in this build."; return false; }
             if (!s.Start(req)) { onlineNote = s.Status.Length > 0 ? s.Status : "Could not open the room."; return false; }
             room = s; onlineStep = OnlineStep.Room; onlineNote = ""; roomRolls.Clear();
-            Debug.Log("AI253A_ROOM_CODE tag=" + RoomCodes.LogTag(s.RoomCode) + " role=" + (s.IsHost ? "host" : "guest"));
+            Debug.Log("AI253A_ROOM_CODE role=" + (s.IsHost ? "host" : "guest"));
             return true;
         }
 

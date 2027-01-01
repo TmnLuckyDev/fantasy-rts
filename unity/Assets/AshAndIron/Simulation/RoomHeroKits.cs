@@ -47,7 +47,8 @@ namespace AshAndIron.Game.Rules
         // The local save and wire code share a format. Only local reads may upgrade the old version.
         public static string Restore(string race, int heroPick, string stored)
         {
-            if (stored != null && stored.StartsWith(PreviousSavePrefix, StringComparison.Ordinal))
+            if (stored == null || stored.Length > RuleVersion.Length + 1 + EncodedBytes) return "";
+            if (stored.StartsWith(PreviousSavePrefix, StringComparison.Ordinal))
                 stored = RuleVersion + ":" + stored.Substring(PreviousSavePrefix.Length);
             return TryDecode(race, heroPick, stored, out _, out _) ? stored : "";
         }

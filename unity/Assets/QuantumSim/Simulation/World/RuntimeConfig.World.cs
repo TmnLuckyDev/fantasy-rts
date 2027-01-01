@@ -1,6 +1,8 @@
 // AI-237: the match setup of a world match (the Quantum twin of the oracle's MatchSetup + MatchSettings). It lives in a second partial of RuntimeConfig inside the
 // tracked simulation folder (the SDK's RuntimeConfig.User.cs is not tracked). Public fields only: the SDK serialises the config as JSON for the session.
 // World = false (the default) keeps the AI-224 spike slice, so the slice scale bench and the spike client are unchanged.
+using System;
+
 namespace Quantum
 {
     public partial class RuntimeConfig
@@ -22,5 +24,14 @@ namespace Quantum
         public int[] WorldLoadout0, WorldLoadout1; // AI-301c: per seat { hero, skill 1-4, rank 1-4, talent, relic }; null = today's hero
         public bool WorldStandardKit; // AI-301i: a seat without a loadout takes the Standard kit of its starting hero (WorldHeroes)
         public int WorldNavGroupCap = 200; // AI-248b: soft cap of units per Skirmish group order (ruleset value, copied into the checksummed global)
+
+        public bool MatchesRoomWorld(RuntimeConfig expected, int? seed) =>
+            expected != null && World && !WorldComputerSeat1 && !WorldProgression &&
+            WorldMap == expected.WorldMap && WorldRace0 == expected.WorldRace0 && WorldRace1 == expected.WorldRace1 &&
+            WorldRuleset == expected.WorldRuleset && WorldDifficulty == expected.WorldDifficulty &&
+            WorldNavRuleset == expected.WorldNavRuleset && WorldNavGroupCap == expected.WorldNavGroupCap &&
+            WorldPopulationCap == expected.WorldPopulationCap && (!seed.HasValue || Seed == seed.Value) &&
+            WorldStarting.AsSpan().SequenceEqual(expected.WorldStarting) &&
+            WorldStock.AsSpan().SequenceEqual(expected.WorldStock) && WorldWorkers.AsSpan().SequenceEqual(expected.WorldWorkers);
     }
 }

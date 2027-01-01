@@ -14,7 +14,7 @@ namespace Quantum
         public static int Send(SimOrder o, int budget, Func<DeterministicCommand, DeterministicCommandSendResult> send)
         {
             var c = OrderCommand.Of(o);
-            if (c.WireBytes() <= budget)
+            if ((o.Ids == null || o.Ids.Length <= OrderCommand.MaxIds) && c.WireBytes() <= budget)
             {
                 var r = send(c);
                 if (r == DeterministicCommandSendResult.Success) return 1;

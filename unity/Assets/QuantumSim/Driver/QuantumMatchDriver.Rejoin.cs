@@ -18,6 +18,7 @@ namespace AshAndIron.QuantumSim.Driver
         const float RejoinWindowSeconds = 70f, SyncSeconds = 25f; // the window outlasts the seat: 10 s to notice the drop + 60 s
         const string Over = "That match is over or no longer open. It has no result.", Unreachable = "Could not get back into the match. Check your connection.";
 
+        Guid roundId;
         Guid userId = Guid.NewGuid(); // per round; also the Quantum ClientId. Never a device or account id.
         readonly RejoinKeeper keeper = new RejoinKeeper();
         readonly PeerSeat peerSeat = new PeerSeat();
@@ -26,13 +27,24 @@ namespace AshAndIron.QuantumSim.Driver
         string record = "", lostReason = MatchRejoin.Lost;
         double interruptedAt;
         bool attempting, gaveUp;
-        int attempts;
+        int attempts, rejoinSeat;
         float nextAttempt, giveUpAt, syncDeadline;
 
         public RejoinPhase Rejoin => rejoin;
         public int PeerSecondsLeft => rejoin == RejoinPhase.Playing && phase == RoomPhase.Running && !opponentLeft ? peerSeat.SecondsLeft : -1;
 
         static double Now => Time.realtimeSinceStartupAsDouble;
+
+        bool ReadRoomIdentity(out Guid id, out int number)
+        {
+            id = Guid.Empty; number = -1;
+            if (!(RoomValue(RoundNumberProperty) is int n) || n < 0 ||
+                !Guid.TryParseExact(RoomText(RoundProperty), "N", out id) || id == Guid.Empty ||
+                !UnfinishedMatch.ValidRoom(client.CurrentRoom.Name, id, out bool rematch) || rematch != (n > 0))
+                return false;
+            number = n;
+            return true;
+        }
 
         // The cold start: nothing of the match is left but the record.
         bool StartRejoin(MatchSessionRequest r)
@@ -147,15 +159,25 @@ namespace AshAndIron.QuantumSim.Driver
                 client = c;
 
                 var peer = RoomPeer();
-                if (RoomText(RoundProperty) != match.RoundId.ToString("N")) { GiveUp(Over, "other round"); return; }
-                if (c.CurrentRoom.CustomProperties.ContainsKey(ForfeitProperty)) { GiveUp(Over, "forfeited", true); return; }
+                if (!ReadRoomIdentity(out var joinedRound, out int joinedNumber) || joinedRound != match.RoundId ||
+                    (roundId != Guid.Empty && (joinedRound != roundId || joinedNumber != RoundNumber))) { GiveUp(Over, "other round"); return; }
+                if (PlayerText(peer, ForfeitProperty) == match.RoundId.ToString("N")) { GiveUp(Over, "forfeited", true); return; }
                 if (peer == null) { GiveUp(Over, "nobody to sync from"); return; } // both away = no result
                 if (!RoomSetup.TryParse(RoomText("cfg"), out var joined, out var bad, AshAndIron.QuantumData.SoldierCounters.Fingerprint)) { GiveUp(bad, "setup"); return; }
                 opponentActor = peer.ActorNumber;
+                if (roundId != Guid.Empty && (joined.Map != setup.Map || joined.Cap != setup.Cap ||
+                    joined.Gold != setup.Gold || joined.Wood != setup.Wood || joined.Stone != setup.Stone))
+                { GiveUp(Over, "setup changed"); return; }
                 setup = joined;
+                openingSetup = RoomText("cfg");
+                roundId = joinedRound;
                 bool returningHost = c.LocalPlayer.ActorNumber == RoomHost.CreatorActor;
+                rejoinSeat = returningHost ? 0 : 1;
+                if ((slot >= 0 && slot != rejoinSeat) || (peer.ActorNumber == RoomHost.CreatorActor) == returningHost)
+                { GiveUp(Over, "seat changed"); return; }
                 if (!ReadRejoinKits(peer, returningHost, out var kitError)) { GiveUp(Over, kitError); return; }
-                RoundNumber = c.CurrentRoom.CustomProperties[RoundNumberProperty] is int n ? n : 0;
+                int? expectedSeed = roomView == null ? (int?)null : Seed;
+                RoundNumber = joinedNumber;
                 MatchId = RoundNumber > 0 ? match.RoundId : Guid.Empty;
 
                 rejoin = RejoinPhase.Syncing;
@@ -168,7 +190,7 @@ namespace AshAndIron.QuantumSim.Driver
                 args.CancellationToken = token;
                 var started = (QuantumRunner)await SessionRunner.StartAsync(args); // returns once the other client's snapshot is in
                 if (token.IsCancellationRequested) { started.Shutdown(); return; }
-                if (!AgreedConfig(started.Game.Configurations.Runtime)) { started.Shutdown(); GiveUp(Over, KitChanged); return; }
+                if (!AgreedConfig(started.Game.Configurations.Runtime, expectedSeed)) { started.Shutdown(); GiveUp(Over, KitChanged); return; }
                 runner = started;
                 syncDeadline = Time.realtimeSinceStartup + SyncSeconds;
                 runner.Game.AddPlayer(new RuntimePlayer());
@@ -178,6 +200,7 @@ namespace AshAndIron.QuantumSim.Driver
 
         void Rejoined(int seat)
         {
+            if (seat != rejoinSeat) { GiveUp(Over, "unexpected seat"); return; }
             slot = seat; isHost = seat == 0;
             Seed = runner.Game.Configurations.Runtime.Seed;
             if (roomView == null) // cold start: the lobby launches the match from the setup
@@ -197,14 +220,15 @@ namespace AshAndIron.QuantumSim.Driver
             var r = client.CurrentRoom;
             if (r == null) return;
             Player peer = null;
-            foreach (var p in r.Players.Values) if (!p.IsLocal) peer = p;
-            bool forfeit = r.CustomProperties.ContainsKey(ForfeitProperty);
-            if (forfeit && !opponentLeft) { if (view.Outcome == ViewOutcome.None) GiveUp(Over, "seat forfeited", true); return; } // theirs says we were too late
-            peerSeat.Step(peer != null, peer != null && !peer.IsInactive, peer?.CustomProperties[SyncedProperty] as string, Now);
+            r.Players.TryGetValue(opponentActor, out peer);
+            string stamp = PlayerText(peer, SyncedProperty);
+            if (stamp == null || stamp.Length != 32 || !Guid.TryParseExact(stamp, "N", out var sync) || sync == Guid.Empty)
+                stamp = null;
+            peerSeat.Step(peer != null, peer != null && !peer.IsInactive, stamp, Now);
             if (!peerSeat.Forfeited || opponentLeft) return;
             opponentLeft = true;
             Debug.Log("AI253A_OPPONENT_LEFT tick=" + view.Tick);
-            if (peer != null && view.Outcome == ViewOutcome.None) r.SetCustomProperties(new PhotonHashtable { { ForfeitProperty, 1 } });
+            if (peer != null && view.Outcome == ViewOutcome.None) client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { ForfeitProperty, roundId.ToString("N") } });
         }
 
         // The record follows verified play and ends with the round, whatever ended it.
@@ -212,8 +236,8 @@ namespace AshAndIron.QuantumSim.Driver
         {
             if (roomView == null || client?.CurrentRoom == null) return;
             if (roomView.Outcome != ViewOutcome.None) { keeper.Final(); return; }
-            if (!client.IsConnected || !Guid.TryParseExact(RoomText(RoundProperty), "N", out var round)) return;
-            keeper.Running(ConfirmedTick, Now, () => UnfinishedMatch.FromVerifiedPlay(client.CurrentRoom.Name, round, userId, "eu", Application.version, DateTimeOffset.UtcNow).Encode());
+            if (!client.IsConnected || roundId == Guid.Empty) return;
+            keeper.Running(ConfirmedTick, Now, () => UnfinishedMatch.FromVerifiedPlay(client.CurrentRoom.Name, roundId, userId, "eu", Application.version, DateTimeOffset.UtcNow).Encode());
         }
     }
 }

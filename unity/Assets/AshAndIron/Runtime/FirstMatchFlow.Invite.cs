@@ -4,30 +4,10 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    public enum InviteKind { None = 0, Good = 1, Bad = 2 }
-
-    // AI-509: the invite link <page>#room=ABCDE. The code is in the fragment, so it is never sent to the web server.
-    // The fragment is untrusted: only exactly a room code is taken from it, and nothing else of it is shown or used.
     public static class InviteLink
     {
-        const string Tag = "room=";
-        public static InviteKind Parse(string url, out string code)
-        {
-            code = "";
-            int hash = url == null ? -1 : url.IndexOf('#');
-            if (hash < 0 || string.CompareOrdinal(url, hash + 1, Tag, 0, Tag.Length) != 0) return InviteKind.None;
-            var rest = url.Substring(hash + 1 + Tag.Length);
-            if (!RoomCodes.Valid(rest)) return InviteKind.Bad;
-            code = rest; return InviteKind.Good;
-        }
-
-        // This page without its query and fragment (both are this player's own), plus the code. "" = not a web page a friend could open.
-        public static string Build(string page, string code)
-        {
-            if (page == null || !(page.StartsWith("https://", StringComparison.Ordinal) || page.StartsWith("http://", StringComparison.Ordinal)) || !RoomCodes.Valid(code)) return "";
-            int cut = page.IndexOfAny(new[] { '?', '#' });
-            return (cut < 0 ? page : page.Substring(0, cut)) + "#" + Tag + code;
-        }
+        public static InviteKind Parse(string url, out string code) => RoomInvite.Parse(url, out code);
+        public static string Build(string page, string code) => RoomInvite.Build(page, code);
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern int AshCanShare();

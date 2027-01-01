@@ -10,13 +10,14 @@ namespace AshAndIron.QuantumSim.Driver
 
     public sealed partial class QuantumMatchDriver
     {
-        const string RematchProperty = "rematch";
+        const string RematchProperty = "rematch", RematchVoteProperty = "rematch-vote";
         const string RematchSeatProperty = "rematch-seat";
         const string RematchFailure = "Could not start the rematch";
         const float PeerWaitSeconds = 20f, RetrySeconds = .5f;
 
         RematchRound rematchRound;
-        string observedRound;
+        string observedRound, proposedCommit;
+        bool localRematchVote;
         bool? desiredVote;
         int opponentActor = -1, lastProposalRevision = -1;
         float retryVoteAt;
@@ -46,11 +47,14 @@ namespace AshAndIron.QuantumSim.Driver
             rematchRound?.Status(slot, ResultTick > 0 || View.Outcome != ViewOutcome.None,
                 VoteConnected, OpponentPresent) ?? RematchStatus.Unavailable;
 
-        string RoomText(string key)
+        object RoomValue(string key)
         {
             var properties = client?.CurrentRoom?.CustomProperties;
-            return properties != null && properties.ContainsKey(key) ? properties[key] as string : null;
+            return properties != null && properties.ContainsKey(key) ? properties[key] : null;
         }
+
+        string RoomText(string key) => RoomValue(key) as string;
+        bool RoomFlag(string key) => RoomValue(key) is int value && value == 1;
 
         void ObserveRoomEvent(EventData _) => ReadRematchRound();
 
@@ -60,7 +64,11 @@ namespace AshAndIron.QuantumSim.Driver
             var encoded = RoomText(RematchProperty);
             if (encoded == null || encoded == observedRound) return;
             if (!RematchRound.TryParse(encoded, out var accepted)) return;
-            if (rematchRound != null && accepted.Revision <= rematchRound.Revision) return;
+            if (!accepted.CanFollow(rematchRound, roundId, Seed, ResultTick > 0, localRematchVote, slot == 0, proposedCommit))
+            {
+                if (rematchRound == null && !accepted.Committed && accepted.Revision == 0) rematchRound = accepted;
+                else return;
+            }
             observedRound = encoded;
             rematchRound = accepted;
         }
@@ -68,6 +76,11 @@ namespace AshAndIron.QuantumSim.Driver
         {
             var status = RematchStatus;
             if (vote ? status != RematchStatus.Ready && status != RematchStatus.Requested : status != RematchStatus.Waiting) return;
+            localRematchVote = vote;
+            client.LocalPlayer.SetCustomProperties(new PhotonHashtable
+            {
+                { RematchVoteProperty, vote ? roundId.ToString("N") : "" }
+            });
             desiredVote = vote;
             retryVoteAt = 0f;
         }
@@ -119,7 +132,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (phase != RoomPhase.Running) return false;
             ReadRematchRound();
             if (rematchRound == null) return false;
-            if (rematchRound.Committed)
+            if (rematchRound.Committed && RoundNumber < int.MaxValue)
             {
                 startingRematch = true;
                 handoffDeadline = Time.realtimeSinceStartup + PeerWaitSeconds;
@@ -140,14 +153,19 @@ namespace AshAndIron.QuantumSim.Driver
             var proposal = current;
             if (desiredVote.HasValue)
                 proposal = current.Vote(slot, desiredVote.Value, true, true, true);
-            else if (slot == 0 && current.Votes == 3)
+            else if (slot == 0 && localRematchVote && current.Votes == 3 && RoundNumber < int.MaxValue &&
+                PlayerText(RoomPeer(), RematchVoteProperty) == roundId.ToString("N"))
             {
-                var id = Guid.NewGuid();
-                int seed = id.GetHashCode() & int.MaxValue;
-                if (seed == 0 || seed == Seed) seed = Seed == 1 ? 2 : 1;
-                proposal = current.Commit(slot, id, seed, true, true, true);
+                if (lastProposalRevision != current.Revision || !RematchRound.TryParse(proposedCommit, out proposal))
+                {
+                    var id = Guid.NewGuid();
+                    int seed = id.GetHashCode() & int.MaxValue;
+                    if (seed == 0 || seed == Seed) seed = Seed == 1 ? 2 : 1;
+                    proposal = current.Commit(slot, id, seed, true, true, true);
+                }
             }
             if (proposal == current) return;
+            proposedCommit = proposal.Committed ? proposal.Encode() : null;
             lastProposalRevision = current.Revision;
             retryVoteAt = now + RetrySeconds;
             // Only the server echo can advance the state. If the swap loses, the next

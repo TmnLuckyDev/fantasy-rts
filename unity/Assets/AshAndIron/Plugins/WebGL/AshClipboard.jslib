@@ -48,8 +48,10 @@ mergeInto(LibraryManager.library, {
   AshReadInvite: function () {
     var hash = location.hash;
     if (hash === window.__ashInviteHash) return 0;
+    if (hash.indexOf('#room=') !== 0) { window.__ashInviteHash = hash; return 0; }
+    if (hash.length > 8192) hash = '#room='; // report a bad invite without copying a long fragment into Unity
+    if (hash === window.__ashInviteHash) return 0;
     window.__ashInviteHash = hash;
-    if (hash.indexOf('#room=') !== 0) return 0;
     var n = lengthBytesUTF8(hash) + 1, ptr = _malloc(n);
     stringToUTF8(hash, ptr, n);
     return ptr;

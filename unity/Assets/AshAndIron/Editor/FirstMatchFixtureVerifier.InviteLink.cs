@@ -24,8 +24,8 @@ public static partial class FirstMatchFixtureVerifier
         };
         foreach (var (url, kind) in parsed)
         {
-            Equal(kind, InviteLink.Parse(url, out var code), "invite_link: parse " + url);
-            True((kind == InviteKind.Good) == RoomCodes.Valid(code) && (kind == InviteKind.Good || code.Length == 0), "invite_link: only a good link gives a code " + url);
+            Equal(kind, InviteLink.Parse(url, out var code), "invite_link: parse kind");
+            True((kind == InviteKind.Good) == RoomCodes.Valid(code) && (kind == InviteKind.Good || code.Length == 0), "invite_link: only a good link gives a code");
         }
         Equal(page + "#room=K7MQ2", InviteLink.Build(page, "K7MQ2"), "invite_link: the link");
         Equal(page + "#room=K7MQ2", InviteLink.Build(page + "?backend=quantum&bshow=2#room=ABCDE", "K7MQ2"), "invite_link: the host's options and old fragment stay behind");

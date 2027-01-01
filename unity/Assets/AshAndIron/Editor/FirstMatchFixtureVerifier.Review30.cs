@@ -50,7 +50,7 @@ public static partial class FirstMatchFixtureVerifier
             Equal("Idle", mover.order, "review30: mover settles");
             Equal(1, Math.Max(Math.Abs(mover.x - wall.x), Math.Abs(mover.y - wall.y)), "review30: mover reaches the wall");
         }
-        True(RoomCodes.LogTag("ABCDE").Length == 2 && RoomCodes.LogTag("") == "-", "review30: diagnostics only get a short tag");
+        True(RoomCodes.Valid("ABCDE") && !RoomCodes.Valid("abcde"), "review30: only canonical room codes can join");
         Review30InviteWaits();
         keys.Append(" review30_fixes=1");
     }

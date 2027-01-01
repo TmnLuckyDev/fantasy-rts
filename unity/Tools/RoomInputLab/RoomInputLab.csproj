@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net5.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/MatchView/*.cs" />
+    <Compile Include="../../Assets/AshAndIron/Simulation/*.cs" />
+    <Compile Include="../../Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.RoomKits.cs" />
+    <Compile Include="../../Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Rematch.cs" />
+    <Compile Include="../../Assets/QuantumSim/Data/SoldierCounters.cs" />
+    <Compile Include="../../Assets/QuantumSim/Simulation/Commands/SimOrder.cs" />
+    <Reference Include="Quantum.Engine" HintPath="$(QuantumAssemblies)/Quantum.Engine.dll" />
+    <Reference Include="Quantum.Log" HintPath="$(QuantumAssemblies)/Quantum.Log.dll" />
+  </ItemGroup>
+  <Target Name="RequireQuantumEngine" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(QuantumAssemblies)/Quantum.Engine.dll')" Text="Set QuantumAssemblies to the local Quantum assemblies directory." />
+  </Target>
+</Project>
