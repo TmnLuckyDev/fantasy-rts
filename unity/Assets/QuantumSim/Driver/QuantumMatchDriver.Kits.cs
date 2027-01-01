@@ -1,6 +1,7 @@
 namespace AshAndIron.QuantumSim.Driver
 {
     using System;
+    using System.Linq;
     using AshAndIron.Game.View;
     using Photon.Client;
     using Photon.Realtime;
@@ -106,9 +107,22 @@ namespace AshAndIron.QuantumSim.Driver
             return true;
         }
 
-        bool AgreedConfig(RuntimeConfig cfg) => cfg != null && cfg.World && !cfg.WorldComputerSeat1 &&
-            cfg.WorldMap == setup.Map && cfg.WorldRace0 == setup.Race0 && cfg.WorldRace1 == setup.Race1 &&
-            cfg.WorldRuleset == "pvp1v1" &&
-            kitStart.MatchesConfig(cfg.WorldHeroes, cfg.WorldLoadout0, cfg.WorldLoadout1, cfg.WorldStandardKit);
+        bool AgreedConfig(RuntimeConfig cfg) => MatchesRoomConfig(cfg, setup, kitStart);
+
+        public static bool MatchesRoomConfig(RuntimeConfig cfg, RoomSetup setup, RoomKitStart kits)
+        {
+            if (cfg == null) return false;
+            var expected = RoomConfig(setup, kits);
+            return cfg.World == expected.World && cfg.WorldComputerSeat1 == expected.WorldComputerSeat1 &&
+                cfg.WorldMap == expected.WorldMap && cfg.WorldRace0 == expected.WorldRace0 && cfg.WorldRace1 == expected.WorldRace1 &&
+                cfg.WorldRuleset == expected.WorldRuleset && cfg.WorldNavRuleset == expected.WorldNavRuleset &&
+                cfg.WorldNavGroupCap == expected.WorldNavGroupCap && cfg.WorldPopulationCap == expected.WorldPopulationCap &&
+                cfg.WorldDifficulty == expected.WorldDifficulty && cfg.WorldProgression == expected.WorldProgression &&
+                SameRoomValues(cfg.WorldStarting, expected.WorldStarting) && SameRoomValues(cfg.WorldStock, expected.WorldStock) &&
+                SameRoomValues(cfg.WorldWorkers, expected.WorldWorkers) &&
+                kits.MatchesConfig(cfg.WorldHeroes, cfg.WorldLoadout0, cfg.WorldLoadout1, cfg.WorldStandardKit);
+        }
+
+        static bool SameRoomValues(int[] values, int[] expected) => values != null && values.SequenceEqual(expected);
     }
 }

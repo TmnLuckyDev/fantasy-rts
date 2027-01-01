@@ -71,6 +71,15 @@ public static partial class FirstMatchFixtureVerifier
         // Online the config travels as JSON, which turns an absent kit into an empty list.
         var sent = UnityEngine.JsonUtility.FromJson<Quantum.RuntimeConfig>(UnityEngine.JsonUtility.ToJson(current));
         True(standard.MatchesConfig(sent.WorldHeroes, sent.WorldLoadout0, sent.WorldLoadout1, sent.WorldStandardKit), "room_kits: default pair survives the trip through the room");
+        True(AshAndIron.QuantumSim.Driver.QuantumMatchDriver.MatchesRoomConfig(sent, setup, standard), "room_kits: room config survives the trip");
+        sent.WorldStarting[0]++;
+        True(!AshAndIron.QuantumSim.Driver.QuantumMatchDriver.MatchesRoomConfig(sent, setup, standard), "room_kits: a changed opening bank is refused");
+        sent.WorldStarting[0]--;
+        sent.WorldPopulationCap++;
+        True(!AshAndIron.QuantumSim.Driver.QuantumMatchDriver.MatchesRoomConfig(sent, setup, standard), "room_kits: a changed cap is refused");
+        sent.WorldPopulationCap--;
+        sent.WorldNavRuleset = "oracle";
+        True(!AshAndIron.QuantumSim.Driver.QuantumMatchDriver.MatchesRoomConfig(sent, setup, standard), "room_kits: a changed navigation ruleset is refused");
         True(!agreed.MatchesConfig(sent.WorldHeroes, sent.WorldLoadout0, sent.WorldLoadout1, sent.WorldStandardKit), "room_kits: a lost kit is noticed");
         var custom = AshAndIron.QuantumSim.Driver.QuantumMatchDriver.RoomConfig(setup, agreed);
         True(agreed.MatchesConfig(custom.WorldHeroes, custom.WorldLoadout0, custom.WorldLoadout1, custom.WorldStandardKit),
