@@ -35,6 +35,8 @@ static partial class Program
         }
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--campaign") FirstMatchFixtureVerifier.RunCampaignCurve(args);
+        else if (args.Length == 4 && args[0] == "--hard-run")
+            FirstMatchFixtureVerifier.RunHardCampaignCase(int.Parse(args[1]), int.Parse(args[2]), int.Parse(args[3]));
         else if (args.Length == 2 && args[0] == "--keepsakes")
         {
             var keys = new StringBuilder();
