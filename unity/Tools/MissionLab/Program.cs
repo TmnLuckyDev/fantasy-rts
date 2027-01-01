@@ -44,6 +44,7 @@ static partial class Program
         else if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
         else if (args.Length > 0 && args[0] == "--random-missions") FirstMatchFixtureVerifier.RunRandomMissions(args.Skip(1).ToArray());
         else if (args.Length > 0 && args[0] == "--save-storm") FirstMatchFixtureVerifier.RunSaveStorm(args.Skip(1).ToArray());
+        else if (args.Length == 1 && args[0] == "--save-growth") FirstMatchFixtureVerifier.MeasureSaveGrowth();
         else if (args.Length == 1 && args[0] == "--campaign-row")
         {
             var keys = new StringBuilder();
@@ -342,6 +343,11 @@ namespace AshAndIron.Game
 
 namespace UnityEngine
 {
+    static class Application
+    {
+        public static string dataPath => AppContext.BaseDirectory;
+    }
+
     static class PlayerPrefs
     {
         public static void Save() => throw new NotSupportedException();

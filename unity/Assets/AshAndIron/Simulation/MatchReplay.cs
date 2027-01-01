@@ -18,12 +18,24 @@ namespace AshAndIron.Game.Rules
     {
         readonly MatchSetup setup; readonly MatchSettings settings; readonly int every; readonly List<MatchCommand> list = new List<MatchCommand>();
         public MatchRecorder(MatchSetup setup, MatchSettings settings, int every = 100) { this.setup = setup ?? new MatchSetup(); this.settings = FirstMatchSettings.ResolveForStart(settings); this.every = every < 1 ? 100 : every; }
+        public const int CommandLimit = 16384;
         public int Count => list.Count;
-        public void Record(MatchCommand c) { list.Add(c); }
+        int? truncatedAt;
+
+        public void Record(MatchCommand c)
+        {
+            if (truncatedAt.HasValue) return;
+            if (list.Count < CommandLimit) { list.Add(c); return; }
+
+            // Keep a replayable prefix. The replay applies all commands of a tick together.
+            truncatedAt = c.tick;
+            list.RemoveAll(command => command.tick == c.tick);
+        }
 
         public string ToText(int ticks)
         {
             var b = new StringBuilder(); var ic = CultureInfo.InvariantCulture;
+            if (truncatedAt.HasValue) ticks = Math.Min(ticks, truncatedAt.Value);
             b.Append("AIREPLAY 1\n");
             b.Append("setup ").Append(Dash(setup.playerRace)).Append(' ').Append(Dash(setup.opponentRace)).Append(' ').Append(Dash(setup.difficulty)).Append(setup.computerSeat1 ? "" : " nocomputer").Append('\n');
             b.Append("settings ").Append(Dash(settings.map)).Append(' ').Append(settings.populationCap.ToString(ic)).Append(' ').Append(Join(settings.starting)).Append(' ')

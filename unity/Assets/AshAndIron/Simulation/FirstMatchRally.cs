@@ -23,6 +23,36 @@ namespace AshAndIron.Game.Rules
         public bool on;
         public int x, y;
         public List<int> seen = new List<int>(), own = new List<int>();
+        [NonSerialized] HashSet<int> living;
+        [NonSerialized] HashSet<int> unique;
+
+        public void Prune(MatchState state)
+        {
+            seen ??= new List<int>();
+            own ??= new List<int>();
+            if (!on) { seen.Clear(); own.Clear(); return; }
+            if (seen.Count == 0 && own.Count == 0) return;
+
+            (living ??= new HashSet<int>()).Clear();
+            AddLiving(state.units, living);
+            AddLiving(state.buildings, living);
+            AddLiving(state.ferry?.cargo, living);
+            RemoveStale(seen);
+            RemoveStale(own);
+        }
+
+        static void AddLiving(List<MatchUnit> units, HashSet<int> living)
+        {
+            if (units == null) return;
+            foreach (var u in units)
+                if (u != null && u.team == FirstMatchRaces.PlayerTeam && u.hp > 0) living.Add(u.id);
+        }
+
+        void RemoveStale(List<int> ids)
+        {
+            (unique ??= new HashSet<int>()).Clear();
+            ids.RemoveAll(id => !living.Contains(id) || !unique.Add(id));
+        }
     }
 
     public static class FirstMatchRally
@@ -56,7 +86,7 @@ namespace AshAndIron.Game.Rules
             if (FirstMatchRaces.RoleOf(p.kind) == Role.Port) { if (!FirstMatchTerrain.IsWater(s, x, y)) { reason = Blocked; return FirstMatchSimulation.ShipWaterNotice; } }
             else if (!FirstMatchTerrain.IsPassable(s, x, y) && FirstMatchWorkers.ResourceAt(s, team, x, y, out _) < 0) { reason = Blocked; return "Choose a clear rally point on land."; }
             if (s.rally == null || s.rally.version != Version || s.rally.entries == null) s.rally = new MatchRally { version = Version };
-            s.rally.entries.RemoveAll(e => e.building == buildingId || (!s.units.Exists(v => v.id == e.building && v.hp > 0) && !s.buildings.Exists(v => v.id == e.building && v.hp > 0)));
+            Remove(s, buildingId);
             s.rally.entries.Add(new RallyEntry { building = buildingId, x = x, y = y }); s.rally.entries.Sort((a, b) => a.building.CompareTo(b.building));
             return "";
         }
@@ -65,8 +95,19 @@ namespace AshAndIron.Game.Rules
         {
             reason = "";
             if (Producer(s, team, buildingId) == null) { reason = NotProducer; return "Select one of your finished producers."; }
-            if (s.rally != null && s.rally.entries != null) s.rally.entries.RemoveAll(e => e.building == buildingId);
+            Remove(s, buildingId);
             return "";
+        }
+
+        internal static void Remove(MatchState s, int buildingId)
+        {
+            s.rally?.entries?.RemoveAll(e => e == null || e.building == buildingId);
+        }
+
+        public static void Restore(MatchState s)
+        {
+            // Older saves could keep a producer's rally after it was destroyed.
+            s.rally?.entries?.RemoveAll(e => e == null || !(FirstMatchSimulation.AttackTarget(s, e.building)?.hp > 0));
         }
 
         // Called where a producer spawns a unit: the new unit walks to the rally cell. AI-378: with no rally set, a non-worker land unit walks to the default rally in front of the door.

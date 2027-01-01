@@ -10417,7 +10417,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(0, old.rally.version, "rally_old_save_v0: a save without the block loads as version 0"); Equal(0, old.rally.entries.Count, "rally_old_save_v0: no rally"); FirstMatchSimulation.Step(old, NoThink); Equal(0, old.rally.entries.Count, "rally_old_save_v0: stepping keeps it empty");
         var a = RallyScene(out var ab); FirstMatchRally.TrySet(a, 0, ab.id, 14, 10, out _); var c = Clone(a); FirstMatchSimulation.Step(a, NoThink); FirstMatchSimulation.Step(c, NoThink);
         Equal(JsonUtility.ToJson(a), JsonUtility.ToJson(c), "rally_save_roundtrip: a save then Step equals the straight run");
-        s.buildings.Remove(s.buildings.Find(b => b.id == bar.id)); True(!FirstMatchRally.TryGet(s, bar.id, out _, out _), "rally_dropped_with_building: a demolished producer has no rally");
+        Equal("", FirstMatchSimulation.TryDemolish(s, 0, bar.id, out _), "rally_dropped_with_building: demolish the producer");
+        Equal(0, s.rally.entries.Count, "rally_dropped_with_building: the rally is dropped from save state");
     }
 
     // confirm_dismiss_two_step / confirm_demolish_two_step (AI-171c): DISMISS and DEMOLISH only arm; the second tap on CONFIRM calls the Simulation; CANCEL changes nothing.

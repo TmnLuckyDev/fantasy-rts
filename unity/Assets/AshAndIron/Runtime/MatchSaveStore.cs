@@ -263,6 +263,7 @@ namespace AshAndIron.Game
         public static string Text(MatchState state)
         {
             var json = JsonUtility.ToJson(state);
+            state.armyRally.Prune(state);
             if (state.armyRally.on) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new ArmyRallyNote { armyRally = state.armyRally }).Substring(1);
             if (state.kits != null && state.kits.version != 0) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new KitsNote { kits = state.kits }).Substring(1);
             if (state.mission != null && state.mission.version != 0) json = json.Substring(0, json.Length - 1) + "," + JsonUtility.ToJson(new MissionNote { mission = state.mission }).Substring(1);
@@ -275,7 +276,12 @@ namespace AshAndIron.Game
         public static MatchState Parse(string json)
         {
             var state = JsonUtility.FromJson<MatchState>(MigrateNames(json));
-            if (state != null) state.armyRally = JsonUtility.FromJson<ArmyRallyNote>(json).armyRally ?? new MatchArmyRally();
+            if (state != null)
+            {
+                state.armyRally = JsonUtility.FromJson<ArmyRallyNote>(json).armyRally ?? new MatchArmyRally();
+                state.armyRally.Prune(state);
+                FirstMatchRally.Restore(state);
+            }
             if (state != null) state.armyGroups = ReadArmyGroups(json, state);
             if (state != null) state.kits = FirstMatchKits.Clean(state, JsonUtility.FromJson<KitsNote>(json).kits);
             if (state != null) state.mission = JsonUtility.FromJson<MissionNote>(json).mission ?? new MatchMission();
