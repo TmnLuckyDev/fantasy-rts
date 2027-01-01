@@ -841,6 +841,7 @@ namespace AshAndIron.Game
             Debug.Log("AI070_SELECT mode=idle idle="+idle.Length+" pick="+id+" tick="+state.tick);
             if(id<0){Reject(FirstMatchSelection.NoIdleNotice,0,0,false);toast.Show(FirstMatchSelection.NoIdleNotice,Time.unscaledTime);return;}
             var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
+            FinishSelectGesture(1);
             gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);
             presentation?.ShowMarker(w.x,w.y,MarkerKind.Select);
             notice="Idle "+w.kind+" selected. "+idle.Length+" idle.";
