@@ -355,6 +355,13 @@ namespace AshAndIron.QuantumSim.Driver
             if (CreatorGone()) { AbandonStart(RoomHost.Left); return; } // AI-478
             if (starting) return;
             if (n < 2) { SetPhase(RoomPhase.Waiting); if (localReady) { localReady = false; SetKitReady(false); } return; }
+            // The host can consume an earlier acknowledgement while NOT READY is in flight.
+            // Leave explicitly so its opening runner sees the missing guest and exits too.
+            if (!isHost && GoSeen && (!localReady || !OpponentReady))
+            {
+                AbandonStart("Readiness changed before the match started.");
+                return;
+            }
             if (RoundNumber > 0 && !localReady) SetReady(true);
             if (localReady && OpponentReady) { SetPhase(RoomPhase.Starting); AgreeAndStart(); }
             else
