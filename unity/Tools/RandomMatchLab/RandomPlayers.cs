@@ -45,6 +45,13 @@ static partial class Program
                     Send(MatchCommandKind.Issue, new[] { scout.id }, extra: FirstMatchScout.ExploreOrder);
         }
         if (tick % 24 != 5 + seat * 3) return;
+        string startingHero = Kind(s.settings.heroes[seat] == 0 ? Role.Vanguard : Role.Pathfinder);
+        if (FirstMatchHeroes.Fallen(s, seat, startingHero) &&
+            Send(MatchCommandKind.Train, new[] { hall.id }, extra: startingHero))
+        {
+            accepted[(seat, "HeroBuyBack")] = accepted.GetValueOrDefault((seat, "HeroBuyBack")) + 1;
+            return;
+        }
         var worker = workers.Length == 0 ? null : workers[random.Next(workers.Length)];
         var producers = s.buildings.Where(b => b.team == seat && b.order == "Ready").Prepend(hall).ToArray();
         var producer = producers[random.Next(producers.Length)];
@@ -109,7 +116,8 @@ static partial class Program
                 break;
             case 11:
                 var hero = FirstMatchHeroes.LivingHero(s, seat);
-                if (hero != null) Send(MatchCommandKind.HeroCast, new[] { hero.id }, hero.x, hero.y);
+                if (hero != null && Send(MatchCommandKind.HeroCast, new[] { hero.id }, hero.x, hero.y))
+                    castHeroes.Add((seat, hero.kind));
                 break;
         }
     }

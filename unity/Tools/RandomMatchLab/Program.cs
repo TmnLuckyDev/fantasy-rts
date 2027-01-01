@@ -9,6 +9,7 @@ static partial class Program
 {
     const int MatchCount = 1200, BatchSize = 100;
     static readonly Dictionary<(int Seat, string Order), int> accepted = new();
+    static readonly HashSet<(int Seat, string Hero)> castHeroes = new();
     static int steps, kills, trained, delivered;
     static ulong sweepHash;
 
@@ -52,6 +53,8 @@ static partial class Program
         Console.WriteLine($"RANDOM_MATCH_OK ticks={steps} hash={sweepHash:x16} kills={kills} trained={trained} delivered={delivered}");
         foreach (var group in accepted.Keys.Select(key => key.Order).Distinct().OrderBy(order => order))
             Console.WriteLine($"  {group}: seat0={accepted.GetValueOrDefault((0, group))} seat1={accepted.GetValueOrDefault((1, group))}");
+        for (int seat = 0; seat < 2; seat++)
+            Console.WriteLine($"  HeroCast kinds seat{seat}: {string.Join(", ", castHeroes.Where(pair => pair.Seat == seat).Select(pair => pair.Hero).OrderBy(kind => kind, StringComparer.Ordinal))}");
         return 0;
     }
 
