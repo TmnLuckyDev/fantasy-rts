@@ -275,15 +275,6 @@ namespace AshAndIron.Game
             GUI.color = colour; GUI.Label(box, text, skillNote); GUI.color = keep;
         }
 
-        void TapCapturedSkill(int heroId, FirstMatchSkills.Button pressed)
-        {
-            if (card?.Hero != heroId) return;
-            if (pressed.Face == FirstMatchSkills.Face.Locked) { SkillTap(pressed); return; }
-            int n = ReadSkills();
-            for (int i = 0; i < n; i++)
-                if (skillButtons[i].Skill == pressed.Skill) { SkillTap(skillButtons[i]); return; }
-        }
-
         // A gold disc with a dark plus: "a skill can be learned".
         void Plus(Rect r)
         {

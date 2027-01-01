@@ -2301,7 +2301,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(ended > 0 && paused > ended, "a world tap after the outcome says Match ended before the paused notice, so it never selects");
         var done = FirstMatchSimulation.NewMatch(); done.outcome = "Defeat";
         Equal("-,-,-,-,NEW,-,-,-", AshAndIron.Game.FirstMatchCommandCard.Compute(done, Ctx(5)).SlotList(), "the card holds only NEW after the outcome");
-        True(src.Contains("bool live=state.outcome.Length==0,") && src.Contains("if(live&&Btn(h.Idle,"), "IDLE is not drawn after the outcome");
+        True(src.Contains("bool live=state.outcome.Length==0,") && src.Contains("if(live)Btn(h.Idle,"), "IDLE is not drawn after the outcome");
         Equal(1, AshAndIron.Game.FirstMatchHud.SystemButtons(true).Length, "only NEW remains after the outcome");
     }
 
@@ -3394,7 +3394,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown) IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel, \"deselect\", Deselect);") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
@@ -8274,7 +8274,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm", true), true).StartsWith("Click the map to build the FARM"), "the PC building is placed by a left click, not a right click"); // AI-370
         Equal("MOVE ARMED: click the ground or map", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
         var src = RuntimeSource();
-        True(src.Contains("GUI.Label(h.Notice,HeaderText(h),noticeStyle);") && src.Contains("var text=Say(NoticeAt(Time.unscaledTime));") && src.Contains("DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(CardHint()),hintStyle);") && src.Contains(":FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device"); // AI-392: information toasts are neutral
+        True(File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.Messages.cs").Contains("else DrawMessage(h, HeaderText(h));") && src.Contains("var text=Say(NoticeAt(Time.unscaledTime));") && src.Contains("DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(CardHint()),hintStyle);") && src.Contains(":FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device"); // AI-392: information toasts are neutral
         Debug.Log("AI227_START_NOTICE text=" + AshAndIron.Game.FirstMatchHud.StartNotice);
     }
 
@@ -10398,7 +10398,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(0, u.Visible.Count, "attack_alert: two troops hit do not alert"); s.tick += 1; c.hp -= 3; u.Observe(s);
         True(u.Visible.Count == 1 && u.Top.Value.Kind == "army" && u.LastX == c.x && u.LastY == c.y, "attack_alert: three troops hit alert as Units under attack");
         var src = RuntimeSource(); True(src.Contains("attackAlert.Observe(state)") && Between(src, "void JumpToAttack(", "void DrawMinimap(").Contains("gameCamera.transform.position=new Vector3(x,"), "attack_alert: the runtime observes each tick and jumps the camera to the cell");
-        True(Between(src, "bool DrawAttackAlert(", "void JumpToAttack(").Contains("JumpToAttack(attackAlert.LastX,attackAlert.LastY)"), "attack_alert: LAST ATTACK jumps to the last cell");
+        True(Between(src, "bool DrawAttackAlert(", "void JumpToAttack(").Contains("JumpToAttack(attackAlert.LastX, attackAlert.LastY)"), "attack_alert: LAST ATTACK jumps to the last cell");
     }
 
     // rally_ui (AI-122b): a RALLY slot on every producer card, arming by the shared toggle, the tap sets (Simulation validates) or clears on the producer; nothing is stored by the card.
