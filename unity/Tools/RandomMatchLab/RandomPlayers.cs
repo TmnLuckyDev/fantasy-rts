@@ -116,8 +116,21 @@ static partial class Program
                 break;
             case 11:
                 var hero = FirstMatchHeroes.LivingHero(s, seat);
-                if (hero != null && Send(MatchCommandKind.HeroCast, new[] { hero.id }, hero.x, hero.y))
+                if (hero == null) break;
+                var heroIds = new[] { hero.id };
+                if (Send(MatchCommandKind.HeroCast, heroIds, hero.x, hero.y))
                     castHeroes.Add((seat, hero.kind));
+                if (FirstMatchKits.HeroOfSeat(s, seat) == null) break;
+                var aim = s.units.FirstOrDefault(u => u.team != seat && FirstMatchSimulation.TeamSees(s, seat, u, hero));
+                for (int slot = 0; slot < FirstMatchKits.Slots; slot++)
+                {
+                    int skill = s.kits.skill[seat * FirstMatchKits.Slots + slot];
+                    if (skill == 0) continue;
+                    if (!FirstMatchKits.Learned(s, seat, skill) && FirstMatchKits.Points(s, seat) > 0)
+                        Send(MatchCommandKind.LearnSkill, target: skill);
+                    if (FirstMatchKits.Learned(s, seat, skill))
+                        Send(MatchCommandKind.SkillCast, heroIds, aim?.x ?? hero.x, aim?.y ?? hero.y, skill);
+                }
                 break;
         }
     }

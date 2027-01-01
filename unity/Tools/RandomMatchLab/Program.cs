@@ -26,6 +26,7 @@ static partial class Program
         {
             VerifyWallOverlap();
             VerifyWallRoutes();
+            VerifyHeroBuyBack();
             return 0;
         }
         if (args.Length == 2 && args[0] == "--seed")
@@ -41,6 +42,8 @@ static partial class Program
         {
             VerifyWallOverlap();
             VerifyWallRoutes();
+            VerifyHeroBuyBack();
+            accepted.Clear();
             for (int seed = 0; seed < MatchCount; seed++)
             {
                 RunSeed(seed);
@@ -128,6 +131,34 @@ static partial class Program
         }
     }
 
+    static void VerifyHeroBuyBack()
+    {
+        var setup = new MatchSetup { playerRace = "human", opponentRace = "orc", computerSeat1 = false, standardKit = true };
+        var settings = FirstMatchSettings.Defaults();
+        settings.heroes = new[] { 0, 0 };
+        settings.starting = new[] { 1000, 500, 100 };
+        var state = NewMatch(setup, settings);
+        var audit = new Audit(state);
+        var hero = FirstMatchHeroes.LivingHero(state, 0);
+        FirstMatchHeroes.RaiseTo(state, hero, 2);
+        const int skill = FirstMatchKits.RallyingHorn;
+        audit.Apply(new MatchCommand(0, 0, MatchCommandKind.LearnSkill, target: skill));
+        audit.Apply(new MatchCommand(0, 0, MatchCommandKind.SkillCast, new[] { hero.id }, hero.x, hero.y, skill));
+
+        var enemy = FirstMatchHeroes.LivingHero(state, 1);
+        FirstMatchSimulation.SkillHit(state, 1, enemy.kind, hero, 1000);
+        while (state.tick < 5) audit.Step();
+        var orders = new List<MatchCommand>();
+        Play(audit, 0, state.tick, new Random(0), orders);
+        Require(orders.Count == 1 && orders[0].kind == MatchCommandKind.Train && orders[0].extra == hero.kind,
+            "hero_buyback", state, "the random player orders its fallen starting hero back at Hall level 1");
+        for (int tick = FirstMatchTroops.TrainTicks(hero.kind); tick > 0; tick--) audit.Step();
+        var returned = FirstMatchHeroes.LivingHero(state, 0);
+        Require(returned != null && returned.id != hero.id && returned.kind == hero.kind &&
+            FirstMatchKits.Learned(state, 0, skill), "hero_buyback", state, "the same hero returns with the learned skill");
+        Console.WriteLine("HERO_BUYBACK_OK");
+    }
+
     static void PrintReplayPins(string directory)
     {
         foreach (string path in Directory.GetFiles(directory, "*.replay").OrderBy(path => path, StringComparer.Ordinal))
@@ -148,7 +179,7 @@ static partial class Program
         int choice = seed;
         var settings = FirstMatchSettings.Defaults();
         settings.map = maps[choice % maps.Length]; choice /= maps.Length;
-        var setup = new MatchSetup { computerSeat1 = false };
+        var setup = new MatchSetup { computerSeat1 = false, standardKit = true };
         setup.playerRace = races[choice % races.Length]; choice /= races.Length;
         setup.opponentRace = races[choice % races.Length]; choice /= races.Length;
         settings.heroes = new[] { choice % 2, choice / 2 % 2 };
