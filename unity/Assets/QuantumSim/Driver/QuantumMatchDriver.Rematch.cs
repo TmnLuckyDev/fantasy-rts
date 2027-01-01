@@ -119,7 +119,7 @@ namespace AshAndIron.QuantumSim.Driver
             if (phase != RoomPhase.Running) return false;
             ReadRematchRound();
             if (rematchRound == null) return false;
-            if (rematchRound.Committed)
+            if (rematchRound.Committed && ResultTick > 0)
             {
                 startingRematch = true;
                 handoffDeadline = Time.realtimeSinceStartup + PeerWaitSeconds;
