@@ -76,7 +76,7 @@ static partial class Program
         var walls = state.buildings.Where(b => FirstMatchWalls.IsWall(b.kind)).ToArray();
         Require(walls.Length > 0 && state.bank[5] == stone - walls.Length * FirstMatchTroops.BuildStone(FirstMatchRaces.Wall),
             "wall_line_cost", state, "only the placed segments are charged");
-        Require(walls.All(b => b.x != 83 || b.y != 22), "inside_wall", state, "the occupied drag cell must be skipped");
+        Require(walls.Any(b => b.x == 83 && b.y == 22), "wall_overlap", state, "a wall can be placed under a friendly worker");
         audit.Step();
         Console.WriteLine("WALL_OVERLAP_OK seed=1 orders=2 ticks=57");
     }
@@ -93,8 +93,14 @@ static partial class Program
         AddBuilding(Role.Wall, 13, 6);
         var audit = new Audit(state);
         audit.Apply(new MatchCommand(0, 0, MatchCommandKind.Issue, new[] { 2 }, 14, 6, 0, "Move"));
-        for (int tick = 0; tick < 40; tick++) audit.Step();
-        Require(worker.x == 14 && worker.y == 6, "wall_detour", state, "worker reaches the far side of its own wall");
+        bool crossed = false;
+        for (int tick = 0; tick < 40; tick++)
+        {
+            audit.Step();
+            crossed |= worker.x == 13 && worker.y == 6;
+        }
+        Require(crossed && worker.x == 14 && worker.y == 6, "wall_passage", state,
+            "worker walks through its own wall");
 
         worker.x = 12;
         worker.y = 6;
@@ -103,8 +109,10 @@ static partial class Program
         for (int y = 5; y <= 7; y++)
             for (int x = 11; x <= 13; x++)
                 if ((x != 12 || y != 6) && (x != 13 || y != 6)) AddBuilding(Role.Wall, x, y);
-        for (int tick = 0; tick < 12; tick++) audit.Step();
-        Require(worker.x == 12 && worker.y == 6, "wall_exit", state, "an idle worker cannot exit its farm through a wall");
+        audit.Apply(new MatchCommand(0, state.tick, MatchCommandKind.Issue, new[] { worker.id }, 14, 6, 0, "Move"));
+        for (int tick = 0; tick < 40; tick++) audit.Step();
+        Require(worker.x == 14 && worker.y == 6, "wall_exit", state,
+            "an idle worker can leave its farm and a complete ring of its own walls on order");
         Console.WriteLine("WALL_ROUTES_OK");
 
         void AddBuilding(Role role, int x, int y)
