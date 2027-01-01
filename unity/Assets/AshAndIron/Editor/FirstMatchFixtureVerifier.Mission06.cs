@@ -24,6 +24,9 @@ public static partial class FirstMatchFixtureVerifier
         {
             string difficulty = levels[level];
             CheckDelveOrder(difficulty, new[] { "aldren-door", "hob-door", "strongroom", "rock", "orc-door" }, 0);
+            CheckDelveExit(difficulty, tamDies: false);
+            CheckDelveExit(difficulty, tamDies: true);
+            CheckDelveExitRoom(difficulty);
             for (int tam = 0; tam <= 1; tam++)
             {
                 var s = FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty);
@@ -91,13 +94,11 @@ public static partial class FirstMatchFixtureVerifier
         ClearDelve(s, "exit-watch");
         VisitDelve(s, "exit");
         Equal("", s.outcome, "Nera cannot leave the captives behind");
-        var exit = Mission06.Def.Area("exit");
-        var villager = MissionTaggedUnits(s, "villagers")[0];
-        bool aldrenFirst = stops[0] == "aldren-door" || stops[0] == "rock";
-        PlaceDelve(aldrenFirst ? aldren : villager, exit.CentreX + 1, exit.CentreY);
-        FirstMatchSimulation.Step(s);
-        Equal("", s.outcome, "both Aldren and a villager must arrive");
-        PlaceDelve(aldrenFirst ? villager : aldren, exit.CentreX, exit.CentreY);
+        var villagers = MissionTaggedUnits(s, "villagers");
+        var tam = MissionTaggedUnits(s, "tam").Single();
+        PlaceDelve(aldren, 1, 4);
+        PlaceDelve(tam, 2, 4);
+        for (int i = 0; i < villagers.Count; i++) PlaceDelve(villagers[i], 1 + i, 6);
         FirstMatchSimulation.Step(s);
         Equal("", s.outcome, "opened cages require clearing the captain");
 
@@ -112,6 +113,91 @@ public static partial class FirstMatchFixtureVerifier
             ClearDelve(s, "captain");
             Equal("Victory", s.outcome, "rescues complete in any order");
         }
+    }
+
+    static MatchState RescueDelveParty(string difficulty)
+    {
+        var s = FirstMatchSimulation.NewMission(Mission06.Id, difficulty: difficulty);
+        VisitDelve(s, "aldren-door");
+        ClearDelve(s, "prison");
+        Equal("Lead Aldren and the villagers to the tunnel", FirstMatchMissions.CurrentGoal(s), "count waits for rescue");
+        VisitDelve(s, "rock");
+        ClearDelve(s, "rock");
+        return s;
+    }
+
+    static void CheckDelveExit(string difficulty, bool tamDies)
+    {
+        var s = RescueDelveParty(difficulty);
+        var villagers = MissionTaggedUnits(s, "villagers");
+        var tam = MissionTaggedUnits(s, "tam").Single();
+        var aldren = MissionTaggedUnits(s, "aldren").Single();
+        int lastId = (tamDies ? tam : villagers[0]).id;
+        void Missing(int count) => True(FirstMatchMissions.CurrentGoal(s).EndsWith($"({count} missing)",
+            StringComparison.Ordinal), "live escape goal count");
+
+        Missing(9);
+        // Try both watch/party orders and both orders of arrival between Aldren and the villagers.
+        if (tamDies)
+        {
+            ClearDelve(s, "exit-watch");
+            PlaceDelve(aldren, 1, 4);
+        }
+        VisitDelve(s, "exit");
+        PlaceDelve(villagers[1], 2, 6);
+        FirstMatchSimulation.Step(s);
+        Equal("", s.outcome, "one villager cannot finish the mission");
+        for (int i = 0; i < villagers.Count; i++)
+            if (villagers[i].id != lastId) PlaceDelve(villagers[i], 1 + i, 6);
+        if (!tamDies) PlaceDelve(tam, 2, 4);
+        PlaceDelve(aldren, 1, 4);
+        FirstMatchSimulation.Step(s);
+        if (!tamDies) ClearDelve(s, "exit-watch");
+        Equal("", s.outcome, "a living evacuee outside prevents victory");
+        Missing(1);
+
+        // The revision-2 save already has both old arrival milestones set. A villager leaving
+        // after that checkpoint still counts as missing, including after reload.
+        PlaceDelve(villagers[1], 9, 6);
+        FirstMatchSimulation.Step(s);
+        Missing(2);
+        var restored = MatchSaveStore.Parse(MatchSaveStore.Text(s));
+        True(MatchSaveStore.IsValid(restored), "revision 2 escape save resumes");
+        Equal(MatchHash.Compute(s), MatchHash.Compute(restored), "escape save hash");
+        s = restored;
+        FirstMatchSimulation.Find(s, lastId).hp = 0;
+        FirstMatchSimulation.Step(s);
+        Equal("", s.outcome, "losing one evacuee leaves the escape winnable");
+        Missing(1);
+        var lastArrival = tamDies ? MissionHero(s) : FirstMatchSimulation.Find(s, aldren.id);
+        PlaceDelve(lastArrival, 9, 6);
+        PlaceDelve(FirstMatchSimulation.Find(s, villagers[1].id), 2, 6);
+        FirstMatchSimulation.Step(s);
+        Equal("", s.outcome, "Aldren and Nera must also be present at victory");
+        Missing(tamDies ? 0 : 1);
+        PlaceDelve(lastArrival, 1, 5);
+        FirstMatchSimulation.Step(s);
+        Equal("Victory", s.outcome, "the returning survivor completes the escape");
+    }
+
+    static void CheckDelveExitRoom(string difficulty)
+    {
+        var s = RescueDelveParty(difficulty);
+        VisitDelve(s, "hob-door");
+        VisitDelve(s, "strongroom");
+        ClearDelve(s, "strongroom");
+        ClearDelve(s, "exit-watch");
+        var exit = Mission06.Def.Area("exit");
+        var party = s.units.Where(u => u.team == 0).ToArray();
+        Equal(19, party.Length, "full party including Hob and the strongroom escorts");
+        var approach = Enumerable.Range(3, 5).SelectMany(y => Enumerable.Range(9, 12).Select(x => (x, y)))
+            .Where(c => FirstMatchTerrain.IsPassable(s, c.x, c.y)).ToArray();
+        for (int i = 0; i < party.Length; i++) PlaceDelve(party[i], approach[i].x, approach[i].y);
+        Equal("", FirstMatchSimulation.IssueGroup(s, 0, party.Select(u => u.id).ToArray(), "Move", exit.CentreX, exit.CentreY,
+            out _), "the full party can move to the tunnel together");
+        True(party.All(u => exit.Contains(u.targetX, u.targetY)), "formation slots outside the tunnel: " + string.Join(" ", party.Where(u => !exit.Contains(u.targetX, u.targetY)).Select(u => $"{u.kind} {u.targetX},{u.targetY}")));
+        for (int i = 0; i < 10 * Second && s.outcome == ""; i++) FirstMatchSimulation.Step(s);
+        Equal("Victory", s.outcome, "a full party can walk into the exit");
     }
 
     static void VisitDelve(MatchState s, string area)

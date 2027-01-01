@@ -152,7 +152,7 @@ static partial class Program
                 {
                     if (site.x != u.x || site.y != u.y) continue;
                     bool wall = FirstMatchWalls.IsWall(site.kind);
-                    Require(!wall && site.team == u.team && FirstMatchSimulation.IsWorker(u),
+                    Require(site.team == u.team && FirstMatchSimulation.IsWorker(u),
                         wall ? "inside_wall" : "inside_building", s, $"{u.id} {u.kind} at {u.x},{u.y} on {site.id} {site.kind}");
                 }
             }

@@ -88,25 +88,65 @@ namespace AshAndIron.Game
         public static string News(bool optional, MissionGoalState state) =>
             state == MissionGoalState.Done ? "Goal done" : state == MissionGoalState.Failed ? "Goal failed" : optional ? "Optional goal" : "New goal";
 
-        // Lines are cut into pages of at most `fits` words each, so a long line is read in two taps instead of being clipped.
+        // Keep slices of the original text so a page's length still locates the next unread word.
         public static List<string> Pages(string text, Func<string, bool> fits)
         {
-            var pages = new List<string>(); string page = "";
-            foreach (var word in text.Split(' '))
+            var words = new List<(int Start, int End)>();
+            for (int i = 0; i < text.Length;)
             {
-                var next = page.Length == 0 ? word : page + " " + word;
-                if (page.Length > 0 && !fits(next)) { pages.Add(page); page = word; }
-                else page = next;
+                while (i < text.Length && text[i] == ' ') i++;
+                if (i == text.Length) break;
+                int start = i;
+                while (i < text.Length && text[i] != ' ') i++;
+                words.Add((start, i));
             }
-            if (page.Length > 0) pages.Add(page);
+
+            var pages = new List<string>();
+            if (words.Count == 0) return pages;
+            string Slice(int start, int end) =>
+                text.Substring(words[start].Start, words[end - 1].End - words[start].Start);
+
+            // Find the existing greedy page count first.
+            var breaks = new List<int> { 0 };
+            for (int end = 2; end <= words.Count; end++)
+                if (!fits(Slice(breaks[breaks.Count - 1], end))) breaks.Add(end - 1);
+            breaks.Add(words.Count);
+
+            // Work back from the last page. A boundary can move earlier only if the
+            // receiving page fits, so each adjustment keeps the same number of pages.
+            for (int page = breaks.Count - 2; page >= 1; page--)
+            {
+                int first = breaks[page - 1], split = breaks[page], end = breaks[page + 1];
+                if (end == words.Count)
+                    while (split > first + 1 && end - split < 3 && fits(Slice(split - 1, end))) split--;
+
+                if (!TalkPause(text, words[split - 1].End))
+                    for (int pause = split - 1; pause > first; pause--)
+                    {
+                        if (!TalkPause(text, words[pause - 1].End)) continue;
+                        if (fits(Slice(pause, end))) split = pause;
+                        break;
+                    }
+                breaks[page] = split;
+            }
+
+            for (int page = 1; page < breaks.Count; page++) pages.Add(Slice(breaks[page - 1], breaks[page]));
             return pages;
+        }
+
+        static bool TalkPause(string text, int end)
+        {
+            while (end > 0 && "\"'’”)]".IndexOf(text[end - 1]) >= 0) end--;
+            return end > 0 && ".!?,;:…—–".IndexOf(text[end - 1]) >= 0;
         }
 
         public static string UnreadText(string text, int offset) => offset > 0 && offset < text.Length ? text.Substring(offset) : text;
 
         public static int AfterPage(string text, int offset, string page)
         {
-            int next = (offset > 0 && offset < text.Length ? offset : 0) + page.Length;
+            int next = offset > 0 && offset < text.Length ? offset : 0;
+            while (next < text.Length && text[next] == ' ') next++;
+            next += page.Length;
             while (next < text.Length && text[next] == ' ') next++;
             return next;
         }
@@ -354,7 +394,7 @@ namespace AshAndIron.Game
             missionGoalStyle.wordWrap = false; // a wrapping style measures narrower than its words
             float width = Mathf.Min(slot.width, missionGoalStyle.CalcSize(words).x * 1.1f + 2 * pad); // AI-524: slack, the line wrapped in the Web build
             missionGoalStyle.wordWrap = true;
-            float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
+            float high = missionGoalStyle.CalcHeight(words, Snug(width - 2 * pad));
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
             goalRect = new Rect(r.x, r.y, r.width, Mathf.Max(r.height, 48 * u));
             GUI.DrawTexture(r, missionShade);
@@ -369,7 +409,7 @@ namespace AshAndIron.Game
             float u = h.UnitsPerCss, pad = 8 * u, left = h.InsetL + FirstMatchHud.Margin, width = Mathf.Min(300 * u, h.Width - h.InsetR - FirstMatchHud.Margin - left);
             float x = Mathf.Clamp(under.center.x - width * .5f, left, h.Width - h.InsetR - FirstMatchHud.Margin - width);
             float total = pad;
-            foreach (var g in goals) total += missionRowStyle.CalcHeight(new GUIContent(FirstMatchCampaignHud.Row(g)), width - 2 * pad) + pad;
+            foreach (var g in goals) total += missionRowStyle.CalcHeight(new GUIContent(FirstMatchCampaignHud.Row(g)), Snug(width - 2 * pad)) + pad;
             var panel = new Rect(x, under.yMax + 2 * u, width, total);
             DrawFrame(panel);
             float y = panel.y + pad;
@@ -377,7 +417,7 @@ namespace AshAndIron.Game
             foreach (var g in goals)
             {
                 var words = new GUIContent(FirstMatchCampaignHud.Row(g));
-                float high = missionRowStyle.CalcHeight(words, width - 2 * pad);
+                float high = missionRowStyle.CalcHeight(words, Snug(width - 2 * pad));
                 missionRowStyle.normal.textColor = g.State == MissionGoalState.Done ? new Color(.6f, .72f, .55f) : g.State == MissionGoalState.Failed ? new Color(.85f, .55f, .48f) : g.Optional ? new Color(.85f, .83f, .77f) : colour;
                 GUI.Label(new Rect(x + pad, y, width - 2 * pad, high), words, missionRowStyle);
                 y += high + pad;
@@ -420,7 +460,7 @@ namespace AshAndIron.Game
                 talkPagesAt = talk.At; talkPagesOffset = talk.Offset; talkPagesWidth = textW;
                 talkPagesHeight = layout.Text.height; talkPagesFont = talkStyle.fontSize; talkShown = 0;
                 var unread = FirstMatchCampaignHud.UnreadText(said.Text, talk.Offset);
-                talkPages = FirstMatchCampaignHud.Pages(unread, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= layout.Text.height + .01f);
+                talkPages = FirstMatchCampaignHud.Pages(unread, t => talkStyle.CalcHeight(new GUIContent(t), Snug(textW)) <= layout.Text.height + .01f);
             }
             if (talkPages.Count == 0) return;
             talkRect = layout.Panel;

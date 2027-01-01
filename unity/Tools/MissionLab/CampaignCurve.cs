@@ -41,8 +41,46 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
+    public static void RunHardCampaignCase(int chapter, int firstSeed, int lastSeed)
+    {
+        if (chapter != 5 && chapter != 8) throw new ArgumentOutOfRangeException(nameof(chapter));
+        if (firstSeed < 1 || lastSeed < firstSeed) throw new ArgumentOutOfRangeException(nameof(firstSeed));
+        for (int seed = firstSeed; seed <= lastSeed; seed++)
+        {
+            var record = new CampaignRecord();
+            bool sequence = true;
+            foreach (var mission in FirstMatchMissions.All.Take(chapter))
+            {
+                bool target = mission.id == $"c1-{chapter:D2}";
+                bool won = false;
+                for (int attempt = 1; attempt <= 3 && !won; attempt++)
+                {
+                    if (target) Console.WriteLine($"{mission.id} Hard new seed={seed} attempt={attempt}");
+                    won = CurveAttempt(record, mission, MatchSetup.Hard, 0, seed, attempt, sequence,
+                        diagnostics: target, quiet: !target);
+                }
+                sequence &= won;
+            }
+        }
+    }
+
+    static void DescribeHardRun(MatchState s)
+    {
+        var living = s.units.Concat(s.buildings).Where(u => u.hp > 0).ToArray();
+        string Units(int team) => string.Join(" ", living.Where(u => u.team == team)
+            .GroupBy(u => (u.kind, u.order)).Select(g => $"{g.Count()}x{g.Key.kind}/{g.Key.order}"));
+        var hero = FirstMatchHeroes.LivingHero(s, 0);
+        var lead = hero ?? living.FirstOrDefault(u => u.team == 0 && FirstMatchRaces.IsCombat(u.kind));
+        var target = living.FirstOrDefault(u => lead != null && u.id == lead.work);
+        Console.WriteLine($"  tick={s.tick} goals={string.Join(",", s.mission.goals)} " +
+            $"fired={string.Join(",", s.mission.fired)} kills={s.stats.enemiesKilled[0]} razed={s.stats.buildingsRazed[0]} " +
+            $"lost={s.stats.unitsLost[0]} lead={lead?.kind} {lead?.x},{lead?.y} -> {lead?.targetX},{lead?.targetY} " +
+            $"{lead?.order} {target?.kind} ({target?.x},{target?.y}) bank={string.Join(",", s.bank.Take(3))}");
+        Console.WriteLine($"  player: {Units(0)} | enemy: {Units(1)}");
+    }
+
     static bool CurveAttempt(CampaignRecord record, MissionDef mission, string difficulty,
-        int player, int seed, int attempt, bool sequence)
+        int player, int seed, int attempt, bool sequence, bool diagnostics = false, bool quiet = false)
     {
         var s = FirstMatchCampaign.Start(record, mission.id, difficulty: difficulty);
         var hero = s.units.Find(u => u.team == 0 && FirstMatchRaces.IsHero(u.kind));
@@ -65,17 +103,26 @@ public static partial class FirstMatchFixtureVerifier
         else
         {
             var act = CurvePlayer(s, player, variant);
+            if (player == 0 && difficulty == MatchSetup.Hard && (mission.id == Mission05.Def.id || mission.id == Mission08.Def.id))
+                act = ReserveHeroGold(s, act);
             while (s.tick < limit && s.outcome.Length == 0)
             {
                 int gold = s.bank[0];
                 act();
                 BeforeStep(s, gold);
                 FirstMatchSimulation.Step(s);
+                if (diagnostics && s.tick % (120 * Second) == 0) DescribeHardRun(s);
             }
         }
         observations.Observe(s);
 
         int stars = FirstMatchCampaign.Record(record, s);
+        if (diagnostics)
+        {
+            DescribeHardRun(s);
+            Console.WriteLine($"  hash={MatchHash.Compute(s):x16}");
+        }
+        if (quiet) return stars > 0;
         int endXp = Xp();
         Console.WriteLine(string.Join(",", mission.id, difficulty, CurvePlayers[player], seed, attempt, sequence ? 1 : 0,
             s.outcome.Length == 0 ? "Timeout" : s.outcome, s.tick, FirstMatchHeroes.Level(startXp),
@@ -87,6 +134,34 @@ public static partial class FirstMatchFixtureVerifier
     }
 
     static string Sorted<T>(IEnumerable<T> values) => string.Join("|", values.OrderBy(x => x));
+
+    static Action ReserveHeroGold(MatchState s, Action act)
+    {
+        int missingSince = -1;
+        const string hero = FirstMatchRaces.AldrenTheWarden;
+        return () =>
+        {
+            if (FirstMatchTroops.HasHero(s, 0))
+                missingSince = -1;
+            else if (missingSince < 0)
+                missingSince = s.tick;
+
+            // Both new-player scripts try to revive Aldren, then spend the same gold on
+            // replacement infantry. After a prolonged absence, let the next deliveries accumulate.
+            if (missingSince >= 0 && s.tick - missingSince >= 90 * Second &&
+                FirstMatchScout.Hall(s, 0) is MatchUnit hall && hall.queued == 0)
+            {
+                string block = FirstMatchTroops.TrainingBlock(s, 0, hall.id, hero);
+                if (block.Length == 0)
+                    FirstMatchTroops.Train(s, 0, hall.id, hero, out _);
+                else if (block == FirstMatchTroops.TrainGold &&
+                    s.units.Any(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.IsWorker(u.kind) &&
+                        u.order == "Gather" && u.resource == 0))
+                    return;
+            }
+            act();
+        };
+    }
 
     static Action CurvePlayer(MatchState s, int player, int variant)
     {

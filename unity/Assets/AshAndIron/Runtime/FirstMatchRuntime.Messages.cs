@@ -33,6 +33,10 @@ namespace AshAndIron.Game
 
         Rect MessageRect(HudLayout h, float height) => MessageInBar(h) ? FirstMatchDialogueLayout.MessageRow(h) : UnderBar(h, height);
 
+        // The browser draws letters a little wider than CalcHeight measures them under the scaled GUI, so words that just fit two lines were drawn on
+        // three and clipped. Measure with a little less room than the words get.
+        static float Snug(float width) => width * .96f;
+
         // As high as the words need: two lines where smaller letters make that possible.
         Rect MessageRectFor(HudLayout h, string words, GUIStyle style)
         {
@@ -40,8 +44,8 @@ namespace AshAndIron.Game
             int font = style.fontSize, minimum = Mathf.CeilToInt(12 * h.UnitsPerCss);
             float width = UnderBar(h, 0f).width;
             var content = new GUIContent(words);
-            while (style.fontSize > minimum && style.CalcHeight(content, width) > style.fontSize * 2.5f + style.padding.vertical) style.fontSize--;
-            float high = style.CalcHeight(content, width) + 2 * h.UnitsPerCss;
+            while (style.fontSize > minimum && style.CalcHeight(content, Snug(width)) > style.fontSize * 2.5f + style.padding.vertical) style.fontSize--;
+            float high = style.CalcHeight(content, Snug(width)) + 2 * h.UnitsPerCss;
             style.fontSize = font;
             return UnderBar(h, high);
         }
@@ -85,7 +89,7 @@ namespace AshAndIron.Game
             int font = style.fontSize;
             int minimum = Mathf.CeilToInt(11 * h.UnitsPerCss);
             var content = new GUIContent(words);
-            while (style.fontSize > minimum && style.CalcHeight(content, rect.width) > rect.height) style.fontSize--;
+            while (style.fontSize > minimum && style.CalcHeight(content, Snug(rect.width)) > rect.height) style.fontSize--;
             if (button)
             {
                 if (Btn(rect, words, style)) action?.Invoke();

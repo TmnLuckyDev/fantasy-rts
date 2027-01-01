@@ -6,7 +6,9 @@ namespace AshAndIron.Game.Rules
     public static class Mission06
     {
         public const string Id = "c1-06";
-        const string Aldren = "aldren", Villagers = "villagers", Exit = "exit";
+        const string Aldren = "aldren", Villagers = "villagers", Tam = "tam", Exit = "exit";
+        // det-ok: Fixed condition shared by the goal count and all four endings.
+        static readonly MissionCondition TunnelParty = AllReach(Exit, Aldren, Villagers, Tam);
         const int HobFreed = 19;
         public const int OrcCagesGoal = 2;
         const int NormalWatch = 1, HardWatch = 2, TamLost = 3, HardLoss = 7, NormalLoss = 8, EasyLoss = 9,
@@ -67,11 +69,12 @@ namespace AshAndIron.Game.Rules
                 Area("cages", 48, 17, 6, 5),
                 Area("orc-door", 50, 18, 2, 1).Shows("cage"),
                 Area("drain", 19, 2, 7, 5),
-                Area(Exit, 1, 3, 7, 5),
+                // Include the outer formation slots while keeping the tunnel centre at (4, 5).
+                Area(Exit, 0, 3, 9, 5),
             },
             goals = new[]
             {
-                Goal("Free Aldren"), Goal("Lead Aldren and the villagers to the tunnel"),
+                Goal("Free Aldren"), Goal("Lead Aldren and the villagers to the tunnel").CountMissing(TunnelParty),
                 Optional("Open the orc cages"), Optional("Search the strongroom"),
             },
             triggers = new[]
@@ -82,16 +85,16 @@ namespace AshAndIron.Game.Rules
                 // The initial posts mark difficulty before either guard can move.
                 On(Reach("normal-post", "normal-watch", team: 1)),
                 On(Reach("hard-post", "hard-watch", team: 1)),
-                On(Lost("tam")),
+                On(Lost(Tam)),
                 After(HardWatch, Lost(Villagers, 2), Lose()),
                 After(NormalWatch, Lost(Villagers, 3), Lose()),
                 On(Lost(Villagers, 5), Lose()),
                 After(HardWatch, Lost(Villagers)),
                 After(NormalWatch, Lost(Villagers, 2)),
                 On(Lost(Villagers, 4)),
-                After(HardLoss, Lost("tam"), Lose()),
-                After(NormalLoss, Lost("tam"), Lose()),
-                After(EasyLoss, Lost("tam"), Lose()),
+                After(HardLoss, Lost(Tam), Lose()),
+                After(NormalLoss, Lost(Tam), Lose()),
+                After(EasyLoss, Lost(Tam), Lose()),
                 On(Lost(Aldren), ClosingTalk(Tell("Nera", "Aldren. We came all this way.")), Lose()),
                 On(Dead("mouth"), Say("Nera", "Corven kept this off the maps for a reason.")),
                 On(Dead("road"), Say("Nera", "A mine with a toll. Of course.")),
@@ -112,7 +115,7 @@ namespace AshAndIron.Game.Rules
                     Say("Nera", "Two swords. Two men. Even the books agree.")),
                 On(Dead("rock")),
                 After(RockClear, Reach("rock", Hero), Reveal(Exit), Heal("rock"), LevelUp(4),
-                    Spawn(0, "tam", 29, 16, MissionOrder.Hold, null, Peasant).Named("Tam"),
+                    Spawn(0, Tam, 29, 16, MissionOrder.Hold, null, Peasant).Named("Tam"),
                     Spawn(0, Villagers, 27, 12, MissionOrder.Hold, null, Peasant, Peasant, Peasant, Peasant, Peasant, Peasant, Peasant),
                     Say("Tam", "Nera? I knew you'd hear the bell.")),
                 After(VillagersFreed, Time(5 * Second),
@@ -129,6 +132,7 @@ namespace AshAndIron.Game.Rules
                     Chase("captain", 46, 11, "fork", Footman).Named("Captain Venn", 210),
                     Chase("captain", 47, 12, "fork", Archer),
                     Chase("captain", 46, 12, "fork", Pikeman).From(MatchSetup.Normal)),
+                // Keep the arrival milestones and dialogue indices for revision 2 saves.
                 After(AldrenFreed, Reach(Exit, Aldren)),
                 After(AldrenOut, Reach(Exit, Villagers)),
                 After(Escaped, Dead("captain")),
@@ -137,15 +141,15 @@ namespace AshAndIron.Game.Rules
                 After(ReadyAtTunnel, Reach(Exit, Hero), Done(1),
                     ClosingTalk(Tell("Aldren", "The mine's behind us. The work isn't.", Aldren),
                         Tell("Tam", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
-                    .Unless(CagesOpened, TamLost),
+                    .Unless(CagesOpened, TamLost).While(TunnelParty),
                 After(ReadyAtTunnel, Reach(Exit, Hero), Done(1),
                     ClosingTalk(Tell("Aldren", "The mine's behind us. The work isn't.", Aldren),
                         Tell("Nera", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
-                    .Unless(CagesOpened),
+                    .Unless(CagesOpened).While(TunnelParty),
                 After(ReadyWithCages, Reach(Exit, Hero), Done(1),
-                    Farewell("Tam"), Win()).Unless(TamLost),
+                    Farewell("Tam"), Win()).Unless(TamLost).While(TunnelParty),
                 After(ReadyWithCages, Reach(Exit, Hero), Done(1),
-                    Farewell("Nera"), Win()),
+                    Farewell("Nera"), Win()).While(TunnelParty),
                 After(HobFreed, Reach("drain", "hob"), Say("Hob", "First a cell. Now a drain. Fine posting.")),
             }
         };
