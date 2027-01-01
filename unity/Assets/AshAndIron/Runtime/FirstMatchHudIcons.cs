@@ -127,6 +127,30 @@ namespace AshAndIron.Game
             return cache[key] = t;
         }
 
+        static readonly Dictionary<string, Texture2D> grey = new Dictionary<string, Texture2D>();
+
+        public static Texture2D GreySkill(string key)
+        {
+            if (grey.TryGetValue(key, out var cached) && cached != null) return cached;
+            var original = Get(key);
+            if (original == null) return null;
+            var pixels = original.GetPixels32();
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var pixel = pixels[i];
+                byte luma = (byte)((54 * pixel.r + 183 * pixel.g + 19 * pixel.b) >> 8);
+                pixels[i] = new Color32(luma, luma, luma, pixel.a);
+            }
+            var texture = new Texture2D(original.width, original.height, TextureFormat.RGBA32, true)
+            {
+                name = key + " locked", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, false);
+            return grey[key] = texture;
+        }
+
         // ---- the painter: signed distances in a 64 x 64 box, y down ----
         static Color Rgb(int c) => new Color(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f, 1f);
         static readonly Color Ink = Rgb(0x15100C);

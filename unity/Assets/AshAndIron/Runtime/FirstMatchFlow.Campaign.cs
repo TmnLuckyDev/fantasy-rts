@@ -558,6 +558,12 @@ namespace AshAndIron.Game
             }, v => Hex("#8E8572"));
         }
 
+        public static Texture2D CampaignPadlock()
+        {
+            CampaignPictures();
+            return lockTex;
+        }
+
         static Rect Square(Rect r, float side) => new Rect(r.center.x - side * .5f, r.center.y - side * .5f, side, side);
 
         void Disc(Rect r, Color edge, Color fill)
@@ -614,33 +620,68 @@ namespace AshAndIron.Game
             FitLine(new Rect(x, y, nameW, nameH), shortName, cHead);
             var sub = "Level " + level + (choosing ? "  ·  " + FirstMatchSkills.Name(hero.Signature) + "  ·  choose " + FirstMatchKits.Slots + " skills" : "");
             var wrap = cSmall.wordWrap; cSmall.wordWrap = false; FitLine(new Rect(x, y + nameH, nameW, subH), sub, cSmall); cSmall.wordWrap = wrap;
+            var kit = FirstMatchMissions.Kit(d.id, CampaignPicks(d.id));
+            var carried = FirstMatchCampaign.StartHeroes(CampaignProgress, d.id, CampaignMissions());
+            var learnedBefore = new List<int>(carried[0].skills);
+            learnedBefore.AddRange(carried[1].skills);
+            int learned = FirstMatchSkills.BriefingLearned(level, kit, learnedBefore.ToArray(), out int spent);
+            int LockedLevel(int skill)
+            {
+                if (skill == hero.Signature) return 0;
+                int index = Array.IndexOf(kit, skill);
+                if (index >= 0 && (learned & (1 << index)) != 0) return 0;
+                return spent >= level - 1 ? level + 1 : 0;
+            }
+
             if (!choosing)
             {
-                var kit = FirstMatchMissions.Kit(d.id, CampaignPicks(d.id));
                 int count = kit.Length + 1;
                 float left = x + nameW + 4 * u, chip = Mathf.Min(78 * u, (r.xMax - left) / count);
-                for (int i = 0; i < count; i++) DrawSkill(new Rect(r.xMax - (count - i) * chip, r.y, chip - 3 * u, r.height), i == 0 ? hero.Signature : kit[i - 1], true, u);
+                for (int i = 0; i < count; i++)
+                {
+                    int skill = i == 0 ? hero.Signature : kit[i - 1];
+                    DrawSkill(new Rect(r.xMax - (count - i) * chip, r.y, chip - 3 * u, r.height), skill, true, u, LockedLevel(skill));
+                }
                 return;
             }
-            var open = FirstMatchMissions.KitChoices(d.id); var taken = FirstMatchMissions.Kit(d.id, CampaignPicks(d.id));
+            var open = FirstMatchMissions.KitChoices(d.id);
             for (int i = 0; i < l.Skills.Length && i < open.Length; i++)
             {
-                DrawSkill(l.Skills[i], open[i], Array.IndexOf(taken, open[i]) >= 0, u);
+                DrawSkill(l.Skills[i], open[i], Array.IndexOf(kit, open[i]) >= 0, u, LockedLevel(open[i]));
                 if (GUI.Button(l.Skills[i], GUIContent.none, plain)) ChooseCampaignSkill(d.id, open[i]);
             }
         }
 
-        void DrawSkill(Rect r, int skill, bool taken, float u)
+        void DrawSkill(Rect r, int skill, bool taken, float u, int level)
         {
-            GUI.DrawTexture(r, Grad(taken ? "#5A4526" : "#2A3A3E", taken ? "#3A2E1E" : "#1D282B"), ScaleMode.StretchToFill);
+            bool locked = level > 0;
+            if (locked) Tint(r, FirstMatchRuntime.LockedSkillFill);
+            else GUI.DrawTexture(r, Grad(taken ? "#5A4526" : "#2A3A3E", taken ? "#3A2E1E" : "#1D282B"), ScaleMode.StretchToFill);
             Outline(r, Hex(taken ? "#EFBD71" : "#59666A"), taken ? 2 : 1);
-            float nameH = cSmall.fontSize * 1.3f, side = Mathf.Min(28 * u, r.height - nameH - 2);
-            var icon = FirstMatchHudIcons.Get(FirstMatchRuntime.SkillIcon(skill));
-            var old = GUI.color; if (!taken) GUI.color = new Color(old.r, old.g, old.b, old.a * .5f);
-            if (icon != null) GUI.DrawTexture(new Rect(r.center.x - side * .5f, r.y + 2, side, side), icon, ScaleMode.ScaleToFit);
-            GUI.color = old;
-            var wrap = cSmall.wordWrap; cSmall.wordWrap = false;
-            Centred(new Rect(r.x + 2, r.yMax - nameH - 1, r.width - 4, nameH), FirstMatchSkills.Short(skill), cSmall);
+            float nameH = Mathf.Min(cSmall.fontSize * 1.3f, r.height * .31f);
+            float side = Mathf.Min(28 * u, r.height - nameH - 2);
+            var old = GUI.color;
+            var wrap = cSmall.wordWrap;
+            var ink = cSmall.normal.textColor;
+            cSmall.wordWrap = false;
+            if (locked)
+            {
+                side = Mathf.Min(Mathf.Min(side, r.width * .40f), r.height - 2 * nameH - 4f);
+                var art = new Rect(r.center.x - side, r.y + 2, side, side);
+                FirstMatchRuntime.DrawSkillIcon(art, skill, true);
+                FirstMatchRuntime.DrawSkillPadlock(new Rect(art.xMax, art.y, art.width, art.height));
+                cSmall.normal.textColor = FirstMatchRuntime.LockedSkillInk;
+                Centred(new Rect(r.x + 2, r.yMax - 2 * nameH - 1, r.width - 4, nameH), FirstMatchSkills.Short(skill), cSmall);
+                cSmall.normal.textColor = ink;
+                Centred(new Rect(r.x + 2, r.yMax - nameH - 1, r.width - 4, nameH), "Level " + level, cSmall);
+            }
+            else
+            {
+                if (!taken) GUI.color = new Color(old.r, old.g, old.b, old.a * .5f);
+                FirstMatchRuntime.DrawSkillIcon(new Rect(r.center.x - side * .5f, r.y + 2, side, side), skill, false);
+                GUI.color = old;
+                Centred(new Rect(r.x + 2, r.yMax - nameH - 1, r.width - 4, nameH), FirstMatchSkills.Short(skill), cSmall);
+            }
             cSmall.wordWrap = wrap;
         }
 
@@ -717,7 +758,7 @@ namespace AshAndIron.Game
                 else
                 {
                     FitLine(new Rect(x, r.y, w, r.height), m.Name, cHead);
-                    if (!open) GUI.DrawTexture(new Rect(r.xMax - 42 * u, r.center.y - 13 * u, 26 * u, 26 * u), lockTex);
+                    if (!open) GUI.DrawTexture(new Rect(r.xMax - 42 * u, r.center.y - 13 * u, 26 * u, 26 * u), CampaignPadlock());
                     else
                     {
                         int stars = campaignRecord.Stars(m.Id), most = CampaignPageText.MaxStars(FirstMatchMissions.Get(m.Id));

@@ -9,6 +9,28 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 {
     private static readonly bool FixtureTimingEnabled = Environment.GetEnvironmentVariable("ASHIRON_FIXTURE_TIMING") == "1";
 
+    static void VerifyCampaignSkillFaces(System.Text.StringBuilder keys)
+    {
+        var b = new FirstMatchSkills.Button { Skill = FirstMatchKits.Brace, Face = FirstMatchSkills.Face.Locked, NeedsLevel = 3 };
+        Equal("Level 3", FirstMatchSkills.FaceNote(b), "locked skill has a readable level");
+        Equal("Level 3", FirstMatchSkills.SheetWord(b), "locked sheet skill shows the same level");
+        Equal("Unlocks at level 3.", FirstMatchSkills.Reason(b), "a locked tap explains when it opens");
+        False(FirstMatchSkills.CanCast(b), "locked does not cast or arm");
+        b.Face = FirstMatchSkills.Face.Cooling;
+        b.Seconds = 7;
+        Equal("7s", FirstMatchSkills.FaceNote(b), "cooldown has a distinct seconds label");
+        False(FirstMatchSkills.CanCast(b), "cooling does not cast or arm");
+        b.Face = FirstMatchSkills.Face.Ready;
+        True(FirstMatchSkills.CanCast(b), "ready can cast");
+        var grey = FirstMatchHudIcons.GreySkill(FirstMatchRuntime.SkillIcon(b.Skill));
+        True(grey != null && System.Array.TrueForAll(grey.GetPixels32(), p => p.r == p.g && p.g == p.b), "locked art has no hue");
+        True(FirstMatchFlow.CampaignPadlock() != null, "locked chip has the campaign padlock");
+        int[] kit = { FirstMatchKits.Brace, FirstMatchKits.BannerPlant };
+        Equal(1, FirstMatchSkills.BriefingLearned(2, kit, kit, out int spent), "briefing respects the opening point limit");
+        Equal(1, spent, "one carried skill uses the one available point");
+        keys.Append(" campaign_skill_faces=1");
+    }
+
     static void VerifyCampaignMessageRow(System.Text.StringBuilder keys)
     {
         bool old = FirstMatchComfort.LargeText;
@@ -666,6 +688,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyLowerPress, autoKeys);
         Timed(VerifySelectCompletion, autoKeys);
         Timed(VerifyCampaignMessageRow, autoKeys);
+        Timed(VerifyCampaignSkillFaces, autoKeys);
         Timed(VerifyMissionTalk, autoKeys);
         Timed(VerifyCampaignPage, autoKeys);
         Timed(VerifyAi535Rank2, autoKeys); // AI-535

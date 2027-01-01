@@ -14,6 +14,35 @@ namespace AshAndIron.Game
         int skillCount;
         GUIStyle skillName, skillNote;
         static Texture2D skillDot;
+        public static readonly Color LockedSkillFill = new Color(.075f, .083f, .086f);
+        public static readonly Color LockedSkillInk = new Color(.62f, .64f, .65f);
+        static readonly Color ReadySkillEdge = new Color(1f, .82f, .37f);
+
+        public static void DrawSkillIcon(Rect rect, int skill, bool grey)
+        {
+            var key = SkillIcon(skill);
+            var icon = grey ? FirstMatchHudIcons.GreySkill(key) : FirstMatchHudIcons.Get(key);
+            if (icon != null) GUI.DrawTexture(rect, icon, ScaleMode.ScaleToFit);
+        }
+
+        public static void DrawSkillPadlock(Rect rect) => GUI.DrawTexture(rect, FirstMatchFlow.CampaignPadlock(), ScaleMode.ScaleToFit);
+
+        static void SkillFill(Rect rect, Color tint)
+        {
+            var old = GUI.color;
+            GUI.color *= tint;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        static void ReadyEdge(Rect r)
+        {
+            const float edge = 2f;
+            SkillFill(new Rect(r.x, r.y, r.width, edge), ReadySkillEdge);
+            SkillFill(new Rect(r.x, r.yMax - edge, r.width, edge), ReadySkillEdge);
+            SkillFill(new Rect(r.x, r.y, edge, r.height), ReadySkillEdge);
+            SkillFill(new Rect(r.xMax - edge, r.y, edge, r.height), ReadySkillEdge);
+        }
 
         MatchUnit SkillHero()
         {
@@ -73,6 +102,7 @@ namespace AshAndIron.Game
                 skillName = new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset() };
                 skillNote = new GUIStyle(skillName) { fontStyle = FontStyle.Bold };
             }
+            skillName.fontSize = skillNote.fontSize = FirstMatchHud.FontUnits(h.CssScale);
             int armedSkill = FirstMatchSkills.Arm(armed);
             for (int i = 0; i < n; i++)
             {
@@ -87,17 +117,18 @@ namespace AshAndIron.Game
                 bool dim = b.Face == FirstMatchSkills.Face.Locked || b.Face == FirstMatchSkills.Face.Cooling;
                 var style = armedSkill == b.Skill ? armedStyle : dim ? systemButtonStyle : b.Face == FirstMatchSkills.Face.Passive ? p2Style : buttonStyle;
                 int heroId = card.Hero;
-                Btn(r, "", style, "skill:" + b.Skill, () => TapCapturedSkill(heroId, b.Skill));
+                Btn(r, "", style, "skill:" + b.Skill, () => TapCapturedSkill(heroId, b));
                 if (Event.current.type == EventType.Repaint) DrawSkillFace(r, b);
             }
         }
 
-        void TapCapturedSkill(int heroId, int skill)
+        void TapCapturedSkill(int heroId, FirstMatchSkills.Button pressed)
         {
             if (card?.Hero != heroId) return;
+            if (pressed.Face == FirstMatchSkills.Face.Locked) { SkillTap(pressed); return; }
             int n = ReadSkills();
             for (int i = 0; i < n; i++)
-                if (skillButtons[i].Skill == skill) { SkillTap(skillButtons[i]); return; }
+                if (skillButtons[i].Skill == pressed.Skill) { SkillTap(skillButtons[i]); return; }
         }
 
         // A gold disc with the number of points over the words, like the other buttons' picture over their name.
@@ -142,10 +173,17 @@ namespace AshAndIron.Game
             for (int i = 0; i < n; i++)
             {
                 var b = sheetSkills[i]; var row = l.Rows[i]; var take = l.Starts[i];
-                DrawPiece(row);
+                bool lockedSkill = b.Face == FirstMatchSkills.Face.Locked;
+                var ink = sheetName.normal.textColor;
+                var bodyInk = sheetText.normal.textColor;
+                if (lockedSkill)
+                {
+                    SkillFill(row, LockedSkillFill);
+                    sheetName.normal.textColor = sheetText.normal.textColor = LockedSkillInk;
+                }
+                else DrawPiece(row);
                 float icon = Mathf.Min(32f, row.height - 8f);
-                var tex = FirstMatchHudIcons.Get(SkillIcon(b.Skill));
-                if (tex != null) GUI.DrawTexture(new Rect(row.x + 6f, row.y + (row.height - icon) * .5f, icon, icon), tex, ScaleMode.ScaleToFit);
+                DrawSkillIcon(new Rect(row.x + 6f, row.y + (row.height - icon) * .5f, icon, icon), b.Skill, lockedSkill);
                 float x = row.x + icon + 12f, w = take.x - x - 6f;
                 // the largest size from the page's own down to 13.7 CSS px at which name and text stand in the row
                 var words = new GUIContent(FirstMatchSkills.SheetText(b));
@@ -164,7 +202,16 @@ namespace AshAndIron.Game
                 {
                     if (Btn(take, FirstMatchSkills.SheetWord(b), modeOnStyle) && !paused && Time.unscaledTime >= skillSheetGuard) SheetTake(b);
                 }
+                else if (lockedSkill)
+                {
+                    float lockSize = Mathf.Min(18 * h.UnitsPerCss, take.height * .44f);
+                    DrawSkillPadlock(new Rect(take.center.x - lockSize * .5f, take.y, lockSize, lockSize));
+                    FitLabel(new Rect(take.x, take.y + lockSize, take.width, take.height - lockSize), FirstMatchSkills.FaceNote(b), skillNote);
+                    if (GUI.Button(row, GUIContent.none, GUIStyle.none)) toast.Info(FirstMatchSkills.Reason(b), Time.unscaledTime);
+                }
                 else FitLabel(take, FirstMatchSkills.SheetWord(b), skillName);
+                sheetName.normal.textColor = ink;
+                sheetText.normal.textColor = bodyInk;
             }
             if (Btn(l.Close, "CLOSE", stopButtonStyle)) CloseSheet();
         }
@@ -180,16 +227,36 @@ namespace AshAndIron.Game
         {
             float nameH = skillName.fontSize * 1.25f, side = Mathf.Min(30f, r.height - nameH - 4f);
             var icon = new Rect(r.center.x - side * .5f, r.y + Mathf.Max(2f, (r.height - side - nameH) * .5f), side, side);
-            var tex = FirstMatchHudIcons.Get(SkillIcon(b.Skill));
             var colour = GUI.color;
-            if (b.Face == FirstMatchSkills.Face.Locked || b.Face == FirstMatchSkills.Face.Cooling) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * (b.Face == FirstMatchSkills.Face.Locked ? .6f : .35f));
-            if (tex != null) GUI.DrawTexture(icon, tex, ScaleMode.ScaleToFit);
+            string note = FirstMatchSkills.FaceNote(b);
+            if (b.Face == FirstMatchSkills.Face.Locked)
+            {
+                float textH = Mathf.Min(nameH, r.height * .30f);
+                float art = Mathf.Min(Mathf.Min(r.width * .40f, r.height - 2 * textH - 5f), side);
+                var artRow = new Rect(r.center.x - art, r.y + 3f, art, art);
+                if (lowerPress.Id != "skill:" + b.Skill) SkillFill(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), LockedSkillFill);
+                DrawSkillIcon(artRow, b.Skill, true);
+                DrawSkillPadlock(new Rect(artRow.xMax, artRow.y, art, art));
+                var ink = skillName.normal.textColor;
+                skillName.normal.textColor = LockedSkillInk;
+                FitLabel(new Rect(r.x + 1, r.yMax - 2 * textH - 1, r.width - 2, textH), Cased(FirstMatchSkills.Short(b.Skill)), skillName);
+                skillName.normal.textColor = ink;
+                FitLabel(new Rect(r.x + 1, r.yMax - textH - 1, r.width - 2, textH), note, skillNote);
+                return;
+            }
+
+            var labelInk = skillName.normal.textColor;
+            if (b.Face == FirstMatchSkills.Face.Cooling)
+            {
+                GUI.color = colour * new Color(1f, 1f, 1f, .35f);
+                skillName.normal.textColor = LockedSkillInk;
+            }
+            DrawSkillIcon(icon, b.Skill, false);
             GUI.color = colour;
             FitLabel(new Rect(r.x + 1f, icon.yMax, r.width - 2f, nameH), Cased(FirstMatchSkills.Short(b.Skill)), skillName);
-            string note = b.Face == FirstMatchSkills.Face.Cooling ? b.Seconds + "s" : b.Face == FirstMatchSkills.Face.Locked ? "Lv" + b.NeedsLevel : b.Face == FirstMatchSkills.Face.Passive ? "ON" : "";
-            // The level a locked skill waits for sits in the corner, so that the icon stays readable.
-            var spot = b.Face == FirstMatchSkills.Face.Locked ? new Rect(r.xMax - 25f, r.y + 1f, 23f, nameH) : icon;
-            if (note.Length > 0) Outlined(spot, note, b.Face == FirstMatchSkills.Face.Passive ? new Color(.65f, .95f, .55f) : Color.white);
+            skillName.normal.textColor = labelInk;
+            if (FirstMatchSkills.CanCast(b)) ReadyEdge(r);
+            if (note.Length > 0) Outlined(icon, note, b.Face == FirstMatchSkills.Face.Passive ? new Color(.65f, .95f, .55f) : Color.white);
             if (b.Rank == 2) // AI-535: the rank as a number in the corner; a gold "II" read as a pause sign
             {
                 var badge = new Rect(r.x + 3f, r.y + 3f, nameH, nameH);
@@ -208,12 +275,13 @@ namespace AshAndIron.Game
             GUI.color = colour; GUI.Label(box, text, skillNote); GUI.color = keep;
         }
 
-        void TapCapturedSkill(int heroId, int skill)
+        void TapCapturedSkill(int heroId, FirstMatchSkills.Button pressed)
         {
             if (card?.Hero != heroId) return;
+            if (pressed.Face == FirstMatchSkills.Face.Locked) { SkillTap(pressed); return; }
             int n = ReadSkills();
             for (int i = 0; i < n; i++)
-                if (skillButtons[i].Skill == skill) { SkillTap(skillButtons[i]); return; }
+                if (skillButtons[i].Skill == pressed.Skill) { SkillTap(skillButtons[i]); return; }
         }
 
         // A gold disc with a dark plus: "a skill can be learned".
@@ -308,7 +376,14 @@ namespace AshAndIron.Game
             float now = Time.unscaledTime;
             Debug.Log("AI301I_TAP skill=" + b.Skill + " face=" + b.Face + " tick=" + state.tick);
             var why = FirstMatchSkills.Reason(b);
-            if (why.Length > 0) { Disarm(); ShowNotice(why, now + SkillLineSeconds); return; }
+            if (why.Length > 0)
+            {
+                Disarm();
+                if (b.Face == FirstMatchSkills.Face.Locked) toast.Info(why, now);
+                else ShowNotice(why, now + SkillLineSeconds);
+                return;
+            }
+            if (!FirstMatchSkills.CanCast(b)) return;
             if (FirstMatchSkills.AimOf(b.Skill) == FirstMatchSkills.Aim.None) { Disarm(); CastSkill(hero.id, b.Skill, hero.x, hero.y); return; }
             ToggleArm(FirstMatchSkills.ArmPrefix + b.Skill); // a second tap on the button cancels; nothing is used
             if (FirstMatchSkills.Arm(armed) == b.Skill) ShowNotice(FirstMatchSkills.Line(b.Skill, b.Rank), now + SkillLineSeconds);
