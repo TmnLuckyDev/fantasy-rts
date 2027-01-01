@@ -81,125 +81,136 @@ function summary(rows, measure = score) {
     games: rows.length, wins: rows.filter(row => measure(row) === 1).length,
     draws: rows.filter(draw).length, timeouts: rows.filter(row => row.winner === 'timeout').length,
     score: proportion(rows, measure),
+    winRate: proportion(rows, row => Number(measure(row) === 1)),
     medianMinutes: median(rows.map(row => +row.ticks)) / 1200,
     decidedMedianMinutes: rows.some(row => !draw(row)) ? median(rows.filter(row => !draw(row)).map(row => +row.ticks)) / 1200 : null,
     built: builds(rows)
   };
 }
 
-const [mode, first, second] = process.argv.slice(2);
-let live, historical;
-if (mode === '--collect') {
-  live = Array.from({ length: 4 }, (_, i) => readCsv(join(first, 'race-' + i + '.csv'))).flat()
-    .sort((a, b) => key(a).localeCompare(key(b)) || a.policy.localeCompare(b.policy));
-  historical = readCsv(join(first, 'historical-ps.csv'));
-  const published = parseCsv(execFileSync('git', [
-    'show', 'd0365c59:unity/QuantumSim/Tools/OpeningsLab/results/race-table/after-undead-current.csv'
-  ], { encoding: 'utf8' }));
-  assert.equal(published.length, 240);
-  const original = index(published.map(row => ({ ...row, map: maps[0] })));
-  for (const row of historical) {
-    const expected = original.get(key(row));
-    assert.ok(expected, key(row));
-    for (const field of ['phase', 'heroA', 'heroB', 'attack', 'ticks']) assert.equal(row[field], expected[field], key(row) + ' ' + field);
-    assert.equal(draw(row) ? 'draw' : row.winner, expected.winner, key(row));
-    assert.equal(row.plan, expected.planA);
-  }
-} else {
-  assert.equal(mode, '--read');
-  live = readCsv(first);
-  historical = readCsv(second);
-}
-const standard = live.filter(row => row.policy === 'standard');
-const proposal = live.filter(row => row.policy === 'range-aware');
-assert.equal(live.length, 2784);
-assert.equal(standard.length, 2400);
-assert.equal(proposal.length, 384);
-assert.equal(historical.length, 240);
-const base = index(standard);
-index(historical);
-index(proposal);
-for (const row of live.concat(historical)) {
-  assert.match(row.hash, /^[0-9a-f]{16}$/);
-  assert.match(row.winner, /^(A|B|draw|timeout)$/);
-  assert.ok(+row.ticks > 0 && +row.ticks <= 30000);
-  if (row.winner === 'timeout') assert.equal(+row.ticks, 30000);
-  for (const kind of counts)
-    for (const side of ['A', 'B']) assert.match(row[kind + side], /^\d+$/);
-}
-
-const ordered = [];
-const mapSummary = [];
-const racePairs = [];
-const proposalSummary = [];
-for (const map of maps) {
-  const games = standard.filter(row => row.map === map);
-  mapSummary.push({ map, ...summary(games, seat0Score), byPlan: Object.fromEntries(['rush', 'eco', 'tower'].map(plan => [plan, summary(games.filter(row => row.plan === plan))])) });
-  for (const a of races)
-    for (const b of races) {
-      const pair = games.filter(row => row.raceA === a && row.raceB === b);
-      assert.equal(pair.length, 48, map + '/' + a + '/' + b);
-      assert.equal(pair.filter(row => row.seatA === '0').length, 24);
-      const firstSeed = races.indexOf(a) <= races.indexOf(b) ? 1020 : 1044;
-      for (let seed = firstSeed; seed < firstSeed + 24; seed++)
-        for (const seat of [0, 1]) assert.ok(base.has([map, a, b, seed, seat].join('/')));
-      ordered.push({ map, a, b, ...summary(pair, a === b ? seat0Score : score) });
-
-      if (races.indexOf(a) >= races.indexOf(b)) continue;
-      const inverse = games.filter(row => row.raceA === b && row.raceB === a)
-        .map(row => ({ ...row, winner: row.winner === 'A' ? 'B' : row.winner === 'B' ? 'A' : row.winner }));
-      const output = { map, a, b, ...summary(pair.concat(inverse)) };
-      if (map === maps[0]) {
-        const controls = historical.filter(row => row.raceA === a && row.raceB === b);
-        assert.equal(controls.length, 24);
-        const matched = controls.map(row => [row, base.get(key(row))]);
-        output.old = summary(controls);
-        output.matched = summary(matched.map(([, after]) => after));
-        output.delta = pairedDelta(matched, row => 100 * score(row));
-        output.hashesMoved = matched.filter(([before, after]) => before.hash !== after.hash).length;
-      }
-      racePairs.push(output);
+function run() {
+  const [mode, first, second] = process.argv.slice(2);
+  let live, historical;
+  if (mode === '--collect') {
+    live = Array.from({ length: 4 }, (_, i) => readCsv(join(first, 'race-' + i + '.csv'))).flat()
+      .sort((a, b) => key(a).localeCompare(key(b)) || a.policy.localeCompare(b.policy));
+    historical = readCsv(join(first, 'historical-ps.csv'));
+    const published = parseCsv(execFileSync('git', [
+      'show', 'd0365c59:unity/QuantumSim/Tools/OpeningsLab/results/race-table/after-undead-current.csv'
+    ], { encoding: 'utf8' }));
+    assert.equal(published.length, 240);
+    const original = index(published.map(row => ({ ...row, map: maps[0] })));
+    for (const row of historical) {
+      const expected = original.get(key(row));
+      assert.ok(expected, key(row));
+      for (const field of ['phase', 'heroA', 'heroB', 'attack', 'ticks']) assert.equal(row[field], expected[field], key(row) + ' ' + field);
+      assert.equal(draw(row) ? 'draw' : row.winner, expected.winner, key(row));
+      assert.equal(row.plan, expected.planA);
     }
-  const matched = proposal.filter(row => row.map === map).map(row => [base.get(key(row)), row]);
-  assert.equal(matched.length, 192);
-  for (const [before, after] of matched) {
-    assert.equal(after.raceA, 'undead');
-    assert.notEqual(after.raceB, 'undead');
-    for (const field of ['phase', 'heroA', 'heroB', 'plan']) assert.equal(after[field], before[field]);
-    assert.equal(after.rangeA, '0');
+  } else {
+    assert.equal(mode, '--read');
+    live = readCsv(first);
+    historical = readCsv(second);
   }
-  proposalSummary.push({
-    map, before: summary(matched.map(([row]) => row)), after: summary(matched.map(([, row]) => row)),
-    delta: pairedDelta(matched, row => score(row) * 100),
-    durationDeltaSeconds: pairedDelta(matched, row => +row.ticks / 20),
-    rangeDelta: pairedDelta(matched, row => +row.rangeA),
-    rivals: races.filter(race => race !== 'undead').map(rival => {
-      const pairs = matched.filter(([row]) => row.raceB === rival);
-      return { rival, delta: pairedDelta(pairs, row => score(row) * 100) };
-    })
-  });
+  const standard = live.filter(row => row.policy === 'standard');
+  const proposal = live.filter(row => row.policy === 'range-aware');
+  assert.equal(live.length, 2784);
+  assert.equal(standard.length, 2400);
+  assert.equal(proposal.length, 384);
+  assert.equal(historical.length, 240);
+  const base = index(standard);
+  index(historical);
+  index(proposal);
+  for (const row of live.concat(historical)) {
+    assert.match(row.hash, /^[0-9a-f]{16}$/);
+    assert.match(row.winner, /^(A|B|draw|timeout)$/);
+    assert.ok(+row.ticks > 0 && +row.ticks <= 30000);
+    if (row.winner === 'timeout') assert.equal(+row.ticks, 30000);
+    for (const kind of counts)
+      for (const side of ['A', 'B']) assert.match(row[kind + side], /^\d+$/);
+  }
+
+  const ordered = [];
+  const mapSummary = [];
+  const racePairs = [];
+  const proposalSummary = [];
+  for (const map of maps) {
+    const games = standard.filter(row => row.map === map);
+    mapSummary.push({ map, ...summary(games, seat0Score), byPlan: Object.fromEntries(['rush', 'eco', 'tower'].map(plan => [plan, summary(games.filter(row => row.plan === plan))])) });
+    for (const a of races)
+      for (const b of races) {
+        const pair = games.filter(row => row.raceA === a && row.raceB === b);
+        assert.equal(pair.length, 48, map + '/' + a + '/' + b);
+        assert.equal(pair.filter(row => row.seatA === '0').length, 24);
+        const firstSeed = races.indexOf(a) <= races.indexOf(b) ? 1020 : 1044;
+        for (let seed = firstSeed; seed < firstSeed + 24; seed++)
+          for (const seat of [0, 1]) assert.ok(base.has([map, a, b, seed, seat].join('/')));
+        ordered.push({ map, a, b, ...summary(pair, a === b ? seat0Score : score) });
+
+        if (races.indexOf(a) >= races.indexOf(b)) continue;
+        const inverse = games.filter(row => row.raceA === b && row.raceB === a)
+          .map(row => ({ ...row, winner: row.winner === 'A' ? 'B' : row.winner === 'B' ? 'A' : row.winner }));
+        const output = { map, a, b, ...summary(pair.concat(inverse)) };
+        if (map === maps[0]) {
+          const controls = historical.filter(row => row.raceA === a && row.raceB === b);
+          assert.equal(controls.length, 24);
+          const matched = controls.map(row => [row, base.get(key(row))]);
+          output.old = summary(controls);
+          output.matched = summary(matched.map(([, after]) => after));
+          output.delta = pairedDelta(matched, row => 100 * score(row));
+          output.hashesMoved = matched.filter(([before, after]) => before.hash !== after.hash).length;
+        }
+        racePairs.push(output);
+      }
+    const matched = proposal.filter(row => row.map === map).map(row => [base.get(key(row)), row]);
+    assert.equal(matched.length, 192);
+    for (const [before, after] of matched) {
+      assert.equal(after.raceA, 'undead');
+      assert.notEqual(after.raceB, 'undead');
+      for (const field of ['phase', 'heroA', 'heroB', 'plan']) assert.equal(after[field], before[field]);
+      assert.equal(after.rangeA, '0');
+    }
+    proposalSummary.push({
+      map, before: summary(matched.map(([row]) => row)), after: summary(matched.map(([, row]) => row)),
+      delta: pairedDelta(matched, row => score(row) * 100),
+      durationDeltaSeconds: pairedDelta(matched, row => +row.ticks / 20),
+      rangeDelta: pairedDelta(matched, row => +row.rangeA),
+      rivals: races.filter(race => race !== 'undead').map(rival => {
+        const pairs = matched.filter(([row]) => row.raceB === rival);
+        return { rival, delta: pairedDelta(pairs, row => score(row) * 100) };
+      })
+    });
+  }
+  const paired = historical.map(row => [row, base.get(key(row))]);
+  const matchedSummary = { before: summary(historical, seat0Score), after: summary(paired.map(([, row]) => row), seat0Score) };
+  const buildByRace = (rows, race) => counts.map(kind => mean(rows.flatMap(row =>
+    ['A', 'B'].filter(side => row['race' + side] === race).map(side => +row[kind + side]))));
+  const byRace = races.map(race => ({
+    race, old: buildByRace(historical, race),
+    matched: buildByRace(paired.map(([, row]) => row), race),
+    ashford: buildByRace(standard.filter(row => row.map === maps[0]), race),
+    pinewatch: buildByRace(standard.filter(row => row.map === maps[1]), race)
+  }));
+  if (mode === '--collect') {
+    writeCsv(join(second, 'current.csv'), live);
+    writeCsv(join(second, 'ai-052-replayed.csv'), historical);
+    writeCsv(join(second, 'ordered-summary.csv'), ordered.map(result => ({
+      map: result.map, raceA: result.a, raceB: result.b,
+      perspective: result.a === result.b ? 'seat0' : 'raceA',
+      games: result.games, wins: result.wins, draws: result.draws, timeouts: result.timeouts,
+      winPct: result.winRate[0].toFixed(2), winLowPct: result.winRate[1].toFixed(2), winHighPct: result.winRate[2].toFixed(2),
+      scorePct: result.score[0].toFixed(2), wilsonLowPct: result.score[1].toFixed(2), wilsonHighPct: result.score[2].toFixed(2),
+      medianMinutes: result.medianMinutes.toFixed(2),
+      decidedMedianMinutes: result.decidedMedianMinutes?.toFixed(2) ?? '',
+      ...Object.fromEntries(counts.map((kind, i) => [kind + 'PerSide', result.built[i].toFixed(2)]))
+    })));
+  }
+  console.log(JSON.stringify({ mapSummary, ordered, racePairs, proposalSummary, matchedSummary, byRace }));
 }
-const paired = historical.map(row => [row, base.get(key(row))]);
-const matchedSummary = { before: summary(historical, seat0Score), after: summary(paired.map(([, row]) => row), seat0Score) };
-const buildByRace = (rows, race) => counts.map(kind => mean(rows.flatMap(row =>
-  ['A', 'B'].filter(side => row['race' + side] === race).map(side => +row[kind + side]))));
-const byRace = races.map(race => ({
-  race, old: buildByRace(historical, race),
-  matched: buildByRace(paired.map(([, row]) => row), race),
-  ashford: buildByRace(standard.filter(row => row.map === maps[0]), race),
-  pinewatch: buildByRace(standard.filter(row => row.map === maps[1]), race)
-}));
-if (mode === '--collect') {
-  writeCsv(join(second, 'current.csv'), live);
-  writeCsv(join(second, 'ai-052-replayed.csv'), historical);
-  writeCsv(join(second, 'ordered-summary.csv'), ordered.map(result => ({
-    map: result.map, raceA: result.a, raceB: result.b,
-    perspective: result.a === result.b ? 'seat0' : 'raceA',
-    games: result.games, wins: result.wins, draws: result.draws, timeouts: result.timeouts,
-    scorePct: result.score[0].toFixed(2), wilsonLowPct: result.score[1].toFixed(2), wilsonHighPct: result.score[2].toFixed(2),
-    medianMinutes: result.medianMinutes.toFixed(2),
-    decidedMedianMinutes: result.decidedMedianMinutes?.toFixed(2) ?? '',
-    ...Object.fromEntries(counts.map((kind, i) => [kind + 'PerSide', result.built[i].toFixed(2)]))
-  })));
+
+try {
+  run();
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
 }
-console.log(JSON.stringify({ mapSummary, ordered, racePairs, proposalSummary, matchedSummary, byRace }));
