@@ -242,7 +242,7 @@ namespace AshAndIron.Game
                 scenePagesKey = sceneKey; scenePagesOffset = state.mission.sceneOffset; scenePagesWidth = textW;
                 scenePagesHeight = two; scenePagesFont = sceneTextStyle.fontSize; sceneShown = 0;
                 var unread = FirstMatchCampaignHud.UnreadText(said.text, scenePagesOffset);
-                scenePages = FirstMatchCampaignHud.Pages(unread, t => sceneTextStyle.CalcHeight(new GUIContent(t), textW) <= two);
+                scenePages = FirstMatchCampaignHud.Pages(unread, t => sceneTextStyle.CalcHeight(new GUIContent(t), Snug(textW)) <= two);
             }
             DrawSpeaker(layout.Picture, said.speaker);
             var look = FirstMatchPortraits.Of(said.speaker);

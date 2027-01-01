@@ -394,7 +394,7 @@ namespace AshAndIron.Game
             missionGoalStyle.wordWrap = false; // a wrapping style measures narrower than its words
             float width = Mathf.Min(slot.width, missionGoalStyle.CalcSize(words).x * 1.1f + 2 * pad); // AI-524: slack, the line wrapped in the Web build
             missionGoalStyle.wordWrap = true;
-            float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
+            float high = missionGoalStyle.CalcHeight(words, Snug(width - 2 * pad));
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
             goalRect = new Rect(r.x, r.y, r.width, Mathf.Max(r.height, 48 * u));
             GUI.DrawTexture(r, missionShade);
@@ -409,7 +409,7 @@ namespace AshAndIron.Game
             float u = h.UnitsPerCss, pad = 8 * u, left = h.InsetL + FirstMatchHud.Margin, width = Mathf.Min(300 * u, h.Width - h.InsetR - FirstMatchHud.Margin - left);
             float x = Mathf.Clamp(under.center.x - width * .5f, left, h.Width - h.InsetR - FirstMatchHud.Margin - width);
             float total = pad;
-            foreach (var g in goals) total += missionRowStyle.CalcHeight(new GUIContent(FirstMatchCampaignHud.Row(g)), width - 2 * pad) + pad;
+            foreach (var g in goals) total += missionRowStyle.CalcHeight(new GUIContent(FirstMatchCampaignHud.Row(g)), Snug(width - 2 * pad)) + pad;
             var panel = new Rect(x, under.yMax + 2 * u, width, total);
             DrawFrame(panel);
             float y = panel.y + pad;
@@ -417,7 +417,7 @@ namespace AshAndIron.Game
             foreach (var g in goals)
             {
                 var words = new GUIContent(FirstMatchCampaignHud.Row(g));
-                float high = missionRowStyle.CalcHeight(words, width - 2 * pad);
+                float high = missionRowStyle.CalcHeight(words, Snug(width - 2 * pad));
                 missionRowStyle.normal.textColor = g.State == MissionGoalState.Done ? new Color(.6f, .72f, .55f) : g.State == MissionGoalState.Failed ? new Color(.85f, .55f, .48f) : g.Optional ? new Color(.85f, .83f, .77f) : colour;
                 GUI.Label(new Rect(x + pad, y, width - 2 * pad, high), words, missionRowStyle);
                 y += high + pad;
@@ -460,7 +460,7 @@ namespace AshAndIron.Game
                 talkPagesAt = talk.At; talkPagesOffset = talk.Offset; talkPagesWidth = textW;
                 talkPagesHeight = layout.Text.height; talkPagesFont = talkStyle.fontSize; talkShown = 0;
                 var unread = FirstMatchCampaignHud.UnreadText(said.Text, talk.Offset);
-                talkPages = FirstMatchCampaignHud.Pages(unread, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= layout.Text.height + .01f);
+                talkPages = FirstMatchCampaignHud.Pages(unread, t => talkStyle.CalcHeight(new GUIContent(t), Snug(textW)) <= layout.Text.height + .01f);
             }
             if (talkPages.Count == 0) return;
             talkRect = layout.Panel;
