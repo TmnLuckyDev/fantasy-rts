@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-590 Campaign playtest: lower buttons, SELECT, messages, locked skills: DONE 1 January 2027.** Codex built it, the coordinator checked and released it (c4aa023e, web-build a0d50144). Evidence: ai-590-campaign-playtest.md and the checkpoint.
 - **AI-539 Keepsakes for the campaign hero: DONE in batch 8 (accepted for the user 1 January 2027, built as AI-588)
 - **AI-567 A thousand random matches: the test program is in batch 8; its rule change (workers stopped by their own walls) was taken out because of the user's decision of 24 December
 - **AI-588 Keepsakes, switched on: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)

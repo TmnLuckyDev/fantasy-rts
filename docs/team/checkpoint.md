@@ -22,6 +22,17 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2027-01-01 / Coordinator (Claude): playtest fixes (AI-590) live; Codex has one usage window
+
+- **Released** c4aa023e (tested tree 6dd91d2c, web-build a0d50144). The live files equal the tested build.
+- **What changed:** lower buttons accept a finger that slides a little; SELECT ends after units are chosen; in-play messages sit in the top row beside Menu and Base; locked skills are grey with a padlock and their level.
+- **Repaired on top of Codex's work:** a duplicate member that stopped the compile, and the swipe up from a group button, which its larger tolerance had broken.
+- **Checks:** fixture run, 94 parity equal, movement references unchanged, build check 0 hits, online start and rematch. In the browser: 60 of 60 taps taken at normal speed and 60 of 60 at 6x slowdown (sliding taps were 0 of 32 at each speed before), SELECT, mission 1 to victory, missions 3, 6 and 7 opened, 320x568 and 1280x720 looked at.
+- **Open:** while a message is shown, the top row hides gold, wood, stone and population (also on a wide screen, where there is room for both). Ask the user.
+- **Not verified:** a real phone.
+- **Codex** started at 16:55 for one usage window (user), ending at its limit or at 20:44, with no restart. Lane A: AI-576, 572, 574, 578. Lane B: AI-569, 575, 577, 571, 579. Base is main; branches stay local.
+- **Exact next action:** when both lanes end, review and join the finished codex/* branches; proposals (AI-572, AI-578) go to the user. Nothing is released without the gate.
+
 ### 2027-01-01 / Coordinator (Claude): batch 8 tested, on main and released
 
 - **Batch 8 is on main**, tested tree e6e2a1c6: all eight missions of the Human campaign are open, keepsakes, buy-back of a fallen hero at any hall level, Standard skills to choose, remembered walls, scenery and time of day, faster tests.

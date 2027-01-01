@@ -11,9 +11,9 @@ public static partial class FirstMatchFixtureVerifier
     {
         const string fingerprint = "30fac81e";
         string setup = new RoomSetup().Encode(fingerprint);
-        True(setup.StartsWith("b7-2|", StringComparison.Ordinal) &&
+        True(setup.StartsWith("b7-3|", StringComparison.Ordinal) &&
             RoomSetup.TryParse(setup, out _, out _, fingerprint), "review30: current rooms work");
-        False(RoomSetup.TryParse("b7-1" + setup.Substring(setup.IndexOf('|')), out _, out string error, fingerprint),
+        False(RoomSetup.TryParse("b7-2" + setup.Substring(setup.IndexOf('|')), out _, out string error, fingerprint),
             "review30: the immediately previous room version is refused");
         Equal("This room was made by a different version of the game.", error, "review30: existing version message");
 
@@ -50,7 +50,7 @@ public static partial class FirstMatchFixtureVerifier
             Equal("Idle", mover.order, "review30: mover settles");
             Equal(1, Math.Max(Math.Abs(mover.x - wall.x), Math.Abs(mover.y - wall.y)), "review30: mover reaches the wall");
         }
-        True(RoomCodes.LogTag("ABCDE").Length == 2 && RoomCodes.LogTag("") == "-", "review30: diagnostics only get a short tag");
+        True(RoomCodes.Valid("ABCDE") && !RoomCodes.Valid("abcde"), "review30: only canonical room codes can join");
         Review30InviteWaits();
         keys.Append(" review30_fixes=1");
     }
