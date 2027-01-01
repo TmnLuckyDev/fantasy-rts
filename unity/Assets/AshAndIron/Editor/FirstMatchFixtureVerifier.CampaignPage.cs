@@ -40,15 +40,15 @@ public static partial class FirstMatchFixtureVerifier
 
         True(flow.OpenCampaign(now += 1) && flow.CampaignPage == CampaignPageKind.List, "page: opens from the menu");
         Equal(0, flow.CampaignNext, "page: the first mission is chosen");
-        Equal(8, CampaignPageText.Missions.Length, "page: eight Human missions");
-        for (int i = 0; i < CampaignPageText.Missions.Length; i++)
+        Equal(8, FirstMatchCampaigns.Human.Chapters.Count, "page: eight Human missions");
+        for (int i = 0; i < FirstMatchCampaigns.Human.Chapters.Count; i++)
         {
-            True(FirstMatchFlow.CampaignBuilt(i), "page: mission " + (i + 1) + " is registered");
+            True(flow.CampaignBuilt(i), "page: mission " + (i + 1) + " is registered");
             Equal(i == 0, flow.CampaignOpen(i), "page: only mission 1 opens on fresh progress");
             if (i > 0)
                 True(!flow.PickMission(i, now += 1) && flow.ToastText == "Win mission " + i + " first.", "page: a locked mission does not open");
         }
-        True(!flow.PickMission(CampaignPageText.Missions.Length, now += 1), "page: rejects an out-of-range mission");
+        True(!flow.PickMission(FirstMatchCampaigns.Human.Chapters.Count, now += 1), "page: rejects an out-of-range mission");
         True(flow.PickMission(0, now += 1) && flow.CampaignPage == CampaignPageKind.Brief, "page: the briefing");
         Equal(2, CampaignPageText.BriefLines(one).Count, "page: two lines from the mission");
         Equal(MatchSetup.Easy, flow.CampaignDifficulty, "page: a new player starts on Easy");
@@ -185,7 +185,7 @@ public static partial class FirstMatchFixtureVerifier
                         "lobby: the campaign button" + at + " " + lobby.Campaign.width * k);
                     True(LabelFits(FirstMatchFlow.CampaignButtonText, lobby.Campaign, 12f / k), "lobby: CAMPAIGN fits at 12 dp" + at);
                 }
-                foreach (var m in CampaignPageText.Missions) True(LabelFits(m.Name, new Rect(0, 0, list.Rows[0].width - 130f / k, list.Rows[0].height), 12f / k), "list: " + m.Name + at);
+                foreach (var m in FirstMatchCampaigns.Human.Chapters) True(LabelFits(m.Name, new Rect(0, 0, list.Rows[0].width - 130f / k, list.Rows[0].height), 12f / k), "list: " + m.Name + at);
             }
         }
         finally { FirstMatchComfort.LargeText = large; }

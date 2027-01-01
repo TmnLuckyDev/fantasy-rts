@@ -5,66 +5,29 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
-    // AI-524: what the campaign pages say. The working title and the eight missions live here; a mission can be started
-    // once FirstMatchMissions has its id. A mission that is not open shows its title only.
     public static class CampaignPageText
     {
-        public const string Title = "The Bells of the March"; // working title
-        public const string Subtitle = "Valorian Crown campaign";
         public const string ComingLater = "Coming later";
 
-        public sealed class Mission
-        {
-            public string Id, Name;
-            public Color32 GroundTint;
-            public string[][] Lost = new string[0][]; // { speaker, line }; everything else that is said lives in the mission itself
-        }
+        static Color32 Tint(uint rgba) => new Color32((byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba);
 
-        // AI-540: sRGB ground colours at low opacity. Fog is drawn over the tint.
-        static readonly Color32 Morning = new Color32(237, 195, 112, 20);
-        static readonly Color32 Noon = new Color32(212, 215, 181, 7);
-        static readonly Color32 Evening = new Color32(196, 103, 87, 33);
-        static readonly Color32 Night = new Color32(60, 91, 161, 32);
-        static readonly Color32 Underground = new Color32(129, 94, 137, 34);
-
-        static Mission M(int n, string name, Color32 tint) =>
-            new Mission { Id = "c1-0" + n, Name = name, GroundTint = tint };
-
-        public static readonly Mission[] Missions =
-        {
-            new Mission
-            {
-                Id = "c1-01", Name = "The Silent Bell", GroundTint = Morning,
-                Lost = new[] { new[] { "Oda", "Fall back, Warden. We try again." } },
-            },
-            M(2, "Eyes in the Reeds", Morning), M(3, "Smoke at Ashford", Noon),
-            M(4, "The Long Night", Night), M(5, "The Empty Camp", Noon),
-            M(6, "Under the Hill", Underground), M(7, "The Iron Ships", Evening),
-            M(8, "Ring the Bells", Evening),
-        };
-
-        public static Color32 GroundTint(string missionId)
-        {
-            foreach (var mission in Missions)
-                if (mission.Id == missionId) return mission.GroundTint;
-            return default;
-        }
+        public static Color32 GroundTint(string missionId) =>
+            Tint(FirstMatchCampaigns.ForMission(missionId)?.Chapter(missionId)?.GroundTint ?? 0);
 
         public static Color32 SceneTint(MatchState state)
         {
             if (!FirstMatchMissions.Is(state)) return default;
             string id = state.mission.id;
-            if (id == Mission04.Def.id && state.tick >= Mission04.DawnTick) return Morning;
-            if (id == Mission05.Def.id && Mission05.ArrestUnderway(state)) return Evening;
-            return GroundTint(id);
+            var chapter = FirstMatchCampaigns.ForMission(id)?.Chapter(id);
+            return chapter == null ? default : Tint(chapter.SceneTint?.Invoke(state) ?? chapter.GroundTint);
         }
 
-        // The speakers who have hero art; everyone else gets an emblem with their initial.
-        public static bool HeroArt(string speaker, out string race, out string kind)
+        // Named speakers can have hero art even if they belong to the opposing seat.
+        public static HeroDef SpeakerHero(CampaignDef campaign, string speaker)
         {
-            race = speaker == "Gorak" ? MatchSetup.Orc : MatchSetup.Human;
-            kind = speaker == "Aldren" ? FirstMatchRaces.AldrenTheWarden : speaker == "Nera" ? FirstMatchRaces.NeraThePathfinder : speaker == "Gorak" ? FirstMatchRaces.GorakIronhand : null;
-            return kind != null;
+            foreach (var hero in campaign.Heroes)
+                if (hero.Speaker == speaker) return Array.Find(FirstMatchKits.Table.Heroes, h => h.Kind == hero.Kind);
+            return null;
         }
 
         // The briefing: the first two lines the mission says at its start.
@@ -94,10 +57,14 @@ namespace AshAndIron.Game
             return goals;
         }
 
-        public static string ListSubtitle(CampaignRecord progress) =>
-            progress.Stars(Mission08.Def.id) > 0
+        public static string ListSubtitle(CampaignRecord progress)
+        {
+            var campaign = FirstMatchCampaigns.Get(progress.CampaignId);
+            if (campaign == null || campaign.Chapters.Count == 0) return "";
+            return progress.Stars(campaign.Chapters[campaign.Chapters.Count - 1].Id) > 0
                 ? "Campaign won. " + FirstMatchCampaign.TotalStars(progress) + " stars."
-                : Subtitle;
+                : campaign.Subtitle;
+        }
 
         public static string Clock(int ticks) { int s = ticks / 20; return s / 60 + ":" + (s % 60).ToString("00"); }
 
@@ -122,6 +89,7 @@ namespace AshAndIron.Game
     }
 
     // Layouts in HUD units. Sizes follow CSS px: Css is CSS px per unit (the same before and after AI-511).
+    public struct CampaignChoiceLayout { public Rect Panel, Title, View, Back; public float Row; }
     public struct CampaignListLayout { public Rect Panel, Title, Subtitle, Back, Go; public Rect[] Rows; public float Bottom; public int Columns; }
     public struct CampaignBriefLayout { public Rect Panel, Number, Title, Hero, GoalHead, Note, Primary, Back, Restart; public Rect[] Skills, Lines, Goals, Difficulty, Keepsakes; public float Bottom; }
     public struct CampaignEndLayout { public Rect Panel, Title, Verdict, Stars, Primary, Again, Campaign, Keepsake; public Rect[] Reasons, Lines; public float Bottom; }
@@ -137,6 +105,23 @@ namespace AshAndIron.Game
             float inner = h.Width - h.InsetL - h.InsetR;
             w = Mathf.Min(inner - 16 * u, 440 * u); x = h.InsetL + (inner - w) * .5f;
             top = h.InsetT + 6 * u; room = h.Height - h.InsetT - h.InsetB - 12 * u;
+        }
+
+        public static CampaignChoiceLayout Choice(HudLayout h, int count)
+        {
+            Frame(h, out var x, out var w, out var top, out var room, out var u);
+            float pad = 8 * u, title = Font(h) * 1.9f, row = 56 * u, back = 48 * u;
+            float view = Mathf.Min(row * count, room - title - back - 4 * pad);
+            float height = title + view + back + 4 * pad;
+            float y = top + Mathf.Max(0, (room - height) * .5f);
+            return new CampaignChoiceLayout
+            {
+                Panel = new Rect(x, y, w, height),
+                Title = new Rect(x + pad, y + pad, w - 2 * pad, title),
+                View = new Rect(x + pad, y + title + 2 * pad, w - 2 * pad, view),
+                Back = new Rect(x + pad, y + height - back - pad, w - 2 * pad, back),
+                Row = row,
+            };
         }
 
         public static CampaignListLayout List(HudLayout h, int count = 8)
@@ -247,17 +232,24 @@ namespace AshAndIron.Game
         }
     }
 
-    public enum CampaignPageKind { None, List, Brief }
+    public enum CampaignPageKind { None, List, Brief, Choice }
 
     public sealed partial class FirstMatchFlow
     {
         public const string CampaignDifficultyKey = "AshAndIron.Campaign.Difficulty", CampaignButtonText = "CAMPAIGN";
         public CampaignPageKind CampaignPage { get; private set; }
-        public int CampaignPick { get; private set; } // index into CampaignPageText.Missions
+        public int CampaignPick { get; private set; }
         public int CampaignEarned { get; private set; } // the stars of the mission that just ended
         string campaignPath; Action<MatchState, bool> campaignLaunch;
         CampaignRecord campaignRecord; CampaignSaveInfo campaignSave; bool campaignStale = true;
         MatchState campaignEnded;
+        CampaignDef campaign = FirstMatchCampaigns.Human;
+        readonly List<CampaignDef> playableCampaigns = new List<CampaignDef>();
+        Vector2 campaignScroll;
+        public string SelectedCampaignId => campaign.Id;
+
+        string CampaignDifficultySlot => campaign.Id == FirstMatchCampaigns.HumanId
+            ? CampaignDifficultyKey : CampaignDifficultyKey + "." + campaign.Id;
 
         // The runtime's part: where the skirmish save is, and how a mission's match is put on the screen (true: resumed).
         public void AttachCampaign(string skirmishPath, Action<MatchState, bool> launch) { campaignPath = skirmishPath; campaignLaunch = launch; campaignStale = true; }
@@ -267,32 +259,54 @@ namespace AshAndIron.Game
         public CampaignSaveInfo CampaignSaved { get { CampaignRefresh(); return campaignSave; } }
         public string CampaignDifficulty
         {
-            get { var d = store.Get(CampaignDifficultyKey, MatchSetup.Easy); return FirstMatchRaces.IsDifficulty(d) ? d : MatchSetup.Easy; } // a new player starts on Easy
+            get { var d = store.Get(CampaignDifficultySlot, MatchSetup.Easy); return FirstMatchRaces.IsDifficulty(d) ? d : MatchSetup.Easy; } // a new player starts on Easy
         }
         public bool SelectCampaignDifficulty(string difficulty)
         {
             if (!FirstMatchRaces.IsDifficulty(difficulty)) return false;
-            store.Set(CampaignDifficultyKey, difficulty); return true;
+            store.Set(CampaignDifficultySlot, difficulty); return true;
         }
 
         void CampaignRefresh()
         {
             if (!campaignStale && campaignRecord != null) return;
             campaignStale = false;
-            campaignRecord = FirstMatchCampaign.Load(store);
-            campaignSave = campaignPath == null ? new CampaignSaveInfo(CampaignSaveState.None) : CampaignSave.Read(campaignPath);
+            campaignRecord = FirstMatchCampaign.Load(store, campaign.Id);
+            campaignSave = campaignPath == null ? new CampaignSaveInfo(CampaignSaveState.None) : CampaignSave.Read(campaignPath, campaign.Id);
         }
 
-        // The missions that exist, in campaign order.
-        public static List<MissionDef> CampaignMissions()
+        public int CampaignIndex(string id) => campaign.IndexOf(id);
+        public bool CampaignBuilt(int i) => i >= 0 && i < campaign.Chapters.Count && FirstMatchMaps.Get(campaign.Missions[i].map) != null;
+        public bool CampaignOpen(int i) => CampaignBuilt(i) && FirstMatchCampaign.Unlocked(CampaignProgress, campaign.Chapters[i].Id);
+
+        void RefreshPlayableCampaigns()
         {
-            var list = new List<MissionDef>();
-            foreach (var m in CampaignPageText.Missions) { var d = FirstMatchMissions.Get(m.Id); if (d != null) list.Add(d); }
-            return list;
+            playableCampaigns.Clear();
+            foreach (var candidate in FirstMatchCampaigns.All())
+                foreach (var mission in candidate.Missions)
+                    if (FirstMatchMaps.Get(mission.map) != null)
+                    {
+                        playableCampaigns.Add(candidate);
+                        break;
+                    }
         }
-        public static int CampaignIndex(string id) => Array.FindIndex(CampaignPageText.Missions, m => m.Id == id);
-        public static bool CampaignBuilt(int i) => i >= 0 && i < CampaignPageText.Missions.Length && FirstMatchMissions.Get(CampaignPageText.Missions[i].Id) != null;
-        public bool CampaignOpen(int i) => CampaignBuilt(i) && FirstMatchCampaign.Unlocked(CampaignProgress, CampaignPageText.Missions[i].Id, CampaignMissions());
+
+        void CampaignFromMission(MatchState mission)
+        {
+            campaign = FirstMatchCampaigns.ForMission(mission.mission.id) ?? FirstMatchCampaigns.Human;
+            campaignStale = true;
+        }
+
+        public bool ChooseCampaign(string id, float now)
+        {
+            if (CampaignPage != CampaignPageKind.Choice) return false;
+            var chosen = playableCampaigns.Find(option => option.Id == id);
+            if (chosen == null || !Accept(now)) return false;
+            campaign = chosen;
+            CampaignShowList();
+            return true;
+        }
+
         bool CampaignSaveLost => !CampaignSaved.CanResume && CampaignSaved.Reason.Length > 0;
 
         // The mission the page points at: the first open one without a star, else the last one that exists.
@@ -300,17 +314,21 @@ namespace AshAndIron.Game
         {
             get
             {
-                var id = FirstMatchCampaign.Next(CampaignProgress, CampaignMissions());
+                var id = FirstMatchCampaign.Next(CampaignProgress);
                 if (id != null) return CampaignIndex(id);
-                var built = CampaignMissions();
-                return built.Count > 0 ? CampaignIndex(built[built.Count - 1].id) : 0;
+                return Math.Max(0, campaign.Chapters.Count - 1);
             }
         }
 
         public bool OpenCampaign(float now)
         {
             if (!SetupVisible || ConfirmVisible || !Accept(now)) return false;
-            ToastText = ""; CampaignShowList(); return true;
+            RefreshPlayableCampaigns();
+            if (playableCampaigns.Count == 0) return false;
+            ToastText = "";
+            if (playableCampaigns.Count == 1) { campaign = playableCampaigns[0]; CampaignShowList(); }
+            else { campaignScroll = Vector2.zero; CampaignPage = CampaignPageKind.Choice; }
+            return true;
         }
 
         void CampaignShowList()
@@ -321,14 +339,14 @@ namespace AshAndIron.Game
 
         public bool PickMission(int i, float now)
         {
-            if (CampaignPage != CampaignPageKind.List || i < 0 || i >= CampaignPageText.Missions.Length) return false;
+            if (CampaignPage != CampaignPageKind.List || i < 0 || i >= campaign.Chapters.Count) return false;
             if (!CampaignBuilt(i)) { Toast(CampaignPageText.ComingLater); return false; }
             if (!CampaignOpen(i)) { Toast("Win mission " + i + " first."); return false; }
             if (!Accept(now)) return false;
             CampaignPick = i; CampaignPage = CampaignPageKind.Brief; ToastText = ""; return true;
         }
 
-        public bool CampaignCanResume(int i) => CampaignSaved.CanResume && CampaignSaved.MissionId == CampaignPageText.Missions[i].Id;
+        public bool CampaignCanResume(int i) => CampaignBuilt(i) && CampaignSaved.CanResume && CampaignSaved.MissionId == campaign.Chapters[i].Id;
 
         // ---- the hero of a mission (AI-527) ----
 
@@ -356,7 +374,7 @@ namespace AshAndIron.Game
         public int CampaignHeroLevel(MissionDef d, HeroDef hero)
         {
             int slot = hero.Role == (int)Role.Pathfinder ? 1 : 0;
-            int xp = Math.Max(FirstMatchCampaign.StartHeroes(CampaignProgress, d.id, CampaignMissions())[slot].xp, FirstMatchHeroes.XpFor(d.heroLevel[slot]));
+            int xp = Math.Max(FirstMatchCampaign.StartHeroes(CampaignProgress, d.id)[slot].xp, FirstMatchHeroes.XpFor(d.heroLevel[slot]));
             int level = FirstMatchHeroes.Level(xp);
             return d.heroLimit[slot] > 0 ? Math.Min(level, d.heroLimit[slot]) : level;
         }
@@ -364,7 +382,7 @@ namespace AshAndIron.Game
         // What the briefing says above the difficulty row.
         public string CampaignNote(int i)
         {
-            var id = CampaignPageText.Missions[i].Id; var save = CampaignSaved;
+            var id = campaign.Chapters[i].Id; var save = CampaignSaved;
             if (CampaignCanResume(i)) return save.Reason;
             if (save.CanResume) return "Starting here ends your saved mission " + (CampaignIndex(save.MissionId) + 1) + ".";
             if (CampaignSaveLost && (save.MissionId == id || save.MissionId.Length == 0)) return save.Reason;
@@ -376,7 +394,13 @@ namespace AshAndIron.Game
         {
             if (CampaignPage == CampaignPageKind.None || !Accept(now)) return false;
             ToastText = "";
-            CampaignPage = CampaignPage == CampaignPageKind.Brief ? CampaignPageKind.List : CampaignPageKind.None;
+            if (CampaignPage == CampaignPageKind.Brief) CampaignPage = CampaignPageKind.List;
+            else if (CampaignPage == CampaignPageKind.List)
+            {
+                RefreshPlayableCampaigns();
+                CampaignPage = playableCampaigns.Count > 1 ? CampaignPageKind.Choice : CampaignPageKind.None;
+            }
+            else CampaignPage = CampaignPageKind.None;
             return true;
         }
 
@@ -388,27 +412,28 @@ namespace AshAndIron.Game
 
         bool LaunchMission(int i, MatchState previous = null)
         {
-            var id = CampaignPageText.Missions[i].Id;
+            var id = campaign.Chapters[i].Id;
             var s = previous == null
-                ? FirstMatchCampaign.Start(CampaignProgress, id, CampaignMissions(), CampaignPicks(id), CampaignDifficulty)
-                : FirstMatchCampaign.Restart(CampaignProgress, previous, CampaignMissions());
+                ? FirstMatchCampaign.Start(CampaignProgress, id, picks: CampaignPicks(id), difficulty: CampaignDifficulty)
+                : FirstMatchCampaign.Restart(CampaignProgress, previous);
             if (s == null || campaignLaunch == null) { Toast("Could not start the mission."); return false; }
-            CampaignSave.Clear(campaignPath);
+            if (campaignPath != null && !CampaignSave.Clear(campaignPath, campaign.Id)) { Toast("Could not preserve the previous mission save."); return false; }
             Debug.Log("AI524_MISSION action=start id=" + id + " difficulty=" + s.seats.difficulty);
             EnterMission(s, false); return true;
         }
 
         public bool ResumeMission(float now)
         {
-            if (CampaignPage == CampaignPageKind.None || campaignLaunch == null || !Accept(now)) return false;
-            var expected = CampaignPage == CampaignPageKind.Brief ? CampaignPageText.Missions[CampaignPick].Id : CampaignSaved.MissionId;
-            if (!CampaignSave.TryLoad(campaignPath, out var s, out var info, expected)) { campaignStale = true; Toast(info.Reason.Length > 0 ? info.Reason : "There is no saved mission."); return false; }
+            if ((CampaignPage != CampaignPageKind.Brief && CampaignPage != CampaignPageKind.List) || campaignLaunch == null || !Accept(now)) return false;
+            var expected = CampaignPage == CampaignPageKind.Brief ? campaign.Chapters[CampaignPick].Id : CampaignSaved.MissionId;
+            if (!CampaignSave.TryLoad(campaignPath, out var s, out var info, expected, campaign.Id)) { campaignStale = true; Toast(info.Reason.Length > 0 ? info.Reason : "There is no saved mission."); return false; }
             Debug.Log("AI524_MISSION action=resume id=" + s.mission.id + " tick=" + s.tick);
             EnterMission(s, true); return true;
         }
 
         void EnterMission(MatchState s, bool resumed)
         {
+            CampaignFromMission(s);
             SetupVisible = false; CampaignPage = CampaignPageKind.None; campaignStale = true; campaignEnded = null; campaignAcknowledged = false; ToastText = "";
             DismissPracticeOffer();
             campaignLaunch(s, resumed);
@@ -436,8 +461,8 @@ namespace AshAndIron.Game
                 campaignRetryAt = 0;
             }
             if (Time.unscaledTime < campaignRetryAt) return;
-            var record = FirstMatchCampaign.Load(store);
-            CampaignEarned = FirstMatchCampaign.Record(record, s, CampaignMissions());
+            var record = FirstMatchCampaign.Load(store, CampaignSave.IdForMission(s.mission.id));
+            CampaignEarned = FirstMatchCampaign.Record(record, s);
             if (CampaignEarned > 0 && !FirstMatchCampaign.Save(store, record))
             {
                 campaignStale = true;
@@ -455,7 +480,7 @@ namespace AshAndIron.Game
         {
             int current = CampaignIndex(s.mission.id);
             if (s.outcome != "Victory" || current < 0) return -1;
-            for (int i = current + 1; i < CampaignPageText.Missions.Length; i++)
+            for (int i = current + 1; i < campaign.Chapters.Count; i++)
                 if (CampaignOpen(i)) return i;
             return -1;
         }
@@ -488,7 +513,7 @@ namespace AshAndIron.Game
             var s = getState();
             CampaignFinished(s);
             if (!ReferenceEquals(campaignEnded, s)) return false;
-            if (campaignPath != null) CampaignSave.Clear(campaignPath);
+            if (campaignPath != null && !CampaignSave.Clear(campaignPath, CampaignSave.IdForMission(s.mission.id))) return false;
             campaignAcknowledged = true;
             campaignStale = true;
             return true;
@@ -497,8 +522,8 @@ namespace AshAndIron.Game
         // What the menu should have ready for a start from this page.
         public bool CampaignArtWanted(out string map, out string race0, out string race1)
         {
-            var d = CampaignPage == CampaignPageKind.Brief ? FirstMatchMissions.Get(CampaignPageText.Missions[CampaignPick].Id) : null;
-            map = d?.map; race0 = d?.race0; race1 = d?.race1; return d != null;
+            var d = CampaignPage == CampaignPageKind.Brief ? FirstMatchMissions.Get(campaign.Chapters[CampaignPick].Id) : null;
+            map = d?.map; race0 = d == null ? null : campaign.Race; race1 = d?.race1; return d != null;
         }
 
         // ---- drawing ----
@@ -597,17 +622,19 @@ namespace AshAndIron.Game
             style.alignment = was;
         }
 
-        void DrawPortrait(Rect p, string speaker)
+        void DrawPortrait(Rect p, string speaker, HeroDef hero = null)
         {
             Texture picture = null;
-            if (CampaignPageText.HeroArt(speaker, out var race, out var kind))
+            hero ??= CampaignPageText.SpeakerHero(campaign, speaker);
+            if (hero != null)
             {
+                string race = hero.Race, kind = hero.Kind;
                 picture = FirstMatchAtlasArt.MenuHero(race, kind);
                 if (picture == null && !FirstMatchAtlasArt.Enabled) { var art = FirstMatchKindArt.Build(kind, FirstMatchRaces.RaceIndex(race), 0); if (art != null) picture = art.texture; }
             }
             GUI.DrawTexture(p, Grad("#2D547B", "#232F41"), ScaleMode.StretchToFill);
             if (picture != null) GUI.DrawTexture(new Rect(p.x + 1, p.y + 1, p.width - 2, p.height - 2), picture, ScaleMode.ScaleToFit);
-            else { Disc(Square(p, p.height * .72f), Hex("#C69B68"), Hex("#3B2E22")); GUI.Label(p, speaker.Substring(0, 1), cInitial); }
+            else { Disc(Square(p, p.height * .72f), Hex("#C69B68"), Hex("#3B2E22")); GUI.Label(p, string.IsNullOrEmpty(speaker) ? "" : speaker.Substring(0, 1), cInitial); }
             Outline(p, Hex("#C69B68"), 1);
         }
 
@@ -616,7 +643,7 @@ namespace AshAndIron.Game
         {
             var r = l.Hero; var p = new Rect(r.x, r.y + (r.height - Mathf.Min(44 * u, r.height)) * .5f, Mathf.Min(44 * u, r.height), Mathf.Min(44 * u, r.height));
             var shortName = hero.Kind.Split(' ')[0];
-            DrawPortrait(p, shortName);
+            DrawPortrait(p, shortName, hero);
             int level = CampaignHeroLevel(d, hero);
             bool choosing = l.Skills.Length > 0;
             float x = p.xMax + 8 * u, nameW = choosing ? r.xMax - x : 74 * u, nameH = cHead.fontSize * 1.25f, subH = cSmall.fontSize * 1.3f, y = r.center.y - (nameH + subH) * .5f;
@@ -624,7 +651,7 @@ namespace AshAndIron.Game
             var sub = "Level " + level + (choosing ? "  ·  " + FirstMatchSkills.Name(hero.Signature) + "  ·  choose " + FirstMatchKits.Slots + " skills" : "");
             var wrap = cSmall.wordWrap; cSmall.wordWrap = false; FitLine(new Rect(x, y + nameH, nameW, subH), sub, cSmall); cSmall.wordWrap = wrap;
             var kit = FirstMatchMissions.Kit(d.id, CampaignPicks(d.id));
-            var carried = FirstMatchCampaign.StartHeroes(CampaignProgress, d.id, CampaignMissions());
+            var carried = FirstMatchCampaign.StartHeroes(CampaignProgress, d.id);
             var learnedBefore = new List<int>(carried[0].skills);
             learnedBefore.AddRange(carried[1].skills);
             int learned = FirstMatchSkills.BriefingLearned(level, kit, learnedBefore.ToArray(), out int spent);
@@ -716,8 +743,30 @@ namespace AshAndIron.Game
 
         void DrawCampaign(HudLayout h, float now)
         {
-            CampaignStyles(h); CampaignPictures(); CampaignRefresh();
+            CampaignStyles(h); CampaignPictures();
+            if (CampaignPage == CampaignPageKind.Choice) { DrawCampaignChoice(h, now); return; }
+            CampaignRefresh();
             if (CampaignPage == CampaignPageKind.Brief) DrawCampaignBrief(h, now); else DrawCampaignList(h, now);
+        }
+
+        void DrawCampaignChoice(HudLayout h, float now)
+        {
+            var l = CampaignLayouts.Choice(h, playableCampaigns.Count);
+            CampaignPanel(h, l.Panel);
+            FitLine(l.Title, "Campaigns", cTitle);
+            float height = l.Row * playableCampaigns.Count;
+            float width = l.View.width - (height > l.View.height ? 18 / CampaignLayouts.Css(h) : 0);
+            campaignScroll = GUI.BeginScrollView(l.View, campaignScroll, new Rect(0, 0, width, height));
+            string chosen = null;
+            for (int i = 0; i < playableCampaigns.Count; i++)
+            {
+                var option = playableCampaigns[i];
+                var row = new Rect(0, i * l.Row, width, l.Row - 4 / CampaignLayouts.Css(h));
+                if (Btn(row, option.Title, cButton)) chosen = option.Id;
+            }
+            GUI.EndScrollView();
+            if (chosen != null) ChooseCampaign(chosen, now);
+            else if (Btn(l.Back, "BACK", cButton)) CampaignBack(now);
         }
 
         void CampaignToast(HudLayout h, Rect panel)
@@ -731,9 +780,9 @@ namespace AshAndIron.Game
 
         void DrawCampaignList(HudLayout h, float now)
         {
-            var l = CampaignLayouts.List(h, CampaignPageText.Missions.Length); float u = 1f / CampaignLayouts.Css(h);
+            var l = CampaignLayouts.List(h, campaign.Chapters.Count); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
-            FitLine(l.Title, CampaignPageText.Title, cTitle);
+            FitLine(l.Title, campaign.Title, cTitle);
             FitLine(l.Subtitle, CampaignPageText.ListSubtitle(CampaignProgress), cSmall);
             int next = CampaignNext;
             // The road: a line from number to number, gold as far as the missions are open.
@@ -743,7 +792,7 @@ namespace AshAndIron.Game
             int tapped = -1;
             for (int i = 0; i < l.Rows.Length; i++)
             {
-                var r = l.Rows[i]; var m = CampaignPageText.Missions[i];
+                var r = l.Rows[i]; var m = campaign.Chapters[i];
                 bool built = CampaignBuilt(i), open = CampaignOpen(i), chosen = open && i == next;
                 if (chosen) { GUI.DrawTexture(r, Grad("#5A4526", "#3A2E1E"), ScaleMode.StretchToFill); Outline(r, Hex("#EFBD71"), 2); }
                 else if (open) { GUI.DrawTexture(r, Grad("#2A3A3E", "#1D282B"), ScaleMode.StretchToFill); Outline(r, Hex("#886E4D"), 1); }
@@ -800,7 +849,7 @@ namespace AshAndIron.Game
 
         void DrawCampaignBrief(HudLayout h, float now)
         {
-            var m = CampaignPageText.Missions[CampaignPick]; var d = FirstMatchMissions.Get(m.Id);
+            var m = campaign.Chapters[CampaignPick]; var d = FirstMatchMissions.Get(m.Id);
             if (d == null) { CampaignPage = CampaignPageKind.List; return; }
             bool resume = CampaignCanResume(CampaignPick);
             var lines = CampaignPageText.BriefLines(d);
@@ -812,7 +861,7 @@ namespace AshAndIron.Game
             int keepsakes = resume ? campaignSave.Keepsakes : FirstMatchCampaign.KeepsakesFor(campaignRecord, d.id);
             var items = new List<CampaignKeepsake>();
             if (keepsakes != 0)
-                foreach (var item in CampaignKeepsakes.All)
+                foreach (var item in campaign.Keepsakes)
                     if ((keepsakes & item.Bit) != 0) items.Add(item);
             var l = CampaignLayouts.Brief(h, lines.Count, goals.Count, resume, choices > FirstMatchKits.Slots ? choices : 0, note.Length > 0, items.Count); float u = 1f / CampaignLayouts.Css(h);
             CampaignPanel(h, l.Panel);
@@ -856,7 +905,7 @@ namespace AshAndIron.Game
             CampaignStyles(h); CampaignPictures();
             var d = FirstMatchMissions.Of(s); int i = CampaignIndex(s.mission.id);
             if (d == null || i < 0) { Show(); return; }
-            var m = CampaignPageText.Missions[i]; bool won = s.outcome == "Victory"; int next = CampaignAfter(s);
+            var m = campaign.Chapters[i]; bool won = s.outcome == "Victory"; int next = CampaignAfter(s);
             var explanation = FirstMatchMissions.DefeatExplanation(s);
             var lines = won ? new string[0][] : m.Lost;
             if (!won && explanation.Length > 0)
@@ -884,7 +933,7 @@ namespace AshAndIron.Game
             if (savePending) Centred(l.Primary, "Could not save your victory. Retrying.", cButton);
             else if (next >= 0) { if (Btn(l.Primary, "NEXT MISSION", cPrimary, true)) { NextMission(now); return; } }
             else if (!won) { if (Btn(l.Primary, "TRY AGAIN", cPrimary, true)) { TryMissionAgain(now); return; } }
-            else Centred(l.Primary, i + 1 < CampaignPageText.Missions.Length ? "The next mission is coming later." : "The campaign is won.", cButton);
+            else Centred(l.Primary, i + 1 < campaign.Chapters.Count ? "The next mission is coming later." : "The campaign is won.", cButton);
             if (won && !savePending && Btn(l.Again, "TRY AGAIN", cButton)) { TryMissionAgain(now); return; }
             if (Btn(l.Campaign, "CAMPAIGN", cButton)) ToCampaign(now);
         }

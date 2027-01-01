@@ -231,12 +231,13 @@ namespace AshAndIron.Game
         // A mission from its start, with the heroes the campaign record gives it.
         public bool StartMission(string id)
         {
-            var progress = FirstMatchCampaign.Load(new PlayerPrefsSetupStore());
+            string campaignId = CampaignSave.IdForMission(id);
+            var progress = FirstMatchCampaign.Load(new PlayerPrefsSetupStore(), campaignId);
             var next = InMission && state.mission.id == id
                 ? FirstMatchCampaign.Restart(progress, state)
                 : FirstMatchCampaign.Start(progress, id, picks: flow?.CampaignPicks(id), difficulty: flow?.CampaignDifficulty);
             if (next == null) return false;
-            CampaignSave.Clear(SavePath);
+            if (!CampaignSave.Clear(SavePath, campaignId)) return false;
             if (!ShowMission(next)) return false;
             Save(); return true;
         }

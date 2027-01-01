@@ -157,7 +157,7 @@ namespace AshAndIron.Game.Rules
             if (terrain == null) return null;
 
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
-            s.seats = FirstMatchRaces.SeatsFor(new MatchSetup { playerRace = d.race0, opponentRace = d.race1, difficulty = difficulty ?? d.difficulty, computerSeat1 = d.computer });
+            s.seats = FirstMatchRaces.SeatsFor(new MatchSetup { playerRace = FirstMatchCampaigns.PlayerRace(d), opponentRace = d.race1, difficulty = difficulty ?? d.difficulty, computerSeat1 = d.computer });
             bool tiers = d.hall0 > 0 || d.hall1 > 0;
             s.settings = FirstMatchSettings.Defaults(); s.settings.map = d.map; s.settings.progression = tiers;
             s.settings.starting = (int[])d.bank0.Clone();
@@ -367,8 +367,8 @@ namespace AshAndIron.Game.Rules
             int room = PopulationLimit(s, player) - s.used[player] + dismissible;
             if (needsHero)
             {
-                if (hall == null) return FirstMatchMissions.NoRequiredHero;
-                string hero = FirstMatchMissions.Hero(d).Kind;
+                string hero = FirstMatchMissions.Hero(d)?.Kind;
+                if (hall == null || hero == null) return FirstMatchMissions.NoRequiredHero;
                 // An existing army can make room by fighting. Dismissible workers can instead gather and build housing.
                 if (room <= 0 && army && (s.units.Exists(u => u.team != player && u.hp > 0) ||
                     s.buildings.Exists(b => b.team != player && b.hp > 0))) room = 1;

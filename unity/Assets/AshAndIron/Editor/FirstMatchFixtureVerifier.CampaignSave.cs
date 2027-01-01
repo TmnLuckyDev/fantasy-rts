@@ -141,7 +141,7 @@ public static partial class FirstMatchFixtureVerifier
 
         progress = FirstMatchCampaign.Load(store);
 #if UNITY_EDITOR
-        Equal(CampaignPageText.Subtitle, CampaignPageText.ListSubtitle(progress), "campaign: the finale is still unwon");
+        Equal(FirstMatchCampaigns.Human.Subtitle, CampaignPageText.ListSubtitle(progress), "campaign: the finale is still unwon");
 #else
         Equal(0, progress.Stars(Mission08.Def.id), "campaign: the finale is still unwon");
 #endif
