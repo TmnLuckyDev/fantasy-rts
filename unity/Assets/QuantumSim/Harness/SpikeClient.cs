@@ -22,9 +22,9 @@ namespace AshAndIron.QuantumSpike
         bool slice, layer; int slot = -1, botStep, layerStep;
         double statMax;
         // AI-226 scale run
-        int scale, lastPhase = -1, rbFrames, rbResim, rbMaxResim, frames; double rbMsSum, rbMsMax; int lastResim;
+        int scale, lastPhase = -1, rbFrames, rbResim, rbMaxResim, frames; double rbMsMax;
         readonly System.Collections.Generic.List<double> allV = new System.Collections.Generic.List<double>(), allP = new System.Collections.Generic.List<double>(), rbMs = new System.Collections.Generic.List<double>();
-        readonly long[] profSum = new long[8]; int maxUnits, stateBytes; double serializeMs; int rejSeen;
+        int maxUnits, stateBytes; double serializeMs; int rejSeen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()

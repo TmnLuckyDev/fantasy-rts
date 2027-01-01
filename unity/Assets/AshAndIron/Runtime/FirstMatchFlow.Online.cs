@@ -15,7 +15,7 @@ namespace AshAndIron.Game
         OnlineStep onlineStep;
         string joinCode = "", onlineNote = "";
         IRoomSession room;
-        GUIStyle codeStyle, codeFrame; int codeUnits = -1;
+        GUIStyle codeStyle; int codeUnits = -1;
 
         public static bool OnlineAvailable => MatchBackends.Has(OnlineBackend);
         public OnlineStep Step => onlineStep;

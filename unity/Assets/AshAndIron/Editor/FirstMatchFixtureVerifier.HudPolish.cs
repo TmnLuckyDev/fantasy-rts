@@ -147,7 +147,7 @@ public static partial class FirstMatchFixtureVerifier
         }
         finally { c.targetTexture = null; UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(stageCam); }
         var src = RuntimeSource();
-        True(Between(src, "bool LoadSave()", "static void PreserveFile(").Contains("CentreOnHome();") && Between(src, "void SyncWorld()", "void ClampCamera()").Contains("CentreOnHome();"), "hud_polish: a loaded save and a new map centre on the Hall too");
+        True(Between(src, "bool LoadSave()", "bool PreserveRecoveryFiles()").Contains("CentreOnHome();") && Between(src, "void SyncWorld()", "void ClampCamera()").Contains("CentreOnHome();"), "hud_polish: a loaded save and a new map centre on the Hall too");
     }
 
     static void Near(Vector3 expected, Vector3 actual, string label) => True(Vector3.Distance(expected, actual) < .01f, label + " " + expected + " " + actual);

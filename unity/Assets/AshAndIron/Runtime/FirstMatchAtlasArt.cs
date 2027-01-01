@@ -51,7 +51,7 @@ namespace AshAndIron.Game
         public static bool DevBuild => Application.isEditor || Debug.isDebugBuild;
         public static bool YSort => !(DevBuild && (Application.absoluteURL ?? "").Contains("ysort=0")); // atlas mode: units, buildings and props share one sorting order and sort by the foot pivot
         public const int BehindOrder = 8, ShadowOrder = 7; // under the units (10) and the selection ring (9)
-        const float StepSeconds = .05f, HeadingTau = .22f, HoldSeconds = .15f, ClearRatio = 1.25f, StartRamp = .1f, SettleSeconds = .1f, CycleCellsPerPace = 12f, GateSeconds = .25f, GateCells = .5f; // AI-311
+        const float HeadingTau = .22f, HoldSeconds = .15f, ClearRatio = 1.25f, StartRamp = .1f, SettleSeconds = .1f, CycleCellsPerPace = 12f, GateSeconds = .25f, GateCells = .5f; // AI-311
 
         [Serializable] class FrameData { public int x, y, w, h, ox, oy; public int[] shift, body_bbox; }
         [Serializable] class Facings { public FrameData[] S, E, N; }

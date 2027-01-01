@@ -38,7 +38,6 @@ namespace Quantum
         public static bool IsStructure(int role) => role >= Hq;
 
         public static bool Passable(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && SliceTables.MapRows[y][x] == '1';
-        static bool CanStep(int x, int y, int dx, int dy) => Passable(x + dx, y + dy) && (dx == 0 || dy == 0 || (Passable(x + dx, y) && Passable(x, y + dy)));
         static int Pace(SliceUnit* u) => SliceTables.Row(u->Team, u->Role).Pace;
         static int D2(int ax, int ay, int bx, int by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 
