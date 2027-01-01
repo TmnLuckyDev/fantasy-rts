@@ -10,7 +10,7 @@ namespace AshAndIron.Game.Rules
     {
         public string id, map;
         public int revision = 1;                 // raise it when place, triggers or goals change: an older save then restarts
-        public string race0 = MatchSetup.Human, race1 = MatchSetup.Orc, difficulty = MatchSetup.Normal;
+        public string race0 = MatchSetup.Human, race1 = MatchSetup.DefaultOpponent, difficulty = MatchSetup.Normal;
         public bool computer;                    // false: seat 1 only does what the triggers order
         public MissionEnemy enemyEasy, enemyNormal, enemyHard; // null uses the existing computer plan
         public int hall0, hall1;                 // both 0 = hall tiers off (everything open); else each seat's starting hall level 1..3
@@ -304,7 +304,7 @@ namespace AshAndIron.Game.Rules
 
         public static MissionDef Get(string id)
         {
-            var chapter = FirstMatchCampaigns.ForMission(id)?.Chapter(id);
+            var chapter = FirstMatchCampaigns.FindChapter(id, out _);
             if (chapter != null) return chapter.Definition;
             return Extra?.Invoke(id);
         }

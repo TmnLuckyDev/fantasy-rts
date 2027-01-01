@@ -7,9 +7,9 @@ Paths start at `unity/Assets/AshAndIron/`. Use the live campaign on `ai-004-firs
 | File | What belongs there |
 | --- | --- |
 | `Simulation/MissionNN.cs` | One `MissionDef` with stable mission and map IDs, revision, two seats (0 player, 1 enemy), races, banks (gold/wood/stone), placements, areas, gates, goals and ordered triggers. Keep definitions flat in `Simulation/` for the headless build. |
-| `Simulation/FirstMatchMission.cs` | Add the definition to `FirstMatchMissions.All` in campaign order. This file defines the DSL, goal states and saved mission data. `FirstMatchMission.Rules.cs` handles the player allowlists, skill kit and keepsakes. `FirstMatchSimulation.Mission.cs` runs placement, triggers, standing orders and recovery. Campaign launches use the offline simulation. |
-| `Maps/Resources/AshAndIronMaps/<id>.map.txt` | Generated terrain and its Unity `.meta`. Draw campaign-only maps in `unity/QuantumSim/Tools/CampaignMap/maps/c1-*.txt` and use the [CampaignMap workflow](../../unity/QuantumSim/Tools/CampaignMap/README.md) to generate and check the map. A `c1-` map loads by prefix, outside the skirmish picker. A mission can also reuse an existing map ID. |
-| `Runtime/FirstMatchFlow.Campaign.cs` | Match the page entry to the mission ID and registry order. `CampaignPageText` owns titles, tint and defeat copy. Opening text and goals come from the mission. `FirstMatchRuntime.Campaign.cs` and `FirstMatchRuntime.TalkScene.cs` present goals and talk. `FirstMatchRuntime.Props.cs` draws props. |
+| `Simulation/FirstMatchCampaigns.cs`, `FirstMatchMission.cs` | Register the definition as a chapter in its campaign's ordered list. `FirstMatchMission.cs` defines the DSL, goal states and saved mission data. `FirstMatchMission.Rules.cs` handles the player allowlists, skill kit and keepsakes. `FirstMatchSimulation.Mission.cs` runs placement, triggers, standing orders and recovery. Campaign launches use the offline simulation. |
+| `Maps/Resources/AshAndIronMaps/<id>.map.txt` | Generated terrain and its Unity `.meta`. Draw campaign-only maps in `unity/QuantumSim/Tools/CampaignMap/maps/` using the campaign's map prefix and use the [CampaignMap workflow](../../unity/QuantumSim/Tools/CampaignMap/README.md) to generate and check the map. A map with a registered campaign prefix loads outside the skirmish picker. A mission can also reuse an existing map ID. |
+| `Runtime/FirstMatchFlow.Campaign.cs` | The flow reads titles, tint and defeat copy from the campaign's chapters. Opening text and goals come from the mission. `FirstMatchRuntime.Campaign.cs` and `FirstMatchRuntime.TalkScene.cs` present goals and talk. `FirstMatchRuntime.Props.cs` draws props. |
 | `Runtime/CampaignStore.cs`, `MatchSaveStore*.cs`, `Simulation/MatchHash.cs` | Progress, prior choices, hero carryover and separate `.mission` saves. A win earns one star. Completing all optional goals earns another, and doing both within `targetTicks` earns the third (zero removes the time requirement). A mission with no optional goals has one star available. |
 | `Editor/FirstMatchFixtureVerifier.MissionNN.cs`, `FirstMatchFixtureVerifier.cs`, `unity/Tools/MissionLab/MissionLab.csproj` | Write a timed mission fixture, register it in `RunOpeningEconomy` and include it in MissionLab for headless use. APIs a Unity Editor fixture calls across assemblies must be public. |
 
@@ -18,6 +18,12 @@ Use `Put(0, "Footman", x, y, "watch")` and `Area("ford", x, y, width, height)` i
 `Hold` posts guards, `Patrol` shuttles between post and area centre, `Attack` advances, `Free` clears scripted orders, and `Land` unloads a Transport. With `computer = true`, check each enemy plan. Scripted guards stay out of AI waves. `.From(MatchSetup.Normal)` includes Normal and Hard. `Named` sets name, portrait and local HP bonus. Null allowlists open all entries, empty lists open none. Normal prerequisites still apply. Hero progress carries through authored floors and caps. The briefing accepts kit picks. Test without keepsakes.
 
 `heroMayReturn` enables full-price buyback of the campaign hero at any hall tier. Without it, a fallen hero loses before triggers run. For base missions, `heroNeededUntil` marks when a hero-dependent goal stops needing recovery and `recoveryUntil` marks when the scripted ending can finish without units.
+
+### Adding a campaign
+
+1. Add a `CampaignDef` to `FirstMatchCampaigns.Shipped` in `Simulation/FirstMatchCampaigns.cs`. Give it a stable lowercase ID using letters, digits and hyphens, a title, subtitle, player race and unique map prefix. Add its speaking names and hero kinds to `Heroes`. Chapter `skills` and `defaultKit` narrow or order that hero's existing skill pool.
+2. Add the campaign's `MissionDef` files and list their `CampaignChapter` entries in play order with titles, RGBA ground tints and any defeat lines. IDs are globally unique and stay stable across revisions. Seat 0 uses the campaign race. Seat 1 defaults to the opposing race or takes the mission's explicit `race1`. Reuse a registered map or add a map and its Unity meta using the campaign prefix.
+3. Declare any keepsakes and prior-choice rules using source and target chapters in that campaign. Use distinct keepsake bits within the campaign. Evaluate `EarlierChoice` at opening and use an `After` trigger for later effects. Each campaign gets its own progress and resumable slot automatically. The chooser appears once two campaigns have a loadable chapter.
 
 <div style="break-before: page; page-break-before: always;"></div>
 
@@ -30,7 +36,7 @@ Import `MissionScript` statically. `On` tests one condition and fires once. `Aft
 | `Time` | `Time(7 * Second)` waits seven simulation seconds from start or `After`. |
 | `Reach` | `Reach("ford", Hero)` needs one matching living actor in the area. A tag or kind can replace `Hero`, and the third argument sets the seat. |
 | `Stands` | `Stands("Farm", 2)` needs two completed player Farms. |
-| `HallLevel` | `HallLevel(2)` needs Town Hall level two or higher. |
+| `HallLevel` | `HallLevel(2)` needs the selected seat's headquarters at level two or higher. |
 | `Dead` | `Dead("camp")` needs every actor with the registered tag gone. An absent tag never passes. |
 | `Lost` | `Lost("villagers", 3)` needs at least three losses under that tag. |
 | `Hit` | `Hit("guard")` finds a tagged actor below full HP or gone. It is a state check. |

@@ -149,12 +149,26 @@ namespace AshAndIron.Game.Rules
         // The player's mission hero: the first hero placed for seat 0, else the first one a trigger brings; null without one.
         public static HeroDef Hero(MissionDef d)
         {
-            string kind = null;
-            foreach (var p in d.place) if (kind == null && p.team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHero(p.kind)) kind = p.kind;
+            var campaign = FirstMatchCampaigns.ForMission(d.id);
+            HeroDef Find(string kind)
+            {
+                if (!FirstMatchRaces.IsHero(kind)) return null;
+                var hero = Array.Find(FirstMatchKits.Table.Heroes, h => h.Kind == kind);
+                if (campaign == null) return hero;
+                if (hero?.Race != campaign.Race) return null;
+                foreach (var entry in campaign.Heroes)
+                    if (entry.Kind == kind) return hero;
+                return null;
+            }
+
+            foreach (var p in d.place)
+                if (p.team == FirstMatchRaces.PlayerTeam && Find(p.kind) is { } placed) return placed;
             foreach (var t in d.triggers)
                 foreach (var a in t.actions)
-                    if (kind == null && a.act == MissionDo.Spawn && a.team == FirstMatchRaces.PlayerTeam) kind = Array.Find(a.kinds, FirstMatchRaces.IsHero);
-            return kind == null ? null : Array.Find(FirstMatchKits.Table.Heroes, h => h.Kind == kind);
+                    if (a.act == MissionDo.Spawn && a.team == FirstMatchRaces.PlayerTeam)
+                        foreach (var kind in a.kinds)
+                            if (Find(kind) is { } spawned) return spawned;
+            return null;
         }
 
         // The kit skills (SkillDef ids, ascending) the mission allows its hero at the start; for the start page.

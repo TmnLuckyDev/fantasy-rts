@@ -12,13 +12,13 @@ namespace AshAndIron.Game
         static Color32 Tint(uint rgba) => new Color32((byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba);
 
         public static Color32 GroundTint(string missionId) =>
-            Tint(FirstMatchCampaigns.ForMission(missionId)?.Chapter(missionId)?.GroundTint ?? 0);
+            Tint(FirstMatchCampaigns.FindChapter(missionId, out _)?.GroundTint ?? 0);
 
         public static Color32 SceneTint(MatchState state)
         {
             if (!FirstMatchMissions.Is(state)) return default;
             string id = state.mission.id;
-            var chapter = FirstMatchCampaigns.ForMission(id)?.Chapter(id);
+            var chapter = FirstMatchCampaigns.FindChapter(id, out _);
             return chapter == null ? default : Tint(chapter.SceneTint?.Invoke(state) ?? chapter.GroundTint);
         }
 
@@ -276,7 +276,7 @@ namespace AshAndIron.Game
         }
 
         public int CampaignIndex(string id) => campaign.IndexOf(id);
-        public bool CampaignBuilt(int i) => i >= 0 && i < campaign.Chapters.Count && FirstMatchMaps.Get(campaign.Missions[i].map) != null;
+        public bool CampaignBuilt(int i) => i >= 0 && i < campaign.Chapters.Count;
         public bool CampaignOpen(int i) => CampaignBuilt(i) && FirstMatchCampaign.Unlocked(CampaignProgress, campaign.Chapters[i].Id);
 
         void RefreshPlayableCampaigns()
@@ -523,7 +523,7 @@ namespace AshAndIron.Game
         public bool CampaignArtWanted(out string map, out string race0, out string race1)
         {
             var d = CampaignPage == CampaignPageKind.Brief ? FirstMatchMissions.Get(campaign.Chapters[CampaignPick].Id) : null;
-            map = d?.map; race0 = d == null ? null : campaign.Race; race1 = d?.race1; return d != null;
+            map = d?.map; race0 = d == null ? null : campaign.Race; race1 = d == null ? null : FirstMatchCampaigns.OpponentRace(d); return d != null;
         }
 
         // ---- drawing ----

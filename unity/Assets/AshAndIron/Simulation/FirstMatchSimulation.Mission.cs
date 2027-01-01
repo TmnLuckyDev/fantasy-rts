@@ -157,7 +157,7 @@ namespace AshAndIron.Game.Rules
             if (terrain == null) return null;
 
             var s = new MatchState(); s.units.Clear(); s.buildings.Clear();
-            s.seats = FirstMatchRaces.SeatsFor(new MatchSetup { playerRace = FirstMatchCampaigns.PlayerRace(d), opponentRace = d.race1, difficulty = difficulty ?? d.difficulty, computerSeat1 = d.computer });
+            s.seats = FirstMatchRaces.SeatsFor(new MatchSetup { playerRace = FirstMatchCampaigns.PlayerRace(d), opponentRace = FirstMatchCampaigns.OpponentRace(d), difficulty = difficulty ?? d.difficulty, computerSeat1 = d.computer });
             bool tiers = d.hall0 > 0 || d.hall1 > 0;
             s.settings = FirstMatchSettings.Defaults(); s.settings.map = d.map; s.settings.progression = tiers;
             s.settings.starting = (int[])d.bank0.Clone();

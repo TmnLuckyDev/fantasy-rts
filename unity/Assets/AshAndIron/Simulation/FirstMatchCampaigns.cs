@@ -125,14 +125,35 @@ namespace AshAndIron.Game.Rules
             return null;
         }
 
-        public static CampaignDef ForMission(string missionId)
+        // det-ok: Fixed mission-id lookup. Simulation only reads by key.
+        static readonly Dictionary<string, (CampaignDef Campaign, CampaignChapter Chapter)> ChaptersById = IndexChapters();
+
+        static Dictionary<string, (CampaignDef, CampaignChapter)> IndexChapters()
         {
-            // This lookup is also used during simulation steps. Avoid the iterator allocation.
+            var index = new Dictionary<string, (CampaignDef, CampaignChapter)>(StringComparer.Ordinal);
             foreach (var campaign in Shipped)
-                if (campaign.IndexOf(missionId) >= 0) return campaign;
-            return FixtureCampaign?.IndexOf(missionId) >= 0 ? FixtureCampaign : null;
+                foreach (var chapter in campaign.Chapters)
+                    index.Add(chapter.Id, (campaign, chapter));
+            return index;
+        }
+
+        public static CampaignDef ForMission(string missionId) => FindChapter(missionId, out var campaign) == null ? null : campaign;
+
+        public static CampaignChapter FindChapter(string missionId, out CampaignDef campaign)
+        {
+            if (missionId != null && ChaptersById.TryGetValue(missionId, out var found))
+            {
+                campaign = found.Campaign;
+                return found.Chapter;
+            }
+            var fixture = FixtureCampaign;
+            var chapter = fixture?.Chapter(missionId);
+            campaign = chapter == null ? null : fixture;
+            return chapter;
         }
 
         public static string PlayerRace(MissionDef mission) => ForMission(mission.id)?.Race ?? mission.race0;
+        public static string OpponentRace(MissionDef mission) => mission.race1 == MatchSetup.DefaultOpponent
+            ? FirstMatchRaces.Opposite(PlayerRace(mission)) : mission.race1;
     }
 }
