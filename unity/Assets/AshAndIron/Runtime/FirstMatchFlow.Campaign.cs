@@ -476,8 +476,11 @@ namespace AshAndIron.Game
         public bool ToCampaign(float now)
         {
             if (!CampaignEndVisible || !Accept(now)) return false;
-            if (!AcknowledgeCampaignResult()) return false;
-            Show(); return true; // Show() lands on the campaign page after a mission
+            bool saved = AcknowledgeCampaignResult();
+            if (!saved) campaignAcknowledged = true; // Keep the result save available through Resume.
+            Show(); // Show() lands on the campaign page after a mission.
+            if (!saved) Toast("Could not save your victory. Resume to retry.");
+            return true;
         }
 
         bool AcknowledgeCampaignResult()
@@ -877,12 +880,12 @@ namespace AshAndIron.Game
             for (int k = 0; k < reasons.Length; k++) DrawStarLine(l.Reasons[k], k < CampaignEarned, reasons[k], u);
             if (keepsake != null) DrawKeepsake(l.Keepsake, keepsake, u, found: true);
             for (int k = 0; k < l.Lines.Length; k++) DrawSpeakerLine(l.Lines[k], lines[k][0], lines[k][1], u);
-            if (next >= 0) { if (Btn(l.Primary, "NEXT MISSION", cPrimary, true)) { NextMission(now); return; } }
+            bool savePending = ReferenceEquals(campaignPendingVictory, s);
+            if (savePending) Centred(l.Primary, "Could not save your victory. Retrying.", cButton);
+            else if (next >= 0) { if (Btn(l.Primary, "NEXT MISSION", cPrimary, true)) { NextMission(now); return; } }
             else if (!won) { if (Btn(l.Primary, "TRY AGAIN", cPrimary, true)) { TryMissionAgain(now); return; } }
-            else if (ReferenceEquals(campaignPendingVictory, s))
-                Centred(l.Primary, "Could not save your victory. Retrying.", cButton);
             else Centred(l.Primary, i + 1 < CampaignPageText.Missions.Length ? "The next mission is coming later." : "The campaign is won.", cButton);
-            if (won && Btn(l.Again, "TRY AGAIN", cButton)) { TryMissionAgain(now); return; }
+            if (won && !savePending && Btn(l.Again, "TRY AGAIN", cButton)) { TryMissionAgain(now); return; }
             if (Btn(l.Campaign, "CAMPAIGN", cButton)) ToCampaign(now);
         }
     }
