@@ -122,6 +122,7 @@ public static partial class FirstMatchFixtureVerifier
     public static void RunOpeningFixtures()
     {
         var keys = new StringBuilder();
+        VerifyManyCampaigns(keys);
         VerifyMission01(keys);
         VerifyMission02(keys);
         VerifyMission03(keys);

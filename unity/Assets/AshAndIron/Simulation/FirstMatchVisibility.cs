@@ -22,15 +22,19 @@ namespace AshAndIron.Game.Rules
             largest += CampaignKeepsakes.MaxSightBonus;
             var rows = new int[largest + 1][];
             for (int radius = 0; radius <= largest; radius++)
-            {
-                rows[radius] = new int[radius + 1];
-                for (int dy = 0, dx = radius; dy <= radius; dy++)
-                {
-                    while (dx * dx + dy * dy > radius * radius) dx--;
-                    rows[radius][dy] = dx;
-                }
-            }
+                rows[radius] = SightRow(radius);
             return rows;
+        }
+
+        static int[] SightRow(int radius)
+        {
+            var row = new int[radius + 1];
+            for (int dy = 0, dx = radius; dy <= radius; dy++)
+            {
+                while (dx * dx + dy * dy > radius * radius) dx--;
+                row[dy] = dx;
+            }
+            return row;
         }
 
         public static bool Concealed(MatchState s, MatchUnit unit)
@@ -155,7 +159,7 @@ namespace AshAndIron.Game.Rules
             if (entity == null || entity.team != team || entity.hp <= 0) return;
             int radius = Radius(entity) + CampaignKeepsakes.Sight(state, entity);
             int top = Math.Max(0, entity.y - radius), bottom = Math.Min(height - 1, entity.y + radius);
-            var rows = SightRows[radius];
+            var rows = radius < SightRows.Length ? SightRows[radius] : SightRow(radius);
             for (int y = top; y <= bottom; y++)
             {
                 int half = rows[Math.Abs(y - entity.y)];

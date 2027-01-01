@@ -3,14 +3,14 @@ using System.Collections.Generic;
 
 namespace AshAndIron.Game.Rules
 {
-    // AI-522: a campaign mission as data. Write one with the MissionScript helpers, add it to FirstMatchMissions.All.
+    // AI-522: a campaign mission as data. Write one with the MissionScript helpers, add it to its campaign.
     // Cells are map cells; lists that are null allow everything. Triggers are checked in list order, each fires once,
     // and nothing is checked after a Win or Lose: put lose triggers before win triggers. Seat 0 is the player.
     public sealed class MissionDef
     {
         public string id, map;
         public int revision = 1;                 // raise it when place, triggers or goals change: an older save then restarts
-        public string race0 = MatchSetup.Human, race1 = MatchSetup.Orc, difficulty = MatchSetup.Normal;
+        public string race0 = MatchSetup.Human, race1 = MatchSetup.DefaultOpponent, difficulty = MatchSetup.Normal;
         public bool computer;                    // false: seat 1 only does what the triggers order
         public MissionEnemy enemyEasy, enemyNormal, enemyHard; // null uses the existing computer plan
         public int hall0, hall1;                 // both 0 = hall tiers off (everything open); else each seat's starting hall level 1..3
@@ -249,21 +249,18 @@ namespace AshAndIron.Game.Rules
         public static string DefeatExplanation(MatchState s) => s.outcomeReason switch
         {
             NoArmy => "No troops or workers remain, and you cannot recruit replacements.",
-            NoRequiredHero => "The Warden has fallen and cannot be recruited again.",
+            NoRequiredHero => RequiredHeroName(s) + " has fallen and cannot be recruited again.",
             _ => ""
         };
-        // det-ok: Fixed campaign order, one line per mission. Read only.
-        public static readonly MissionDef[] All =
+        static string RequiredHeroName(MatchState state)
         {
-            Mission01.Def,
-            Mission02.Def,
-            Mission03.Def,
-            Mission04.Def,
-            Mission05.Def,
-            Mission06.Def,
-            Mission07.Def,
-            Mission08.Def,
-        };
+            var mission = Of(state);
+            var hero = mission == null ? null : Hero(mission);
+            return hero?.Kind == FirstMatchRaces.AldrenTheWarden ? "The Warden" : hero?.Kind ?? "The hero";
+        }
+
+        // det-ok: Human chapter order for existing fixtures and headless tools.
+        public static readonly MissionDef[] All = new List<MissionDef>(FirstMatchCampaigns.Human.Missions).ToArray();
         // det-ok: Editor fixtures install their test missions here before use; the game leaves it null. A fixed lookup by id.
         public static Func<string, MissionDef> Extra;
 
@@ -307,7 +304,8 @@ namespace AshAndIron.Game.Rules
 
         public static MissionDef Get(string id)
         {
-            foreach (var d in All) if (d.id == id) return d;
+            var chapter = FirstMatchCampaigns.FindChapter(id, out _);
+            if (chapter != null) return chapter.Definition;
             return Extra?.Invoke(id);
         }
 

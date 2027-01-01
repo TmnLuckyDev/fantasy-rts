@@ -18,7 +18,17 @@ namespace AshAndIron.Game
         internal const int Revision = 1;
         public const string MissionSuffix = ".mission";
         static bool MissionSlot(string path) => path != null && path.EndsWith(MissionSuffix, StringComparison.Ordinal);
-        static string Web(string path, string key) => MissionSlot(path) ? key.Replace(".FirstMatch.", ".Mission.") : key;
+        internal const string CampaignSlotMarker = ".campaign-";
+
+        static string Web(string path, string key)
+        {
+            if (!MissionSlot(path)) return key;
+            var file = Path.GetFileName(path);
+            int marker = file.LastIndexOf(CampaignSlotMarker, StringComparison.Ordinal);
+            var scope = marker < 0 ? ".Mission." : ".Mission." +
+                file.Substring(marker + CampaignSlotMarker.Length, file.Length - marker - CampaignSlotMarker.Length - MissionSuffix.Length) + ".";
+            return key.Replace(".FirstMatch.", scope);
+        }
 
         public static bool HasAny(string path)
         {

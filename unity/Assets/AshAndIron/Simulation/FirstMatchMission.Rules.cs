@@ -8,7 +8,7 @@ namespace AshAndIron.Game.Rules
         public readonly int Bit, Goal, Armour, Health, Damage, Sight;
         public readonly string MissionId, Name, Description, Effect, Icon;
 
-        internal CampaignKeepsake(int bit, string missionId, int goal, string name, string description, string effect,
+        public CampaignKeepsake(int bit, string missionId, int goal, string name, string description, string effect,
             string icon, int armour = 0, int health = 0, int damage = 0, int sight = 0)
         {
             Bit = bit; MissionId = missionId; Goal = goal; Name = name; Description = description;
@@ -20,28 +20,17 @@ namespace AshAndIron.Game.Rules
     {
         public static readonly bool Enabled = true; // AI-539: accepted 1 January 2027 (delegated by the user); every mission is winnable with none of them
 
-        // det-ok: Fixed keepsake with read-only fields.
-        static readonly CampaignKeepsake Buckler = new CampaignKeepsake(1, Mission01.Def.id, Mission01.ReeveChestGoal, "Reeve's Buckler",
-            "A dented shield from the reeve's chest.", "+1 armour", "shield", armour: 1);
-        // det-ok: Fixed keepsake with read-only fields.
-        static readonly CampaignKeepsake Cloak = new CampaignKeepsake(2, Mission02.Def.id, Mission02.WatchStoneGoal, "Marsh Cloak",
-            "A thick cloak for the wet road.", "+30 health", "heal", health: 30);
-        // det-ok: Fixed keepsake with read-only fields.
-        static readonly CampaignKeepsake Whetstone = new CampaignKeepsake(4, Mission04.Def.id, Mission04.StrandedWagonGoal, "Fenwick's Whetstone",
-            "A pocket stone from Oda's tool roll.", "+3 attack damage", "attack", damage: 3);
-        // det-ok: Fixed keepsake with read-only fields.
-        static readonly CampaignKeepsake Lamp = new CampaignKeepsake(8, Mission07.Def.id, Mission07.BeaconGoalIndex, "Beacon Lamp",
-            "A lamp kept burning at the crossing.", "+2 sight cells", "explore", sight: 2);
-        // det-ok: Read-only list of fixed keepsakes.
-        public static readonly IReadOnlyList<CampaignKeepsake> All = Array.AsReadOnly(new[] { Buckler, Cloak, Whetstone, Lamp });
+        public static IReadOnlyList<CampaignKeepsake> All => FirstMatchCampaigns.Human.Keepsakes;
 
         public static int Allowed(string missionId)
         {
             int earlier = 0;
-            foreach (var mission in FirstMatchMissions.All)
+            var campaign = FirstMatchCampaigns.ForMission(missionId);
+            if (campaign == null) return 0;
+            foreach (var mission in campaign.Missions)
             {
                 if (mission.id == missionId) return earlier;
-                foreach (var item in All)
+                foreach (var item in campaign.Keepsakes)
                     if (item.MissionId == mission.id) earlier |= item.Bit;
             }
             return 0;
@@ -53,30 +42,36 @@ namespace AshAndIron.Game.Rules
                 FirstMatchMissions.Is(state) && FirstMatchRaces.IsHero(kind) ? state.campaignKeepsakes : 0;
         }
 
-        internal static int Health(MatchState state, int team, string kind)
+        static int Bonus(MatchState state, int team, string kind, Func<CampaignKeepsake, int> value)
         {
             int mask = Active(state, team, kind);
-            return (mask & Cloak.Bit) != 0 ? Cloak.Health : 0;
+            if (mask == 0) return 0;
+            var campaign = FirstMatchCampaigns.ForMission(state.mission.id);
+            if (campaign == null) return 0;
+            int bonus = 0;
+            foreach (var item in campaign.Keepsakes)
+                if ((mask & item.Bit) != 0) bonus += value(item);
+            return bonus;
         }
 
-        internal static int Attack(MatchState state, int team, string kind)
-        {
-            int mask = Active(state, team, kind);
-            return (mask & Whetstone.Bit) != 0 ? Whetstone.Damage : 0;
-        }
+        internal static int Health(MatchState state, int team, string kind) => Bonus(state, team, kind, item => item.Health);
+        internal static int Attack(MatchState state, int team, string kind) => Bonus(state, team, kind, item => item.Damage);
+        internal static int Armour(MatchState state, MatchUnit target) => Bonus(state, target.team, target.kind, item => item.Armour);
+        internal static int Sight(MatchState state, MatchUnit unit) => Bonus(state, unit.team, unit.kind, item => item.Sight);
 
-        internal static int Armour(MatchState state, MatchUnit target)
+        internal static int MaxSightBonus
         {
-            int mask = Active(state, target.team, target.kind);
-            return (mask & Buckler.Bit) != 0 ? Buckler.Armour : 0;
-        }
-
-        internal static int MaxSightBonus => Lamp.Sight;
-
-        internal static int Sight(MatchState state, MatchUnit unit)
-        {
-            int mask = Active(state, unit.team, unit.kind);
-            return (mask & Lamp.Bit) != 0 ? Lamp.Sight : 0;
+            get
+            {
+                int largest = 0;
+                foreach (var campaign in FirstMatchCampaigns.All())
+                {
+                    int total = 0;
+                    foreach (var item in campaign.Keepsakes) total += item.Sight;
+                    largest = Math.Max(largest, total);
+                }
+                return largest;
+            }
         }
     }
 
@@ -117,7 +112,7 @@ namespace AshAndIron.Game.Rules
                 foreach (var a in d.triggers[i].actions)
                     if (a.act == MissionDo.Open && panel.Contains(a.text) && !Allows(s, list, a.text)) return a.text;
             }
-            var all = missions ?? All;
+            var all = missions ?? FirstMatchCampaigns.ForMission(d.id)?.Missions ?? Array.Empty<MissionDef>();
             bool later = false;
             foreach (var m in all)
             {
@@ -134,14 +129,14 @@ namespace AshAndIron.Game.Rules
         {
             if (!Is(s)) return "";
             var names = new List<string>();
-            for (int i = Math.Max(0, seen); i < s.mission.opened.Count; i++) names.Add(OpenedName(s.mission.opened[i]));
+            for (int i = Math.Max(0, seen); i < s.mission.opened.Count; i++) names.Add(OpenedName(s, s.mission.opened[i]));
             return names.Count == 0 ? "" : "New: " + string.Join(", ", names) + ".";
         }
 
-        static string OpenedName(string id)
+        static string OpenedName(MatchState s, string id)
         {
             if (id == WallUpgrades) return "wall and tower upgrades";
-            if (id.StartsWith("hall-", StringComparison.Ordinal)) return "Town Hall level " + id.Substring(5);
+            if (id.StartsWith("hall-", StringComparison.Ordinal)) return FirstMatchRaces.Trained(s, FirstMatchRaces.PlayerTeam, Role.Headquarters) + " level " + id.Substring(5);
             if (Array.IndexOf(FirstMatchProgression.LineIds, id) >= 0 || id == FirstMatchProgression.Fortress) return FirstMatchProgression.Short(id) + " research";
             var skill = SkillByKey(id);
             return skill != null ? skill.Name : id;
@@ -154,12 +149,26 @@ namespace AshAndIron.Game.Rules
         // The player's mission hero: the first hero placed for seat 0, else the first one a trigger brings; null without one.
         public static HeroDef Hero(MissionDef d)
         {
-            string kind = null;
-            foreach (var p in d.place) if (kind == null && p.team == FirstMatchRaces.PlayerTeam && FirstMatchRaces.IsHero(p.kind)) kind = p.kind;
+            var campaign = FirstMatchCampaigns.ForMission(d.id);
+            HeroDef Find(string kind)
+            {
+                if (!FirstMatchRaces.IsHero(kind)) return null;
+                var hero = Array.Find(FirstMatchKits.Table.Heroes, h => h.Kind == kind);
+                if (campaign == null) return hero;
+                if (hero?.Race != campaign.Race) return null;
+                foreach (var entry in campaign.Heroes)
+                    if (entry.Kind == kind) return hero;
+                return null;
+            }
+
+            foreach (var p in d.place)
+                if (p.team == FirstMatchRaces.PlayerTeam && Find(p.kind) is { } placed) return placed;
             foreach (var t in d.triggers)
                 foreach (var a in t.actions)
-                    if (kind == null && a.act == MissionDo.Spawn && a.team == FirstMatchRaces.PlayerTeam) kind = Array.Find(a.kinds, FirstMatchRaces.IsHero);
-            return kind == null ? null : Array.Find(FirstMatchKits.Table.Heroes, h => h.Kind == kind);
+                    if (a.act == MissionDo.Spawn && a.team == FirstMatchRaces.PlayerTeam)
+                        foreach (var kind in a.kinds)
+                            if (Find(kind) is { } spawned) return spawned;
+            return null;
         }
 
         // The kit skills (SkillDef ids, ascending) the mission allows its hero at the start; for the start page.
