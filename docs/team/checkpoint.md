@@ -22,6 +22,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2027-01-01 / Coordinator (Claude): Codex gets one card at 20:46 (AI-593)
+
+- **User decisions:** the Orc campaign story is approved; make it possible to build further on the campaigns later; PICK FOR ME keeps giving a new random hero in an online rematch.
+- **User:** Codex runs one round after its reset, finishes what it has under way and starts nothing new; afterwards the coordinator joins, tests and releases. Codex had nothing unfinished, so its only card is the one the user asked for in the same message: AI-593.
+- **Exact next action:** when `.tmp/coordinator/codex/at-reset.ps1` ends, review codex/ai-593-many-campaigns, merge into int/batch9 in `.tmp/ai-270`, softfix, `gate-full.sh b13`, mission 1 to victory, all eight missions opened, an old progress record loaded, then main and release.
+
 ### 2027-01-01 / Coordinator (Claude): Codex's round on main and released
 
 - **On main:** 35b90790, tested tree 42614a77: AI-569, 571, 572, 574 to 579. Room version b7-3, so both players need the new page.
