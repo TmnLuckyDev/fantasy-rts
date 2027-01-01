@@ -290,7 +290,8 @@ namespace AshAndIron.Game.Rules
                 var t = d.triggers[i];
                 if (m.fired[i] >= 0 || (t.after >= 0 && m.fired[t.after] < 0) ||
                     (t.requires >= 0 && m.fired[t.requires] < 0) ||
-                    MissionExcluded(m, t) || !MissionHolds(s, d, t, earlierChoices, actors)) continue;
+                    MissionExcluded(m, t) || !MissionHolds(s, d, t.when, t.after, earlierChoices, actors) ||
+                    (t.whileTrue != null && !MissionHolds(s, d, t.whileTrue, t.after, earlierChoices, actors))) continue;
                 m.fired[i] = s.tick;
                 for (int j = 0; j < t.actions.Length && s.outcome.Length == 0; j++)
                     redraw |= MissionAct(s, d, t.actions[j], i * FirstMatchMissions.ActionStride + j, actors);
@@ -441,15 +442,16 @@ namespace AshAndIron.Game.Rules
             (!FirstMatchRaces.IsHero(kind) || FirstMatchTroops.HeroTierReached(s, producer.team, kind)) &&
             room >= FirstMatchTroops.Pop(kind) && gold >= FirstMatchTroops.GoldCost(kind) && wood >= FirstMatchTroops.UnitWood(kind);
 
-        static bool MissionHolds(MatchState s, MissionDef d, MissionTrigger t, CampaignChoice earlierChoices, MissionActors actors)
+        static bool MissionHolds(MatchState s, MissionDef d, MissionCondition c, int after, CampaignChoice earlierChoices, MissionActors actors)
         {
-            var c = t.when;
             switch (c.when)
             {
                 case MissionWhen.Time:
-                    return s.tick >= c.count + (t.after >= 0 ? s.mission.fired[t.after] : 0);
+                    return s.tick >= c.count + (after >= 0 ? s.mission.fired[after] : 0);
                 case MissionWhen.Reach:
                     return actors.Reaches(c, d.Area(c.area));
+                case MissionWhen.AllReach:
+                    return FirstMatchMissions.UnitsOutside(s, d, c) == 0;
                 case MissionWhen.Stands:
                     return actors.Stands(c);
                 case MissionWhen.HallLevel:

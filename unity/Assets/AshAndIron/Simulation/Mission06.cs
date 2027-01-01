@@ -6,7 +6,9 @@ namespace AshAndIron.Game.Rules
     public static class Mission06
     {
         public const string Id = "c1-06";
-        const string Aldren = "aldren", Villagers = "villagers", Exit = "exit";
+        const string Aldren = "aldren", Villagers = "villagers", Tam = "tam", Exit = "exit";
+        // det-ok: Fixed condition shared by the goal count and all four endings.
+        static readonly MissionCondition TunnelParty = AllReach(Exit, Aldren, Villagers, Tam);
         const int HobFreed = 19;
         public const int OrcCagesGoal = 2;
         const int NormalWatch = 1, HardWatch = 2, TamLost = 3, HardLoss = 7, NormalLoss = 8, EasyLoss = 9,
@@ -71,7 +73,7 @@ namespace AshAndIron.Game.Rules
             },
             goals = new[]
             {
-                Goal("Free Aldren"), Goal("Lead Aldren and the villagers to the tunnel"),
+                Goal("Free Aldren"), Goal("Lead Aldren and the villagers to the tunnel").CountMissing(TunnelParty),
                 Optional("Open the orc cages"), Optional("Search the strongroom"),
             },
             triggers = new[]
@@ -129,6 +131,7 @@ namespace AshAndIron.Game.Rules
                     Chase("captain", 46, 11, "fork", Footman).Named("Captain Venn", 210),
                     Chase("captain", 47, 12, "fork", Archer),
                     Chase("captain", 46, 12, "fork", Pikeman).From(MatchSetup.Normal)),
+                // Keep the arrival milestones and dialogue indices for revision 2 saves.
                 After(AldrenFreed, Reach(Exit, Aldren)),
                 After(AldrenOut, Reach(Exit, Villagers)),
                 After(Escaped, Dead("captain")),
@@ -137,15 +140,15 @@ namespace AshAndIron.Game.Rules
                 After(ReadyAtTunnel, Reach(Exit, Hero), Done(1),
                     ClosingTalk(Tell("Aldren", "The mine's behind us. The work isn't.", Aldren),
                         Tell("Tam", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
-                    .Unless(CagesOpened, TamLost),
+                    .Unless(CagesOpened, TamLost).While(TunnelParty),
                 After(ReadyAtTunnel, Reach(Exit, Hero), Done(1),
                     ClosingTalk(Tell("Aldren", "The mine's behind us. The work isn't.", Aldren),
                         Tell("Nera", "The ore goes to sea tonight. Folk with it.", Exit)), Win())
-                    .Unless(CagesOpened),
+                    .Unless(CagesOpened).While(TunnelParty),
                 After(ReadyWithCages, Reach(Exit, Hero), Done(1),
-                    Farewell("Tam"), Win()).Unless(TamLost),
+                    Farewell("Tam"), Win()).Unless(TamLost).While(TunnelParty),
                 After(ReadyWithCages, Reach(Exit, Hero), Done(1),
-                    Farewell("Nera"), Win()),
+                    Farewell("Nera"), Win()).While(TunnelParty),
                 After(HobFreed, Reach("drain", "hob"), Say("Hob", "First a cell. Now a drain. Fine posting.")),
             }
         };

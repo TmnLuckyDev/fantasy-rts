@@ -47,7 +47,7 @@ namespace AshAndIron.Game.Rules
     }
 
     public enum MissionOrder { Hold, Patrol, Attack, Free, Land }
-    public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit, NoRecovery, CampaignChoice, HallLevel }
+    public enum MissionWhen { Time, Reach, Stands, Dead, Lost, Hit, NoRecovery, CampaignChoice, HallLevel, AllReach }
     public enum MissionDo { Spawn, Say, Reveal, Show, Done, Fail, Give, Open, Win, Lose, Talk, Prop, Release, SendAttack, Heal, LevelUp }
     public enum MissionPropState { Closed, Open, Lit }
     public enum MissionGoalState { Hidden, Active, Done, Failed }
@@ -84,6 +84,8 @@ namespace AshAndIron.Game.Rules
 
     public sealed class MissionGoal
     {
+        public MissionCondition missing;
+        public MissionGoal CountMissing(MissionCondition condition) { missing = condition; return this; }
         public string text;
         public bool optional;
         public int clock = -1; // a trigger with a Time condition: the goal shows its count down
@@ -93,6 +95,7 @@ namespace AshAndIron.Game.Rules
     {
         public MissionWhen when;
         public string who, area;  // who: a tag, a unit or building kind, or MissionScript.Hero
+        public string[] tags;     // AllReach: registered groups of units
         public int count, team;   // count: ticks (Time), buildings (Stands) or losses (Lost)
     }
 
@@ -121,7 +124,8 @@ namespace AshAndIron.Game.Rules
         public MissionTrigger AlsoAfter(int trigger) { requires = trigger; return this; }
         public int[] unless;      // AI-526: never once one of these triggers has fired (a line that is stale by then)
         public MissionTrigger Unless(params int[] triggers) { unless = triggers; return this; }
-        public MissionCondition when;
+        public MissionCondition when, whileTrue;
+        public MissionTrigger While(MissionCondition condition) { whileTrue = condition; return this; }
         public MissionAction[] actions;
     }
 
@@ -143,6 +147,7 @@ namespace AshAndIron.Game.Rules
 
         public static MissionCondition Time(int ticks) => new MissionCondition { when = MissionWhen.Time, count = ticks };
         public static MissionCondition Reach(string area, string who, int team = 0) => new MissionCondition { when = MissionWhen.Reach, area = area, who = who, team = team };
+        public static MissionCondition AllReach(string area, params string[] tags) => new MissionCondition { when = MissionWhen.AllReach, area = area, tags = tags };
         public static MissionCondition Stands(string kind, int count = 1, int team = 0) => new MissionCondition { when = MissionWhen.Stands, who = kind, count = count, team = team };
         public static MissionCondition Dead(string tag) => new MissionCondition { when = MissionWhen.Dead, who = tag };   // every one of them
         public static MissionCondition Lost(string tag, int count = 1) => new MissionCondition { when = MissionWhen.Lost, who = tag, count = count }; // at least `count` of them
@@ -354,9 +359,39 @@ namespace AshAndIron.Game.Rules
                     int from = t.after < 0 ? 0 : s.mission.fired[t.after] < 0 ? s.tick : s.mission.fired[t.after];
                     left = Math.Max(0, from + t.when.count - s.tick);
                 }
-                list.Add(new MissionGoalView(g.text, g.optional, state, left));
+                string text = g.text;
+                if (g.missing != null && state == MissionGoalState.Active)
+                {
+                    int missing = UnitsOutside(s, d, g.missing);
+                    if (missing >= 0) text += $" ({missing} missing)";
+                }
+                list.Add(new MissionGoalView(text, g.optional, state, left));
             }
             return list;
+        }
+
+        // Unregistered groups return -1. Dead units are ignored, and embarked units are not standing in the area.
+        internal static int UnitsOutside(MatchState s, MissionDef d, MissionCondition condition)
+        {
+            var area = d.Area(condition.area);
+            int missing = 0;
+            foreach (string tag in condition.tags)
+            {
+                bool registered = false;
+                foreach (var entry in s.mission.tagged)
+                {
+                    if (entry.tag != tag) continue;
+                    registered = true;
+                    var unit = FirstMatchSimulation.Find(s, entry.id);
+                    if (unit != null)
+                    {
+                        if (unit.hp > 0 && !area.Contains(unit.x, unit.y)) missing++;
+                    }
+                    else if (s.ferry?.cargo?.Exists(u => u.id == entry.id && u.hp > 0) == true) missing++;
+                }
+                if (!registered) return -1;
+            }
+            return missing;
         }
 
         // The first active main goal, else the first active optional one, else "".
@@ -408,6 +443,10 @@ namespace AshAndIron.Game.Rules
             return false;
         }
 
+        static bool ValidAllReach(MissionDef d, MissionCondition c) =>
+            c.when == MissionWhen.AllReach && d.Area(c.area) != null && c.tags != null && c.tags.Length > 0 &&
+            !Array.Exists(c.tags, tag => string.IsNullOrEmpty(tag) || !Tagged(d, tag));
+
         // "" or the first authoring mistake (cells on open ground are the map tool's job).
         public static string Check(MissionDef d)
         {
@@ -431,7 +470,10 @@ namespace AshAndIron.Game.Rules
             foreach (var a in d.areas)
                 if (a.prop != null && Array.IndexOf(Props, a.prop) < 0) return "unknown prop " + a.prop;
             foreach (var g in d.goals)
+            {
+                if (g.missing != null && !ValidAllReach(d, g.missing)) return "invalid goal count: " + g.text;
                 if (g.clock >= 0 && (g.clock >= d.triggers.Length || d.triggers[g.clock].when.when != MissionWhen.Time)) return "goal clock is not a Time trigger: " + g.text;
+            }
             foreach (var list in new[] { d.skills, d.defaultKit })
                 foreach (var key in list ?? new string[0])
                     if (!Array.Exists(FirstMatchKits.Table.Skills, k => k.Key == key)) return "unknown skill " + key;
@@ -443,6 +485,8 @@ namespace AshAndIron.Game.Rules
                 if (t.unless != null && Array.Exists(t.unless, u => u < 0 || u >= d.triggers.Length || u == i)) return at + "bad unless";
                 if (t.actions.Length >= ActionStride) return at + "too many actions";
                 if (t.when.when == MissionWhen.Reach && d.Area(t.when.area) == null) return at + "unknown area " + t.when.area;
+                if (t.when.when == MissionWhen.AllReach && !ValidAllReach(d, t.when)) return at + "invalid AllReach";
+                if (t.whileTrue?.when == MissionWhen.AllReach && !ValidAllReach(d, t.whileTrue)) return at + "invalid AllReach guard";
                 bool over = false;
                 foreach (var a in t.actions)
                 {
