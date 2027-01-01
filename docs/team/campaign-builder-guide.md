@@ -29,12 +29,13 @@ Use `Put(0, "Footman", x, y, "watch")` and `Area("ford", x, y, width, height)` i
 
 ## 2. Conditions, actions and text
 
-Import `MissionScript` statically. `On` tests one condition and fires once. `After(i, ...)` waits for trigger `i` and starts any `Time` clock there. `.AlsoAfter(j)` adds a prerequisite. `.Unless(k, l)` blocks if either fired. Later triggers see earlier effects that tick. Put loss and deadline ties before wins and closing actions before results. Raise `revision` for incompatible placements, goals or triggers so resume asks for a restart. Dialogue stores trigger and action indices with stride 64.
+Import `MissionScript` statically. `On` tests one condition and fires once. `After(i, ...)` waits for trigger `i` and starts any `Time` clock there. `.AlsoAfter(j)` adds a prerequisite. `.Unless(k, l)` blocks if either fired. `.While(condition)` checks a second condition on the firing tick. Use it for positions that must still hold when an action runs. Later triggers see earlier effects that tick. Put loss and deadline ties before wins and closing actions before results. Raise `revision` for incompatible placements, goals or triggers so resume asks for a restart. Dialogue stores trigger and action indices with stride 64.
 
 | Condition | Example and meaning |
 | --- | --- |
 | `Time` | `Time(7 * Second)` waits seven simulation seconds from start or `After`. |
 | `Reach` | `Reach("ford", Hero)` needs one matching living actor in the area. A tag or kind can replace `Hero`, and the third argument sets the seat. |
+| `AllReach` | `AllReach("ford", "refugees", "guide")` requires every living unit with those tags to be on the ground inside the area. Each tag must have been registered first. Dead units are ignored and embarked units count as missing. Use `Goal(text).CountMissing(condition)` to show the live count on the active goal after those tags register. |
 | `Stands` | `Stands("Farm", 2)` needs two completed player Farms. |
 | `HallLevel` | `HallLevel(2)` needs the selected seat's headquarters at level two or higher. |
 | `Dead` | `Dead("camp")` needs every actor with the registered tag gone. An absent tag never passes. |
@@ -69,7 +70,7 @@ Write short, original UTF-8 lines in character and action-led goals with approve
 | AI-542, Smoke at Ashford | Reach plus camp clear gates cart and toll rewards. Farm completion opens Barracks, and the first regular raid clear or 6:00 opens Pikeman training. Check scripted rush, idle loss and final talk before the result. |
 | AI-546, The Long Night | Check the wagon in both orders and before the cutoff. The hold closes at 10:00 and wins at 10:30. Preserve the hall's timed win even if the army is gone. Dawn tint is a runtime rule. |
 | AI-547, The Empty Camp | The hall fall opens the chest objective. Test loss of Aldren when he is still needed, the hall/chest same-tick path and a save during the arrest. Shared recovery now covers exhausted hero buyback. |
-| AI-548, Under the Hill | `Reach` is existential. The escape checks Aldren, one other tagged villager and Nera, with the tunnel watch and optional pursuit resolved. It can finish while other survivors are outside. Check casualty tiers, approach order and both cage routes. |
+| AI-548 / AI-589, Under the Hill | The victory trigger checks Nera and the entire surviving escort at the tunnel on the same tick, after the exit watch and any cage pursuit. Check casualty tiers, approach order, re-entry and a full-party group order. Revision 2 retains its trigger and action indices. |
 | AI-549, The Iron Ships | The fisher landing provides a ready Transport. Check water patrols, full cargo paths, Oll's landing and reload mid-crossing. The 15/12/10-minute deadline takes precedence if the last shed falls on the same tick. An earlier clear stops timeout during the ending. |
 | AI-550, Ring the Bells | Both hall losses on one tick favor defeat. A tower shot can finish the fort. The framed closing Talk leads victory by one tick, and the bell has a line cue. Test a destroyed bell tower, exhausted recovery and a reload during Talk. |
 
