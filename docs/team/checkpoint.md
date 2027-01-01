@@ -22,7 +22,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
-### 2027-01-01 / Coordinator (Claude): batch 8 tested, on main and ready for release
+### 2027-01-01 / Coordinator (Claude): batch 8 tested, on main and released
 
 - **Batch 8 is on main**, tested tree e6e2a1c6: all eight missions of the Human campaign are open, keepsakes, buy-back of a fallen hero at any hall level, Standard skills to choose, remembered walls, scenery and time of day, faster tests.
 - **Checks:** every fixture clean, 94 parity equal, movement and combat references rewritten (only the checksum moved, because the frame holds the remembered walls), build check 0 hits, online start and rematch, reload, 20 s cut, guest replaced, reload after rematch. Scripted players win all eight missions in a row on Easy, Normal and Hard. In the browser at 360x640: mission 1 from the menu to victory on Easy, mission 2 opens after it, the briefing and opening of all eight missions.
@@ -31,8 +31,8 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Opened in spite of AI-585:** missions 5, 6 and 8 were marked as failed there. In 5 and 8 a weak scripted player on Hard was still fighting after 25 minutes, which is slow play and not a dead end. Mission 6 can be won with one villager at the exit (AI-589).
 - **Not verified:** missions 2 to 8 played to the end on a screen, a real phone, frame rate in missions 5 and 8 on a phone.
 - **Codex** reached its weekly limit on 31 December at 17:20 (until 6 January 10:48). AI-569 is half done and uncommitted in worktree `codex-ai-428`.
-- **Release:** `.tmp/deploy-ready` holds batch 8 (batch 7 kept in `.tmp/deploy-ready-batch7`). `deploy-jan1.ps1` releases it as soon as Render opens, until 23:30 on 1 January.
-- **Exact next action:** when the release is live, run `livecheck.mjs` once against the site, open one page, and tell the user.
+- **Released** 1 January at 02:06: batch 8 (e6e2a1c6) is live on ash-and-iron-unity, every file equal to the tested build, mission 1 opened on the site. Batch 7 was never released by itself. The first try stopped in the build check because the release folder lacked `SessionConfig.asset`; nothing was changed by it.
+- **Exact next action:** wait for the user's playtest. Codex can start again on 6 January 10:48, only when the user says so.
 
 ### 2026-12-30 / Coordinator (Claude): on 1 January test what Codex made, then release
 
