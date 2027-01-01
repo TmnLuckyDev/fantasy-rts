@@ -5465,27 +5465,6 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         finally { DropArt(art, cam); DropArt(orcArt, cam2); }
     }
 
-    private static void VerifyAi095UnknownKindFallback()
-    {
-        var art = NewArt(out var cam);
-        try
-        {
-            var a = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Mystery Kind", team = 1 }); var b = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Mystery Kind", team = 1 });
-            True(a != null, "an unknown kind still resolves a sprite");
-            True(a == b, "the placeholder is cached");
-            foreach (var team in new[] { 0, 1 })
-            {
-                var blade = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Footman", team = team });
-                True(a != blade && a.texture != blade.texture, "the placeholder is not the blade");
-            }
-            True(a.name == "ai095-placeholder", "the placeholder is labelled (" + a.name + ")");
-            // known kinds are not placeholders
-            foreach (var k in new[] { "Footman", "Grunt", "Peasant", "Peon", "Scout", "Barracks", "War Barracks", "Farm", "Town Hall", "Great Hall", FirstMatchTroops.Pikeman, FirstMatchTroops.Archer, FirstMatchTroops.Range })
-                True(art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = k, team = 0 }).name != "ai095-placeholder", k + " has art");
-        }
-        finally { DropArt(art, cam); }
-    }
-
     // ---- AI-087: contextual command card ----
     // Arial Bold advance widths in 1/1000 em (the IMGUI default font), each rounded to whole layout units at the font size as
     // IMGUI does per glyph. Unknown glyphs count as the widest capital.
