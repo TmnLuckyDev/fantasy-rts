@@ -1,17 +1,17 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-589**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-590**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 41 | 24 | 17 | 0 |
-| Later | 10 | 1 | 5 | 4 |
+| Next | 14 | 9 | 5 | 0 |
+| Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 8 | 2 | 5 | 1 |
-| **Total open** | **65** | 29 | 30 | 6 |
+| **Total open** | **36** | 13 | 17 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -25,130 +25,16 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Next
 
-### AI-588 Keepsakes built, switched off (M)
+### AI-589 Mission 6 asks for all villagers (S)
 
-- Player: finds in the campaign that last
-- Left: Queued for Codex, lane B; the coordinator judges the proposal (user 2026-12-30).
-- Depends on: None
-
-### AI-587 All skills of the standard kits can be chosen (S)
-
-- Player: every hero has a real choice on the HERO SKILLS page
-- Left: Queued for Codex, lane B. Decided by the user 2026-12-30.
-- Depends on: None
-
-### AI-586 A fallen hero can always be bought back (S)
-
-- Player: a fallen hero comes back at the level he had, at any hall level
-- Left: Queued for Codex, lane B. Decided by the user 2026-12-30.
-- Depends on: None
-
-### AI-585 The whole campaign, approved or not (M)
-
-- Player: a campaign ready to play on 1 January
-- Left: Queued for Codex, lane A; the campaign goes first (user 2026-12-30).
-- Depends on: AI-546, AI-548
-
-### AI-584 Finishing touches on missions 7 and 8 (M)
-
-- Player: the story ends with a bang
-- Left: Queued for Codex, lane B; the campaign goes first (user 2026-12-30).
-- Depends on: AI-546, AI-548
-
-### AI-583 Finishing touches on missions 4 to 6 (M)
-
-- Player: the middle of the story carries on
-- Left: Queued for Codex, lane A; the campaign goes first (user 2026-12-30).
-- Depends on: AI-546, AI-548
-
-### AI-582 Finishing touches on missions 1 to 3 (M)
-
-- Player: the first missions feel made with care
-- Left: Queued for Codex, lane A; the campaign goes first (user 2026-12-30).
-- Depends on: AI-546, AI-548
-
-### AI-581 Scenery on every campaign map (M)
-
-- Player: places that look lived in
-- Left: Queued for Codex, lane B; the campaign goes first (user 2026-12-30).
-- Depends on: AI-546, AI-548
-
-### AI-558 Mission 7 with real ships (S)
-
-- Player: mission 7 has the ships the story tells about
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-559 Mission 8 ending and no stall (S)
-
-- Player: the last mission ends properly
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-560 No mission can stall (M)
-
-- Player: a mission is always won or lost, never stuck
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-561 Every page at every size (S)
-
-- Player: no page hangs or overlaps on any phone
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-562 The whole campaign in a row (S)
-
-- Player: hero, skills and stars follow through all missions
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-563 Saving at any moment of a mission (M)
-
-- Player: a closed page never costs progress
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-564 Missions 1 to 3 have more to do (M)
-
-- Player: the first missions last as long as planned
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-565 All campaign texts read once more (S)
-
-- Player: clear, short and spelled right
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-566 What a mission costs per tick (S)
-
-- Player: the campaign runs smoothly on old phones
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-567 A thousand random matches (M)
-
-- Player: rare faults are found before a player does
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-568 A thousand random missions (M)
-
-- Player: rare campaign faults are found first
-- Left: Queued for Codex, lane A.
-- Depends on: AI-553
+- Player: The mission is won only when the living villagers are out, as the goal says.
+- Left: Under the Hill can be won with one villager at the exit while others wait at the rock face (found by AI-551 and AI-585). Count the living ones without making a stall possible.
+- Depends on: none
 
 ### AI-569 Rooms stand up to broken input (M)
 
 - Player: a friend with an old page or a bad link breaks nothing
 - Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-570 The same tests in less time (M)
-
-- Player: new versions reach the player sooner
-- Left: Queued for Codex, lane A.
 - Depends on: AI-553
 
 ### AI-571 Code nobody calls (S)
@@ -161,12 +47,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 - Player: fairer races
 - Left: Queued for Codex, lane A.
-- Depends on: AI-553
-
-### AI-573 Keepsakes: a proposal with numbers (S)
-
-- Player: finds in the campaign that last
-- Left: Queued for Codex, lane B.
 - Depends on: AI-553
 
 ### AI-574 A short guide for building missions (S)
@@ -211,48 +91,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Queued for Codex, lane A.
 - Depends on: AI-553
 
-### AI-555 A remembered wall blocks until it is seen gone (S)
-
-- Player: units plan around walls they remember
-- Left: Queued for Codex, lane B. If World.qtn changes the coordinator regenerates the code.
-- Depends on: AI-553
-
-### AI-556 Independent review of batch 7 (S)
-
-- Player: fewer faults in the next version
-- Left: Queued for Codex, lane B.
-- Depends on: AI-553
-
-### AI-557 Repair what the campaign reviews found (S)
-
-- Player: fewer faults in the campaign
-- Left: Queued for Codex, lane B.
-- Depends on: AI-556, AI-551
-
-### AI-546 Campaign mission 4: The Long Night (S)
-
-- Player: mission 4 can be played
-- Left: Queued for Codex, lane A.
-- Depends on: AI-526
-
-### AI-548 Campaign mission 6: Under the Hill (S)
-
-- Player: mission 6 can be played
-- Left: Queued for Codex, lane A.
-- Depends on: AI-526
-
-### AI-551 Review of the campaign rules and missions (S)
-
-- Player: missions that cannot get stuck
-- Left: Queued for Codex, lane A.
-- Depends on: AI-546, AI-548
-
-### AI-552 Difficulty curve over the whole campaign (S)
-
-- Player: each mission is a little harder than the one before
-- Left: Queued for Codex, lane B.
-- Depends on: AI-545 to AI-550
-
 ### AI-516 The next version checked where nobody has looked (S)
 
 - Player: A learned hero skill is still there when you come back after a cut.
@@ -278,18 +116,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Player: Oda, Tam, Corven, Gorak and the soldiers have faces.
 - Left: Original art after the brief in ai-520a-human-campaign.md; until then unit pictures stand in.
 - Depends on: AI-537
-
-### AI-539 Keepsakes for the campaign hero (M)
-
-- Player: What you find off the road gives your hero a lasting bonus.
-- Left: Four permanent bonuses from the optional finds in missions 1, 2, 4 and 7 (AI-534, addition 4). Numbers shown to the user before they go live.
-- Depends on: AI-526
-
-### AI-540 Time of day on campaign maps (S)
-
-- Player: Dawn, mist, night and evening set the mood of each mission.
-- Left: Soft ground tint per mission, units and rings not tinted (AI-534, addition 5).
-- Depends on: AI-526
 
 ### AI-530 Missions 2 to 8 (L)
 

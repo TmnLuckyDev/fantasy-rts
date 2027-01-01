@@ -4,6 +4,36 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-539 Keepsakes for the campaign hero: DONE in batch 8 (accepted for the user 1 January 2027, built as AI-588)
+- **AI-567 A thousand random matches: the test program is in batch 8; its rule change (workers stopped by their own walls) was taken out because of the user's decision of 24 December
+- **AI-588 Keepsakes, switched on: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-587 Standard skills to choose: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-586 Hero buy-back at any hall level: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-585 Campaign acceptance list: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-584 Finishing touches 7 and 8: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-583 Finishing touches 4 to 6: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-582 Finishing touches 1 to 3: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-581 Scenery on campaign maps: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-573 Keepsake proposal: accepted: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-570 Same tests in less time: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-568 A thousand random missions: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-566 Mission cost per tick: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-565 Campaign texts read: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-564 Missions 1 to 3 have more to do: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-563 Saving at any moment: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-562 The campaign in a row: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-561 Every page at every size: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-560 No mission can stall: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-559 Mission 8 ending: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-558 Mission 7 with real ships: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-557 Repairs from the reviews: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-556 Review of batch 7: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-555 Remembered walls: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-552 Difficulty curve: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-551 Campaign review: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-548 Mission 6 Under the Hill: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-546 Mission 4 The Long Night: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
+- **AI-540 Time of day on campaign maps: DONE in batch 8 (on main 1 January 2027, tested tree e6e2a1c6)
 - **AI-508 More skills to choose from:** APPROVED by the user 2026-12-30; built as AI-587.
 - **AI-142 Edge scrolling on PC:** DONE. On main with batch 7; not tried by hand.
 - **AI-515 Choose your hero in the room:** DONE. On main with batch 7; room version b7-1.
