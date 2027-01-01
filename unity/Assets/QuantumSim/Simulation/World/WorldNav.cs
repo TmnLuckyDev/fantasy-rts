@@ -60,7 +60,6 @@ namespace Quantum
 
         public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < W && y < H;
         public bool Passable(int x, int y) => InBounds(x, y) && open[y * W + x];
-        bool CanStep(int x, int y, int dx, int dy) => Passable(x + dx, y + dy) && (dx == 0 || dy == 0 || (Passable(x + dx, y) && Passable(x, y + dy)));
 
         public void Base(int team, out int x, out int y) { var p = team == 0 ? Map.Seat0 : Map.Seat1; x = p.X; y = p.Y; }
 
