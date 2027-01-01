@@ -132,7 +132,11 @@ namespace AshAndIron.Game
             if (!CanUseGroups) return GroupSelectResult.None;
             var members = GroupMembers(number);
             if (members == null || members.Count == 0) return GroupSelectResult.None;
-            if (Group(number).IsSelected) return GroupSelectResult.Centre;
+            if (Group(number).IsSelected)
+            {
+                FinishSelectGesture(1);
+                return GroupSelectResult.Centre;
+            }
 
             var view = MatchView;
             groupSelection.Clear();

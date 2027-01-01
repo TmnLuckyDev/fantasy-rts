@@ -50,7 +50,7 @@ namespace AshAndIron.Game
         int placementWorker, placedCount, placementSession, workerQueuePage;
         bool workerQueueOpen;
         Action pendingPlacementUpdate;
-        string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen,menuHeld;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
+        string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuVisible,menuHeld;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
         // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. `sheetSite` is the Blacksmith the research sheet is for.
         SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;bool hallUpgradePending;
         const float NoticeSeconds = 3f;
@@ -94,11 +94,11 @@ namespace AshAndIron.Game
             BuildWorld();FirstMatchStartCost.Mark("boot_world");StartSound(); // AI-054
             FirstMatchComfort.Load(); // AI-473
             if(density)StartDensityFixture();
-            else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave()){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;notice=saveRecoveryRequired||state.outcome.Length>0?FirstMatchHud.LoadedNotice(state.outcome):"Match resumed.";}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}},()=>state,StartPractice); // AI-092 hook 2
+            else if(FirstMatchFlow.Enabled)flow=new FirstMatchFlow(new PlayerPrefsSetupStore(),new FileSaveProbe(SavePath),NewMatch,()=>{if(LoadSave(fromLobby: true)){flow.DismissPracticeOffer();paused=saveRecoveryRequired;accumulator=0;}else{NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Choose MAIN MENU to start a new match.";}},()=>state,StartPractice); // AI-092 hook 2
             if(flow!=null){flow.AttachCampaign(SavePath,CampaignAdopt);campaignPage=()=>flow.Show();} // AI-524
             else if (MatchSaveStore.HasAny(SavePath))
             {
-                if(LoadSave()){paused=true;notice=FirstMatchHud.LoadedNotice(state.outcome);}
+                if(LoadSave()){paused=true;}
                 else {NewStateWithoutSaving();paused=true;saveRecoveryRequired=true;notice="Saved match unavailable or invalid. Tap NEW to preserve any saved data and restart.";}
             }
             else NewMatch();
@@ -843,6 +843,7 @@ namespace AshAndIron.Game
             Debug.Log("AI070_SELECT mode=idle idle="+idle.Length+" pick="+id+" tick="+state.tick);
             if(id<0){Reject(FirstMatchSelection.NoIdleNotice,0,0,false);toast.Show(FirstMatchSelection.NoIdleNotice,Time.unscaledTime);return;}
             var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
+            FinishSelectGesture(1);
             gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);
             presentation?.ShowMarker(w.x,w.y,MarkerKind.Select);
             FinishSelectGesture(1);
@@ -1210,7 +1211,7 @@ namespace AshAndIron.Game
         // AI-223 debug flag: PlayerPrefs "ai.recordSession"=1 records a new match through MatchRecorder and writes session-replay.txt next to the save on every save.
         static bool RecordSession=>PlayerPrefs.GetInt("ai.recordSession",0)==1;
         void WriteSession(){if(queue.Recorder==null||state==null)return;try{File.WriteAllText(Path.Combine(Application.persistentDataPath,"session-replay.txt"),queue.Recorder.ToText(state.tick));}catch(Exception){}}
-        bool LoadSave()
+        bool LoadSave(bool fromLobby = false)
         {
             StopSession();
             if(!MatchSaveStore.TryLoad(SavePath,out state,out var result))return false;
@@ -1219,8 +1220,10 @@ namespace AshAndIron.Game
             ResetMatchFeedback();ResetPresentationViews();selectedGroup.Clear();selected=-1;lastIdle=0;placing.Cancel();siteSel=-1;armed="";buildOpen=false;enemySel=-1;selWhy="replaced";
             FirstMatchTerrain.EnsureFog(state);
             FirstMatchTerrain.RecomputeFog(state);
-            if(result==MatchSaveLoadResult.PreviousReadOnly){saveRecoveryRequired=true;notice="Previous save loaded read-only; invalid files were retained.";}
-            else if(result==MatchSaveLoadResult.PreviousRestored)notice="Restored previous save. Invalid current copy retained.";
+            saveRecoveryRequired = result == MatchSaveLoadResult.PreviousReadOnly;
+            if (saveRecoveryRequired) notice = "Previous save loaded read-only. Invalid files were retained.";
+            else if (result == MatchSaveLoadResult.PreviousRestored) notice = "Restored previous save. Invalid current copy retained.";
+            else notice = fromLobby && state.outcome.Length == 0 ? "Match resumed." : FirstMatchHud.LoadedNotice(state.outcome);
             CentreOnHome(); // AI-392
             return true;
         }
@@ -1725,6 +1728,16 @@ namespace AshAndIron.Game
         }
 
         // AI-092 hook: NEW from the card or the MENU sheet. Starts a new match today; the setup screen replaces this call.
+        bool menuOpen
+        {
+            get => menuVisible;
+            set
+            {
+                if (menuVisible && !value) restartUntil = -1f;
+                menuVisible = value;
+            }
+        }
+
         void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}
 
         void EscapeKey()
@@ -2389,7 +2402,9 @@ namespace AshAndIron.Game
         {
             if(menuOpen&&now<newUntil)return NewMatchPrompt;
             if(now<noticeUntil)return notice;
-            if(saveRecoveryRequired)return "Saved match needs recovery. Tap NEW to preserve the saved data and restart.";
+            if(saveRecoveryRequired)return flow != null
+                ? "Saved match needs recovery. Choose MAIN MENU to start a new match."
+                : "Saved match needs recovery. Tap NEW to preserve the saved data and restart.";
             if(state!=null&&state.outcome.Length>0)return FirstMatchHud.LoadedNotice(state.outcome);
             if(menuHeld)return MenuPausedNotice;
             if(paused)return FirstMatchCommandCard.PausedHint;

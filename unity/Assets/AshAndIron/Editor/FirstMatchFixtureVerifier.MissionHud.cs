@@ -31,15 +31,21 @@ public static partial class FirstMatchFixtureVerifier
 
             var talk = new FirstMatchCampaignHud.Talk(); talk.Follow(party);
             if (!talk.Up || talk.At != 0 || talk.Waiting != 1) throw new Exception("MissionHud: two opening lines must queue");
-            var first = talk.Line.Text; talk.Next(2);
-            if (talk.At != 0 || talk.Page != 1) throw new Exception("MissionHud: a long line takes a second tap");
-            talk.Next(2);
+            var first = talk.Line.Text;
+            var narrow = FirstMatchCampaignHud.Pages(first, t => t.Length <= 12);
+            talk.Next(narrow[0]);
+            if (talk.At != 0 || talk.Offset <= 0) throw new Exception("MissionHud: a long line takes a second tap");
+            var midLine = new FirstMatchCampaignHud.Talk();
+            midLine.Follow(MatchSaveStore.Parse(MatchSaveStore.Text(party)));
+            var unread = FirstMatchCampaignHud.UnreadText(midLine.Line.Text, midLine.Offset);
+            Equal(string.Join(" ", narrow.GetRange(1, narrow.Count - 1)), unread, "MissionHud: reflow starts at the same unread words");
+            talk.Next(unread);
             if (!talk.Up || talk.Line.Text == first) throw new Exception("MissionHud: the second line");
             var savedParty = MatchSaveStore.Parse(MatchSaveStore.Text(party));
             var resumedTalk = new FirstMatchCampaignHud.Talk(); resumedTalk.Follow(savedParty);
             if (!resumedTalk.Up || resumedTalk.At != 1 || resumedTalk.Line.Text != talk.Line.Text)
                 throw new Exception("MissionHud: resume preserves unread dialogue");
-            talk.Next(1);
+            talk.Next(talk.Line.Text);
             if (talk.Up) throw new Exception("MissionHud: the queue must empty");
             var pages = FirstMatchCampaignHud.Pages("one two three four five", t => t.Length <= 9);
             if (pages.Count != 3 || string.Join(" ", pages) != "one two three four five") throw new Exception("MissionHud: pages lose words");

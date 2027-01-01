@@ -102,18 +102,27 @@ namespace AshAndIron.Game
             return pages;
         }
 
+        public static string UnreadText(string text, int offset) => offset > 0 && offset < text.Length ? text.Substring(offset) : text;
+
+        public static int AfterPage(string text, int offset, string page)
+        {
+            int next = (offset > 0 && offset < text.Length ? offset : 0) + page.Length;
+            while (next < text.Length && text[next] == ' ') next++;
+            return next;
+        }
+
         // Which dialogue line and page is on screen. The match's list only grows; this keeps its own place in it, so lines that come
         // together wait their turn. Saves keep the first unread line.
         public sealed class Talk
         {
             MatchState match;
             public int At { get; private set; }
-            public int Page { get; private set; }
+            public int Offset => match.mission.dialogueOffset;
 
             public void Follow(MatchState s)
             {
                 if (ReferenceEquals(match, s)) return;
-                match = s; Page = s.mission.dialoguePage;
+                match = s;
                 At = Math.Max(0, Math.Min(s.mission.dialogueRead, FirstMatchMissions.LineCount(s)));
             }
             // AI-537: talk scenes are not for this box.
@@ -136,15 +145,16 @@ namespace AshAndIron.Game
                     return n;
                 }
             }
-            public void Next(int pages)
+            public void Next(string page)
             {
-                if (Page >= pages - 1) AdvanceLine();
-                else match.mission.dialoguePage = ++Page;
+                int next = AfterPage(Line.Text, Offset, page);
+                if (next >= Line.Text.Length) AdvanceLine();
+                else match.mission.dialogueOffset = next;
             }
 
             void AdvanceLine()
             {
-                Page = match.mission.dialoguePage = 0;
+                match.mission.dialoguePage = match.mission.dialogueOffset = 0;
                 match.mission.dialogueRead = ++At;
             }
         }
@@ -253,7 +263,8 @@ namespace AshAndIron.Game
         readonly FirstMatchCampaignHud.Talk talk = new FirstMatchCampaignHud.Talk();
         readonly FirstMatchCampaignHud.Watch watch = new FirstMatchCampaignHud.Watch();
         MatchState missionSeen;
-        List<string> talkPages; int talkPagesAt = -1; float talkPagesWidth; float talkShown; int talkPageSeen = -1;
+        List<string> talkPages; int talkPagesAt = -1, talkPagesOffset, talkPagesFont;
+        float talkPagesWidth, talkPagesHeight, talkShown;
         float newsAge; bool goalsOpen;
         Rect goalRect, talkRect; // layout units; zero while not on screen
         Rect talkGone; float talkGoneUntil; // screen pixels
@@ -276,15 +287,15 @@ namespace AshAndIron.Game
             if (MessageKind(Hud()) == GameplayMessage.News && (newsAge += Time.unscaledDeltaTime) >= NewsSeconds) { watch.News.Dequeue(); newsAge = 0; }
             // A line left alone goes on by itself, after longer than it takes to read.
             if (talkRect.width <= 0 || talkPages == null || MessageKind(Hud()) != GameplayMessage.Talk) return;
-            if (talkPageSeen != talk.At * 64 + talk.Page) { talkPageSeen = talk.At * 64 + talk.Page; talkShown = 0; }
+            if (talkPagesAt != talk.At || talkPagesOffset != talk.Offset || talkPages.Count == 0) return;
             talkShown += Time.unscaledDeltaTime;
-            if (talkShown > 4f + .07f * talkPages[Mathf.Min(talk.Page, talkPages.Count - 1)].Length) NextTalk();
+            if (talkShown > 4f + .07f * talkPages[0].Length) NextTalk();
         }
 
         // When the last line goes, its place stays dead for half a second: a tap meant for the box gives no order.
         void NextTalk()
         {
-            talk.Next(talkPages.Count); talkShown = 0; Save();
+            talk.Next(talkPages[0]); talkShown = 0; Save();
             if (talk.Up) return;
             talkGone = Hud().ToPixels(talkRect); talkGoneUntil = Time.unscaledTime + VanishedSeconds; talkRect = Rect.zero;
         }
@@ -293,10 +304,11 @@ namespace AshAndIron.Game
         bool MissionHit(Vector2 pixel)
         {
             if (!MissionHudUp) return false;
-            if (goalsOpen) return true; // the next tap anywhere only closes the list
-            if (Time.unscaledTime < talkGoneUntil && talkGone.Contains(pixel)) return true;
             var h = Hud();
-            return goalRect.width > 0 && h.ToPixels(goalRect).Contains(pixel) || talkRect.width > 0 && h.ToPixels(talkRect).Contains(pixel);
+            if (goalsOpen && !MessageUp(h)) return true; // the next tap anywhere only closes the visible list
+            if (Time.unscaledTime < talkGoneUntil && talkGone.Contains(pixel)) return true;
+            return (goalRect.width > 0 && !MessageUp(h) && h.ToPixels(goalRect).Contains(pixel)) ||
+                (talkRect.width > 0 && h.ToPixels(talkRect).Contains(pixel));
         }
 
         void DrawMissionHud(HudLayout h)
@@ -304,7 +316,7 @@ namespace AshAndIron.Game
             if (!MissionHudUp || watch == null || missionSeen != state) { goalRect = talkRect = Rect.zero; goalsOpen = false; return; }
             MissionStyles(h);
             DrawUnitNames(h); // AI-537: under the goal and the dialogue
-            if (MessageUp(h) && (!BarHoldsResources || MessageKind(h) != GameplayMessage.Talk)) goalRect = Rect.zero;
+            if (MessageUp(h) && (!BarHoldsResources || MessageKind(h) != GameplayMessage.Talk)) { goalRect = Rect.zero; goalsOpen = false; } // AI-577: a hidden list takes no taps
             else DrawMissionGoal(h);
         }
 
@@ -401,18 +413,22 @@ namespace AshAndIron.Game
             var layout = FirstMatchDialogueLayout.Talk(h, talkStyle.fontSize * 1.22f, two);
             if (layout.Panel.width <= 0) return;
             float textW = layout.Text.width;
-            if (talkPagesAt != talk.At || talkPagesWidth != textW)
+            if (talkPagesAt != talk.At || talkPagesOffset != talk.Offset || talkPagesWidth != textW ||
+                talkPagesHeight != layout.Text.height || talkPagesFont != talkStyle.fontSize)
             {
-                talkPagesAt = talk.At; talkPagesWidth = textW;
-                talkPages = FirstMatchCampaignHud.Pages(said.Text, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= layout.Text.height + .01f);
+                talkPagesAt = talk.At; talkPagesOffset = talk.Offset; talkPagesWidth = textW;
+                talkPagesHeight = layout.Text.height; talkPagesFont = talkStyle.fontSize; talkShown = 0;
+                var unread = FirstMatchCampaignHud.UnreadText(said.Text, talk.Offset);
+                talkPages = FirstMatchCampaignHud.Pages(unread, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= layout.Text.height + .01f);
             }
+            if (talkPages.Count == 0) return;
             talkRect = layout.Panel;
             DrawPiece(talkRect);
             DrawFace(layout.Picture, said.Speaker);
             FitLabel(layout.Name, said.Speaker, talkNameStyle);
-            int page = Mathf.Min(talk.Page, talkPages.Count - 1), more = talk.Waiting + talkPages.Count - 1 - page;
+            int more = talk.Waiting + talkPages.Count - 1;
             GUI.Label(layout.Hint, more > 0 ? "+" + more + " >" : ">", talkMoreStyle);
-            GUI.Label(layout.Text, talkPages[page], talkStyle);
+            GUI.Label(layout.Text, talkPages[0], talkStyle);
             if (GUI.Button(talkRect, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
         }
 

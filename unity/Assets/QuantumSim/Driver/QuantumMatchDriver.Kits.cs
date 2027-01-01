@@ -1,6 +1,7 @@
 namespace AshAndIron.QuantumSim.Driver
 {
     using System;
+    using System.Linq;
     using AshAndIron.Game.View;
     using Photon.Client;
     using Photon.Realtime;
@@ -125,11 +126,11 @@ namespace AshAndIron.QuantumSim.Driver
             return true;
         }
 
-        bool AgreedConfig(RuntimeConfig cfg, int? seed)
-        {
-            var expected = RoomConfig(setup, kitStart);
-            return cfg != null && cfg.MatchesRoomWorld(expected, seed) &&
-                kitStart.MatchesConfig(cfg.WorldHeroes, cfg.WorldLoadout0, cfg.WorldLoadout1, cfg.WorldStandardKit);
-        }
+        bool AgreedConfig(RuntimeConfig cfg, int? seed) =>
+            MatchesRoomConfig(cfg, setup, kitStart) && (!seed.HasValue || cfg.Seed == seed.Value);
+
+        public static bool MatchesRoomConfig(RuntimeConfig cfg, RoomSetup setup, RoomKitStart kits) =>
+            cfg != null && cfg.MatchesRoomWorld(RoomConfig(setup, kits), null) &&
+            kits.MatchesConfig(cfg.WorldHeroes, cfg.WorldLoadout0, cfg.WorldLoadout1, cfg.WorldStandardKit);
     }
 }

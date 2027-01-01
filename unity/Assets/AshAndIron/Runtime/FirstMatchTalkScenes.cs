@@ -70,7 +70,7 @@ namespace AshAndIron.Game
 
         public void Advance(float now)
         {
-            match.mission.scenePage = 0;
+            match.mission.scenePage = match.mission.sceneOffset = 0;
             if (++Line >= FirstMatchMissions.SceneAt(match, next).Length) { Line = 0; next++; }
             if (!Pending(match)) heldUntil = now + ResultHold;
             Remember();
@@ -79,7 +79,7 @@ namespace AshAndIron.Game
         // Ends the whole talk, every scene that waits.
         public void Skip(float now)
         {
-            match.mission.scenePage = 0;
+            match.mission.scenePage = match.mission.sceneOffset = 0;
             next = FirstMatchMissions.LineCount(match); Line = 0; heldUntil = now + ResultHold;
             Remember();
         }
