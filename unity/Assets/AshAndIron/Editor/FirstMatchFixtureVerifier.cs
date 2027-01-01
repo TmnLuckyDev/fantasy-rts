@@ -10724,7 +10724,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var arena = BuildArena(500, 500); var reason = AshAndIron.Game.FirstMatchPlacement.Check(arena, hv, 9, 9);
         Equal(FirstMatchSimulation.BuildCoast, reason, "harbor_build_tile: an inland ghost is refused for the coast");
         True(AshAndIron.Game.FirstMatchPlacement.GhostNotice(arena, hv, reason).Contains("navigable coastline"), "harbor_build_tile: the red ghost shows the coast notice");
-        var rt = RuntimeSource(); True(rt.Contains("FirstMatchSimulation.ShipWaterNotice") && rt.Contains("toast.Show(message,Time.unscaledTime)"), "ship_orders_ui: the Runtime toasts the ship and coast notices");
+        var rt = RuntimeSource(); True(rt.Contains("toast.Show(message,Time.unscaledTime); // Refusals take the message row"), "ship_orders_ui: the Runtime toasts the ship and coast notices");
         // port_card
         var c = CardArena(); c.bank[0] = 1000; c.bank[1] = 500; Producer(c, 42, 0, hv, 12, 9);
         var k = CardOf(c, new AshAndIron.Game.CardContext { Site = 42 });

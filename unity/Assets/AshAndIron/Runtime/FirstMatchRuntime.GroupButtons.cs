@@ -50,7 +50,7 @@ namespace AshAndIron.Game
             if (groupPress == 0) return;
             if (!GroupsShown || (flow != null && flow.Blocking)) { groupPress = 0; return; }
             var rect = groupPressBounds;
-            if (!groupSwipe && LowerPress.Near(rect, pixel, LowerTouchSlop)) return;
+            if (!groupSwipe && LowerPress.Near(rect, pixel, Mathf.Min(LowerTouchSlop, rect.height * .1f))) return;
             if (!groupHeld && pixel.x >= rect.xMin && pixel.x < rect.xMax && pixel.y >= rect.yMax &&
                 (groupSwipe || Time.unscaledTime - groupPressTime < GroupHoldSeconds))
                 groupSwipe = true;
