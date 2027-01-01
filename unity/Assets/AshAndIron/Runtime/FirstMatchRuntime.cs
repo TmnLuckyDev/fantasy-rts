@@ -242,11 +242,13 @@ namespace AshAndIron.Game
             {
                 desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
                 for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);touchFrame.Add(new TouchSample(t.fingerId,t.phase,t.position));if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;}
-                if(!locked&&EconomyTouchInput())touch.Cancel();
+                if(NativeLowerInput())touch.Cancel();
+                else if(!locked&&EconomyTouchInput())touch.Cancel();
                 else{AwarenessTouch();TouchFrame();}
             }
             else
             {
+                NativeLowerInput();
                 holdHintTouches.Clear();
                 if(touch.Active)touch.Cancel();
                 if(economyNativeTouch){economyNativeTouch=false;CancelEconomyPress();}
@@ -264,7 +266,7 @@ namespace AshAndIron.Game
             DepositUpkeep(); // AI-078
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
-            if(!locked){RecruitInput();GroupInput();} // AI-125
+            if(!locked&&!nativeLower){RecruitInput();GroupInput();} // AI-125
             GroupFrame();ArmyTileFrame(); // AI-434, AI-306
             if(session!=null){SessionFrame();ObserveIncome();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
@@ -1301,6 +1303,7 @@ namespace AshAndIron.Game
             if(DrawScene(h))return; // AI-537
             // A hint press can arrive at IMGUI before or after Update has dismissed it.
             if(Event.current.type==EventType.MouseDown&&HoldHintGuiHit(h,Event.current.mousePosition))Event.current.Use();
+            LowerGui(h);
             GuardEconomyGui(h);
             if(card==null)RefreshCard();
             DrawBuildBars(h);
@@ -1329,9 +1332,9 @@ namespace AshAndIron.Game
             int idleCount=FirstMatchViewBridge.IdleWorkers(MatchView).Length;
             var idleText=FirstMatchCommandCard.IdleLabel(idleCount); // AI-196: the chip draws a big count over a small IDLE caption (the pinned label text stays in the card model)
             if(h.Idle.width>0){ // AI-460: the IDLE chip is in the order row while nothing is selected
-            if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
+            if(live)Btn(h.Idle,"",idleCount>0?null:systemButtonStyle,"idle",SelectIdleWorker);
             DrawIdleChip(h.Idle,idleCount);}
-            if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.CssScale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
+            if(SelectShown(h)) IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.CssScale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select,"select-mode",()=>{Disarm();ToggleSelectMode();});
             if(!h.Short)DrawSelection(h);
             Locked(false);
             DrawMinimap(h);
@@ -1391,10 +1394,12 @@ namespace AshAndIron.Game
                 if(FirstMatchCommandCard.IsTrainId(id))cardStyle.fontSize=trainFit; // AI-125: every unit name fits its button
                 if(id==FirstMatchCommandCard.RallyHere&&isArmed&&state.armyRally.on)text="Clear\nRally";
                 bool stacked=FirstMatchCommandCard.IsTrainId(id)&&FirstMatchUnitNames.Stacked(text,rects[i],cardStyle); // AI-125: two name lines and the price
-                bool tapped=NarrowStop(id)||FirstMatchCommandCard.IsTrainId(id)?Btn(rects[i],stacked?"":text,cardStyle):IconBtn(rects[i],text,cardStyle,FirstMatchHudIcons.ForCommand(id));
+                Action tap = () => TapCapturedCard(id, k);
+                if (NarrowStop(id) || FirstMatchCommandCard.IsTrainId(id))
+                    Btn(rects[i], stacked ? "" : text, cardStyle, "card:" + id, tap);
+                else IconBtn(rects[i], text, cardStyle, FirstMatchHudIcons.ForCommand(id), "card:" + id, tap);
                 if(stacked)DrawStacked(rects[i],text,cardStyle);
                 cardStyle.fontSize=size;
-                if(tapped)CardTap(id);
                 if(id==FirstMatchCommandCard.StopBuilding&&placing.Active)DrawKindIcon(StopIconRect(rects[i],NarrowStop(id)),placing.Kind); // AI-370: the building being placed
             }
         }
@@ -1450,10 +1455,12 @@ namespace AshAndIron.Game
         }
 
         // Every card button. Orders go through the same Simulation calls as before (brief section 7); nothing here writes state.
-        void CardTap(string id)
+        void CardTap(string id) => DispatchCardTap(id, captured: false);
+
+        void DispatchCardTap(string id, bool captured)
         {if(Rejoining)return;
             string st=card.State;
-            if(JustGrewUnder(id))return; // AI-460
+            if(!captured&&JustGrewUnder(id))return; // AI-460
             if(!SupportsCardOrder(id)){notice=FirstMatchViewBridge.NotAvailableNotice;toast.Show(notice,Time.unscaledTime);Debug.Log("AI250A_CARD_GREY id="+id.Replace(' ','_')+" tick="+state.tick);return;} // AI-250a
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
             bool wasBuildSheet=sheet==SheetKind.Build,wasRecruit=sheet==SheetKind.Recruit; // AI-182b: BUILD toggles its panel; AI-125: so does RECRUIT
@@ -1946,7 +1953,12 @@ namespace AshAndIron.Game
             }
         }
 
-        bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
+        bool Btn(Rect rect,string text,GUIStyle style=null,string pressId=null,Action tap=null)
+        {
+            if (pressId == null) return GUI.Button(rect,text,style??buttonStyle);
+            DrawLowerButton(rect,text,style??buttonStyle,pressId,tap);
+            return false;
+        }
 
         bool ToastCoversGhost(HudLayout h)
         {

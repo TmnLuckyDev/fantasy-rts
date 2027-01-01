@@ -80,16 +80,24 @@ namespace AshAndIron.Game
                 if (b.Face == FirstMatchSkills.Face.Empty) continue;
                 if (b.Face == FirstMatchSkills.Face.Spend) // AI-535: the one way to spend a point; it never casts
                 {
-                    if (Btn(r, "", modeOnStyle)) OpenSkillSheet();
+                    Btn(r, "", modeOnStyle, "skill-spend", OpenSkillSheet);
                     if (Event.current.type == EventType.Repaint) DrawSpendFace(r, b.Seconds);
                     continue;
                 }
                 bool dim = b.Face == FirstMatchSkills.Face.Locked || b.Face == FirstMatchSkills.Face.Cooling;
                 var style = armedSkill == b.Skill ? armedStyle : dim ? systemButtonStyle : b.Face == FirstMatchSkills.Face.Passive ? p2Style : buttonStyle;
-                bool tapped = Btn(r, "", style);
+                int heroId = card.Hero;
+                Btn(r, "", style, "skill:" + b.Skill, () => TapCapturedSkill(heroId, b.Skill));
                 if (Event.current.type == EventType.Repaint) DrawSkillFace(r, b);
-                if (tapped) SkillTap(b);
             }
+        }
+
+        void TapCapturedSkill(int heroId, int skill)
+        {
+            if (card?.Hero != heroId) return;
+            int n = ReadSkills();
+            for (int i = 0; i < n; i++)
+                if (skillButtons[i].Skill == skill) { SkillTap(skillButtons[i]); return; }
         }
 
         // A gold disc with the number of points over the words, like the other buttons' picture over their name.
@@ -198,6 +206,14 @@ namespace AshAndIron.Game
             GUI.color = new Color(0f, 0f, 0f, keep.a);
             for (int k = 0; k < 4; k++) { var s = box; s.position += new Vector2(k < 2 ? k * 2 - 1 : 0, k < 2 ? 0 : k * 2 - 5); GUI.Label(s, text, skillNote); }
             GUI.color = colour; GUI.Label(box, text, skillNote); GUI.color = keep;
+        }
+
+        void TapCapturedSkill(int heroId, int skill)
+        {
+            if (card?.Hero != heroId) return;
+            int n = ReadSkills();
+            for (int i = 0; i < n; i++)
+                if (skillButtons[i].Skill == skill) { SkillTap(skillButtons[i]); return; }
         }
 
         // A gold disc with a dark plus: "a skill can be learned".

@@ -9,6 +9,28 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 {
     private static readonly bool FixtureTimingEnabled = Environment.GetEnvironmentVariable("ASHIRON_FIXTURE_TIMING") == "1";
 
+    static void VerifyLowerPress(System.Text.StringBuilder keys)
+    {
+        var press = new FirstMatchRuntime.LowerPress();
+        var original = new Rect(10, 10, 48, 48);
+        var moved = new Rect(70, 10, 48, 48);
+        var before = new[] { (id: "attack", bounds: original), (id: "move", bounds: moved) };
+        var after = new[] { (id: "talk", bounds: new Rect(0, 100, 100, 48)), (id: "move", bounds: original), (id: "attack", bounds: moved) };
+        var first = System.Array.Find(before, b => b.bounds.Contains(new Vector2(56, 20)));
+        press.Begin(first.id, first.bounds);
+        Equal("attack", press.Id, "lower press highlights immediately");
+        var release = new Vector2(60, 20);
+        False(System.Array.Exists(after, b => b.id == press.Id && b.bounds.Contains(release)), "live release hit-test would drop Attack after redraw");
+        Equal("attack", press.Release(release, 8), "redraw and small slip release the original Attack");
+        Equal<string>(null, press.Release(release, 8), "a second release cannot activate");
+        press.Begin("move", original);
+        Equal<string>(null, press.Release(moved.center, 8), "far release cancels");
+        press.Begin("move", original);
+        press.Cancel();
+        Equal<string>(null, press.Release(original.center, 8), "canceled contact cannot activate");
+        keys.Append(" campaign_lower_press=1");
+    }
+
     private static void Timed(Action verify, string name = null)
     {
         var watch = FixtureTimingEnabled ? System.Diagnostics.Stopwatch.StartNew() : null;
@@ -600,6 +622,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyUnseenWalls, autoKeys); // AI-517
         Timed(VerifyReview30, autoKeys); // AI-536
         Timed(VerifyRememberedWalls, autoKeys); // AI-555
+        Timed(VerifyLowerPress, autoKeys);
         Timed(VerifyMissionTalk, autoKeys);
         Timed(VerifyCampaignPage, autoKeys);
         Timed(VerifyAi535Rank2, autoKeys); // AI-535
