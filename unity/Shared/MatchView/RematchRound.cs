@@ -31,11 +31,16 @@ namespace AshAndIron.Game.View
         public RematchStatus Status(int seat, bool ended, bool connected, bool opponentPresent)
         {
             if (Committed) return RematchStatus.Starting;
+            return StatusFor(Voted(seat), Voted(1 - seat), ended, connected, opponentPresent);
+        }
+
+        public static RematchStatus StatusFor(bool localVote, bool peerVote, bool ended, bool connected, bool opponentPresent)
+        {
             if (!ended) return RematchStatus.Unavailable;
             if (!connected) return RematchStatus.ConnectionLost;
             if (!opponentPresent) return RematchStatus.OpponentLeft;
-            if (Voted(seat)) return RematchStatus.Waiting;
-            return Voted(1 - seat) ? RematchStatus.Requested : RematchStatus.Ready;
+            if (localVote) return RematchStatus.Waiting;
+            return peerVote ? RematchStatus.Requested : RematchStatus.Ready;
         }
 
         public RematchRound Vote(int seat, bool vote, bool ended, bool connected, bool opponentPresent)
@@ -53,12 +58,18 @@ namespace AshAndIron.Game.View
 
         public string Encode() => FormattableString.Invariant($"{Revision}|{Votes}|{MatchId:N}|{Seed}");
 
-        public bool CanFollow(RematchRound previous, Guid roundId, int seed, bool ended, bool localVote, bool host, string proposedCommit)
+        public string EncodeFor(Guid roundId) => roundId.ToString("N") + "|" + Encode();
+
+        public static bool TryReadCommit(string text, Guid roundId, int seed, bool ended,
+            bool localVote, string proposedCommit, out RematchRound commit)
         {
-            if (!ended || previous?.Committed == true || (previous != null && Revision <= previous.Revision)) return false;
-            if (!Committed) return true;
-            return localVote && MatchId != roundId && Seed != seed &&
-                (!host || Encode() == proposedCommit);
+            commit = null;
+            if (!ended || !localVote || roundId == Guid.Empty || text == null || text.Length > 93 ||
+                !text.StartsWith(roundId.ToString("N") + "|", StringComparison.Ordinal) ||
+                (proposedCommit != null && text != proposedCommit) || !TryParse(text.Substring(33), out var parsed) ||
+                !parsed.Committed || parsed.Revision != 3 || parsed.MatchId == roundId || parsed.Seed == seed) return false;
+            commit = parsed;
+            return true;
         }
 
         public static bool TryParse(string text, out RematchRound round)

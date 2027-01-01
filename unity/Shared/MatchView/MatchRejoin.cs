@@ -77,6 +77,18 @@ namespace AshAndIron.Game.View
                 ? Math.Max(0, now.ToUnixTimeSeconds() - (expires - RecordLifetimeSeconds)) : 0;
         }
 
+        public static bool TryReadRoomIdentity(string room, object round, object number, out Guid id, out int roundNumber)
+        {
+            id = Guid.Empty;
+            roundNumber = -1;
+            if (!(number is int n) || n < 0 || !(round is string text) || text.Length != 32 ||
+                !Guid.TryParseExact(text, "N", out var parsed) || parsed == Guid.Empty || parsed.ToString("N") != text ||
+                !ValidRoom(room, parsed, out bool rematch) || rematch != (n > 0)) return false;
+            id = parsed;
+            roundNumber = n;
+            return true;
+        }
+
         public static bool ValidRoom(string room, Guid round, out bool rematch)
         {
             rematch = room != null && room.Length == 44 && room == RoomCodes.RematchRoomName(round) && round != Guid.Empty;

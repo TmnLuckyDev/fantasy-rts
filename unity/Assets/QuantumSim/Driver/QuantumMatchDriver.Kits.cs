@@ -19,11 +19,14 @@ namespace AshAndIron.QuantumSim.Driver
 
         int LocalRoomSeat => isHost ? 0 : 1;
 
-        static string PlayerText(Player player, string key)
+        static object PlayerValue(Player player, string key)
         {
             var props = player?.CustomProperties;
-            return props != null && props.ContainsKey(key) ? props[key] as string : null;
+            return props != null && props.ContainsKey(key) ? props[key] : null;
         }
+
+        static string PlayerText(Player player, string key) => PlayerValue(player, key) as string;
+        static bool PlayerFlag(Player player, string key) => PlayerValue(player, key) is int value && value == 1;
 
         static string KnownRaceOf(Player player)
         {
@@ -103,7 +106,7 @@ namespace AshAndIron.QuantumSim.Driver
                         guestKitAck = acknowledgement;
                     return;
                 }
-                if (guestKitAck != acknowledgement || RoomText(KitStartProperty) != acknowledgement)
+                if (guestKitAck != acknowledgement || PlayerText(peer, KitStartProperty) != acknowledgement)
                 { AbandonStart(KitChanged); return; }
             }
 
@@ -116,7 +119,7 @@ namespace AshAndIron.QuantumSim.Driver
             why = KitRulesMismatch;
             if (RoomText(KitRulesProperty) != kitRules) return false;
             if (!ReadKitOffers(peer, host, out var candidate, out why)) return false;
-            if (RoomText(KitStartProperty) != OpeningAgreement(candidate) || (kitStart != null && kitStart.Text != candidate.Text))
+            if (PlayerText(host ? client.LocalPlayer : peer, KitStartProperty) != OpeningAgreement(candidate) || (kitStart != null && kitStart.Text != candidate.Text))
             { why = KitChanged; return false; }
             TakeAgreed(candidate);
             return true;

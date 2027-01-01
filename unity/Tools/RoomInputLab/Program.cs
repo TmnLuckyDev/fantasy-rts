@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -22,6 +22,7 @@ static class Program
     {
         Invite();
         Setup();
+        Config();
         Kits();
         Rejoin();
         Rematch();
@@ -77,6 +78,27 @@ static class Program
         Check(FirstMatchRaces.AllRaceIds.All(RoomSetup.KnownRace), "all game races are accepted");
     }
 
+    static void Config()
+    {
+        var expected = new RuntimeConfig { World = true, WorldComputerSeat1 = false, WorldRuleset = "pvp1v1", WorldNavRuleset = "skirmish", Seed = 42 };
+        RuntimeConfig Candidate() => new RuntimeConfig { World = true, WorldComputerSeat1 = false, WorldRuleset = "pvp1v1", WorldNavRuleset = "skirmish", Seed = 42 };
+        Check(Candidate().MatchesRoomWorld(expected, 42), "both clients accept the approved config");
+        Check(!Candidate().MatchesRoomWorld(null, 42), "missing approved config");
+        foreach (Action<RuntimeConfig> change in new Action<RuntimeConfig>[]
+        {
+            c => c.World = false, c => c.WorldComputerSeat1 = true, c => c.WorldProgression = true,
+            c => c.WorldMap = Long, c => c.WorldRace0 = null, c => c.WorldRace1 = "unknown", c => c.WorldRuleset = null,
+            c => c.WorldDifficulty = "easy", c => c.WorldNavRuleset = "oracle", c => c.WorldNavGroupCap = int.MaxValue,
+            c => c.WorldPopulationCap = 0, c => c.Seed = 43, c => c.WorldStarting = null,
+            c => c.WorldStarting = new[] { -1, 0, 0 }, c => c.WorldStock = new[] { 1, 0, 0 }, c => c.WorldWorkers = new[] { 100 }
+        })
+        {
+            var candidate = Candidate();
+            change(candidate);
+            Check(!candidate.MatchesRoomWorld(expected, 42), "runtime config cannot override agreed room settings");
+        }
+    }
+
     static void Kits()
     {
         var setup = new RoomSetup();
@@ -109,6 +131,15 @@ static class Program
             record.Replace(user.ToString("N"), Guid.Empty.ToString("N")), record.Substring(0, record.LastIndexOf('|') + 1) + long.MaxValue })
             Check(UnfinishedMatch.Read(input, version, now, out var loaded) == RejoinRecordStatus.Invalid && loaded == null, "bad record");
         Check(UnfinishedMatch.SecondsSinceVerified(Long, now) == 0, "bounded stale-record lookup");
+        string roundText = round.ToString("N");
+        Check(UnfinishedMatch.TryReadRoomIdentity(room, roundText, 0, out var actual, out int number) &&
+            actual == round && number == 0, "opening room identity");
+        Check(UnfinishedMatch.TryReadRoomIdentity(RoomCodes.RematchRoomName(round), roundText, 1, out _, out _), "rematch room identity");
+        foreach (var (badRoom, badRound, badNumber) in new (string, object, object)[]
+        {
+            (room, Long, 0), (room, null, 0), (room, round, 0), (room, roundText, null), (room, roundText, "0"),
+            (room, roundText, -1), (room, roundText, 1), (RoomCodes.RematchRoomName(user), roundText, 1), (null, roundText, 0)
+        }) Check(!UnfinishedMatch.TryReadRoomIdentity(badRoom, badRound, badNumber, out _, out _), "invalid room identity");
         var seat = new PeerSeat();
         seat.Step(true, false, "original", 0);
         seat.Step(true, true, null, 2);
@@ -126,14 +157,19 @@ static class Program
             "4|3|" + id.ToString("N") + "|42", "2147483647|3|" + id.ToString("N") + "|42", valid.Replace("|42", "|0") })
             Check(!RematchRound.TryParse(input, out _), "malformed rematch");
         Check(RematchRound.TryParse(valid, out var commit), "normal rematch commit");
-        Check(!commit.CanFollow(RematchRound.Empty, Guid.Empty, 0, false, true, false, null), "commit during active match");
-        Check(!commit.CanFollow(RematchRound.Empty, Guid.Empty, 0, true, false, false, null), "commit without own vote");
-        Check(!commit.CanFollow(RematchRound.Empty, Guid.Empty, 0, true, true, true, null), "commit not proposed by host");
-        Check(!commit.CanFollow(commit, Guid.Empty, 0, true, true, false, null), "stale duplicate commit");
-        Check(!commit.CanFollow(RematchRound.Empty, id, 0, true, true, false, null), "reused round");
-        Check(!commit.CanFollow(RematchRound.Empty, Guid.Empty, 42, true, true, false, null), "reused seed");
-        Check(commit.CanFollow(RematchRound.Empty, Guid.Empty, 0, true, true, true, valid) &&
-            commit.CanFollow(RematchRound.Empty, Guid.Empty, 0, true, true, false, null), "both seats accept the authorized commit");
+        var round = Guid.ParseExact("44444444444444444444444444444444", "N");
+        string proposal = commit.EncodeFor(round);
+        bool Read(string text, bool ended = true, bool vote = true, string sent = null, int seed = 0) =>
+            RematchRound.TryReadCommit(text, round, seed, ended, vote, sent, out _);
+        Check(!Read(proposal, ended: false), "commit during active match");
+        Check(!Read(proposal, vote: false), "commit without own vote");
+        Check(!Read(proposal, sent: "different"), "commit disagrees with host's proposal");
+        Check(!Read(commit.EncodeFor(id)), "commit from a stale round");
+        Check(!Read(proposal.Replace(id.ToString("N"), round.ToString("N"))), "reused round");
+        Check(!Read(proposal, seed: 42), "reused seed");
+        Check(!Read(proposal.Replace("|3|3|", "|5|3|")), "forged revision");
+        Check(!Read(Long), "oversized proposal");
+        Check(Read(proposal, sent: proposal) && Read(proposal), "both seats accept the authorized commit");
         var keys = new StringBuilder();
         FirstMatchFixtureVerifier.RunRematchRules(keys);
         Check(keys.ToString().Contains("rematch=1"), "existing rematch transitions");
@@ -177,12 +213,23 @@ static class Program
             new byte[] { 64, 1, 2, 2, 254, 255, 255, 255, 15 }, // int.MaxValue run length
             new byte[] { 64, 1, 4, 254, 255, 255, 255, 15, 2 }, // end outside int32
             new byte[] { 64, 1, 2, 1, 0 },                    // negative actor
-            new byte[] { 64, 1, 4, 2, 0, 0, 0 }               // missing later run length is covered by truncation above
-        }.Take(10))
+            new byte[] { 64, 1, 4, 2, 0, 0 }                  // missing later run length
+        })
         {
             var a = Read(forged);
             var b = Read(forged);
             Check(a.Bad && b.Bad && a.Ids.Length == 0 && b.Ids.Length == 0, "both readers reject malformed packet");
+        }
+
+        var random = new Random(569);
+        for (int i = 0; i < 2048; i++)
+        {
+            var packet = new byte[random.Next(80)];
+            random.NextBytes(packet);
+            var a = Read(packet);
+            var b = Read(packet);
+            Check(a.Bad == b.Bad && a.Kind == b.Kind && a.X == b.X && a.Y == b.Y && a.X2 == b.X2 && a.Y2 == b.Y2 &&
+                a.Target == b.Target && a.Extra == b.Extra && a.Ids.SequenceEqual(b.Ids), "room command decoding agrees across readers");
         }
 
         var large = OrderCommand.Of(new SimOrder(SimKind.IssueGroup, Enumerable.Range(1, 1200).ToArray(), int.MinValue, int.MaxValue, extra: "Move"));
@@ -202,4 +249,10 @@ public static partial class FirstMatchFixtureVerifier
         if (!condition) throw new InvalidOperationException(description);
     }
     static void Equal<T>(T expected, T actual, string description) => True(Equals(expected, actual), description);
+}
+
+// The Unity SDK's partial supplies Seed. The lab compiles the actual room config checks without loading Unity.
+namespace Quantum
+{
+    public partial class RuntimeConfig { public int Seed; }
 }

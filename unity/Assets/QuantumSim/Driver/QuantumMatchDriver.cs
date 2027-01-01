@@ -259,7 +259,7 @@ namespace AshAndIron.QuantumSim.Driver
             {
                 var name = RoundNumber == 0 ? RoomCodes.RoomName(code) : RoomCodes.RematchRoomName(MatchId);
                 var a = new MatchmakingArguments { PhotonSettings = photon, PluginName = "QuantumPlugin", MaxPlayers = 2, RoomName = name, UserId = userId.ToString("N"), CanOnlyJoin = !isHost };
-                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode(AshAndIron.QuantumData.SoldierCounters.Fingerprint) }, { KitRulesProperty, kitRules }, { RematchProperty, RematchRound.Empty.Encode() }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber }, { RoomHost.Property, RoomHost.CreatorActor } };
+                if (isHost) a.CustomProperties = new PhotonHashtable { { "cfg", setup.Encode(AshAndIron.QuantumData.SoldierCounters.Fingerprint) }, { KitRulesProperty, kitRules }, { RoundProperty, (RoundNumber > 0 ? MatchId : Guid.NewGuid()).ToString("N") }, { RoundNumberProperty, RoundNumber }, { RoomHost.Property, RoomHost.CreatorActor } };
                 a.CustomRoomOptions = RoomOptionsFor(RoundNumber > 0, a.CustomProperties); // AI-482
                 if (RoundNumber > 0) ConfigureRematchConnection(ref a);
                 var c = RoundNumber == 0 ? await MatchmakingExtensions.ConnectToRoomAsync(a)
@@ -274,7 +274,7 @@ namespace AshAndIron.QuantumSim.Driver
                 openingSetup = encodedSetup;
                 if (RoundNumber > 0 || isHost)
                 {
-                    if (encodedSetup != setup.Encode(AshAndIron.QuantumData.SoldierCounters.Fingerprint)) { FailRoomStart("setup mismatch"); return; }
+                    if (encodedSetup != setup.Encode(AshAndIron.QuantumData.SoldierCounters.Fingerprint)) { AbandonStart("The room setup changed before the match started."); return; }
                 }
                 else if (!isHost && !RoomSetup.TryParse(encodedSetup, out setup, out var why, AshAndIron.QuantumData.SoldierCounters.Fingerprint))
                 {
@@ -328,7 +328,7 @@ namespace AshAndIron.QuantumSim.Driver
             Fail(why);
         }
 
-        bool GoSeen => RoomFlag("go");
+        bool GoSeen => PlayerFlag(RoomPeer(), "go");
 
         // One frame of the lobby and of a running room: who is in, who is ready, start the simulation when both are, notice an opponent who left.
         void RoomUpdate(float dt)
@@ -370,9 +370,7 @@ namespace AshAndIron.QuantumSim.Driver
         {
             var r = client.CurrentRoom;
             if (r == null) return false;
-            object by = r.CustomProperties.ContainsKey(RoomHost.Property) ? r.CustomProperties[RoomHost.Property] : null;
-            return RoomHost.Gone(isHost, RoundNumber, phase, true,
-                by is int actor && actor == RoomHost.CreatorActor && r.Players.ContainsKey(actor));
+            return RoomHost.Gone(isHost, RoundNumber, phase, true, r.Players.ContainsKey(RoomHost.CreatorActor));
         }
 
         async void StartSim()
@@ -422,16 +420,16 @@ namespace AshAndIron.QuantumSim.Driver
                 int resolved = (int)local[0];
                 if (resolved != LocalRoomSeat) { FailRoomStart("unexpected seat " + resolved); return false; }
                 slot = resolved;
-                if (isHost) client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { "go", 1 }, { KitStartProperty, OpeningAgreement(kitStart) } });
+                if (isHost) client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { "go", 1 }, { KitStartProperty, OpeningAgreement(kitStart) } });
                 else client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { RematchSeatProperty, slot } });
             }
             // AI-470: neither side enters the match alone, so nobody can win one the other never reached.
             if (isHost)
             {
                 if (!GuestSeated) return false;
-                client.CurrentRoom.SetCustomProperties(new PhotonHashtable { { BegunProperty, 1 } });
+                client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { BegunProperty, 1 } });
             }
-            else if (!RoomFlag(BegunProperty)) return false;
+            else if (!PlayerFlag(RoomPeer(), BegunProperty)) return false;
             roomView = new RoomMatchView(view, slot, () => opponentLeft, () => connLost, () => mismatch, () => lostReason);
             SetPhase(RoomPhase.Running); Debug.Log("AI253A_SESSION slot=" + slot + " players=" + Players);
             return true;
