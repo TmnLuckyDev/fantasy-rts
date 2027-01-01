@@ -22,6 +22,15 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2027-01-01 / Coordinator (Claude): messages under the resources (AI-591, AI-592) live; Codex's nine cards joined, in test
+
+- **User decision:** what the characters say may cover gold, wood, stone and population. Every other message stands under them.
+- **Released** fd85a666 (tested tree 2cda7745, web-build 020a6c9a), LIVE_OK. Ordinary messages are a thin line under the resources, beside the small map; in missions without resources they stay in the bar. ARMY, WORKERS, IDLE and the group buttons end SELECT too.
+- **Checks:** whole fixture run, 94 parity equal, build check 0 hits, online rematch, taps 30 of 30, pictures at 360x640, 320x568 and 1280x720. Not verified: a real phone.
+- **Codex's round is over** (both lanes finished at their last card before the window closed). Joined in int/batch9 (d2bd4cda, also in `ai-270`): AI-569, 571, 572, 574, 575, 576, 577, 578, 579. AI-580 (join and soak) is the coordinator's part. The room version is b7-3.
+- **For the user to decide:** PICK FOR ME in a Standard-only rematch rolls a new hero or keeps the old one; the Orc campaign outline (ai-578-orc-campaign-outline.da.md, in int/batch9). No balance number is proposed by AI-572.
+- **Exact next action:** read `.tmp/soft-b12.txt`, repair faults, then `gate-full.sh b12`, browser and online cases (rejoin x4, guest NOT READY during host start), main, and release after a green gate.
+
 ### 2027-01-01 / Coordinator (Claude): playtest fixes (AI-590) live; Codex has one usage window
 
 - **Released** c4aa023e (tested tree 6dd91d2c, web-build a0d50144). The live files equal the tested build.
