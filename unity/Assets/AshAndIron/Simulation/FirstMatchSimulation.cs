@@ -593,6 +593,7 @@ namespace AshAndIron.Game.Rules
             if (b.order == "Building") { reason = DemolishFoundation; return "Cancel an unfinished building instead."; }
             if (b.order == "Ready") s.reserved[team] = Math.Max(0, s.reserved[team] - FirstMatchTroops.ReservedBy(s, b));
             s.buildings.Remove(b);
+            FirstMatchRally.Remove(s, b.id);
             return "";
         }
 
@@ -737,9 +738,19 @@ namespace AshAndIron.Game.Rules
                         var losses = s.mission.lostEnemyBuildings ??= new List<string>();
                         if (!losses.Contains(b.kind)) losses.Add(b.kind);
                     }
-            foreach (var u in s.units) if (u.hp <= 0) FirstMatchHeroes.RecordFall(s, u);
+            foreach (var u in s.units)
+                if (u.hp <= 0)
+                {
+                    FirstMatchHeroes.RecordFall(s, u);
+                    if (IsHeadquarters(u)) FirstMatchRally.Remove(s, u.id);
+                }
             s.units.RemoveAll(u => u.hp <= 0);
-            foreach (var b in s.buildings) if (b.hp <= 0 && b.order == "Ready") s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - FirstMatchTroops.ReservedBy(s, b));
+            foreach (var b in s.buildings)
+                if (b.hp <= 0 && b.order == "Ready")
+                {
+                    s.reserved[b.team] = Math.Max(0, s.reserved[b.team] - FirstMatchTroops.ReservedBy(s, b));
+                    FirstMatchRally.Remove(s, b.id);
+                }
             s.buildings.RemoveAll(b => b.hp <= 0);
             foreach (var b in s.buildings) { FirstMatchTroops.MaskQueue(b); if (b.queued > 0 && b.order == "Ready") ProductionTick(s, b); } // F-081-02
             FirstMatchScout.ProductionTick(s);

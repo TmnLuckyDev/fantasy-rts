@@ -61,9 +61,11 @@ public static partial class FirstMatchFixtureVerifier
                 True(arrows > 0 && flipped > 0, "online_shots: " + name + " shoot in the session battle");
                 // The offline drawing path over every tick is the measure; the view-fed layer must draw the same from fewer and from repeated ticks.
                 using var offline = new ShotFeed(false); using var every = new ShotFeed(true); using var skipping = new ShotFeed(true); using var redone = new ShotFeed(true);
+                int trackedEvents = 0;
                 for (var i = 0; i < ticks.Count; i++)
                 {
                     offline.See(ticks[i]); every.See(ticks[i]);
+                    trackedEvents = Math.Max(trackedEvents, every.Fx.RecentCombatEvents);
                     if (i % 3 != 2) skipping.See(ticks[i]);
                     redone.See(ticks[i]); if (i >= 3) { redone.See(ticks[i - 3]); redone.See(ticks[i]); }
                 }
@@ -73,6 +75,14 @@ public static partial class FirstMatchFixtureVerifier
                 True(every.Fx.ActiveArrows == drawn && every.Fx.ActiveFlashes == hits, "online_shots: a session draws what the offline view draws, " + lines[lines.Count - 1]);
                 True(skipping.Fx.ActiveArrows == drawn && skipping.Fx.ActiveFlashes == hits, "online_shots: skipped ticks lose no arrow and no hit, " + lines[lines.Count - 1]);
                 True(redone.Fx.ActiveArrows == drawn && redone.Fx.ActiveFlashes == hits, "online_shots: a redone tick doubles nothing, " + lines[lines.Count - 1]);
+                True(trackedEvents > 0, "online_shots: the dedupe cache tracked shots");
+                every.State.missiles.list.Clear();
+                for (int i = 0; i < 80; i++)
+                {
+                    every.State.tick++;
+                    every.Fx.Observe(every.State, every.State.tick * FirstMatchCombatFx.TickSeconds);
+                }
+                Equal(0, every.Fx.RecentCombatEvents, "online_shots: old shots leave the dedupe cache");
                 if (name != "tower") continue;
                 // The tower in the fog: nothing flies out of it, our own man still flinches.
                 using var blind = new ShotFeed(true);

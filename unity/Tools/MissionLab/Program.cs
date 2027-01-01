@@ -343,6 +343,11 @@ namespace AshAndIron.Game
 
 namespace UnityEngine
 {
+    static class Application
+    {
+        public static string dataPath => AppContext.BaseDirectory;
+    }
+
     static class PlayerPrefs
     {
         public static void Save() => throw new NotSupportedException();

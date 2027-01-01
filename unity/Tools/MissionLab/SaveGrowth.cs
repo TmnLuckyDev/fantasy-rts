@@ -52,6 +52,11 @@ public static partial class FirstMatchFixtureVerifier
             }
             Equal(40 * 60 * Second, skirmish.tick, "40 minutes of simulated skirmish");
             match.Finish(skirmish);
+            var keys = new System.Text.StringBuilder();
+            VerifyOldSaves(keys);
+            VerifyLegacyRallyCleanup(skirmish);
+            VerifyBoundedReplay();
+            Console.WriteLine("SAVE_GROWTH_OK" + keys + " legacy_rally_cleanup=1 replay_limit=1");
 
             foreach (var mission in FirstMatchMissions.All)
             {
@@ -76,6 +81,38 @@ public static partial class FirstMatchFixtureVerifier
             }
         }
         finally { Directory.Delete(folder, true); }
+    }
+
+    static void VerifyLegacyRallyCleanup(MatchState state)
+    {
+        var hall = state.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        state.rally.entries.Add(new RallyEntry { building = state.nextId - 1 });
+        state.rally.entries.Add(new RallyEntry { building = hall.id, x = hall.x, y = hall.y });
+        string rawState = UnityEngine.JsonUtility.ToJson(state);
+        string legacy = rawState.Substring(0, rawState.Length - 1) +
+            ",\"armyRally\":{\"on\":true,\"seen\":[" + hall.id + "," + (state.nextId - 1) +
+            "," + hall.id + "],\"own\":[" + hall.id + "," + (state.nextId - 1) + "]}}";
+        var loaded = MatchSaveStore.Parse(legacy);
+        True(MatchSaveStore.IsValid(loaded), "legacy rally loads");
+        Equal(hall.id, loaded.armyRally.seen.Single(), "legacy rally keeps the live seen ID once");
+        Equal(hall.id, loaded.armyRally.own.Single(), "legacy rally keeps the live override");
+        Equal(hall.id, loaded.rally.entries.Single().building, "legacy producer rally keeps the live Hall");
+    }
+
+    static void VerifyBoundedReplay()
+    {
+        var record = new MatchRecorder(new MatchSetup(), FirstMatchSettings.Defaults());
+        var command = new MatchCommand { tick = 1 };
+        record.Record(command);
+        command.tick = 2;
+        for (int i = 0; i < MatchRecorder.CommandLimit; i++) record.Record(command);
+        command.tick = 3;
+        record.Record(command);
+        Equal(1, record.Count, "replay keeps only complete ticks at the limit");
+        var hashes = new List<string>();
+        Equal("", MatchReplayer.Run(record.ToText(4), hashes, out int accepted, out int rejected),
+            "bounded replay still runs");
+        True(hashes.Last().StartsWith("final:2:") && accepted + rejected == 1, "bounded replay ends before its first omitted tick");
     }
 
     sealed class GrowthSamples
@@ -108,6 +145,12 @@ public static partial class FirstMatchFixtureVerifier
             True(MatchSaveStore.TryLoad(path, out var loaded, out var result) && result == MatchSaveLoadResult.Current,
                 label + " loads the current generation");
             Equal(MatchHash.Compute(state), MatchHash.Compute(loaded), label + " preserves the state hash");
+            if (label == "skirmish")
+            {
+                Equal(0, loaded.armyRally.seen.Count + loaded.armyRally.own.Count + loaded.rally.entries.Count,
+                    "no rallies retained for previously destroyed producers");
+                True(bytes <= firstBytes + 1024, "skirmish save size remains near its initial size");
+            }
         }
 
         public void Finish(MatchState state)

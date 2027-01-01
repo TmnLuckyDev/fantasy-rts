@@ -129,6 +129,20 @@ namespace AshAndIron.Game
         public bool ViewFed;
         public const int ViewTickGap = 10, SameShotTicks = 8; // half a second; no shooter fires twice within SameShotTicks
         readonly Dictionary<int, int> launched = new Dictionary<int, int>(), landed = new Dictionary<int, int>(); // shooter id -> the arrival tick of its last shot
+        readonly List<int> expiredEventKeys = new List<int>();
+
+        public int RecentCombatEvents => castSeen.Count + launched.Count + landed.Count;
+
+        void ExpireObservedEvents(Dictionary<int, int> seen, int after = int.MaxValue)
+        {
+            // Keep enough history for a skipped observation and for shot deduplication in a predicted view.
+            int before = lastTick - ViewTickGap - SameShotTicks;
+            expiredEventKeys.Clear();
+            foreach (var entry in seen)
+                if (entry.Value < before || entry.Value > after) expiredEventKeys.Add(entry.Key);
+            foreach (int key in expiredEventKeys) seen.Remove(key);
+        }
+
         static bool Again(Dictionary<int, int> seen, int shooter, int arrives) { if (seen.TryGetValue(shooter, out var was) && Mathf.Abs(arrives - was) < SameShotTicks) return true; seen[shooter] = arrives; return false; }
         void Emit(SoundCue cue, Track t) { if (Sound != null && Visible(t)) Sound(cue, t.x, t.y); }
         public int PoolSize { get { int n = 0; foreach (var i in items) if (i != null) n++; foreach (var i in corpses) if (i != null) n++; return n; } }
@@ -313,6 +327,9 @@ namespace AshAndIron.Game
             Crowded = busy >= FirstMatchFightRead.CrowdAt; // AI-455
             ObserveAbilities(s, now); // AI-045
             Snapshot(s);
+            ExpireObservedEvents(castSeen);
+            ExpireObservedEvents(launched);
+            ExpireObservedEvents(landed);
             for (var i = 0; i < gone.Count; i++)
             {
                 var g = gone[i];
@@ -328,6 +345,7 @@ namespace AshAndIron.Game
             gen++; last = s; lastTick = s.tick;
             foreach (var u in s.units) Add(u, IsStructure(u.kind)); // AI-129: HQs live in the unit list; they were baselined as units, so they never burned
             foreach (var b in s.buildings) Add(b, true);
+            ExpireObservedEvents(castSeen, lastTick);
             ObserveAbilities(s, LastClock); // AI-045: a loaded match shows its open windows at once
             Snapshot(s);
         }
