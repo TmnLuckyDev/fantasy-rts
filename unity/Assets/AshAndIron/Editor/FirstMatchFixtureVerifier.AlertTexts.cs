@@ -76,7 +76,7 @@ public static partial class FirstMatchFixtureVerifier // AI-405: alerts_405
         False((bool)p.Ret("EdgeAlert", args), "alerts_405: a sheet hides the arrow (the top line stands in)");
         p.Set("sheet", SheetKind.None);
         var src = RuntimeSource();
-        True(!src.Contains("DrawBaseAlertButton") && src.Contains("if(off.HasValue)") && src.Contains("var attackText=AttackHeaderText(h,off.Value);") && src.Contains("if(ShowLastAttack(h))"), "alerts_405: no button, no second banner, no LAST ATTACK beside a live alert");
+        True(!src.Contains("DrawBaseAlertButton") && src.Contains("var text = AttackHeaderText(h, alert);") && src.Contains("if (!ShowLastAttack(h) ||"), "alerts_405: no button, no second banner, no LAST ATTACK beside a live alert");
 
         // A tap in the alert's area just after it went away is not a map tap.
         s.tick += FirstMatchAttackAlert.Lifetime; alert.Observe(s);

@@ -156,8 +156,8 @@ namespace AshAndIron.Game
         void DrawDeselect(HudLayout h)
         {
             int army = ArmyShortcutCount();
-            if (army > 0 && IconBtn(ArmyShortcutRect(h), Cased("ARMY\n(" + army + ")"), buttonStyle, FirstMatchHudIcons.Army)) CardTap(FirstMatchCommandCard.Army);
-            if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();
+            if (army > 0) IconBtn(ArmyShortcutRect(h), Cased("ARMY\n(" + army + ")"), buttonStyle, FirstMatchHudIcons.Army, "army-shortcut", TapArmyShortcut);
+            if (DeselectShown) IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel, "deselect", Deselect);
         }
 
     }

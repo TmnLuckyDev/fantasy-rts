@@ -242,11 +242,13 @@ namespace AshAndIron.Game
             {
                 desktopInput=false;CancelMouseGestures();lastTouch=Time.unscaledTime;touchFrame.Clear();
                 for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);touchFrame.Add(new TouchSample(t.fingerId,t.phase,t.position));if(Hud().ToPixels(Hud().Menu).Contains(t.position))menuPress=Time.unscaledTime;}
-                if(!locked&&EconomyTouchInput())touch.Cancel();
+                if(NativeLowerInput())touch.Cancel();
+                else if(!locked&&EconomyTouchInput())touch.Cancel();
                 else{AwarenessTouch();TouchFrame();}
             }
             else
             {
+                NativeLowerInput();
                 holdHintTouches.Clear();
                 if(touch.Active)touch.Cancel();
                 if(economyNativeTouch){economyNativeTouch=false;CancelEconomyPress();}
@@ -264,7 +266,7 @@ namespace AshAndIron.Game
             DepositUpkeep(); // AI-078
             if(presentation!=null){int mark=FirstMatchPointer.AttackTargetOf(state,FirstMatchSelection.Current(selectedGroup,selected));if(mark>0)presentation.CombatFx.SetAttackTarget(mark,FirstMatchCombatFx.Clock(Time.unscaledTime));else presentation.CombatFx.ClearAttackTarget();}
             if(placing.Active)PlacementUpkeep();
-            if(!locked){RecruitInput();GroupInput();} // AI-125
+            if(!locked&&!nativeLower){RecruitInput();GroupInput();} // AI-125
             GroupFrame();ArmyTileFrame(); // AI-434, AI-306
             if(session!=null){SessionFrame();ObserveIncome();ArmyRallyUpkeep();} // AI-250b: the session owns the clock, Tick() never runs
             else if(!paused&&state.outcome.Length==0)
@@ -304,7 +306,7 @@ namespace AshAndIron.Game
                 if(PlacingWall&&Input.GetMouseButtonDown(FirstMatchPointer.Right)){mouseGesture.Cancel();return;} // AI-416: right click abandons the drag
                 if(Input.GetMouseButton(FirstMatchPointer.Left)&&mouseGesture.Move(point.x,point.y,out var mx,out var my))Pan(new Vector2(mx,my));
                 if(PlacingWall&&mouseGesture.BoxDragging&&Input.GetMouseButton(FirstMatchPointer.Left))UpdateWallDrag(mouseGesture.BoxStart,point,false);
-                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime)&&!DismissEconomy())TryWorldTap(point,mouseAppend||selectMode,true);}
+                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend||selectMode);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime)&&!DismissEconomy())TryWorldTap(point,mouseAppend||selectMode,true);}
                 else if(!Input.GetMouseButton(FirstMatchPointer.Left))mouseGesture.Cancel();
             }
             else if(mouseOrderGesture.Active)
@@ -730,12 +732,11 @@ namespace AshAndIron.Game
 
         void Reject(string message,int x,int y,bool world)
         {
-            notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
-            if(AttackOwnsHeader())toast.Show(message,Time.unscaledTime); // AI-451: the top line is taken, so the refusal is a toast
+            notice=message;
+            toast.Show(message,Time.unscaledTime); // Refusals take the message row ahead of dialogue.
             rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
             if(world&&!MarkBlocked(message,x,y))presentation?.ShowMarker(x,y,MarkerKind.Reject);
-            if(IsPractice)toast.Show(message,Time.unscaledTime); // AI-107e: the lesson line has the top line, so a refusal is a toast under it
         }
 
         void Issue(string order,int x,int y,int target)
@@ -865,11 +866,14 @@ namespace AshAndIron.Game
 
         void ToggleUnit(MatchUnit u)
         {
-            var next=FirstMatchSelection.Toggle(FirstMatchSelection.Current(selectedGroup,selected),u.id);
+            var current=FirstMatchSelection.Current(selectedGroup,selected);
+            bool choseUnit=!current.Contains(u.id)&&!FirstMatchSimulation.IsHeadquarters(u);
+            var next=FirstMatchSelection.Toggle(current,u.id);
             FirstMatchSelection.Commit(next,ref selected,selectedGroup);
             Debug.Log("AI070_SELECT mode=toggle-unit unit="+u.id+" units="+next.Count);
             presentation?.ShowMarker(u.x,u.y,MarkerKind.Select);
             notice=next.Count==0?"Selection cleared.":FirstMatchSelection.Counts(state,next)+" selected.";if(next.Count==0)selWhy="deselected";
+            FinishSelectGesture(choseUnit ? 1 : 0);
         }
 
         Vector2 ScreenPoint(MatchUnit u)
@@ -885,10 +889,21 @@ namespace AshAndIron.Game
             box=Hud().ClipWorldBox(box,Screen.height);
             var ids=FirstMatchSelection.InBox(state,box,ScreenPoint);
             Debug.Log("AI070_SELECT mode=box units="+ids.Length+" append="+(append?1:0)+" tick="+state.tick);
-            if(ids.Length==0){Reject("No units in the box. Selection kept.",0,0,false);return;}
+            if(ids.Length==0){Reject(FirstMatchSelection.EmptyBoxNotice,0,0,false);return;}
             var next=append?FirstMatchSelection.Union(FirstMatchSelection.Current(selectedGroup,selected),ids):new List<int>(ids);
             FirstMatchSelection.Commit(next,ref selected,selectedGroup);
             notice=FirstMatchHudTidy.Learned("order")?FirstMatchSelection.Counts(state,next)+" selected.":FirstMatchSelection.BoxNotice(next.Count,FirstMatchSelection.Counts(state,next));
+            FinishSelectGesture(ids.Length);
+        }
+
+        void FinishSelectGesture(int chosen)
+        {
+            if (!selectMode || FirstMatchSelection.ModeAfterGesture(selectMode, chosen)) return;
+            selectMode = false;
+            notice = "";
+            noticeUntil = 0f;
+            if (toast.Text == FirstMatchSelection.SelectOnNotice || toast.Text == FirstMatchSelection.EmptyBoxNotice) toast.Clear();
+            Debug.Log("AI070_SELECT mode=complete on=0");
         }
 
         // Every clean ground tap (or wall drag) places. STOP BUILDING and Escape exit placement; accepted sites remain in the worker's queue.
@@ -1301,6 +1316,7 @@ namespace AshAndIron.Game
             if(DrawScene(h))return; // AI-537
             // A hint press can arrive at IMGUI before or after Update has dismissed it.
             if(Event.current.type==EventType.MouseDown&&HoldHintGuiHit(h,Event.current.mousePosition))Event.current.Use();
+            LowerGui(h);
             GuardEconomyGui(h);
             if(card==null)RefreshCard();
             DrawBuildBars(h);
@@ -1310,16 +1326,21 @@ namespace AshAndIron.Game
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
             if(IconBtn(h.Menu,Cased("MENU"),menuOpen?modeOnStyle:p2Style,FirstMatchHudIcons.Menu)){menuOpen=!menuOpen;MenuPauseUpkeep();surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
-            DrawResource(h.Resources[0],goldIconTexture,Cased("GOLD"),MatchView.Bank(0,0),-1,FirstMatchHudIcons.Gold);
-            DrawResource(h.Resources[1],woodIconTexture,Cased("WOOD"),MatchView.Bank(0,1),-1,FirstMatchHudIcons.Wood);
-            DrawResource(h.Resources[2],stoneIconTexture,Cased("STONE"),MatchView.Bank(0,2),-1,FirstMatchHudIcons.Stone);
-            DrawResource(h.Resources[3],PopSwatchTexture(),Cased("POP"),MatchView.Used(0)+MatchView.Reserved(0),humanLimit,FirstMatchHudIcons.Pop);
-            DrawAttackAlert(h);
-            DrawHqHp(h);
+            var messageKind = MessageKind(h);
+            if (messageKind == GameplayMessage.None)
+            {
+                DrawResource(h.Resources[0],goldIconTexture,Cased("GOLD"),MatchView.Bank(0,0),-1,FirstMatchHudIcons.Gold);
+                DrawResource(h.Resources[1],woodIconTexture,Cased("WOOD"),MatchView.Bank(0,1),-1,FirstMatchHudIcons.Wood);
+                DrawResource(h.Resources[2],stoneIconTexture,Cased("STONE"),MatchView.Bank(0,2),-1,FirstMatchHudIcons.Stone);
+                DrawResource(h.Resources[3],PopSwatchTexture(),Cased("POP"),MatchView.Used(0)+MatchView.Reserved(0),humanLimit,FirstMatchHudIcons.Pop);
+                DrawHqHp(h);
+            }
             DrawBase(h.Base);
+            DrawLastAttack(h);
             if (!menuOpen && sheet != SheetKind.None && FirstMatchSheet.Compute(h, sheet).CoversCommands)
             {
                 DrawSheet(h);
+                DrawGameplayMessage(h, messageKind);
                 GUI.matrix = Matrix4x4.identity;
                 return;
             }
@@ -1329,9 +1350,9 @@ namespace AshAndIron.Game
             int idleCount=FirstMatchViewBridge.IdleWorkers(MatchView).Length;
             var idleText=FirstMatchCommandCard.IdleLabel(idleCount); // AI-196: the chip draws a big count over a small IDLE caption (the pinned label text stays in the card model)
             if(h.Idle.width>0){ // AI-460: the IDLE chip is in the order row while nothing is selected
-            if(live&&Btn(h.Idle,"",idleCount>0?null:systemButtonStyle))SelectIdleWorker();
+            if(live)Btn(h.Idle,"",idleCount>0?null:systemButtonStyle,"idle",SelectIdleWorker);
             DrawIdleChip(h.Idle,idleCount);}
-            if(SelectShown(h) && IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.CssScale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select)){Disarm();ToggleSelectMode();}
+            if(SelectShown(h)) IconBtn(h.SelectMode,Cased(FirstMatchHud.SelectLabel(selectMode,h.CssScale)),selectMode?modeOnStyle:p2Style,FirstMatchHudIcons.Select,"select-mode",()=>{Disarm();ToggleSelectMode();});
             if(!h.Short)DrawSelection(h);
             Locked(false);
             DrawMinimap(h);
@@ -1356,9 +1377,7 @@ namespace AshAndIron.Game
             DrawHold(h); // AI-418
             DrawEconomyInfo(h);
             DrawTargetPreview(h);
-            var bottomLine=BottomLine(h); // AI-451, AI-460: an answer or the armed banner has the one message place before any other words
-            if(bottomLine.Length>0){if(toast.Active(Time.unscaledTime))DrawToast(h); // AI-475: the top place is above every sheet
-                else DrawToast(h,bottomLine,bannerStyle);}
+            DrawGameplayMessage(h, messageKind);
             GUI.matrix=Matrix4x4.identity;
         }
 
@@ -1391,10 +1410,12 @@ namespace AshAndIron.Game
                 if(FirstMatchCommandCard.IsTrainId(id))cardStyle.fontSize=trainFit; // AI-125: every unit name fits its button
                 if(id==FirstMatchCommandCard.RallyHere&&isArmed&&state.armyRally.on)text="Clear\nRally";
                 bool stacked=FirstMatchCommandCard.IsTrainId(id)&&FirstMatchUnitNames.Stacked(text,rects[i],cardStyle); // AI-125: two name lines and the price
-                bool tapped=NarrowStop(id)||FirstMatchCommandCard.IsTrainId(id)?Btn(rects[i],stacked?"":text,cardStyle):IconBtn(rects[i],text,cardStyle,FirstMatchHudIcons.ForCommand(id));
+                Action tap = () => TapCapturedCard(id, k);
+                if (NarrowStop(id) || FirstMatchCommandCard.IsTrainId(id))
+                    Btn(rects[i], stacked ? "" : text, cardStyle, "card:" + id, tap);
+                else IconBtn(rects[i], text, cardStyle, FirstMatchHudIcons.ForCommand(id), "card:" + id, tap);
                 if(stacked)DrawStacked(rects[i],text,cardStyle);
                 cardStyle.fontSize=size;
-                if(tapped)CardTap(id);
                 if(id==FirstMatchCommandCard.StopBuilding&&placing.Active)DrawKindIcon(StopIconRect(rects[i],NarrowStop(id)),placing.Kind); // AI-370: the building being placed
             }
         }
@@ -1450,10 +1471,12 @@ namespace AshAndIron.Game
         }
 
         // Every card button. Orders go through the same Simulation calls as before (brief section 7); nothing here writes state.
-        void CardTap(string id)
+        void CardTap(string id) => DispatchCardTap(id, captured: false);
+
+        void DispatchCardTap(string id, bool captured)
         {if(Rejoining)return;
             string st=card.State;
-            if(JustGrewUnder(id))return; // AI-460
+            if(!captured&&JustGrewUnder(id))return; // AI-460
             if(!SupportsCardOrder(id)){notice=FirstMatchViewBridge.NotAvailableNotice;toast.Show(notice,Time.unscaledTime);Debug.Log("AI250A_CARD_GREY id="+id.Replace(' ','_')+" tick="+state.tick);return;} // AI-250a
             Debug.Log("AI087_TAP id="+id.Replace(' ','_')+" state="+st+" tick="+state.tick);
             bool wasBuildSheet=sheet==SheetKind.Build,wasRecruit=sheet==SheetKind.Recruit; // AI-182b: BUILD toggles its panel; AI-125: so does RECRUIT
@@ -1946,14 +1969,13 @@ namespace AshAndIron.Game
             }
         }
 
-        bool Btn(Rect rect,string text,GUIStyle style=null)=>GUI.Button(rect,text,style??buttonStyle);
-
-        bool ToastCoversGhost(HudLayout h)
+        bool Btn(Rect rect,string text,GUIStyle style=null,string pressId=null,Action tap=null)
         {
-            if(!placing.Active||!GhostShown||gameCamera==null)return false;
-            var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));var g=new Vector2(sp.x/h.Scale,(Screen.height-sp.y)/h.Scale);
-            var m=MessageRect(h,0f);var zone=Rect.MinMaxRect(m.x-24,m.y-24,m.xMax+24,m.yMax+72);return zone.Contains(g); // AI-475: the message place
+            if (pressId == null) return GUI.Button(rect,text,style??buttonStyle);
+            DrawLowerButton(rect,text,style??buttonStyle,pressId,tap);
+            return false;
         }
+
         void DrawToast(HudLayout h)
         {
             if(toast.Refused.Length==0){DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);return;}
@@ -1961,8 +1983,8 @@ namespace AshAndIron.Game
         }
         Rect DrawToast(HudLayout h,string text,GUIStyle style)
         {
-            var rect=MessageRectFor(h,text,style); // AI-475
-            GUI.Box(rect,text,style);return rect;
+            var rect=MessageRect(h,0f);
+            FitMessage(rect,text,style,h,false);return rect;
         }
         string Say(string text)=>FirstMatchHud.Say(text,false); // AI-418: one finger drags the ground, so the start text is true as written
         void EnsureHudStyles()
@@ -2311,50 +2333,38 @@ namespace AshAndIron.Game
         // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
         bool DrawAttackAlert(HudLayout h)
         {
-            var n=h.Notice;var off=OffScreenAlert();lowChip=default;attackWords=default;
-            // AI-405: one alert at a time. The arrow with its words is it; the top line stands in only where the arrow cannot be drawn (a sheet, a pause or the large map).
-            if(off.HasValue)
-            {
-                var attackText=AttackHeaderText(h,off.Value);
-                if(attackText.Length>0&&BottomLine(h).Length==0)
-                {
-                    n=attackWords=MessageRectFor(h,attackText,toastStyle); // AI-460: the words stand over the land, so their place is HUD
-                    if(Btn(n,attackText,toastStyle))JumpToAttack(off.Value.X,off.Value.Y);
-                    return true;
-                }
-            }
-            else if(ShowLastAttack(h)) // AI-392: inside the header, not greyed, only while the spot is off screen
-            {
-                var text=HeaderText(h);
-                // AI-427/460: the chip stands just under the top bar; the words have the message place.
-                if(!menuOpen&&sheet==SheetKind.None&&!overviewOpen)
-                {
-                    var chip=LowAttackChip(h,false,OnlineMatch);lowChip=chip;
-                    GUI.Box(chip,FirstMatchAttackAlert.JumpLabel,p2Style);
-                    if(GUI.Button(chip,GUIContent.none,GUIStyle.none))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
-                }
-                DrawMessage(h,text);
-                return false;
-            }
-            DrawMessage(h,HeaderText(h));
-            return false;
+            var off = OffScreenAlert();
+            if (!off.HasValue) return false;
+            var alert = off.Value;
+            var text = AttackHeaderText(h, alert);
+            attackWords = MessageRect(h, 0f);
+            FitMessage(attackWords, text, toastStyle, h, true, () => JumpToAttack(alert.X, alert.Y));
+            return true;
         }
 
-        // AI-460: the one place for messages. A sheet, the menu and the large map say their own; an answer (BottomLine) takes the place first.
+        void DrawLastAttack(HudLayout h)
+        {
+            lowChip = Rect.zero;
+            if (!ShowLastAttack(h) || menuOpen || sheet != SheetKind.None || overviewOpen) return;
+            var chip = LowAttackChip(h, false, OnlineMatch);
+            lowChip = chip;
+            GUI.Box(chip, FirstMatchAttackAlert.JumpLabel, p2Style);
+            if (GUI.Button(chip, GUIContent.none, GUIStyle.none)) JumpToAttack(attackAlert.LastX, attackAlert.LastY);
+        }
+
         void DrawMessage(HudLayout h,string line)
         {
-            // AI-107e: in practice the lesson line keeps this place; "Peasant selected" and the like are not shown.
-            if(IsPractice||line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;
-            h.Notice=MessageRectFor(h,HeaderText(h),noticeStyle); // AI-475
-            DrawPiece(h.Notice);
-            GUI.Label(h.Notice,HeaderText(h),noticeStyle);
+            if (line.Length == 0) return;
+            var rect = MessageRect(h, 0f);
+            DrawPiece(rect);
+            FitMessage(rect, line, noticeStyle, h, false);
         }
 
         // AI-475: the words are always in the message place; at the land's edge only the arrow stands.
         string AttackHeaderText(HudLayout h, FirstMatchAttackAlert.Entry attack) => FirstMatchAttackAlert.Text(attack.Kind);
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&(ghostReason.Length>0||!FirstMatchHudTidy.Learned("place"))?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
-        bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
+        bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
         string BottomLine(HudLayout h)=>toast.Active(Time.unscaledTime)?(ToastShown(h)?toast.Text:""):armed.Length>0&&!FirstMatchHudTidy.Learned("arm")?Say(FirstMatchSkills.Arm(armed)>0?FirstMatchSkills.Banner(FirstMatchSkills.Arm(armed)):FirstMatchCommandCard.ArmBanner(armed)):"";
         bool AttackOwnsHeader()=>OffScreenAlert() is { } a&&AttackHeaderText(Hud(),a).Length>0;
         // AI-451: a second tap buys only while the question is still on screen; the question stays as long as the tap counts.

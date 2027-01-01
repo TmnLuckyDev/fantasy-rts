@@ -96,7 +96,7 @@ namespace AshAndIron.Game
         // Sliding off the portrait gives it up.
         void ArmyTileMove(Vector2 pixel)
         {
-            if (tilePress && !tilePressRect.Contains(pixel)) tilePress = false;
+            if (tilePress && !LowerPress.Near(tilePressRect, pixel, LowerTouchSlop)) tilePress = false;
         }
 
         // The kind was fixed at the press: units that die before the release may move the portraits, never the choice.

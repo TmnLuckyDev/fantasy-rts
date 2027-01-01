@@ -108,37 +108,12 @@ public static partial class FirstMatchFixtureVerifier
     {
         var s = BuildArena(2000, 2000);
         using var p = new InputProbe(s);
-        foreach (var v in MapViews)
-        {
-            string at = " at " + v.w + "x" + v.h;
-            var tall = FirstMatchHud.Compute(v.w * 2, v.h * 2, new Rect(0, 0, v.w * 2, v.h * 2), 2f);
-            p.Set("hud", tall); p.Set("hudW", Screen.width); p.Set("hudH", Screen.height); p.Set("hudSafe", Screen.safeArea);
-            var h = (HudLayout)p.Ret("Hud");
-            float three = 3 * FirstMatchHud.FontUnits(h.CssScale) * 1.2f + 12;
-            var slot = (Rect)p.Ret("MessageRect", h, three);
-            True(slot.y >= h.Top.yMax && slot.xMin >= h.InsetL && slot.xMax <= h.Width - h.InsetR && slot.width >= 200f, "map_messages: the message stands under the top bar " + slot + at);
-            True(!slot.Overlaps(h.Bottom) && !slot.Overlaps(h.Deselect) && !slot.Overlaps(h.AlertBtn) && !(h.MiniBig.width > 0 && slot.Overlaps(h.MiniBig)), "map_messages: clear of the orders and the minimap " + slot + at);
-            // the opening view holds the Hall in the middle of the screen; its roof starts about 120 CSS px above that
-            True(slot.yMax * h.Scale / 2f <= v.h * .5f - 120f, "map_messages: never over the Hall: ends at " + slot.yMax * h.Scale / 2f + at);
-            p.Set("menuOpen", true);
-            var low = (Rect)p.Ret("MessageRect", h, three);
-            True(Mathf.Abs(low.yMax - h.Toast.yMax) < .01f, "map_messages: under an open menu the message stays low" + at);
-            p.Set("menuOpen", false);
-            if (v.w == 412) // an armed order widens the small map; the banner goes under it, still above the Hall
-            {
-                p.Set("armed", FirstMatchCommandCard.ArmAdvance);
-                var armedView = (HudLayout)p.Ret("Hud"); var banner = (Rect)p.Ret("MessageRect", armedView, three);
-                True(banner.y >= armedView.MiniBig.yMax && banner.yMax * armedView.Scale / 2f <= v.h * .5f - FirstMatchRuntime.HallAbove, "map_messages: the armed banner stands under the wide map " + banner + at);
-                p.Set("armed", "");
-            }
-        }
         var view = (HudLayout)p.Ret("Hud");
         p.Set("notice", "Town Hall selected."); p.Set("noticeUntil", float.MaxValue);
         True((bool)p.Ret("MessageUp", view), "map_messages: a notice takes the place from the goal line");
         var toast = p.Get<HudToast>("toast");
         toast.Show("Not enough gold", Time.unscaledTime);
         Equal("Not enough gold", (string)p.Ret("BottomLine", view), "map_messages: an answer comes before the notice");
-        True(RuntimeSource().Contains("if(IsPractice||line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;"), "map_messages: and the notice waits for it: one box");
         Equal(FirstMatchAttackAlert.ArmyText, (string)p.Ret("AttackHeaderText", view, new FirstMatchAttackAlert.Entry { Kind = "army" }), "map_messages: the attack words use the message place");
         True(System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.HudTidy.cs").Contains("bool HoldHintEligible => !IsPractice && armed.Length == 0 && !toast.Active(Time.unscaledTime) &&"), "map_messages: the hold hint never stands beside an answer");
         toast.Clear(); p.Set("notice", ""); False((bool)p.Ret("MessageUp", view), "map_messages: then the goal line has it again");

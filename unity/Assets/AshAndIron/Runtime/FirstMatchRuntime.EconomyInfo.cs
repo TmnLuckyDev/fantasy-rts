@@ -83,6 +83,7 @@ namespace AshAndIron.Game
 
         int EconomyTarget(HudLayout hud, Vector2 point)
         {
+            if (hud.ToPixels(messageShown).Contains(point)) return EconomyOutside;
             for (int i = 0; i < hud.Resources.Length; i++)
                 if (hud.ToPixels(FirstMatchEconomyInfo.ResourceTarget(hud, i)).Contains(point)) return i;
             return EconomyOutside;
@@ -181,6 +182,7 @@ namespace AshAndIron.Game
             var evt = Event.current;
             if (evt.type != EventType.MouseDown && evt.type != EventType.MouseUp && evt.type != EventType.MouseDrag) return;
             var point = evt.mousePosition;
+            if (messageShown.Contains(point)) return;
             if (EconomyShown && EconomyPanel(hud).Contains(point)) { evt.Use(); return; }
             for (int i = 0; i < hud.Resources.Length; i++)
                 if (FirstMatchEconomyInfo.ResourceTarget(hud, i).Contains(point)) { evt.Use(); return; }

@@ -3,11 +3,108 @@ using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
 using UnityEngine;
+using FirstMatchComfort = AshAndIron.Game.FirstMatchComfort;
+using FirstMatchHud = AshAndIron.Game.FirstMatchHud;
+using FirstMatchDialogueLayout = AshAndIron.Game.FirstMatchDialogueLayout;
+using FirstMatchRuntime = AshAndIron.Game.FirstMatchRuntime;
+using FirstMatchCampaignHud = AshAndIron.Game.FirstMatchCampaignHud;
+using FirstMatchSelection = AshAndIron.Game.FirstMatchSelection;
+using FirstMatchSkills = AshAndIron.Game.FirstMatchSkills;
+using FirstMatchHudIcons = AshAndIron.Game.FirstMatchHudIcons;
+using FirstMatchFlow = AshAndIron.Game.FirstMatchFlow;
 using Vector2Int = AshAndIron.Game.Rules.Cell; // AI-219: the rules' own cell type
 
 public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new race verifiers go in their own files
 {
     private static readonly bool FixtureTimingEnabled = Environment.GetEnvironmentVariable("ASHIRON_FIXTURE_TIMING") == "1";
+
+    static void VerifyCampaignSkillFaces(System.Text.StringBuilder keys)
+    {
+        var b = new FirstMatchSkills.Button { Skill = FirstMatchKits.Brace, Face = FirstMatchSkills.Face.Locked, NeedsLevel = 3 };
+        Equal("Level 3", FirstMatchSkills.FaceNote(b), "locked skill has a readable level");
+        Equal("Level 3", FirstMatchSkills.SheetWord(b), "locked sheet skill shows the same level");
+        Equal("Unlocks at level 3.", FirstMatchSkills.Reason(b), "a locked tap explains when it opens");
+        False(FirstMatchSkills.CanCast(b), "locked does not cast or arm");
+        b.Face = FirstMatchSkills.Face.Cooling;
+        b.Seconds = 7;
+        Equal("7s", FirstMatchSkills.FaceNote(b), "cooldown has a distinct seconds label");
+        False(FirstMatchSkills.CanCast(b), "cooling does not cast or arm");
+        b.Face = FirstMatchSkills.Face.Ready;
+        True(FirstMatchSkills.CanCast(b), "ready can cast");
+        var grey = FirstMatchHudIcons.GreySkill(FirstMatchRuntime.SkillIcon(b.Skill));
+        True(grey != null && System.Array.TrueForAll(grey.GetPixels32(), p => p.r == p.g && p.g == p.b), "locked art has no hue");
+        True(FirstMatchFlow.CampaignPadlock() != null, "locked chip has the campaign padlock");
+        int[] kit = { FirstMatchKits.Brace, FirstMatchKits.BannerPlant };
+        Equal(1, FirstMatchSkills.BriefingLearned(2, kit, kit, out int spent), "briefing respects the opening point limit");
+        Equal(1, spent, "one carried skill uses the one available point");
+        keys.Append(" campaign_skill_faces=1");
+    }
+
+    static void VerifyCampaignMessageRow(System.Text.StringBuilder keys)
+    {
+        bool old = FirstMatchComfort.LargeText;
+        try
+        {
+            foreach (var size in new[] { (320, 568), (360, 640), (412, 915), (640, 360), (1280, 720) })
+            foreach (bool large in new[] { false, true })
+            foreach (int sharpness in new[] { 1, 2, 3 })
+            foreach (bool hasBase in new[] { false, true })
+            {
+                FirstMatchComfort.LargeText = large;
+                int w = size.Item1 * sharpness, h = size.Item2 * sharpness;
+                var hud = FirstMatchHud.Compute(w, h, new Rect(3 * sharpness, 0, w - 6 * sharpness, h - 10 * sharpness), sharpness);
+                if (!hasBase) hud.Base = FirstMatchCampaignHud.Off;
+                float font = FirstMatchHud.FontUnits(hud.CssScale);
+                var talk = FirstMatchDialogueLayout.Talk(hud, font * 1.15f, font * 2.2f);
+                var slot = talk.Panel;
+                True(slot.width > 0 && slot.y == hud.Menu.y && slot.y >= hud.InsetT && slot.yMax <= hud.Top.yMax,
+                    "campaign message fits at safe top row");
+                True(slot.xMax <= hud.Width - hud.InsetR && !slot.Overlaps(hud.Menu) && !slot.Overlaps(hud.Base) &&
+                    !slot.Overlaps(hud.MiniBig), "campaign message clears Menu, Base and minimap");
+                True(talk.Text.width > 0 && talk.Text.height > 0 && talk.Text.yMax <= slot.yMax, "dialogue has room for text");
+            }
+        }
+        finally { FirstMatchComfort.LargeText = old; }
+        Equal(FirstMatchRuntime.GameplayMessage.Refusal, FirstMatchRuntime.PickGameplayMessage(true, true, true, false, true, false), "refusal interrupts talk");
+        Equal(FirstMatchRuntime.GameplayMessage.Attack, FirstMatchRuntime.PickGameplayMessage(false, true, true, false, true, false), "attack interrupts talk");
+        Equal(FirstMatchRuntime.GameplayMessage.News, FirstMatchRuntime.PickGameplayMessage(false, false, true, false, true, false), "news gets its turn");
+        Equal(FirstMatchRuntime.GameplayMessage.Talk, FirstMatchRuntime.PickGameplayMessage(false, false, false, false, true, false), "talk returns after warnings");
+        keys.Append(" campaign_message_row=1");
+    }
+
+    static void VerifySelectCompletion(System.Text.StringBuilder keys)
+    {
+        True(FirstMatchSelection.ModeAfterGesture(true, 0), "empty tap or box keeps SELECT");
+        False(FirstMatchSelection.ModeAfterGesture(true, 1), "selecting one unit ends SELECT");
+        False(FirstMatchSelection.ModeAfterGesture(true, 3), "selecting a box of units ends SELECT");
+        False(FirstMatchSelection.ModeAfterGesture(false, 0), "ordinary selection leaves SELECT off");
+        keys.Append(" campaign_select_completion=1");
+    }
+
+    static void VerifyLowerPress(System.Text.StringBuilder keys)
+    {
+        var press = new FirstMatchRuntime.LowerPress();
+        var original = new Rect(10, 10, 48, 48);
+        var moved = new Rect(70, 10, 48, 48);
+        var before = new[] { (id: "attack", bounds: original), (id: "move", bounds: moved) };
+        var after = new[] { (id: "talk", bounds: new Rect(0, 100, 100, 48)), (id: "move", bounds: original), (id: "attack", bounds: moved) };
+        var first = System.Array.Find(before, b => b.bounds.Contains(new Vector2(56, 20)));
+        press.Begin(first.id, first.bounds);
+        Equal("attack", press.Id, "lower press highlights immediately");
+        var release = new Vector2(60, 20);
+        False(System.Array.Exists(after, b => b.id == press.Id && b.bounds.Contains(release)), "live release hit-test would drop Attack after redraw");
+        Equal("attack", press.Release(release, 8), "redraw and small slip release the original Attack");
+        Equal<string>(null, press.Release(release, 8), "a second release cannot activate");
+        press.Begin("move", original);
+        Equal<string>(null, press.Release(moved.center, 8), "far release cancels");
+        press.Begin("move", original);
+        press.Move(moved.center, 8);
+        Equal<string>(null, press.Release(original.center, 8), "a drag back to the button stays canceled");
+        press.Begin("move", original);
+        press.Cancel();
+        Equal<string>(null, press.Release(original.center, 8), "canceled contact cannot activate");
+        keys.Append(" campaign_lower_press=1");
+    }
 
     private static void Timed(Action verify, string name = null)
     {
@@ -600,6 +697,10 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyUnseenWalls, autoKeys); // AI-517
         Timed(VerifyReview30, autoKeys); // AI-536
         Timed(VerifyRememberedWalls, autoKeys); // AI-555
+        Timed(VerifyLowerPress, autoKeys);
+        Timed(VerifySelectCompletion, autoKeys);
+        Timed(VerifyCampaignMessageRow, autoKeys);
+        Timed(VerifyCampaignSkillFaces, autoKeys);
         Timed(VerifyMissionTalk, autoKeys);
         Timed(VerifyCampaignPage, autoKeys);
         Timed(VerifyAi535Rank2, autoKeys); // AI-535
@@ -2200,7 +2301,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(ended > 0 && paused > ended, "a world tap after the outcome says Match ended before the paused notice, so it never selects");
         var done = FirstMatchSimulation.NewMatch(); done.outcome = "Defeat";
         Equal("-,-,-,-,NEW,-,-,-", AshAndIron.Game.FirstMatchCommandCard.Compute(done, Ctx(5)).SlotList(), "the card holds only NEW after the outcome");
-        True(src.Contains("bool live=state.outcome.Length==0,") && src.Contains("if(live&&Btn(h.Idle,"), "IDLE is not drawn after the outcome");
+        True(src.Contains("bool live=state.outcome.Length==0,") && src.Contains("if(live)Btn(h.Idle,"), "IDLE is not drawn after the outcome");
         Equal(1, AshAndIron.Game.FirstMatchHud.SystemButtons(true).Length, "only NEW remains after the outcome");
     }
 
@@ -3293,7 +3394,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         False(AshAndIron.Game.FirstMatchSelection.Has(s, group, selected), "DESELECT is hidden with nothing selected");
         var before = JsonUtility.ToJson(s); AshAndIron.Game.FirstMatchSelection.Commit(L(2, 3), ref selected, group); Equal(before, JsonUtility.ToJson(s), "selecting never changes the match");
         var src = RuntimeSource();
-        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown && IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel)) Deselect();") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
+        True(src.Contains("if(Input.GetKeyDown(KeyCode.Escape) && (flow == null || !flow.Back(Time.unscaledTime)) && state != null) EscapeKey();") && File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.PlaceFinger.cs").Contains("if (DeselectShown) IconBtn(h.Deselect, Cased(FirstMatchSelection.DeselectLabel), stopButtonStyle, FirstMatchHudIcons.Cancel, \"deselect\", Deselect);") && src.Contains("if(unit==null){GUI.Label(h.SelEmpty,"), "Escape and the DESELECT button clear the selection; the button shows only with a selection"); // AI-433
         foreach (var c in new[] { (420f, 740f, 0f, 0f), (412f, 915f, 48f, 34f), (360f, 800f, 24f, 20f), (320f, 568f, 0f, 0f) })
         {
             var h = AshAndIron.Game.FirstMatchHud.Compute(c.Item1, c.Item2, new Rect(0, c.Item4, c.Item1, c.Item2 - c.Item4 - c.Item3)); var tag = c.Item1 + "x" + c.Item2 + " ";
@@ -6606,7 +6707,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var place = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.MouseSlopPixels);
         place.Down(75, 115, 0f, false, boxMode: false); True(place.Move(105, 145, out _, out _), "during placement a left drag pans instead");
         var src = RuntimeSource();
-        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!Rejoining&&!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}"), "the left button draws and commits the box with no SELECT mode");
+        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!Rejoining&&!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend||selectMode);}"), "the left button draws and commits the box with no SELECT mode");
         True(src.Contains("box=Hud().ClipWorldBox(box,Screen.height);") && src.Contains("var px=h.ClipWorldBox(g.BoxRect,Screen.height);"), "the box is clipped to the land between the bars");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740)); var c = h.ClipWorldBox(new Rect(10, 0, 100, 740), 740);
         True(c.yMin >= h.BottomPixels - .01f && c.yMax <= 740 - h.TopPixels + .01f, "ClipWorldBox keeps the box off both bars");
@@ -8173,7 +8274,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         True(AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchPlacement.StartNotice("Farm", true), true).StartsWith("Click the map to build the FARM"), "the PC building is placed by a left click, not a right click"); // AI-370
         Equal("MOVE ARMED: click the ground or map", AshAndIron.Game.FirstMatchHud.Say(AshAndIron.Game.FirstMatchCommandCard.ArmBanner("move"), true), "an armed command reads click: it takes the left click");
         var src = RuntimeSource();
-        True(src.Contains("GUI.Label(h.Notice,HeaderText(h),noticeStyle);") && src.Contains("var text=Say(NoticeAt(Time.unscaledTime));") && src.Contains("DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(CardHint()),hintStyle);") && src.Contains(":FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device"); // AI-392: information toasts are neutral
+        True(File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.Messages.cs").Contains("else DrawMessage(h, HeaderText(h));") && src.Contains("var text=Say(NoticeAt(Time.unscaledTime));") && src.Contains("DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);") && src.Contains("GUI.Label(FirstMatchCommandCard.HintRect(h,k),Say(CardHint()),hintStyle);") && src.Contains(":FirstMatchCommandCard.ArmBanner(armed))"), "notice, toast, hint and banner are worded for the device"); // AI-392: information toasts are neutral
         Debug.Log("AI227_START_NOTICE text=" + AshAndIron.Game.FirstMatchHud.StartNotice);
     }
 
@@ -10297,7 +10398,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(0, u.Visible.Count, "attack_alert: two troops hit do not alert"); s.tick += 1; c.hp -= 3; u.Observe(s);
         True(u.Visible.Count == 1 && u.Top.Value.Kind == "army" && u.LastX == c.x && u.LastY == c.y, "attack_alert: three troops hit alert as Units under attack");
         var src = RuntimeSource(); True(src.Contains("attackAlert.Observe(state)") && Between(src, "void JumpToAttack(", "void DrawMinimap(").Contains("gameCamera.transform.position=new Vector3(x,"), "attack_alert: the runtime observes each tick and jumps the camera to the cell");
-        True(Between(src, "bool DrawAttackAlert(", "void JumpToAttack(").Contains("JumpToAttack(attackAlert.LastX,attackAlert.LastY)"), "attack_alert: LAST ATTACK jumps to the last cell");
+        True(Between(src, "bool DrawAttackAlert(", "void JumpToAttack(").Contains("JumpToAttack(attackAlert.LastX, attackAlert.LastY)"), "attack_alert: LAST ATTACK jumps to the last cell");
     }
 
     // rally_ui (AI-122b): a RALLY slot on every producer card, arming by the shared toggle, the tap sets (Simulation validates) or clears on the producer; nothing is stored by the card.
@@ -10623,7 +10724,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var arena = BuildArena(500, 500); var reason = AshAndIron.Game.FirstMatchPlacement.Check(arena, hv, 9, 9);
         Equal(FirstMatchSimulation.BuildCoast, reason, "harbor_build_tile: an inland ghost is refused for the coast");
         True(AshAndIron.Game.FirstMatchPlacement.GhostNotice(arena, hv, reason).Contains("navigable coastline"), "harbor_build_tile: the red ghost shows the coast notice");
-        var rt = RuntimeSource(); True(rt.Contains("FirstMatchSimulation.ShipWaterNotice") && rt.Contains("toast.Show(message,Time.unscaledTime)"), "ship_orders_ui: the Runtime toasts the ship and coast notices");
+        var rt = RuntimeSource(); True(rt.Contains("toast.Show(message,Time.unscaledTime); // Refusals take the message row"), "ship_orders_ui: the Runtime toasts the ship and coast notices");
         // port_card
         var c = CardArena(); c.bank[0] = 1000; c.bank[1] = 500; Producer(c, 42, 0, hv, 12, 9);
         var k = CardOf(c, new AshAndIron.Game.CardContext { Site = 42 });
