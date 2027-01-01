@@ -49,6 +49,17 @@ public static partial class FirstMatchFixtureVerifier
             if (talk.Up) throw new Exception("MissionHud: the queue must empty");
             var pages = FirstMatchCampaignHud.Pages("one two three four five", t => t.Length <= 9);
             if (pages.Count != 3 || string.Join(" ", pages) != "one two three four five") throw new Exception("MissionHud: pages lose words");
+            var lonely = FirstMatchCampaignHud.Pages("one two three four five", t => t.Length <= 18);
+            Equal(2, lonely.Count, "MissionHud: balancing adds no page");
+            Equal("three four five", lonely[1], "MissionHud: a lone final word gains company");
+            const string splitLine = "  We go,  then we wait here.";
+            var balanced = FirstMatchCampaignHud.Pages(splitLine, t => t.Length <= 18);
+            Equal(2, balanced.Count, "MissionHud: balancing adds no page");
+            Equal("We go,", balanced[0], "MissionHud: a fitting pause is preferred");
+            Equal("then we wait here.", balanced[1], "MissionHud: the last page keeps the phrase");
+            int offset = FirstMatchCampaignHud.AfterPage(splitLine, 0, balanced[0]);
+            Equal(balanced[1], FirstMatchCampaignHud.UnreadText(splitLine, offset), "MissionHud: reflow skips only the spaces at a balanced break");
+            Equal(splitLine.Length, FirstMatchCampaignHud.AfterPage(splitLine, offset, balanced[1]), "MissionHud: the last page advances to the end");
 
             var watch = new FirstMatchCampaignHud.Watch(); watch.Look(party);
             if (watch.News.Count != 2) throw new Exception("MissionHud: the opening goals are news");
@@ -77,6 +88,6 @@ public static partial class FirstMatchFixtureVerifier
             if (FirstMatchKnownDeposits.StartSites(skirmish).Count != 2) throw new Exception("MissionHud: a skirmish keeps its start mine and quarry");
         }
         finally { FirstMatchMissions.Extra = earlier; }
-        keys.Append(" mission_hud=1");
+        keys.Append(" mission_hud=1 campaign_balanced_pages=1");
     }
 }
