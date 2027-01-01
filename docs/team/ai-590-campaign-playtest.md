@@ -6,4 +6,6 @@ In progress. Owner Codex. Based on origin/main at c4cb2f5a. Unity verification i
 
 2. SELECT. The toggle was only cleared by another control press. A tap that adds a unit or a nonempty box now exits after committing the selection on touch and desktop. Empty gestures keep SELECT on. The prompt describes the new behavior and expired SELECT guidance is cleared on success. The fixture checks the completion rule.
 
-Next action is to move and arbitrate gameplay messages in the safe top row.
+3. Messages. Combat notices and toasts chose positions over the land, while dialogue independently chose a gap below goals and the minimap. A single slot beside Menu and Base now shows refusals, attack alerts, goal news, other feedback or paged talk. Interrupted news and dialogue only age while visible. The fixture covers the requested dimensions, text sizes and sharpness settings with and without Base.
+
+Next action is to apply locked, cooling and ready treatments to the campaign skills.

@@ -9,6 +9,38 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 {
     private static readonly bool FixtureTimingEnabled = Environment.GetEnvironmentVariable("ASHIRON_FIXTURE_TIMING") == "1";
 
+    static void VerifyCampaignMessageRow(System.Text.StringBuilder keys)
+    {
+        bool old = FirstMatchComfort.LargeText;
+        try
+        {
+            foreach (var size in new[] { (320, 568), (360, 640), (412, 915), (640, 360), (1280, 720) })
+            foreach (bool large in new[] { false, true })
+            foreach (int sharpness in new[] { 1, 2, 3 })
+            foreach (bool hasBase in new[] { false, true })
+            {
+                FirstMatchComfort.LargeText = large;
+                int w = size.Item1 * sharpness, h = size.Item2 * sharpness;
+                var hud = FirstMatchHud.Compute(w, h, new Rect(3 * sharpness, 0, w - 6 * sharpness, h - 10 * sharpness), sharpness);
+                if (!hasBase) hud.Base = FirstMatchCampaignHud.Off;
+                float font = FirstMatchHud.FontUnits(hud.CssScale);
+                var talk = FirstMatchDialogueLayout.Talk(hud, font * 1.15f, font * 2.2f);
+                var slot = talk.Panel;
+                True(slot.width > 0 && slot.y == hud.Menu.y && slot.y >= hud.InsetT && slot.yMax <= hud.Top.yMax,
+                    "campaign message fits at safe top row");
+                True(slot.xMax <= hud.Width - hud.InsetR && !slot.Overlaps(hud.Menu) && !slot.Overlaps(hud.Base) &&
+                    !slot.Overlaps(hud.MiniBig), "campaign message clears Menu, Base and minimap");
+                True(talk.Text.width > 0 && talk.Text.height > 0 && talk.Text.yMax <= slot.yMax, "dialogue has room for text");
+            }
+        }
+        finally { FirstMatchComfort.LargeText = old; }
+        Equal(FirstMatchRuntime.GameplayMessage.Refusal, FirstMatchRuntime.PickGameplayMessage(true, true, true, false, true, false), "refusal interrupts talk");
+        Equal(FirstMatchRuntime.GameplayMessage.Attack, FirstMatchRuntime.PickGameplayMessage(false, true, true, false, true, false), "attack interrupts talk");
+        Equal(FirstMatchRuntime.GameplayMessage.News, FirstMatchRuntime.PickGameplayMessage(false, false, true, false, true, false), "news gets its turn");
+        Equal(FirstMatchRuntime.GameplayMessage.Talk, FirstMatchRuntime.PickGameplayMessage(false, false, false, false, true, false), "talk returns after warnings");
+        keys.Append(" campaign_message_row=1");
+    }
+
     static void VerifySelectCompletion(System.Text.StringBuilder keys)
     {
         True(FirstMatchSelection.ModeAfterGesture(true, 0), "empty tap or box keeps SELECT");
@@ -633,6 +665,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyRememberedWalls, autoKeys); // AI-555
         Timed(VerifyLowerPress, autoKeys);
         Timed(VerifySelectCompletion, autoKeys);
+        Timed(VerifyCampaignMessageRow, autoKeys);
         Timed(VerifyMissionTalk, autoKeys);
         Timed(VerifyCampaignPage, autoKeys);
         Timed(VerifyAi535Rank2, autoKeys); // AI-535

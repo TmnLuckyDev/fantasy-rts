@@ -732,12 +732,11 @@ namespace AshAndIron.Game
 
         void Reject(string message,int x,int y,bool world)
         {
-            notice=message;if(message==FirstMatchSimulation.ShipWaterNotice||message==FirstMatchSimulation.ShipMixedNotice||message==FirstMatchSimulation.HarborCoastNotice)toast.Show(message,Time.unscaledTime); // AI-163b: the ship and coast notices also toast
-            if(AttackOwnsHeader())toast.Show(message,Time.unscaledTime); // AI-451: the top line is taken, so the refusal is a toast
+            notice=message;
+            toast.Show(message,Time.unscaledTime); // Refusals take the message row ahead of dialogue.
             rejectSeq++;telemetry?.Intent(world?"world":"hud",false,"reason="+rejectSeq);
             Debug.Log("AI023_REJECT seq="+rejectSeq+" reason="+message);
             if(world&&!MarkBlocked(message,x,y))presentation?.ShowMarker(x,y,MarkerKind.Reject);
-            if(IsPractice)toast.Show(message,Time.unscaledTime); // AI-107e: the lesson line has the top line, so a refusal is a toast under it
         }
 
         void Issue(string order,int x,int y,int target)
@@ -1327,16 +1326,21 @@ namespace AshAndIron.Game
             int humanLimit=PopulationLimit(0);
             HudLog(humanLimit);
             if(IconBtn(h.Menu,Cased("MENU"),menuOpen?modeOnStyle:p2Style,FirstMatchHudIcons.Menu)){menuOpen=!menuOpen;MenuPauseUpkeep();surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
-            DrawResource(h.Resources[0],goldIconTexture,Cased("GOLD"),MatchView.Bank(0,0),-1,FirstMatchHudIcons.Gold);
-            DrawResource(h.Resources[1],woodIconTexture,Cased("WOOD"),MatchView.Bank(0,1),-1,FirstMatchHudIcons.Wood);
-            DrawResource(h.Resources[2],stoneIconTexture,Cased("STONE"),MatchView.Bank(0,2),-1,FirstMatchHudIcons.Stone);
-            DrawResource(h.Resources[3],PopSwatchTexture(),Cased("POP"),MatchView.Used(0)+MatchView.Reserved(0),humanLimit,FirstMatchHudIcons.Pop);
-            DrawAttackAlert(h);
-            DrawHqHp(h);
+            var messageKind = MessageKind(h);
+            if (messageKind == GameplayMessage.None)
+            {
+                DrawResource(h.Resources[0],goldIconTexture,Cased("GOLD"),MatchView.Bank(0,0),-1,FirstMatchHudIcons.Gold);
+                DrawResource(h.Resources[1],woodIconTexture,Cased("WOOD"),MatchView.Bank(0,1),-1,FirstMatchHudIcons.Wood);
+                DrawResource(h.Resources[2],stoneIconTexture,Cased("STONE"),MatchView.Bank(0,2),-1,FirstMatchHudIcons.Stone);
+                DrawResource(h.Resources[3],PopSwatchTexture(),Cased("POP"),MatchView.Used(0)+MatchView.Reserved(0),humanLimit,FirstMatchHudIcons.Pop);
+                DrawHqHp(h);
+            }
             DrawBase(h.Base);
+            DrawLastAttack(h);
             if (!menuOpen && sheet != SheetKind.None && FirstMatchSheet.Compute(h, sheet).CoversCommands)
             {
                 DrawSheet(h);
+                DrawGameplayMessage(h, messageKind);
                 GUI.matrix = Matrix4x4.identity;
                 return;
             }
@@ -1373,9 +1377,7 @@ namespace AshAndIron.Game
             DrawHold(h); // AI-418
             DrawEconomyInfo(h);
             DrawTargetPreview(h);
-            var bottomLine=BottomLine(h); // AI-451, AI-460: an answer or the armed banner has the one message place before any other words
-            if(bottomLine.Length>0){if(toast.Active(Time.unscaledTime))DrawToast(h); // AI-475: the top place is above every sheet
-                else DrawToast(h,bottomLine,bannerStyle);}
+            DrawGameplayMessage(h, messageKind);
             GUI.matrix=Matrix4x4.identity;
         }
 
@@ -1974,12 +1976,6 @@ namespace AshAndIron.Game
             return false;
         }
 
-        bool ToastCoversGhost(HudLayout h)
-        {
-            if(!placing.Active||!GhostShown||gameCamera==null)return false;
-            var sp=gameCamera.WorldToScreenPoint(new Vector3(placing.X,.4f,placing.Y));var g=new Vector2(sp.x/h.Scale,(Screen.height-sp.y)/h.Scale);
-            var m=MessageRect(h,0f);var zone=Rect.MinMaxRect(m.x-24,m.y-24,m.xMax+24,m.yMax+72);return zone.Contains(g); // AI-475: the message place
-        }
         void DrawToast(HudLayout h)
         {
             if(toast.Refused.Length==0){DrawToast(h,Say(toast.Text),toast.Bad?toastStyle:infoToastStyle);return;}
@@ -1987,8 +1983,8 @@ namespace AshAndIron.Game
         }
         Rect DrawToast(HudLayout h,string text,GUIStyle style)
         {
-            var rect=MessageRectFor(h,text,style); // AI-475
-            GUI.Box(rect,text,style);return rect;
+            var rect=MessageRect(h,0f);
+            FitMessage(rect,text,style,h,false);return rect;
         }
         string Say(string text)=>FirstMatchHud.Say(text,false); // AI-418: one finger drags the ground, so the start text is true as written
         void EnsureHudStyles()
@@ -2337,50 +2333,38 @@ namespace AshAndIron.Game
         // AI-209: while an alert lives (5 s) the top line is a tap target that jumps to it; afterwards LAST ATTACK stays at the right of the line.
         bool DrawAttackAlert(HudLayout h)
         {
-            var n=h.Notice;var off=OffScreenAlert();lowChip=default;attackWords=default;
-            // AI-405: one alert at a time. The arrow with its words is it; the top line stands in only where the arrow cannot be drawn (a sheet, a pause or the large map).
-            if(off.HasValue)
-            {
-                var attackText=AttackHeaderText(h,off.Value);
-                if(attackText.Length>0&&BottomLine(h).Length==0)
-                {
-                    n=attackWords=MessageRectFor(h,attackText,toastStyle); // AI-460: the words stand over the land, so their place is HUD
-                    if(Btn(n,attackText,toastStyle))JumpToAttack(off.Value.X,off.Value.Y);
-                    return true;
-                }
-            }
-            else if(ShowLastAttack(h)) // AI-392: inside the header, not greyed, only while the spot is off screen
-            {
-                var text=HeaderText(h);
-                // AI-427/460: the chip stands just under the top bar; the words have the message place.
-                if(!menuOpen&&sheet==SheetKind.None&&!overviewOpen)
-                {
-                    var chip=LowAttackChip(h,false,OnlineMatch);lowChip=chip;
-                    GUI.Box(chip,FirstMatchAttackAlert.JumpLabel,p2Style);
-                    if(GUI.Button(chip,GUIContent.none,GUIStyle.none))JumpToAttack(attackAlert.LastX,attackAlert.LastY);
-                }
-                DrawMessage(h,text);
-                return false;
-            }
-            DrawMessage(h,HeaderText(h));
-            return false;
+            var off = OffScreenAlert();
+            if (!off.HasValue) return false;
+            var alert = off.Value;
+            var text = AttackHeaderText(h, alert);
+            attackWords = MessageRect(h, 0f);
+            FitMessage(attackWords, text, toastStyle, h, true, () => JumpToAttack(alert.X, alert.Y));
+            return true;
         }
 
-        // AI-460: the one place for messages. A sheet, the menu and the large map say their own; an answer (BottomLine) takes the place first.
+        void DrawLastAttack(HudLayout h)
+        {
+            lowChip = Rect.zero;
+            if (!ShowLastAttack(h) || menuOpen || sheet != SheetKind.None || overviewOpen) return;
+            var chip = LowAttackChip(h, false, OnlineMatch);
+            lowChip = chip;
+            GUI.Box(chip, FirstMatchAttackAlert.JumpLabel, p2Style);
+            if (GUI.Button(chip, GUIContent.none, GUIStyle.none)) JumpToAttack(attackAlert.LastX, attackAlert.LastY);
+        }
+
         void DrawMessage(HudLayout h,string line)
         {
-            // AI-107e: in practice the lesson line keeps this place; "Peasant selected" and the like are not shown.
-            if(IsPractice||line.Length==0||menuOpen||sheet!=SheetKind.None||overviewOpen||BottomLine(h).Length>0||HoldHintVisible)return;
-            h.Notice=MessageRectFor(h,HeaderText(h),noticeStyle); // AI-475
-            DrawPiece(h.Notice);
-            GUI.Label(h.Notice,HeaderText(h),noticeStyle);
+            if (line.Length == 0) return;
+            var rect = MessageRect(h, 0f);
+            DrawPiece(rect);
+            FitMessage(rect, line, noticeStyle, h, false);
         }
 
         // AI-475: the words are always in the message place; at the land's edge only the arrow stands.
         string AttackHeaderText(HudLayout h, FirstMatchAttackAlert.Entry attack) => FirstMatchAttackAlert.Text(attack.Kind);
         // AI-405: one message is on screen once: the label at the ghost comes first, then the toast, then the top line.
         string GhostLabelText()=>placing.Active&&placing.Set&&!FirstMatchWalls.IsWall(placing.Kind)&&(ghostReason.Length>0||!FirstMatchHudTidy.Learned("place"))?Say(FirstMatchPlacement.GhostNotice(state,placing.Kind,ghostReason).Replace("Lift to",desktopInput?"Click to":"Lift to")):"";
-        bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&!ToastCoversGhost(h)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
+        bool ToastShown(HudLayout h)=>toast.Active(Time.unscaledTime)&&Say(toast.Text)!=GhostLabelText(); // AI-370: while placing, a toast that would sit on the ghost is not drawn (the ghost label says why)
         string BottomLine(HudLayout h)=>toast.Active(Time.unscaledTime)?(ToastShown(h)?toast.Text:""):armed.Length>0&&!FirstMatchHudTidy.Learned("arm")?Say(FirstMatchSkills.Arm(armed)>0?FirstMatchSkills.Banner(FirstMatchSkills.Arm(armed)):FirstMatchCommandCard.ArmBanner(armed)):"";
         bool AttackOwnsHeader()=>OffScreenAlert() is { } a&&AttackHeaderText(Hud(),a).Length>0;
         // AI-451: a second tap buys only while the question is still on screen; the question stays as long as the tap counts.

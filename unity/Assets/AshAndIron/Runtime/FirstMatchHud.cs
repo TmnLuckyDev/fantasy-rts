@@ -33,23 +33,33 @@ namespace AshAndIron.Game
             };
         }
 
-        public static DialogueLayout Talk(HudLayout h, float line, float twoLines, Rect message, float mapBottom, float goalBottom)
+        public static Rect MessageRow(HudLayout h)
         {
-            float u = h.UnitsPerCss, pad = 6 * u, face = 44 * u;
-            float left = h.InsetL + FirstMatchHud.Margin, inner = h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin;
-            float width = Mathf.Min(inner, 440 * u), x = left + (inner - width) * .5f;
-            float height = Mathf.Max(face, line + twoLines) + 2 * pad;
-            float clearTop = Mathf.Max(h.Top.yMax, Mathf.Max(mapBottom, goalBottom));
-            float y = Mathf.Max(clearTop, message.yMax) + 4 * u;
-            if (y + height > h.Deselect.y && clearTop + height + 8 * u <= message.y) y = clearTop + 4 * u;
-            if (y + height > h.Deselect.y) return default; // wait until the land has room
-            float textX = x + 2 * pad + face, textWidth = x + width - textX - pad, top = y + (height - line - twoLines) * .5f;
+            float left = Mathf.Max(h.Menu.xMax, h.Base.xMax) + 6 * h.UnitsPerCss;
+            float right = h.Width - h.InsetR - FirstMatchHud.Margin;
+            return new Rect(left, h.Menu.y, Mathf.Max(0, right - left), Mathf.Min(h.Menu.height, h.Top.yMax - h.Menu.y));
+        }
+
+        // LayoutLab also calls this overload with the old land rectangles.
+        public static DialogueLayout Talk(HudLayout h, float line, float twoLines, Rect message, float mapBottom, float goalBottom)
+            => Talk(h, line, twoLines);
+
+        public static DialogueLayout Talk(HudLayout h, float line, float twoLines)
+        {
+            var panel = MessageRow(h);
+            float u = h.UnitsPerCss, pad = 3 * u;
+            float speaker = Mathf.Min(64 * u, panel.width * .32f);
+            float nameHeight = Mathf.Min(line, 16 * u);
+            float face = Mathf.Min(Mathf.Min(24 * u, speaker * .42f), panel.height - nameHeight - 2 * pad);
+            float textX = panel.x + speaker + 2 * pad;
+            float textHeight = Mathf.Min(twoLines, panel.height - 2 * pad);
             return new DialogueLayout
             {
-                Panel = new Rect(x, y, width, height),
-                Picture = new Rect(x + pad, y + (height - face) * .5f, face, face),
-                Name = new Rect(textX, top, textWidth, line),
-                Text = new Rect(textX, top + line, textWidth, twoLines)
+                Panel = panel,
+                Picture = new Rect(panel.x + pad, panel.y + pad, face, face),
+                Name = new Rect(panel.x + pad, panel.yMax - nameHeight - pad, speaker - pad, nameHeight),
+                Text = new Rect(textX, panel.center.y - textHeight * .5f, panel.xMax - pad - textX, textHeight),
+                Hint = new Rect(panel.x + face + 2 * pad, panel.y + pad, speaker - face - 2 * pad, face)
             };
         }
     }
