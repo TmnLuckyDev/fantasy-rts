@@ -226,11 +226,12 @@ namespace AshAndIron.Game
                     k.State = "hall"; k.Slots[4] = TrainId(race, Role.Worker); k.Slots[5] = TrainId(race, Role.Scout); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Worker)) + " " + Price(FirstMatchRaces.Kind(race, Role.Scout)) + queue;
                     var up = FirstMatchProgression.HallUpgrade(s, FirstMatchRaces.PlayerTeam); // AI-130j: with tiers on, UPGRADE sits between TRAIN and CANCEL
                     if (up.Enabled && (up.Next > 0 || up.Upgrading)) { k.LowerCols = 4; k.Slots[6] = Upgrade; k.Slots[7] = Cancel; k.Hint += " " + FirstMatchSheet.HallStatus(s) + "."; }
-                    else if (FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) >= FirstMatchProgression.MaxHallLevel) // AI-186b: Hall Level 3, both heroes beside TRAIN; CANCEL moves up and the hint gives way to two slots
+                    if (FirstMatchProgression.HallLevel(s, FirstMatchRaces.PlayerTeam) >= FirstMatchProgression.MaxHallLevel) // AI-186b: Hall Level 3, both heroes beside TRAIN; CANCEL moves up and the hint gives way to two slots
                     {
                         k.LowerCols = 4; k.Slots[6] = TrainId(race, Role.Vanguard); k.Slots[7] = TrainId(race, Role.Pathfinder); k.Slots[2] = Cancel; k.HintSlots = 2;
                         k.Hint = "Hero 460g 80w." + queue; // two upper slots: the unit prices give way to the hero price
                     }
+                    else AddFallenHeroButtons(s, k, race, k.Has(Upgrade));
                 }
                 else if (role == Role.Smithy && producer.order == "Ready" && FirstMatchRaces.Of(FirstMatchRaces.Kind(race, Role.Support)).Producer == Role.Smithy) // AI-161c: the Dark Sanctum also trains the Necromancer
                 { k.State = "smithy"; k.Slots[4] = Research; k.Slots[5] = TrainId(race, Role.Support); k.Slots[6] = Cancel; k.Hint = Price(FirstMatchRaces.Kind(race, Role.Support)) + queue; }

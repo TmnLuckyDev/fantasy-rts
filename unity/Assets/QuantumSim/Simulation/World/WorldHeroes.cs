@@ -64,6 +64,19 @@ namespace Quantum
 
         static int HeroSlot(int team, int role) => team * 2 + role - WorldRules.Vanguard;
 
+        // Persist the fall alongside XP without changing the generated frame layout.
+        // XP is at most 360. Readers of gameplay and view XP must mask this flag.
+        const int HeroFell = 1 << 16;
+        public static int HeroXpAt(Frame f, int slot) => f.Global->WHeroXp[slot] & ~HeroFell;
+        public static bool HeroFellAt(Frame f, int slot) => (f.Global->WHeroXp[slot] & HeroFell) != 0;
+        public static bool FallenHero(Frame f, int team, int role) => HeroFellAt(f, HeroSlot(team, role));
+
+        static void RecordHeroFall(Frame f, WorldUnit* unit)
+        {
+            if (WorldRules.IsHero(unit->Role))
+                f.Global->WHeroXp[HeroSlot(unit->Team, unit->Role)] |= HeroFell;
+        }
+
         internal static int HeroLevel(int xp)
         {
             var thresholds = RulesTables.Heroes.LevelThresholds;
@@ -73,7 +86,7 @@ namespace Quantum
         }
 
         static int HeroLevelBonus(Frame f, int team, int role) =>
-            WorldRules.IsHero(role) ? HeroLevel(f.Global->WHeroXp[HeroSlot(team, role)]) - 1 : 0;
+            WorldRules.IsHero(role) ? HeroLevel(HeroXpAt(f, HeroSlot(team, role))) - 1 : 0;
 
         static int UnitMaxHp(Frame f, int team, int role) =>
             WorldRules.SpawnHp(Race(f, team), role) + WorldProgression.VitalityBonus(f, team, role) +
@@ -91,7 +104,7 @@ namespace Quantum
 
         static void GainHeroXp(Frame f, WorldUnit* hero, int amount)
         {
-            int slot = HeroSlot(hero->Team, hero->Role), before = f.Global->WHeroXp[slot];
+            int slot = HeroSlot(hero->Team, hero->Role), before = HeroXpAt(f, slot);
             int after = Math.Min(RulesTables.Heroes.MaxXp, before + amount);
             f.Global->WHeroXp[slot] = after;
             int hp = (HeroLevel(after) - HeroLevel(before)) * RulesTables.Heroes.HpPerLevel;

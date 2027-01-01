@@ -15,8 +15,8 @@ namespace AshAndIron.Game
         public static Rect ResourceTarget(HudLayout hud, int resource)
         {
             var target = hud.Resources[resource];
-            target.y = hud.InsetT;
-            target.height = Mathf.Min(hud.ControlH, hud.Notice.y - hud.InsetT); // AI-451: wide layouts put the top line beside the badges
+            target.y -= 4;
+            target.height = 48 * hud.UnitsPerCss; // AI-451: wide layouts put the top line beside the badges
             return target;
         }
 

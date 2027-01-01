@@ -16,7 +16,7 @@ public static partial class FirstMatchFixtureVerifier
     private static bool HumanOrcKind(string kind) { var r = FirstMatchRaces.RoleOf(kind); return r != null && (FirstMatchRaces.Kind(FirstMatchRaces.Human, r.Value) == kind || FirstMatchRaces.Kind(FirstMatchRaces.Orc, r.Value) == kind); }
 
     // Runs the race cards' fixtures; returns their marker keys (empty until a card lands).
-    private static string RaceCardKeys(IReadOnlyDictionary<string, int> naturalScoutTicks)
+    private static string RaceCardKeys(IReadOnlyDictionary<string, int> naturalScoutTicks, IReadOnlyDictionary<string, HeldTuning> heldTuning)
     {
         var keys = new System.Text.StringBuilder();
         Timed(VerifyDwarfCard, keys); Timed(VerifyElfCard, keys); Timed(VerifyUndeadCard, keys);
@@ -33,7 +33,7 @@ public static partial class FirstMatchFixtureVerifier
         Timed(VerifyComputerMemory, keys); // AI-353c
         Timed(VerifyComputerSoftTarget, keys); // AI-353d
         Timed(VerifyComputerScout, keys); // AI-353e
-        Timed(() => VerifyComputerTuning(keys, naturalScoutTicks), nameof(VerifyComputerTuning)); Timed(VerifyComputerDeterminism, keys); // AI-353f
+        Timed(() => VerifyComputerTuning(keys, naturalScoutTicks, heldTuning), nameof(VerifyComputerTuning)); Timed(VerifyComputerDeterminism, keys); // AI-353f
         Timed(VerifyEasyCurve, keys); // AI-390
         Timed(VerifyEasyHallGrace, keys); // AI-501
         Timed(VerifyEasyArmyCap, keys); // AI-404

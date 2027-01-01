@@ -80,14 +80,15 @@ namespace AshAndIron.QuantumSim.Driver
             }
             else
             {
-                if (guestKitAck != null && guestKitAck != candidate.Text) { AbandonStart(KitChanged); return; }
-                if (guestKitAck == null)
+                if (!GoSeen)
                 {
-                    if (!client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { KitAckProperty, candidate.Text } })) return;
-                    guestKitAck = candidate.Text;
+                    if (guestKitAck != candidate.Text &&
+                        client.LocalPlayer.SetCustomProperties(new PhotonHashtable { { KitAckProperty, candidate.Text } }))
+                        guestKitAck = candidate.Text;
+                    return;
                 }
-                if (!GoSeen) return;
-                if (RoomText(KitStartProperty) != guestKitAck) { AbandonStart(KitChanged); return; }
+                if (guestKitAck != candidate.Text || RoomText(KitStartProperty) != candidate.Text)
+                { AbandonStart(KitChanged); return; }
             }
 
             TakeAgreed(candidate);

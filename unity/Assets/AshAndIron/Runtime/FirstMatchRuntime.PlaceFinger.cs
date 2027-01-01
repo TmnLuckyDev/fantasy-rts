@@ -139,7 +139,7 @@ namespace AshAndIron.Game
         Rect ArmyShortcutRect(HudLayout h)
         {
             float right = h.Deselect.xMin - h.GapX;
-            float left = Mathf.Max(h.SelectMode.xMax + h.GapX, right - (SkillStripShown ? FirstMatchSkills.ArmyWidth : 100f)); // AI-301i
+            float left = Mathf.Max(h.SelectMode.xMax + h.GapX, right - (SkillStripShown ? FirstMatchSkills.ArmyWidthFor(h, ReadSkills()) : 100f)); // AI-301i
             return new Rect(left, h.Deselect.y, Mathf.Max(0f, right - left), h.Deselect.height);
         }
 

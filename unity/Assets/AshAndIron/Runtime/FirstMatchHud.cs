@@ -2,6 +2,58 @@ using UnityEngine;
 
 namespace AshAndIron.Game
 {
+    public struct DialogueLayout
+    {
+        public Rect Panel, Picture, Name, Text, Hint, Menu, Skip;
+    }
+
+    public static class FirstMatchDialogueLayout
+    {
+        public static float SceneTop(HudLayout h) => h.InsetT + 60 * h.UnitsPerCss;
+        public static float SceneFace(HudLayout h) => (h.Width < 340 * h.UnitsPerCss ? 64 : 76) * h.UnitsPerCss;
+
+        public static DialogueLayout Scene(HudLayout h, float line, float twoLines)
+        {
+            float u = h.UnitsPerCss, left = h.InsetL + 8 * u, right = h.Width - h.InsetR - 8 * u;
+            float face = SceneFace(h), width = Mathf.Min(right - left, 560 * u);
+            float x = left + (right - left - width) * .5f, textX = x + face + 10 * u;
+            float textWidth = x + width - textX;
+            float body = Mathf.Max(face, line + twoLines + 6 * u);
+            float barHeight = body + 44 * u + h.InsetB;
+            float top = h.Height - barHeight, y = top + 14 * u;
+            return new DialogueLayout
+            {
+                Panel = new Rect(0, top, h.Width, barHeight),
+                Picture = new Rect(x, y, face, face),
+                Name = new Rect(textX, y, textWidth, line),
+                Text = new Rect(textX, y + line + 2 * u, textWidth, twoLines),
+                Hint = new Rect(textX, y + body + 2 * u, textWidth, 22 * u),
+                Menu = new Rect(left, h.InsetT + 6 * u, 84 * u, 48 * u),
+                Skip = new Rect(right - 96 * u, h.InsetT + 6 * u, 96 * u, 48 * u)
+            };
+        }
+
+        public static DialogueLayout Talk(HudLayout h, float line, float twoLines, Rect message, float mapBottom, float goalBottom)
+        {
+            float u = h.UnitsPerCss, pad = 6 * u, face = 44 * u;
+            float left = h.InsetL + FirstMatchHud.Margin, inner = h.Width - h.InsetL - h.InsetR - 2 * FirstMatchHud.Margin;
+            float width = Mathf.Min(inner, 440 * u), x = left + (inner - width) * .5f;
+            float height = Mathf.Max(face, line + twoLines) + 2 * pad;
+            float clearTop = Mathf.Max(h.Top.yMax, Mathf.Max(mapBottom, goalBottom));
+            float y = Mathf.Max(clearTop, message.yMax) + 4 * u;
+            if (y + height > h.Deselect.y && clearTop + height + 8 * u <= message.y) y = clearTop + 4 * u;
+            if (y + height > h.Deselect.y) return default; // wait until the land has room
+            float textX = x + 2 * pad + face, textWidth = x + width - textX - pad, top = y + (height - line - twoLines) * .5f;
+            return new DialogueLayout
+            {
+                Panel = new Rect(x, y, width, height),
+                Picture = new Rect(x + pad, y + (height - face) * .5f, face, face),
+                Name = new Rect(textX, top, textWidth, line),
+                Text = new Rect(textX, top + line, textWidth, twoLines)
+            };
+        }
+    }
+
     // AI-033: pure HUD geometry in layout units (screen pixels / scale). Presentation only, never serialized.
     // AI-087: the bottom block is a fixed strip (IDLE, selection panel with its X, minimap) over a constant 2 x 4 command card.
     // Its height never depends on the selection, so IsHud and the camera keep one boundary for the whole match.
@@ -106,12 +158,16 @@ namespace AshAndIron.Game
             l.Menu = new Rect(left + Margin, ty + 2, Mathf.Max(60f, side), menuH);
             l.Base = new Rect(l.Menu.xMax + 6, ty + 2, Mathf.Max(52f, side), menuH); // AI-212
             l.Resources = new Rect[4];
+            float touch = TargetCss * l.UnitsPerCss;
             float rw = Mathf.Min(78 / Mathf.Min(1, css), (right - Margin + 2 - l.Base.xMax - Gap) / 4);
+            bool badgeRow = rw - 2 < touch;
+            if (badgeRow) rw = Mathf.Min(78 / Mathf.Min(1, css), (inner - 2 * Margin + 2) / 4);
+            float badgesY = badgeRow ? menuH + 6 : 4;
             float rx = right - Margin - 4 * rw + 2;
-            for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + 4, rw - 2, 34);
+            for (int i = 0; i < 4; i++) l.Resources[i] = new Rect(rx + i * rw, ty + badgesY, rw - 2, 34);
             bool large = FirstMatchComfort.LargeText; // AI-473: two taller text lines and the HQ bar under them
-            float hqY = large ? Mathf.Max(48f, 4f + 2 * Mathf.Max(17f, font * 1.15f)) : 38f; // AI-511: under both text lines; large text on a 320 wide page needs more than 48
-            l.Top = new Rect(0, 0, l.Width, ty + (large ? Mathf.Max(menuH + 4, hqY + 18f) : menuH + 4)); // AI-460: no message lines in the top bar
+            float hqY = badgesY - 4 + (large ? Mathf.Max(48f, 4f + 2 * Mathf.Max(17f, font * 1.15f)) : 38f); // AI-511: under both text lines; large text on a 320 wide page needs more than 48
+            l.Top = new Rect(0, 0, l.Width, ty + (large || badgeRow ? Mathf.Max(badgesY + touch, hqY + 18f) : menuH + 4)); // AI-460: no message lines in the top bar
 
             float cx = left + Margin, cw = inner - 2 * Margin;
             float rowY = l.Height - l.InsetB - BottomMargin - l.ControlH, ly = rowY - VGap - l.ControlH, uy = ly - VGap - l.ControlH, sy = uy - VGap - l.StripH;
@@ -187,9 +243,13 @@ namespace AshAndIron.Game
             float x = h.InsetL + Margin, y = h.LowerRow.y;
             h.Idle = new Rect(x, y, h.ControlH, h.ControlH);
             h.SelectMode = new Rect(h.Idle.xMax + h.GapX, y, SelectWidth(h), h.ControlH);
-            float from = h.SelectMode.xMax + h.GapX, w = (h.LowerRow.xMax - from - 2 * h.GapX) / 3;
+            float touch = TargetCss * h.UnitsPerCss;
+            float gap = Mathf.Clamp((h.LowerRow.width - h.Idle.width - touch * 4) / 4, 0, h.GapX);
+            h.SelectMode.x = h.Idle.xMax + gap;
+            h.SelectMode.width = Mathf.Min(h.SelectMode.width, h.LowerRow.width - h.Idle.width - 3 * touch - 4 * gap);
+            float from = h.SelectMode.xMax + gap, w = (h.LowerRow.xMax - from - 2 * gap) / 3;
             var three = new Rect[3];
-            for (int i = 0; i < 3; i++) three[i] = new Rect(from + i * (w + h.GapX), y, w, h.ControlH);
+            for (int i = 0; i < 3; i++) three[i] = new Rect(from + i * (w + gap), y, w, h.ControlH);
             h.Card3 = three;
             return h;
         }
@@ -227,9 +287,15 @@ namespace AshAndIron.Game
         public const int AwarenessSlots = 2, GroupSlots = 4; // AI-460: ZOOM is in the MAP view
         public const float GroupGap = Spread;
         public static Rect AwarenessRow(HudLayout h) => new Rect(h.InsetL + Margin, h.Height - h.InsetB - BottomMargin - h.ControlH, h.Width - h.InsetL - h.InsetR - 2 * Margin, h.ControlH);
-        public static Rect AwarenessSlot(Rect row, int n) { float w = (GroupSlot(row, 0).x - GroupGap - row.x - (AwarenessSlots - 1) * GroupGap) / AwarenessSlots; return new Rect(row.x + n * (w + GroupGap), row.y, w, row.height); }
+        static float AwarenessGap(Rect row) => Mathf.Clamp((row.width - (GroupSlots + AwarenessSlots) * row.height) / (GroupSlots + AwarenessSlots - 1), 0, GroupGap);
+        public static Rect AwarenessSlot(Rect row, int n)
+        {
+            float gap = AwarenessGap(row);
+            float w = (GroupSlot(row, 0).x - gap - row.x - (AwarenessSlots - 1) * gap) / AwarenessSlots;
+            return new Rect(row.x + n * (w + gap), row.y, w, row.height);
+        }
         // A square of the row height (at least 48 dp) per group, flush with the right end.
-        public static Rect GroupSlot(Rect row, int i) => new Rect(row.xMax - (GroupSlots - i) * row.height - (GroupSlots - 1 - i) * GroupGap, row.y, row.height, row.height);
+        public static Rect GroupSlot(Rect row, int i) => new Rect(row.xMax - (GroupSlots - i) * row.height - (GroupSlots - 1 - i) * AwarenessGap(row), row.y, row.height, row.height);
         public static bool ShowIdleWork(int idle, bool live) => live && idle > 0;
     }
 

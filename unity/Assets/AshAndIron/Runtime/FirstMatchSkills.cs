@@ -81,7 +81,7 @@ namespace AshAndIron.Game
                 case FirstMatchKits.CaltropLine: return "Spikes slow enemies " + power + "% for " + s + " s.";
                 case FirstMatchKits.BloodRush: return "Faster and +" + rush + " damage until a kill or " + s + " s.";
                 case FirstMatchKits.ThickHide: return "Always: " + power + " less damage per hit, " + value + "% slower.";
-                case FirstMatchKits.HurledAxe: return "Throws an axe at one enemy for " + power + ".";
+                case FirstMatchKits.HurledAxe: return "Throws an axe at one enemy for " + power + " damage.";
                 case FirstMatchKits.FirePot: return "Burns enemies where it lands: " + power + ", then more.";
                 case FirstMatchKits.Scavenger: return "Always: each kill by the hero heals " + power + " HP.";
                 case FirstMatchKits.PaceBreaker: return "Breaks off and runs " + power + "% faster for " + s + " s.";
@@ -200,10 +200,27 @@ namespace AshAndIron.Game
             return d;
         }
 
+        public static UnityEngine.Rect Deselect(HudLayout h, int skills, bool army)
+        {
+            var d = Deselect(h, army || skills > FirstMatchKits.Slots);
+            float touch = 48 * h.UnitsPerCss;
+            int others = skills + (army ? 1 : 0);
+            float usable = d.xMax - h.InsetL - FirstMatchHud.Margin - others * (touch + h.GapX);
+            d.xMin = d.xMax - Math.Min(d.width, Math.Max(touch, usable));
+            return d;
+        }
+
+        public static float ArmyWidthFor(HudLayout h, int skills)
+        {
+            float touch = 48 * h.UnitsPerCss;
+            float usable = h.Deselect.x - h.InsetL - FirstMatchHud.Margin - skills * (touch + h.GapX) - h.GapX;
+            return Math.Min(Math.Max(touch, ArmyWidth), Math.Max(touch, usable));
+        }
+
         public static UnityEngine.Rect ButtonRect(HudLayout h, int i, int n, bool army)
         {
-            var d = Deselect(h, army || n > FirstMatchKits.Slots); // AI-535: four places need DESELECT at its narrow width
-            float left = h.InsetL + FirstMatchHud.Margin, right = d.xMin - h.GapX - (army ? ArmyWidth + h.GapX : 0f);
+            var d = Deselect(h, n, army);
+            float left = h.InsetL + FirstMatchHud.Margin, right = d.xMin - h.GapX - (army ? ArmyWidthFor(h, n) + h.GapX : 0f);
             float w = Math.Min(MaxWidth, (right - left - (n - 1) * h.GapX) / n);
             return new UnityEngine.Rect(left + i * (w + h.GapX), d.y, w, d.height);
         }

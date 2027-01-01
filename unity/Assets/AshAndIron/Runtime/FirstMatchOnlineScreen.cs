@@ -33,6 +33,22 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.CssScale), inner = h.Width - h.InsetL - h.InsetR, ctl = h.ControlH, g = 10, pad = 16, prim = Mathf.Max(56, ctl + 8);
             bool columns = step == OnlineStep.Room && h.Width > h.Height; // AI-515: the choices stand beside the room's facts
             float pw = Mathf.Min(inner - 32, h.Wide(step == OnlineStep.Join && !link || columns ? 760 : 420)), x = h.InsetL + (inner - pw) * .5f, w0 = pw - 2 * pad, x0 = x + pad, titleH = fu * 2.2f;
+            int cols = 0;
+            float keyGap = 4;
+            if (step == OnlineStep.Join && !link)
+            {
+                float room = h.Height - h.InsetT - h.InsetB - 16;
+                cols = Mathf.Max(4, Mathf.FloorToInt((w0 + keyGap) / (ctl + keyGap)));
+                int rows = (Alphabet.Length + cols - 1) / cols;
+                if (2 * pad + titleH + 6 + Mathf.Max(56, ctl) + 2 * g + (rows + 1) * ctl + (rows - 1) * keyGap > room)
+                {
+                    float u = h.UnitsPerCss;
+                    pad = 4 * u; g = 2 * u; keyGap = 2 * u; titleH = fu * 1.5f;
+                    pw = Mathf.Min(inner - 8 * u, 760 * u); x = h.InsetL + (inner - pw) * .5f;
+                    w0 = pw - 2 * pad; x0 = x + pad;
+                    cols = Mathf.Max(4, Mathf.FloorToInt((w0 + keyGap) / (ctl + keyGap)));
+                }
+            }
             float y = pad; // relative to the panel top
             l.Title = new Rect(x0, y, w0, titleH); y += titleH + 6;
             if (step == OnlineStep.Menu)
@@ -52,11 +68,11 @@ namespace AshAndIron.Game
             }
             else if (step == OnlineStep.Join)
             {
-                l.Code = new Rect(x0, y, w0, Mathf.Max(56, ctl)); y += l.Code.height + g;
-                int cols = Mathf.Max(4, Mathf.FloorToInt((w0 + 4) / (ctl + 4))), n = Alphabet.Length, rows = (n + cols - 1) / cols; float kw = (w0 - (cols - 1) * 4) / cols;
+                l.Code = new Rect(x0, y, w0, keyGap == 4 ? Mathf.Max(56, ctl) : Mathf.Max(38 * h.UnitsPerCss, fu * 1.8f)); y += l.Code.height + g;
+                int n = Alphabet.Length, rows = (n + cols - 1) / cols; float kw = (w0 - (cols - 1) * keyGap) / cols;
                 l.Cols = cols; l.Keys = new Rect[n];
-                for (int i = 0; i < n; i++) l.Keys[i] = new Rect(x0 + (i % cols) * (kw + 4), y + (i / cols) * (ctl + 4), kw, ctl);
-                y += rows * (ctl + 4) - 4 + g;
+                for (int i = 0; i < n; i++) l.Keys[i] = new Rect(x0 + (i % cols) * (kw + keyGap), y + (i / cols) * (ctl + keyGap), kw, ctl);
+                y += rows * (ctl + keyGap) - keyGap + g;
                 float bw = (w0 - 16) / 3f;
                 l.Cancel = new Rect(x0, y, bw, ctl); l.Del = new Rect(x0 + bw + 8, y, bw, ctl); l.Go = new Rect(x0 + 2 * (bw + 8), y, bw, ctl); y += ctl;
             }

@@ -23,7 +23,7 @@ namespace AshAndIron.Game
         public int BankOverrides { get; private set; }
         public string Message = "", Field = "";
         public int Row = -1; // the stepper row the message belongs to (its value box is drawn red)
-        int pressRow = -1, pressDir, bigSteps; float pressAt, nextBig;
+        int pressRow = -1, pressDir; bool bigStep; float pressAt; double nextBig;
 
         public static int SmallStep(int row) => row == Cap ? 10 : row == Stock ? 500 : row == Workers ? 1 : 5;
         public static int StepBig(int row) => row == Stock ? 5000 : row == Workers ? 5 : BigStep;
@@ -50,7 +50,7 @@ namespace AshAndIron.Game
 
         // RESET fills the draft with this map's defaults. SAVE commits the reset.
         public void Reset() => Open(FirstMatchSetup.DefaultsFor(Draft.map), 0);
-        public void Cancel() { pressRow = -1; bigSteps = 0; }
+        public void Cancel() { pressRow = -1; bigStep = false; }
 
         // One step. A value past its bound stays at the bound and shows that field's Validate message.
         public bool Step(int row, int dir, int step)
@@ -68,18 +68,26 @@ namespace AshAndIron.Game
 
         // Pointer contract: a press shorter than LongPress is one small step on release; holding gives a step of 100 at
         // LongPress and then every Repeat, and the release adds nothing.
-        public void Press(int row, int dir, float now) { pressRow = row; pressDir = dir; pressAt = now; nextBig = now + LongPress; bigSteps = 0; }
+        public void Press(int row, int dir, float now) { pressRow = row; pressDir = dir; pressAt = now; nextBig = now + LongPress; bigStep = false; }
         public void Hold(float now, bool down)
         {
             if (!Pressing) return;
             if (!down && now - pressAt >= ReleaseGrace) { Release(now); return; }
-            while (now >= nextBig) { Step(pressRow, pressDir, StepBig(pressRow)); bigSteps++; nextBig += Repeat; }
+            if (!(now >= nextBig)) return;
+            int step = StepBig(pressRow);
+            int remaining = pressDir > 0 ? Max(pressRow) - Value(pressRow) : Value(pressRow) - Min(pressRow);
+            int untilBound = Mathf.Max(1, remaining / step + 1);
+            double due = System.Math.Floor(((double)now - nextBig) / Repeat) + 1;
+            int steps = (int)System.Math.Min(untilBound, due);
+            for (int i = 0; i < steps; i++) Step(pressRow, pressDir, step);
+            bigStep = true;
+            nextBig += due * Repeat;
         }
         public void Release(float now)
         {
             if (!Pressing) return;
             Hold(now, true);
-            if (bigSteps == 0) Step(pressRow, pressDir, SmallStep(pressRow));
+            if (!bigStep) Step(pressRow, pressDir, SmallStep(pressRow));
             Cancel();
         }
         public void Tap(int row, int dir, float now) { Press(row, dir, now); Release(now); }
@@ -114,7 +122,14 @@ namespace AshAndIron.Game
         {
             var l = new SettingsLayout();
             float fu = FirstMatchHud.FontUnits(h.CssScale), c = h.ControlH, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 40, 440), x = h.InsetL + (inner - w) * .5f, y = h.InsetT + 14;
-            l.Title = new Rect(x, y, w, fu * 2.2f); y = l.Title.yMax + 4;
+            float room = h.Height - h.InsetT - h.InsetB;
+            float noteH = fu * 2.4f, titleH = fu * 2.2f;
+            if (24 + titleH + noteH + 8 * c + 7 * gap + 10 > room)
+            {
+                y = h.InsetT + 8; gap = 2;
+                noteH = Mathf.Min(noteH, room - 26 - titleH - 8 * c - 7 * gap);
+            }
+            l.Title = new Rect(x, y, w, titleH); y = l.Title.yMax + 4;
             float vw = Mathf.Max(80, fu * 5.2f), lw = w - 2 * c - vw - 18;
             l.Labels = new Rect[MatchSettingsForm.Rows]; l.Minus = new Rect[MatchSettingsForm.Rows]; l.Values = new Rect[MatchSettingsForm.Rows]; l.Plus = new Rect[MatchSettingsForm.Rows];
             for (int i = 0; i < MatchSettingsForm.Rows; i++)
@@ -126,7 +141,7 @@ namespace AshAndIron.Game
             y += 2;
             l.Tiers = new Rect(x, y, w, c); // AI-130j (AI-457: the greyed LATER boxes are gone)
             y += c + gap;
-            l.Message = new Rect(x, y, w, fu * 2.4f); y = l.Message.yMax + 4;
+            l.Message = new Rect(x, y, w, noteH); y = l.Message.yMax + 4;
             // AI-054: SOUND shares the button row (a row of its own does not fit a 360x640 phone with safe-area insets). It is a device
             // setting: a tap applies and saves it at once, outside the match draft and its SAVE
             float bw = (w - 24) / 4f;

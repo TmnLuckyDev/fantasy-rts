@@ -10,6 +10,7 @@ namespace AshAndIron.Game.Rules
     //   state    revision, tick, nextId, bank[6], used[2], reserved[2], humanVisibility[] (length + cells), Code(outcome), Code(outcomeReason)
     //   units    count, then each: id team hp x y targetX targetY cargo cargoType work cooldown movement queued resource hero Code(kind) Code(order)
     //   buildings  same list and same fields as units
+    //   walls (AI-555)  nonzero seen on live walls, then the sorted per-seat remembered cells when present
     //   keep     (AI-502, only when not empty) -502, then every entry in turn order
     //   AI-261  Elf ambush kinds also hash ambushRevealedUntil and ambushWalking directly after Code(order).
     //   stats    version sinceTick gathered[6] unitsTrained[2] troopsTrained[2] buildingsBuilt[2] buildingsRazed[2] enemiesKilled[2] unitsLost[2] buildingsLost[2]
@@ -44,6 +45,11 @@ namespace AshAndIron.Game.Rules
             h = Add(h, Code(s.outcome)); h = Add(h, Code(s.outcomeReason));
             if (s.surrendered != 0) h = Add(h, s.surrendered); // AI-270: every earlier hash is unchanged
             h = Units(h, s.units); h = Units(h, s.buildings);
+            if (s.rememberedWalls?.Count > 0)
+            {
+                h = Add(h, -555); h = Add(h, s.rememberedWalls.Count);
+                foreach (int cell in s.rememberedWalls) h = Add(h, cell);
+            }
             if (s.keep != null && s.keep.Count > 0) { h = Add(h, -502); foreach (var v in s.keep) h = Add(h, v); } // AI-502: only while a soldier is on
             var st = s.stats;
             if (st == null) h = Add(h, -1);
@@ -85,6 +91,7 @@ namespace AshAndIron.Game.Rules
             var e = s.heroes;
             if (e == null) h = Add(h, -1);
             else { h = Add(h, e.version); h = Ints(h, e.xp, false); h = Ints(h, e.recover, false); h = Ints(h, e.ready, false); h = Ints(h, e.cry, false); }
+            if (e != null && e.fallen != 0) { h = Add(h, -586); h = Add(h, e.fallen); }
             var fe = s.ferry; h = Add(h, fe == null ? -1 : fe.version); h = Units(h, fe?.cargo); h = Ints(h, fe?.ship?.ToArray());
             var ab = s.abilities; h = Add(h, ab == null ? -1 : ab.version); h = Add(h, ab?.timers == null ? 0 : ab.timers.Count);
             if (ab?.timers != null) foreach (var x in ab.timers) { h = Add(h, x.unit); h = Add(h, x.readyAt); h = Add(h, x.activeUntil); }
@@ -104,6 +111,7 @@ namespace AshAndIron.Game.Rules
                 if (mi.lostEnemyBuildings?.Count > 0)
                 { h = Add(h, mi.lostEnemyBuildings.Count); foreach (var kind in mi.lostEnemyBuildings) h = Add(h, Code(kind)); }
                 h = Add(h, mi.opened.Count); foreach (var x in mi.opened) h = Add(h, Code(x));
+                if (s.campaignKeepsakes != 0) { h = Add(h, -588); h = Add(h, s.campaignKeepsakes); }
                 h = Add(h, mi.said.Count); foreach (var x in mi.said) h = Add(h, x);
                 if (mi.props != null) for (int i = 0; i < mi.props.Length; i++) if (mi.props[i] != 0) { h = Add(h, -538); h = Add(h, i); h = Add(h, mi.props[i]); } // AI-537
             }
@@ -142,6 +150,7 @@ namespace AshAndIron.Game.Rules
                 h = Add(h, u.id); h = Add(h, u.team); h = Add(h, u.hp); h = Add(h, u.x); h = Add(h, u.y); h = Add(h, u.targetX); h = Add(h, u.targetY);
                 h = Add(h, u.cargo); h = Add(h, u.cargoType); h = Add(h, u.work); h = Add(h, u.cooldown); h = Add(h, u.movement); h = Add(h, u.queued); h = Add(h, u.resource);
                 h = Add(h, u.hero); h = Add(h, Code(u.kind)); h = Add(h, Code(u.order));
+                if (u.hp > 0 && u.seen != 0 && FirstMatchWalls.IsWall(u.kind)) { h = Add(h, -555); h = Add(h, u.seen); }
                 if (u.fightTarget != 0) { h = Add(h, u.fightTarget); h = Add(h, u.fightHome); h = Add(h, u.fightUntil); } // AI-320: added only while a fight overlay exists, so every earlier hash is unchanged
                 else if (FirstMatchRaces.IsHeadquarters(u.kind) && u.fightUntil != 0) h = Add(h, u.fightUntil);
                 else if (u.fightHome != 0) { h = Add(h, -1); h = Add(h, u.fightHome); } // AI-454: a chase anchor without a target

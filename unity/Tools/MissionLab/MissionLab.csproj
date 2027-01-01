@@ -9,6 +9,9 @@
   <PropertyGroup Condition="'$(TraceOnly)' != 'true'">
     <DefineConstants>MISSION_FIXTURE</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(TickCostBaseline)' == 'true'">
+    <DefineConstants>$(DefineConstants);TICK_COST_BASELINE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Simulation/*.cs" />
     <Compile Include="$(RulesRoot)/Shared/MatchView/*.cs" />
@@ -18,10 +21,20 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TraceOnly)' != 'true'">
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/MatchSaveStore*.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/CampaignStore.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/FirstMatchSetup.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.CampaignRow.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Runtime/FirstMatchTalkScenes.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionEnemy.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.MissionCore.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.CampaignSave.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission01.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission02.cs" />
     <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission03.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission04.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission05.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission06.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission07.cs" />
+    <Compile Include="$(RulesRoot)/Assets/AshAndIron/Editor/FirstMatchFixtureVerifier.Mission08.cs" />
   </ItemGroup>
 </Project>

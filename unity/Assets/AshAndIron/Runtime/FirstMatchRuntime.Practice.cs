@@ -139,6 +139,7 @@ namespace AshAndIron.Game
         {
             practicePageHidden = visibility == "hidden";
             if (PracticeInBackground) PausePracticeForBackground();
+            if (practicePageHidden && FirstMatchMissions.Is(state)) Save();
         }
 
         void PausePracticeForBackground()

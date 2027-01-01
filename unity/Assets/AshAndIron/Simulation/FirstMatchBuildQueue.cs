@@ -35,7 +35,12 @@ namespace AshAndIron.Game.Rules
             var e = q.entries.Find(v => v.worker == workerId); return e == null ? 0 : e.sites.Count;
         }
 
-        static bool Open(MatchState s, int team, int id) => s.buildings.Exists(b => b.id == id && b.team == team && b.hp > 0 && b.order == "Building");
+        static bool Open(MatchState s, int team, int id)
+        {
+            foreach (var b in s.buildings)
+                if (b.id == id && b.team == team && b.hp > 0 && b.order == "Building") return true;
+            return false;
+        }
 
         // A sticky placement pays for its new foundation and appends it before the worker can step.
         public static string TryPlace(MatchState s, int team, int workerId, string kind, int x, int y, out string reason)
@@ -127,9 +132,11 @@ namespace AshAndIron.Game.Rules
             for (int i = q.entries.Count - 1; i >= 0; i--)
             {
                 var e = q.entries[i];
-                var owner = s.units.Find(v => v.id == e.worker && v.hp > 0); if (owner != null) e.sites.RemoveAll(id => !Open(s, owner.team, id)); // AI-170b: a damaged block loses dead and foreign sites
-                var u = s.units.Find(v => v.id == e.worker && v.hp > 0);
-                if (u == null) { q.entries.RemoveAt(i); continue; }
+                var u = FirstMatchSimulation.Find(s, e.worker);
+                if (u == null || u.hp <= 0) { q.entries.RemoveAt(i); continue; }
+                // AI-170b: a damaged block loses dead and foreign sites.
+                for (int j = e.sites.Count - 1; j >= 0; j--)
+                    if (!Open(s, u.team, e.sites[j])) e.sites.RemoveAt(j);
                 if (Open(s, u.team, e.active)) { if (u.order != "Build" || u.work != e.active) q.entries.RemoveAt(i); continue; } // reassigned by the player: the queue ends
                 if (u.order == "Build" && u.work != e.active) { q.entries.RemoveAt(i); continue; }
                 if (u.order != "Idle" && u.order != "Gather" && u.order != "Build") { q.entries.RemoveAt(i); continue; } // the site ended but the worker got a new order
@@ -137,11 +144,19 @@ namespace AshAndIron.Game.Rules
                 while (e.sites.Count > 0 && next == 0)
                 {
                     int id = e.sites[0]; e.sites.RemoveAt(0);
-                    if (Open(s, u.team, id) && !s.units.Exists(v => v.hp > 0 && v.team == u.team && v.id != u.id && v.order == "Build" && v.work == id)) next = id;
+                    if (Open(s, u.team, id) && !HasOtherBuilder(s, u, id)) next = id;
                 }
                 if (next != 0) { e.active = next; u.order = "Build"; u.work = next; FirstMatchSimulation.ClearHold(u); }
                 else { u.order = "Idle"; u.work = 0; u.targetX = u.x; u.targetY = u.y; u.walking = false; q.entries.RemoveAt(i); }
             }
+        }
+
+        static bool HasOtherBuilder(MatchState s, MatchUnit worker, int site)
+        {
+            foreach (var v in s.units)
+                if (v.hp > 0 && v.team == worker.team && v.id != worker.id && v.order == "Build" && v.work == site)
+                    return true;
+            return false;
         }
     }
 }

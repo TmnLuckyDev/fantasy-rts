@@ -42,7 +42,7 @@ namespace Quantum
 
         static int KitPoints(Frame f, int team, AshAndIron.QuantumData.RulesTables.KitHeroRow hero)
         {
-            int learned = KitLearnedBits(f, team), points = HeroLevel(f.Global->WHeroXp[HeroSlot(team, hero.Role)]) - 1;
+            int learned = KitLearnedBits(f, team), points = HeroLevel(HeroXpAt(f, HeroSlot(team, hero.Role))) - 1;
             for (int i = 0; i < 2 * KitSlots; i++) if ((learned & (1 << i)) != 0) points--;
             return points;
         }
@@ -56,7 +56,7 @@ namespace Quantum
             int learned = KitLearnedBits(f, team);
             if ((learned & (1 << slot)) == 0) return "not_learned";
             if ((learned & (1 << (slot + KitSlots))) != 0) return "already_learned";
-            if (HeroLevel(f.Global->WHeroXp[HeroSlot(team, hero.Role)]) < Rank2Level) return "level_low";
+            if (HeroLevel(HeroXpAt(f, HeroSlot(team, hero.Role))) < Rank2Level) return "level_low";
             if (KitPoints(f, team, hero) <= 0) return "no_points";
             int at = KitRow(f, HeaderKey(team), out var header);
             header.ActiveUntil = learned | 1 << (slot + KitSlots);

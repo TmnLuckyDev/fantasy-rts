@@ -19,19 +19,36 @@ public static partial class FirstMatchFixtureVerifier
         keys.Append(" campaign_page=1");
     }
 
+    sealed class CampaignWriteTestStore : ISetupStore
+    {
+        readonly MemorySetupStore backing = new MemorySetupStore();
+        public bool RejectProgress;
+        public bool Has(string key) => backing.Has(key);
+        public string Get(string key, string fallback) => backing.Get(key, fallback);
+        public void Set(string key, string value) => TrySet(key, value);
+        public bool TrySet(string key, string value) =>
+            !(RejectProgress && key == FirstMatchCampaign.Key) && backing.TrySet(key, value);
+    }
+
     static void CampaignPageScript(string path)
     {
         var one = FirstMatchMissions.Get("c1-01");
-        var store = new MemorySetupStore(); MatchState current = null; bool resumed = false; int launches = 0; float now = 0;
+        var store = new CampaignWriteTestStore(); MatchState current = null; bool resumed = false; int launches = 0; float now = 0;
         var flow = MakeFlow(store, false, state: () => current);
         flow.AttachCampaign(path, (s, r) => { current = s; resumed = r; launches++; });
         flow.Show();
 
         True(flow.OpenCampaign(now += 1) && flow.CampaignPage == CampaignPageKind.List, "page: opens from the menu");
         Equal(0, flow.CampaignNext, "page: the first mission is chosen");
-        True(flow.CampaignOpen(0) && FirstMatchFlow.CampaignBuilt(1) && !flow.CampaignOpen(1) && FirstMatchFlow.CampaignBuilt(2) && !FirstMatchFlow.CampaignBuilt(3), "page: open, locked, coming later");
-        True(!flow.PickMission(1, now += 1) && flow.ToastText == "Win mission 1 first.", "page: a locked mission does not open");
-        True(!flow.PickMission(3, now += 1) && flow.ToastText == CampaignPageText.ComingLater, "page: a missing mission does not open");
+        Equal(8, CampaignPageText.Missions.Length, "page: eight Human missions");
+        for (int i = 0; i < CampaignPageText.Missions.Length; i++)
+        {
+            True(FirstMatchFlow.CampaignBuilt(i), "page: mission " + (i + 1) + " is registered");
+            Equal(i == 0, flow.CampaignOpen(i), "page: only mission 1 opens on fresh progress");
+            if (i > 0)
+                True(!flow.PickMission(i, now += 1) && flow.ToastText == "Win mission " + i + " first.", "page: a locked mission does not open");
+        }
+        True(!flow.PickMission(CampaignPageText.Missions.Length, now += 1), "page: rejects an out-of-range mission");
         True(flow.PickMission(0, now += 1) && flow.CampaignPage == CampaignPageKind.Brief, "page: the briefing");
         Equal(2, CampaignPageText.BriefLines(one).Count, "page: two lines from the mission");
         Equal(MatchSetup.Easy, flow.CampaignDifficulty, "page: a new player starts on Easy");
@@ -48,16 +65,24 @@ public static partial class FirstMatchFixtureVerifier
         var left = current; True(flow.ResumeMission(now += 1) && resumed && current != left && current.tick == left.tick, "page: resume");
 
         for (int i = 0; i < current.mission.goals.Length; i++) current.mission.goals[i] = (int)MissionGoalState.Done; // the win itself is VerifyMission01's
-        current.outcome = "Victory"; flow.CampaignAutosave(current);
+        current.outcome = "Victory";
+        store.RejectProgress = true;
+        flow.CampaignAutosave(current);
+        True(CampaignSave.TryLoad(path, out var savedWin, out _) && !store.Has(FirstMatchCampaign.Key) &&
+            savedWin.outcome == "Victory", "page: a failed record leaves a resumable victory");
+        store.RejectProgress = false;
+        current = savedWin;
+        flow.CampaignAutosave(current);
         FirstMatchTalkScenes.Shared.Follow(current);
         FirstMatchTalkScenes.Shared.Skip(Time.unscaledTime - 1f);
         True(flow.CampaignEndVisible && !flow.ResultVisible && flow.Blocking, "page: its own end screen, no skirmish result or medals");
         Equal(3, flow.CampaignEarned, "page: three stars");
-        Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "page: the slot is empty after the end");
+        True(CampaignSave.TryLoad(path, out var result, out _) && result.outcome == "Victory", "page: the result remains resumable");
         var text = store.Get(FirstMatchCampaign.Key, ""); flow.CampaignFinished(current);
         Equal(text, store.Get(FirstMatchCampaign.Key, ""), "page: recorded once");
         True(flow.NextMission(now += 1) && flow.CampaignPage == CampaignPageKind.Brief && flow.CampaignPick == 1 && flow.CampaignOpen(1), "page: next mission is unlocked");
 
+        Equal(CampaignSaveState.None, CampaignSave.Read(path).State, "page: acknowledging the result clears the slot");
         True(flow.StartMission(now += 1), "page: the second starts");
         Equal(MatchSetup.Hard, current.seats.difficulty, "page: mission 2 keeps the chosen difficulty");
         current.outcome = "Defeat"; flow.CampaignAutosave(current);
@@ -85,6 +110,8 @@ public static partial class FirstMatchFixtureVerifier
         flow.CampaignAutosave(current);
         True(current.outcome == "Victory" && !flow.CampaignEndVisible, "page: the closing talk holds the end screen");
         True(FirstMatchCampaign.Load(store).Stars(Mission03.Id) > 0, "page: progress is stored during the closing talk");
+
+        Equal(3, flow.CampaignAfter(current), "page: mission 4 follows mission 3");
 
         Equal(3, CampaignPageText.MaxStars(one), "page: stars with an optional goal");
         True(!CampaignPageText.BriefLines(one)[0][1].Contains("test"), "page: mission 1 speaks for itself");
@@ -134,6 +161,17 @@ public static partial class FirstMatchFixtureVerifier
                     var e = CampaignLayouts.End(h, 3, 2, resume);
                     parts = new List<Rect>(e.Lines) { e.Title, e.Verdict, e.Stars, e.Primary, e.Campaign }; parts.AddRange(e.Reasons); if (resume) parts.Add(e.Again);
                     Page("end", e.Panel, parts, e.Primary, e.Campaign);
+                    var withKeepsakes = CampaignLayouts.Brief(h, 2, 2, resume, 6, keepsakes: 4);
+                    parts = new List<Rect>(withKeepsakes.Lines) { withKeepsakes.Number, withKeepsakes.Title,
+                        withKeepsakes.Hero, withKeepsakes.GoalHead, withKeepsakes.Note, withKeepsakes.Primary, withKeepsakes.Back };
+                    parts.AddRange(withKeepsakes.Goals); parts.AddRange(withKeepsakes.Difficulty);
+                    parts.AddRange(withKeepsakes.Skills); parts.AddRange(withKeepsakes.Keepsakes);
+                    if (resume) parts.Add(withKeepsakes.Restart);
+                    Page("brief with keepsakes", withKeepsakes.Panel, parts, withKeepsakes.Primary, withKeepsakes.Back);
+                    var found = CampaignLayouts.End(h, 3, 0, true, keepsake: true);
+                    parts = new List<Rect>(found.Reasons) { found.Title, found.Verdict, found.Stars, found.Keepsake,
+                        found.Primary, found.Campaign, found.Again };
+                    Page("victory with keepsake", found.Panel, parts, found.Primary, found.Campaign);
                 }
                 if (!big) // the first visit (PRACTICE row) keeps a title
                 {

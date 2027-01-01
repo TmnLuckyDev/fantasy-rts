@@ -11,6 +11,7 @@ namespace AshAndIron.Game
     {
         public Rect Panel, Title, Body, Bar, Confirm, Close, Info, InfoText, Build; // AI-207: Info = the build panel's description strip (above the panel); AI-432: its text and its BUILD button
         public Rect[] Rows, Starts;
+        public bool CoversCommands;
     }
 
     // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. Pure: texts, layout and the two Simulation calls.
@@ -231,6 +232,13 @@ namespace AshAndIron.Game
             float fu = FirstMatchHud.FontUnits(h.CssScale), c = h.ControlH, pad = 8, gap = 4, inner = h.Width - h.InsetL - h.InsetR, w = Mathf.Min(inner - 16, 400);
             float x = h.InsetL + (inner - w) * .5f, top = h.Top.yMax + 6, avail = h.Bottom.y - 6 - top;
             float title = fu * 1.9f, ih = w - 2 * pad;
+            switch (kind)
+            {
+                case SheetKind.Skills: l.CoversCommands = 2 * pad + title + 4 * c + 4 * gap > avail; break;
+                case SheetKind.Hall: l.CoversCommands = 2 * pad + title + 2 * c + fu * 2.8f + 10 + 3 * gap > avail; break;
+                case SheetKind.Research: l.CoversCommands = 2 * pad + title + fu * 2.8f + (ResearchRows + 1) * c + (ResearchRows + 1) * gap > avail; break;
+            }
+            if (l.CoversCommands) avail = h.Height - h.InsetB - 6 - top;
             if (kind == SheetKind.Skills) // AI-535: one row per kit skill with its LEARN / RANK 2 button, and CLOSE
             {
                 int n = FirstMatchKits.Slots;
@@ -263,10 +271,22 @@ namespace AshAndIron.Game
                 // AI-182b: docked on the command bar, no title, no CLOSE. Portrait: full width, 2 columns, at most 45% of the screen; landscape: 3 columns bottom-right.
                 bool portrait = h.Width < h.Height; int cols = BuildCols(h), rows = (Math.Max(1, Tiles) + cols - 1) / cols; float m = 8, p6 = 6, g6 = 6;
                 float pw = portrait ? inner - 2 * m : Mathf.Min(600, inner * .5f);
+                float infoMin = c + 4;
+                if (pw < 3 * (48 * h.UnitsPerCss + g6) + 2 * p6) pw = inner - 2 * m;
+                float floor = 2 * p6 + rows * c + g6 * (rows - 1);
+                if (floor + infoMin + 4 > avail && cols == 2)
+                {
+                    cols = 3;
+                    rows = (Math.Max(1, Tiles) + cols - 1) / cols;
+                    floor = 2 * p6 + rows * c + g6 * (rows - 1);
+                }
+                l.CoversCommands = floor + infoMin + 4 > avail;
+                float bottom = l.CoversCommands ? h.Height - h.InsetB - 6 : h.Bottom.y;
                 float maxH = Mathf.Min(portrait ? h.Height * .45f : avail, portrait ? avail - (fu * 7f + 10) : avail); // AI-432: the tiles give up height for the six lines
+                maxH = Mathf.Min(maxH, bottom - top - infoMin - 4);
                 float rowH = Mathf.Clamp((maxH - 2 * p6 - g6 * (rows - 1)) / rows, c, Mathf.Max(c, FirstMatchComfort.LargeText ? 68f : BuildRowH)); // AI-392: shorter rows, more map; never under 48 dp
                 float full = 2 * p6 + rows * rowH + g6 * (rows - 1), px = portrait ? h.InsetL + m : h.Width - h.InsetR - m - pw;
-                l.Panel = new Rect(px, h.Bottom.y - full, pw, full);
+                l.Panel = new Rect(px, bottom - full, pw, full);
                 float tw = (pw - 2 * p6 - g6 * (cols - 1)) / cols;
                 float ih2 = Mathf.Min(fu * 7f + 6, Mathf.Max(0, l.Panel.y - top - 4)); // AI-207, AI-432: six text lines, drawn just above the panel (the panel keeps AI-182b's 45%)
                 l.Info = new Rect(px, l.Panel.y - 4 - ih2, pw, ih2);
@@ -278,18 +298,24 @@ namespace AshAndIron.Game
             }
             else
             {
-                float head = fu * 2.8f, rowH = Mathf.Min(c * 1.4f, (avail - pad * 2 - title - head - c - gap * (ResearchRows + 2)) / ResearchRows);
-                float full = pad + title + head + gap + ResearchRows * (rowH + gap) + c + pad;
-                float y = top; float sw = Mathf.Max(80, fu * 5.4f);
+                float head = fu * 2.8f;
+                int columns = 2 * pad + title + head + c + ResearchRows * (c + gap) + gap > avail ? 2 : 1;
+                int rows = (ResearchRows + columns - 1) / columns;
+                float rowH = Mathf.Min(c * 1.4f, (avail - pad * 2 - title - head - c - gap * (rows + 1)) / rows);
+                float col = (ih - (columns - 1) * gap) / columns;
+                float full = pad + title + head + gap + rows * (rowH + gap) + c + pad;
+                float y = top; float sw = columns == 1 ? Mathf.Max(80, fu * 5.4f) : c;
                 l.Panel = new Rect(x, y, w, full); y += pad;
                 l.Title = new Rect(x + pad, y, ih, title); y = l.Title.yMax;
                 l.Body = new Rect(x + pad, y, ih, head); y = l.Body.yMax + gap;
                 l.Rows = new Rect[ResearchRows]; l.Starts = new Rect[ResearchRows];
                 for (int i = 0; i < ResearchRows; i++)
                 {
-                    l.Rows[i] = new Rect(x + pad, y, ih - sw - gap, rowH); l.Starts[i] = new Rect(l.Rows[i].xMax + gap, y, sw, rowH); y += rowH + gap;
+                    float rowX = x + pad + (i / rows) * (col + gap), rowY = y + (i % rows) * (rowH + gap);
+                    l.Rows[i] = new Rect(rowX, rowY, col - sw - gap, rowH);
+                    l.Starts[i] = new Rect(l.Rows[i].xMax + gap, rowY, sw, rowH);
                 }
-                l.Close = new Rect(x + pad, y, ih, c);
+                l.Close = new Rect(x + pad, y + rows * (rowH + gap), ih, c);
             }
             return l;
         }

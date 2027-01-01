@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net5.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/AshAndIron/Runtime/FirstMatchHud.cs;../../Assets/AshAndIron/Runtime/FirstMatchSetupScreen.cs;../../Assets/AshAndIron/Runtime/FirstMatchComfort.cs" />
+  </ItemGroup>
+  <Target Name="ExtractLayouts" BeforeTargets="CoreCompile">
+    <Exec Command="python extract.py &quot;$(IntermediateOutputPath)LayoutSources.cs&quot;" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)LayoutSources.cs" />
+    </ItemGroup>
+  </Target>
+</Project>
