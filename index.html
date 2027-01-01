@@ -83,6 +83,16 @@
       // AI-406: a phone can take the graphics away. Unity cannot rebuild its textures and shaders in a restored context, so the only way back is a reload.
       // The event is deliberately not preventDefault()ed: the browser then never restores a context that would stay blank. Nothing reloads by itself, so it cannot loop.
       var game = null;
+      function practiceVisibility(hidden) {
+        if (!game) return;
+        ["First Match Runtime Entry", "Ash & Iron First Match"].forEach(function (name) {
+          try { game.SendMessage(name, "PracticePageVisibility", hidden ? "hidden" : "visible"); }
+          catch (error) { console.warn("Could not reach the game: " + error); }
+        });
+      }
+      document.addEventListener("visibilitychange", function () { practiceVisibility(document.hidden); });
+      window.addEventListener("pagehide", function () { practiceVisibility(true); });
+      window.addEventListener("pageshow", function () { practiceVisibility(document.hidden); });
       canvas.addEventListener("webglcontextlost", function () {
         var box = document.querySelector("#recovery");
         if (box.style.display === "flex") return;
@@ -125,7 +135,7 @@
           document.querySelector("#unity-bar-full").style.width = 100 * progress + "%";
           document.querySelector("#unity-pct").textContent = Math.round(100 * progress) + "%";
           if (progress >= 1) document.querySelector("#unity-loading").style.display = "none";
-        }).then(function (instance) { game = instance; document.querySelector("#unity-fullscreen-button").onclick = function () { instance.SetFullscreen(1); }; })
+        }).then(function (instance) { game = instance; practiceVisibility(document.hidden); document.querySelector("#unity-fullscreen-button").onclick = function () { instance.SetFullscreen(1); }; })
           .catch(function (message) { unityShowError(message); });
       };
       document.body.appendChild(script);
