@@ -4,6 +4,7 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-593 The game can hold more than one campaign: DONE 2027-01-01, live as d4750bee. Registry, own progress and mission save per campaign; the chooser appears with two playable campaigns. Report ai-593-many-campaigns.md.
 - **AI-580 Everything together once more: DONE 1 January 2027.** Joined, tested and released by the coordinator; see the checkpoint.
 - **AI-579 Saves stay small in long matches: DONE 1 January 2027 (35b90790).** 54,886 to 46,273 bytes after 40 minutes; ai-579-save-size-and-growth.md.
 - **AI-578 Outline for the next campaign, the Orcs: DONE 1 January 2027.** A proposal that waits for the user's yes; ai-578-orc-campaign-outline.da.md.

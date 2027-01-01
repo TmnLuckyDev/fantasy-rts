@@ -6,22 +6,16 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 2 | 0 | 2 | 0 |
+| Now | 1 | 0 | 1 | 0 |
 | Next | 4 | 2 | 2 | 0 |
 | Later | 9 | 0 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 8 | 2 | 5 | 1 |
-| **Total open** | **28** | 6 | 15 | 7 |
+| **Total open** | **27** | 6 | 14 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
-
-### AI-593 The game can hold more than one campaign (M)
-
-- Player: Later campaigns (first the Orcs) can be added; the Human campaign and its progress stay as they are.
-- Left: User 1 January 2027. Codex does it in one usage window from 20:46 (codex/ai-593-many-campaigns); the coordinator tests and releases it.
-- Depends on: none
 
 ### AI-520 Human campaign: story and mission system (M)
 
