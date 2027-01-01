@@ -147,6 +147,7 @@ namespace AshAndIron.Game
             siteSel = -1;
             enemySel = -1;
             FirstMatchSelection.Commit(groupSelection, ref selected, selectedGroup);
+            FinishSelectGesture(groupSelection.Count);
             return GroupSelectResult.Selected;
         }
 

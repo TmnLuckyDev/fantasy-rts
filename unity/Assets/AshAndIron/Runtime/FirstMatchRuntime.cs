@@ -819,6 +819,7 @@ namespace AshAndIron.Game
             cardTab="";
             siteSel=enemySel=-1;
             FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);
+            FinishSelectGesture(ids.Length); // AI-592: a button that chooses units ends SELECT too
             notice=ids.Length==1?"Only one "+Find(ids[0]).kind+". Selected it.":"Army selected: "+ids.Length+" units. Tap the ground to move.";
         }
 
@@ -830,6 +831,7 @@ namespace AshAndIron.Game
             Debug.Log("AI070_SELECT mode=workers units="+ids.Length+" tick="+state.tick);
             if(ids.Length==0){Reject(FirstMatchSelection.NoWorkersNotice,0,0,false);return;}
             FirstMatchSelection.Commit(new List<int>(ids),ref selected,selectedGroup);
+            FinishSelectGesture(ids.Length);
             notice=ids.Length==1?"Only one worker. Selected it.":"Workers selected: "+ids.Length+(FirstMatchHudTidy.Learned("order")?".":". Pick GOLD, WOOD or STONE.");
         }
 
@@ -843,6 +845,7 @@ namespace AshAndIron.Game
             var w=Find(id);lastIdle=id;selected=id;selectedGroup.Clear();
             gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);
             presentation?.ShowMarker(w.x,w.y,MarkerKind.Select);
+            FinishSelectGesture(1);
             notice="Idle "+w.kind+" selected. "+idle.Length+" idle.";
         }
 

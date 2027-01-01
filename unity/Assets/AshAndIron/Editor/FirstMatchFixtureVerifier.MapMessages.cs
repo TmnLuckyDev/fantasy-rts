@@ -18,7 +18,7 @@ public static partial class FirstMatchFixtureVerifier
         try
         {
             Debug.unityLogger.logEnabled = false;
-            MapFrames(said); MessagePlace(); RowTap(); TallTopButtons(); OneWayBack();
+            MapFrames(said); MessagePlace(); SelectEndsWithButtons(); RowTap(); TallTopButtons(); OneWayBack();
         }
         finally { Debug.unityLogger.logEnabled = logged; }
         Debug.Log("MAPFRAME " + said);
@@ -127,6 +127,16 @@ public static partial class FirstMatchFixtureVerifier
         Equal(FirstMatchAttackAlert.ArmyText, (string)p.Ret("AttackHeaderText", view, new FirstMatchAttackAlert.Entry { Kind = "army" }), "map_messages: the attack words use the message place");
         True(System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.HudTidy.cs").Contains("bool HoldHintEligible => !IsPractice && armed.Length == 0 && !toast.Active(Time.unscaledTime) &&"), "map_messages: the hold hint never stands beside an answer");
         toast.Clear(); p.Set("notice", ""); False((bool)p.Ret("MessageUp", view), "map_messages: then the goal line has it again");
+    }
+
+    static void SelectEndsWithButtons() // AI-592
+    {
+        using var p = new InputProbe(CardArena());
+        foreach (var button in new[] { "SelectArmy", "SelectWorkers" })
+        {
+            p.Set("selectMode", true); p.Call(button);
+            False(p.Get<bool>("selectMode"), "map_messages: " + button + " ends SELECT"); True(p.Get<string>("notice").Length > 0, "map_messages: and says what it chose");
+        }
     }
 
     static void RowTap()
