@@ -1221,8 +1221,6 @@ namespace AshAndIron.Game
             CentreOnHome(); // AI-392
             return true;
         }
-        static void PreserveFile(string path)
-        {if(File.Exists(path))File.Copy(path,path+".invalid-"+DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"),false);}
         bool PreserveRecoveryFiles()
         {
             if(MatchSaveStore.PreserveRecovery(SavePath)){saveRecoveryRequired=false;return true;}
@@ -1270,41 +1268,6 @@ namespace AshAndIron.Game
             views.Clear();stepDebt.Clear();
             presentation?.ResetEntityMotion();
         }
-        GameObject MakeUnit(MatchUnit u)
-        {
-            // AI-093 step 4 (D-093-04): colour and material follow the race of the entity's seat, size its role.
-            var race=FirstMatchRaces.RaceOf(state,u.team);bool human=race==FirstMatchRaces.Human;var role=FirstMatchRaces.RoleOf(u.kind);bool hq=role==Role.Headquarters;
-            var root=new GameObject(u.kind+" #"+u.id);var col=human?new Color(.28f,.42f,.57f):new Color(.62f,.25f,.15f);
-            var body=GameObject.CreatePrimitive(PrimitiveType.Cube);body.transform.SetParent(root.transform,false);body.transform.localScale=new Vector3(hq?2.3f:role==Role.Barracks?1.8f:.72f,hq?1.1f:.8f,hq?2f:.72f);body.GetComponent<Renderer>().sharedMaterial=Mat(human?"human":"orc",col);
-            if(IsCombat(u)||IsWorker(u))
-            {
-                var mark=Part(root.transform,PrimitiveType.Cube,new Vector3(0,.62f,.2f),new Vector3(.15f,.7f,.06f),human?new Color(.58f,.72f,.82f):new Color(.86f,.38f,.17f),"faction pennant");
-                Part(root.transform,PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(.34f,.3f,.34f),human?new Color(.73f,.6f,.43f):new Color(.34f,.21f,.16f),"painted face");
-                if(role==Role.Blade&&human)
-                {
-                    Part(root.transform,PrimitiveType.Cube,new Vector3(-.48f,.05f,.12f),new Vector3(.2f,.58f,.5f),new Color(.25f,.37f,.49f),"slate shield");
-                    Part(root.transform,PrimitiveType.Capsule,new Vector3(.46f,.1f,.1f),new Vector3(.12f,.52f,.12f),new Color(.75f,.74f,.66f),"iron sword");
-                    mark.transform.localScale=new Vector3(.13f,.64f,.05f);
-                }
-                else if(role==Role.Blade)
-                {
-                    body.transform.localRotation=Quaternion.Euler(0,0,-12);
-                    Part(root.transform,PrimitiveType.Capsule,new Vector3(.48f,.1f,.05f),new Vector3(.15f,.6f,.15f),new Color(.38f,.28f,.2f),"chipped axe").transform.localRotation=Quaternion.Euler(0,0,-38);
-                    Part(root.transform,PrimitiveType.Capsule,new Vector3(-.12f,.32f,.22f),new Vector3(.11f,.22f,.11f),new Color(.84f,.72f,.52f),"left tusk");
-                    Part(root.transform,PrimitiveType.Capsule,new Vector3(.12f,.32f,.22f),new Vector3(.11f,.22f,.11f),new Color(.84f,.72f,.52f),"right tusk");
-                    mark.transform.localScale=new Vector3(.18f,.76f,.06f);
-                }
-                Part(root.transform,PrimitiveType.Cylinder,new Vector3(0,-.34f,0),new Vector3(1.05f,.04f,1.05f),new Color(.42f,.48f,.4f),"selection ring "+u.id);
-            }
-            return root;
-        }
-        GameObject Part(Transform parent,PrimitiveType shape,Vector3 position,Vector3 scale,Color color,string label)
-        {var o=GameObject.CreatePrimitive(shape);o.name=label;o.transform.SetParent(parent,false);o.transform.localPosition=position;o.transform.localScale=scale;o.GetComponent<Renderer>().sharedMaterial=Mat(label,color);return o;}
-        void UpdateSelectionRing(GameObject root,bool isSelected)
-        {var ring=root.transform.Find("selection ring "+root.name.Substring(root.name.LastIndexOf('#')+1));if(ring!=null)ring.GetComponent<Renderer>().material.color=isSelected?new Color(.95f,.8f,.3f):new Color(.42f,.48f,.4f);}
-        void Tile(int x,int y,string key,Color color,float height){var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.name=key+" terrain";o.transform.position=new Vector3(x,height*.5f,y);o.transform.localScale=new Vector3(1,height,1);o.GetComponent<Renderer>().sharedMaterial=Mat(key,color);}
-        Material Mat(string key,Color color){if(!materials.TryGetValue(key,out var m)){m=new Material(Shader.Find("Standard"));m.color=color;m.SetFloat("_Glossiness",.12f);materials.Add(key,m);}return m;}
-
         void DrawGui() // AI-054: OnGUI (Sound partial) calls this and hears which presses the buttons took
         {
             if(PracticeInBackground)return;
@@ -2040,7 +2003,7 @@ namespace AshAndIron.Game
         }
 
         // AI-190: the bottom HUD tiers. Every tile is a generated 16x16 texture used as a 9-slice (1 px border, vertical gradient, top highlight, 2 px corner cut).
-        GUIStyle stopBuildingStyle,p2Style,confirmStyle,chipStyle,idleNumStyle,idleCapStyle,cardTrayStyle;
+        GUIStyle stopBuildingStyle,p2Style,confirmStyle,idleNumStyle,idleCapStyle,cardTrayStyle;
         Texture2D barSlate, bronzeHighlight, bronzeFace, bronzeShadow, pieceFillTex, humanPortraitWell, orcPortraitWell;
         static Color Hex(int rgb,float a=1f)=>new Color(((rgb>>16)&255)/255f,((rgb>>8)&255)/255f,(rgb&255)/255f,a);
         static Texture2D Tile(int top,int bottom,int border,float lift=0f)

@@ -538,13 +538,6 @@ namespace AshAndIron.Game
             int was = Fitting(r.width - 4, text, style); bool hit = GUI.Button(r, text, style); style.fontSize = was; return hit;
         }
 
-        void DrawCrest(Rect banner, bool isOrc)
-        {
-            float x = banner.x + 8, y = banner.y + 6, s = banner.height - 12; var cream = new Color(.95f, .86f, .65f);
-            if (!isOrc) { Tint(new Rect(x + s * .4f, y, s * .2f, s), cream); Tint(new Rect(x, y + s * .3f, s, s * .2f), cream); }
-            else for (int i = 0; i < 3; i++) Tint(new Rect(x + i * s * .36f, y + (i == 1 ? 0 : s * .35f), s * .22f, i == 1 ? s : s * .65f), cream);
-        }
-
         IRematchSession rematchSession;
         public void SetRematchSession(IRematchSession session)
         {
