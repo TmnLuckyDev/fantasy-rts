@@ -1,21 +1,27 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-590**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-591**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 1 | 0 | 1 | 0 |
+| Now | 2 | 0 | 2 | 0 |
 | Next | 14 | 9 | 5 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 8 | 2 | 5 | 1 |
-| **Total open** | **36** | 13 | 17 | 6 |
+| **Total open** | **37** | 13 | 18 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
+
+### AI-590 Campaign playtest: buttons, SELECT, messages, locked skills (M)
+
+- Player: Every tap on the lower buttons counts; SELECT switches off after choosing; messages sit at the very top beside Menu; locked skills are grey with a padlock.
+- Left: User playtest 1 January 2027. Codex does it in one round (codex/ai-590-campaign-playtest), the coordinator checks it and releases.
+- Depends on: none
 
 ### AI-520 Human campaign: story and mission system (M)
 
