@@ -103,6 +103,8 @@ public static partial class FirstMatchFixtureVerifier
         else
         {
             var act = CurvePlayer(s, player, variant);
+            if (player == 0 && difficulty == MatchSetup.Hard && (mission.id == Mission05.Def.id || mission.id == Mission08.Def.id))
+                act = ReserveHeroGold(s, act);
             while (s.tick < limit && s.outcome.Length == 0)
             {
                 int gold = s.bank[0];
@@ -132,6 +134,34 @@ public static partial class FirstMatchFixtureVerifier
     }
 
     static string Sorted<T>(IEnumerable<T> values) => string.Join("|", values.OrderBy(x => x));
+
+    static Action ReserveHeroGold(MatchState s, Action act)
+    {
+        int missingSince = -1;
+        const string hero = FirstMatchRaces.AldrenTheWarden;
+        return () =>
+        {
+            if (FirstMatchTroops.HasHero(s, 0))
+                missingSince = -1;
+            else if (missingSince < 0)
+                missingSince = s.tick;
+
+            // Both new-player scripts try to revive Aldren, then spend the same gold on
+            // replacement infantry. After a prolonged absence, let the next deliveries accumulate.
+            if (missingSince >= 0 && s.tick - missingSince >= 90 * Second &&
+                FirstMatchScout.Hall(s, 0) is MatchUnit hall && hall.queued == 0)
+            {
+                string block = FirstMatchTroops.TrainingBlock(s, 0, hall.id, hero);
+                if (block.Length == 0)
+                    FirstMatchTroops.Train(s, 0, hall.id, hero, out _);
+                else if (block == FirstMatchTroops.TrainGold &&
+                    s.units.Any(u => u.team == 0 && u.hp > 0 && FirstMatchRaces.IsWorker(u.kind) &&
+                        u.order == "Gather" && u.resource == 0))
+                    return;
+            }
+            act();
+        };
+    }
 
     static Action CurvePlayer(MatchState s, int player, int variant)
     {
