@@ -69,7 +69,7 @@ namespace AshAndIron.Game
             alert = a;
             var p = CombatPoint(h, a.X, a.Y, .4f);
             var below = UnderBanners(h); // AI-453
-            label = MessageRect(h, 0f); // AI-475: the words' place; the arrow stays clear of it
+            label = MessageRect(h, FirstMatchHud.FontUnits(h.CssScale) * 2.5f + 8); // AI-475: the words' place; the arrow stays clear of it
             if (p.z <= 0 || !FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), below, BigMinimapShown(h), out arrow, out angle)) return false;
             rect = arrow;
             return true;

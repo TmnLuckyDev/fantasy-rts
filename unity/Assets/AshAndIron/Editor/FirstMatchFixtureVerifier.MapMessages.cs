@@ -18,7 +18,7 @@ public static partial class FirstMatchFixtureVerifier
         try
         {
             Debug.unityLogger.logEnabled = false;
-            MapFrames(said); MessagePlace(); RowTap(); TallTopButtons(); OneWayBack();
+            MapFrames(said); MessagePlace(); SelectEndsWithButtons(); RowTap(); TallTopButtons(); OneWayBack();
         }
         finally { Debug.unityLogger.logEnabled = logged; }
         Debug.Log("MAPFRAME " + said);
@@ -111,12 +111,32 @@ public static partial class FirstMatchFixtureVerifier
         var view = (HudLayout)p.Ret("Hud");
         p.Set("notice", "Town Hall selected."); p.Set("noticeUntil", float.MaxValue);
         True((bool)p.Ret("MessageUp", view), "map_messages: a notice takes the place from the goal line");
+        foreach (var v in MapViews) // AI-591: the resources stay readable while a message is up; only a character's words may cover them
+        {
+            string at = " at " + v.w + "x" + v.h;
+            var l = FirstMatchHud.Compute(v.w * 2, v.h * 2, new Rect(0, 0, v.w * 2, v.h * 2), 2f);
+            var slot = (Rect)p.Ret("MessageRect", l, 2.5f * FirstMatchHud.FontUnits(l.CssScale) + 8);
+            True(slot.y >= l.Top.yMax && slot.y <= l.Top.yMax + 4 && slot.xMin >= l.InsetL && slot.xMax <= l.Width - l.InsetR, "map_messages: a message is the line right under the resources " + slot + at);
+            True(!slot.Overlaps(l.Bottom) && !slot.Overlaps(l.Deselect) && !(l.MiniBig.width > 0 && slot.Overlaps(l.MiniBig)), "map_messages: clear of the orders and the small map " + slot + at);
+            False((bool)p.Ret("MessageHidesResources", l, FirstMatchRuntime.GameplayMessage.Notice), "map_messages: gold stays in sight under a notice" + at);
+            True((bool)p.Ret("MessageHidesResources", l, FirstMatchRuntime.GameplayMessage.Talk), "map_messages: a character's words take the bar" + at);
+        }
         var toast = p.Get<HudToast>("toast");
         toast.Show("Not enough gold", Time.unscaledTime);
         Equal("Not enough gold", (string)p.Ret("BottomLine", view), "map_messages: an answer comes before the notice");
         Equal(FirstMatchAttackAlert.ArmyText, (string)p.Ret("AttackHeaderText", view, new FirstMatchAttackAlert.Entry { Kind = "army" }), "map_messages: the attack words use the message place");
         True(System.IO.File.ReadAllText("Assets/AshAndIron/Runtime/FirstMatchRuntime.HudTidy.cs").Contains("bool HoldHintEligible => !IsPractice && armed.Length == 0 && !toast.Active(Time.unscaledTime) &&"), "map_messages: the hold hint never stands beside an answer");
         toast.Clear(); p.Set("notice", ""); False((bool)p.Ret("MessageUp", view), "map_messages: then the goal line has it again");
+    }
+
+    static void SelectEndsWithButtons() // AI-592
+    {
+        using var p = new InputProbe(CardArena());
+        foreach (var button in new[] { "SelectArmy", "SelectWorkers" })
+        {
+            p.Set("selectMode", true); p.Call(button);
+            False(p.Get<bool>("selectMode"), "map_messages: " + button + " ends SELECT"); True(p.Get<string>("notice").Length > 0, "map_messages: and says what it chose");
+        }
     }
 
     static void RowTap()
