@@ -293,10 +293,11 @@ namespace AshAndIron.Game
         bool MissionHit(Vector2 pixel)
         {
             if (!MissionHudUp) return false;
-            if (goalsOpen) return true; // the next tap anywhere only closes the list
-            if (Time.unscaledTime < talkGoneUntil && talkGone.Contains(pixel)) return true;
             var h = Hud();
-            return goalRect.width > 0 && h.ToPixels(goalRect).Contains(pixel) || talkRect.width > 0 && h.ToPixels(talkRect).Contains(pixel);
+            if (goalsOpen && !MessageUp(h)) return true; // the next tap anywhere only closes the visible list
+            if (Time.unscaledTime < talkGoneUntil && talkGone.Contains(pixel)) return true;
+            return (goalRect.width > 0 && !MessageUp(h) && h.ToPixels(goalRect).Contains(pixel)) ||
+                (talkRect.width > 0 && h.ToPixels(talkRect).Contains(pixel));
         }
 
         void DrawMissionHud(HudLayout h)
@@ -304,7 +305,7 @@ namespace AshAndIron.Game
             if (!MissionHudUp || watch == null || missionSeen != state) { goalRect = talkRect = Rect.zero; goalsOpen = false; return; }
             MissionStyles(h);
             DrawUnitNames(h); // AI-537: under the goal and the dialogue
-            if (MessageUp(h)) goalRect = Rect.zero;
+            if (MessageUp(h)) { goalRect = Rect.zero; goalsOpen = false; }
             else DrawMissionGoal(h);
         }
 
