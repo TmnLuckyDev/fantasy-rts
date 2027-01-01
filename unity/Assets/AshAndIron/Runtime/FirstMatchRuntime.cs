@@ -846,7 +846,6 @@ namespace AshAndIron.Game
             FinishSelectGesture(1);
             gameCamera.transform.position=new Vector3(w.x,gameCamera.transform.position.y,w.y-CameraGroundForward);
             presentation?.ShowMarker(w.x,w.y,MarkerKind.Select);
-            FinishSelectGesture(1);
             notice="Idle "+w.kind+" selected. "+idle.Length+" idle.";
         }
 
