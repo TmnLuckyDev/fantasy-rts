@@ -22,6 +22,13 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2027-01-01 / Coordinator (Claude): Codex's four small cards are on main (e9732e70), not yet on Render
+
+- **Done:** AI-589, AI-595, AI-596 and AI-597, plus a repair of messages that were clipped because the browser draws letters a little wider than measured (`Snug` in FirstMatchRuntime.Messages.cs).
+- **Tested:** full gate on f28df7af (no pin moved, 94 parity scripts, online rematch); softfix, build and 0 AppId hits on f906dca1, which changes text measuring only. In the browser: mission 6 to victory with the count of missing people, a save from the live build resumed, all eight missions opened, taps 60/60, online reload. Not tested: a real phone, this repair at 320 px.
+- **Online:** no online rule changed, the room version stays b7-3.
+- **Exact next action:** if the user says yes, copy `.tmp/cand-b15` to `.tmp/deploy-ready` and `.tmp/preview-4220` and run release.ps1. Codex does not start again without the user's word.
+
 ### 2027-01-01 / Coordinator (Claude): Codex has four small cards until 01:46
 
 - **User:** start Codex on smaller cards it can manage within one five-hour window; unfinished is fine. One round, no restart.

@@ -4,6 +4,10 @@ Finished, obsolete and retired cards. The open list is [backlog.md](backlog.md).
 
 ## Closed after the 2026-12-23 cleanup
 
+- **AI-597 Random matches on today's rules: DONE 2027-01-01, on main as e9732e70. 1,200 matches, no rule fault. Report ai-597-random-matches-again.md.
+- **AI-596 Hard runs that never end: DONE 2027-01-01, on main as e9732e70. The scripted player was at fault, no mission change. Report ai-596-hard-runs-never-end.md.
+- **AI-595 No talk page with one lonely word: DONE 2027-01-01, on main as e9732e70. Report ai-595-no-lonely-word.md.
+- **AI-589 Mission 6 asks for all villagers: DONE 2027-01-01, on main as e9732e70. The goal line counts who is missing. Report ai-589-mission-six-villagers.md.
 - **AI-593 The game can hold more than one campaign: DONE 2027-01-01, live as d4750bee. Registry, own progress and mission save per campaign; the chooser appears with two playable campaigns. Report ai-593-many-campaigns.md.
 - **AI-580 Everything together once more: DONE 1 January 2027.** Joined, tested and released by the coordinator; see the checkpoint.
 - **AI-579 Saves stay small in long matches: DONE 1 January 2027 (35b90790).** 54,886 to 46,273 bytes after 40 minutes; ai-579-save-size-and-growth.md.

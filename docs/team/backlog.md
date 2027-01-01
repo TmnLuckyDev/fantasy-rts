@@ -7,11 +7,11 @@ Current work only. Finished, obsolete and retired cards, the verdict for every c
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
 | Now | 1 | 0 | 1 | 0 |
-| Next | 7 | 5 | 2 | 0 |
+| Next | 3 | 1 | 2 | 0 |
 | Later | 9 | 0 | 4 | 5 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
 | Parked | 8 | 2 | 5 | 1 |
-| **Total open** | **30** | 9 | 14 | 7 |
+| **Total open** | **26** | 5 | 14 | 7 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
@@ -24,30 +24,6 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Depends on: None
 
 ## Next
-
-### AI-595 No talk page with one lonely word (S)
-
-- Player: The campaign talks read well.
-- Left: FirstMatchCampaignHud.Pages can leave one word on the last page. With Codex 2027-01-01.
-- Depends on: None
-
-### AI-596 Hard runs that never end in missions 5 and 8 (S)
-
-- Player: A mission can always be finished.
-- Left: Three Hard runs in AI-585 were still going at tick 30,000. Find out whether the scripted player or the mission is at fault. With Codex 2027-01-01.
-- Depends on: None
-
-### AI-597 Random matches on today's rules (S)
-
-- Player: No odd faults when players do unexpected things.
-- Left: RandomMatchLab still calls a worker in its own wall illegal. Correct the check, run it again, repair real faults. With Codex 2027-01-01.
-- Depends on: None
-
-### AI-589 Mission 6 asks for all villagers (S)
-
-- Player: The mission is won only when the living villagers are out, as the goal says.
-- Left: Under the Hill can be won with one villager at the exit while others wait at the rock face (found by AI-551 and AI-585). Count the living ones without making a stall possible.
-- Depends on: none
 
 ### AI-516 The next version checked where nobody has looked (S)
 
