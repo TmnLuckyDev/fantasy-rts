@@ -1327,7 +1327,7 @@ namespace AshAndIron.Game
             HudLog(humanLimit);
             if(IconBtn(h.Menu,Cased("MENU"),menuOpen?modeOnStyle:p2Style,FirstMatchHudIcons.Menu)){menuOpen=!menuOpen;MenuPauseUpkeep();surrenderAsk=false;newUntil=-1f;Debug.Log("AI087_MENU open="+(menuOpen?1:0));}
             var messageKind = MessageKind(h);
-            if (messageKind == GameplayMessage.None)
+            if (!MessageHidesResources(h, messageKind))
             {
                 DrawResource(h.Resources[0],goldIconTexture,Cased("GOLD"),MatchView.Bank(0,0),-1,FirstMatchHudIcons.Gold);
                 DrawResource(h.Resources[1],woodIconTexture,Cased("WOOD"),MatchView.Bank(0,1),-1,FirstMatchHudIcons.Wood);
@@ -1983,7 +1983,7 @@ namespace AshAndIron.Game
         }
         Rect DrawToast(HudLayout h,string text,GUIStyle style)
         {
-            var rect=MessageRect(h,0f);
+            var rect=MessageRectFor(h,text,style);
             FitMessage(rect,text,style,h,false);return rect;
         }
         string Say(string text)=>FirstMatchHud.Say(text,false); // AI-418: one finger drags the ground, so the start text is true as written
@@ -2337,7 +2337,7 @@ namespace AshAndIron.Game
             if (!off.HasValue) return false;
             var alert = off.Value;
             var text = AttackHeaderText(h, alert);
-            attackWords = MessageRect(h, 0f);
+            attackWords = MessageRectFor(h, text, toastStyle);
             FitMessage(attackWords, text, toastStyle, h, true, () => JumpToAttack(alert.X, alert.Y));
             return true;
         }
@@ -2355,7 +2355,7 @@ namespace AshAndIron.Game
         void DrawMessage(HudLayout h,string line)
         {
             if (line.Length == 0) return;
-            var rect = MessageRect(h, 0f);
+            var rect = MessageRectFor(h, line, noticeStyle);
             DrawPiece(rect);
             FitMessage(rect, line, noticeStyle, h, false);
         }

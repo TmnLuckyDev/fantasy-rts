@@ -304,7 +304,7 @@ namespace AshAndIron.Game
             if (!MissionHudUp || watch == null || missionSeen != state) { goalRect = talkRect = Rect.zero; goalsOpen = false; return; }
             MissionStyles(h);
             DrawUnitNames(h); // AI-537: under the goal and the dialogue
-            if (MessageUp(h)) goalRect = Rect.zero;
+            if (MessageUp(h) && (!BarHoldsResources || MessageKind(h) != GameplayMessage.Talk)) goalRect = Rect.zero;
             else DrawMissionGoal(h);
         }
 
@@ -380,7 +380,7 @@ namespace AshAndIron.Game
             var n = watch.News.Peek();
             var g = FirstMatchMissions.Of(state).goals[n.goal];
             string text = FirstMatchCampaignHud.News(g.optional, n.state) + ": " + g.text;
-            var slot = MessageRect(h, 0f);
+            var slot = MessageRectFor(h, text, missionGoalStyle);
             DrawPiece(slot);
             FitMessage(slot, text, missionGoalStyle, h, false);
         }
@@ -391,7 +391,7 @@ namespace AshAndIron.Game
             if (!talk.Up) return;
             var said = talk.Line;
             var sample = new GUIContent("Ag\nAg");
-            float available = MessageRect(h, 0f).height - 6 * h.UnitsPerCss;
+            float available = FirstMatchDialogueLayout.MessageRow(h).height - 6 * h.UnitsPerCss;
             float two = talkStyle.CalcHeight(sample, 100 * h.UnitsPerCss);
             while (two > available && talkStyle.fontSize > Mathf.CeilToInt(11 * h.UnitsPerCss))
             {
