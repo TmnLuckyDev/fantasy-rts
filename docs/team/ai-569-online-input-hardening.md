@@ -5,7 +5,7 @@ Offline checks passed. The Unity gate is pending. Codex owns this card, which de
 ## What failed and what changed
 
 - Invite handling now bounds the fragment and accepts only a canonical room code. Shared links use a valid HTTP(S) page. Room diagnostics omit room codes and their derived tags.
-- Room protocol `b7-3` checks the rules version, round identity, setup types and bounds, race and approved hero kit. Both seats agree on the exact opening setup and kit pair before play. The driver checks the negotiated world config against that agreement. A room property can no longer declare a running match out of sync. The chosen PvP hero must use its learned kit skills, including when a command directly requests the legacy ability.
+- Room protocol `b7-3` checks the rules version, round identity, setup types and bounds, race and approved hero kit. Both seats agree on the exact opening setup and kit pair before play. The driver checks the negotiated world config against that agreement. A room property can no longer declare a running match out of sync. The coordinator removed the block on the signature ability (War Cry and the like): it is learned from level 1 and is cast that way online.
 - The command reader bounds varints, text and actor runs before consuming them. Invalid payloads follow the deterministic rejection path. Rematch votes belong to the finished round, with a matching proposal from the old host and local consent. Rejoin checks the persisted record, room, round and seat, and uses the server seat result for refusals.
 
 ## Evidence and Unity handoff

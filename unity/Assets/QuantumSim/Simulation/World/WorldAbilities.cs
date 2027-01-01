@@ -76,8 +76,6 @@ namespace Quantum
             if (caster == null || caster->Team != team || (heroCast && !WorldRules.IsHero(caster->Role)))
                 return heroCast ? "not_hero" : "not_own_unit";
             if (caster->Hp <= 0) return heroCast ? "hero_dead" : "unit_dead";
-            // The chosen room hero casts through SkillCast, which checks the kit and learned bits.
-            if (f.RuntimeConfig.WorldRuleset == "pvp1v1" && KitHero(f, team)?.Role == caster->Role) return "no_ability";
             var ability = AbilityOf(f, team, caster->Role);
             if (ability.Effect == null || (!heroCast && ability.Classic)) return "no_ability";
 
