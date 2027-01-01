@@ -1,17 +1,23 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AshAndIron.Game;
 using AshAndIron.Game.Rules;
+#if !HISTORICAL
 using AshAndIron.QuantumData;
+#endif
 
 static class Program
 {
+#if HISTORICAL
+    const int SeedsPerPair = 12;
+    static readonly string[] Maps = { FirstMatchSettings.AshfordOriginal };
+#else
     const int SeedsPerPair = 24;
+    static readonly string[] Maps = { FirstMatchSettings.AshfordOriginal, FirstMatchSettings.PinewatchVale };
+#endif
     const int Limit = 30000;
     static readonly Role[] Buildings = { Role.Farm, Role.Barracks, Role.Range, Role.Tower };
-    static readonly string[] Maps = { FirstMatchSettings.AshfordOriginal, FirstMatchSettings.PinewatchVale };
     static readonly string[] Races = FirstMatchRaces.AllRaceIds;
     static readonly Plan[][] Plans = Lab.Families().Values.ToArray();
 
@@ -25,7 +31,9 @@ static class Program
     {
         int shard = int.Parse(args[0]), shardCount = int.Parse(args[1]);
         if (shard < 0 || shard >= shardCount) throw new ArgumentOutOfRangeException(nameof(shard));
+#if !HISTORICAL
         if (SoldierCounters.Fingerprint != "30fac81e") throw new InvalidOperationException("Expected AI-503 strengths.");
+#endif
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
         Console.WriteLine("map,policy,raceA,raceB,seed,plan,seatA,phase,heroA,heroB,winner,ticks,attack,hash,farmA,barracksA,rangeA,towerA,troopsA,farmB,barracksB,rangeB,towerB,troopsB");
         int job = 0;
@@ -33,7 +41,11 @@ static class Program
         foreach (string a in Races)
         foreach (string b in Races)
         {
-            int firstSeed = Array.IndexOf(Races, a) <= Array.IndexOf(Races, b) ? 1020 : 1044;
+            int raceOrder = Array.IndexOf(Races, a).CompareTo(Array.IndexOf(Races, b));
+#if HISTORICAL
+            if (raceOrder >= 0) continue;
+#endif
+            int firstSeed = raceOrder <= 0 ? 1020 : 1044;
             if (job++ % shardCount != shard) continue;
             Console.Error.WriteLine($"{map} {a}/{b}");
             for (int seed = firstSeed; seed < firstSeed + SeedsPerPair; seed++)
@@ -47,8 +59,10 @@ static class Program
                 for (int seat = 0; seat < 2; seat++)
                 {
                     Play(map, "standard", a, b, seed, plan, seat, phase, heroA, heroB);
+#if !HISTORICAL
                     if (a == "undead" && b != a)
                         Play(map, "range-aware", a, b, seed, plan.With(p => p.SkipUnusedRange = true), seat, phase, heroA, heroB);
+#endif
                 }
             }
         }
@@ -71,7 +85,8 @@ static class Program
         for (int team = 0; team < 2; team++)
         {
             Role expected = settings.heroes[team] == 0 ? Role.Vanguard : Role.Pathfinder;
-            if (FirstMatchHeroes.LivingHero(state, team)?.kind != FirstMatchRaces.Kind(team == seat ? a : b, expected))
+            var hero = state.units.SingleOrDefault(unit => unit.team == team && unit.hp > 0 && FirstMatchRaces.IsHero(unit.kind));
+            if (hero?.kind != FirstMatchRaces.Kind(team == seat ? a : b, expected))
                 throw new InvalidOperationException($"Unexpected starting hero for seat {team}.");
         }
 

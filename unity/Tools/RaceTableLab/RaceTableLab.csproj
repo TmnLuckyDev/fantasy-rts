@@ -3,13 +3,16 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net5.0</TargetFramework>
     <UseAppHost>false</UseAppHost>
+    <RulesRoot Condition="'$(HistoricalRules)' == ''">../../Assets/AshAndIron</RulesRoot>
+    <RulesRoot Condition="'$(HistoricalRules)' != ''">$(HistoricalRules)</RulesRoot>
+    <DefineConstants Condition="'$(HistoricalRules)' != ''">$(DefineConstants);HISTORICAL</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/AshAndIron/Simulation/*.cs" />
-    <Compile Include="../../Assets/QuantumSim/Data/SoldierCounters.cs" />
+    <Compile Include="$(RulesRoot)/Simulation/*.cs" />
+    <Compile Include="../../Assets/QuantumSim/Data/SoldierCounters.cs" Condition="'$(HistoricalRules)' == ''" />
     <Compile Include="../../QuantumSim/Tools/CounterLab/Bot.cs" />
     <Compile Include="../../QuantumSim/Tools/CounterLab/Plans.cs" />
-    <None Include="../../Assets/AshAndIron/Maps/Resources/AshAndIronMaps/*.map.txt"
+    <None Include="$(RulesRoot)/Maps/Resources/AshAndIronMaps/*.map.txt"
           Link="Maps/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

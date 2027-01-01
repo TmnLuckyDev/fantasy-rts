@@ -11,7 +11,7 @@ class Plan
 {
     public string Name;
     public int Workers, Barracks, Ranges, Towers, AttackAt, FloorAt;
-    public bool SkipUnusedRange;
+    public bool SkipUnusedRange { get; set; }
     public bool TowersFirst, WorkersFirst, Raid; // Raid: an attack goes for the enemy workers before the Hall
     // wanted share of the army by role (weights); only roles whose building the plan has are ever trained
     public Dictionary<Role, int> Mix = new Dictionary<Role, int> { { Role.Blade, 2 }, { Role.Polearm, 1 }, { Role.Ranged, 2 } };
