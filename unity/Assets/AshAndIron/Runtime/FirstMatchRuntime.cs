@@ -306,7 +306,7 @@ namespace AshAndIron.Game
                 if(PlacingWall&&Input.GetMouseButtonDown(FirstMatchPointer.Right)){mouseGesture.Cancel();return;} // AI-416: right click abandons the drag
                 if(Input.GetMouseButton(FirstMatchPointer.Left)&&mouseGesture.Move(point.x,point.y,out var mx,out var my))Pan(new Vector2(mx,my));
                 if(PlacingWall&&mouseGesture.BoxDragging&&Input.GetMouseButton(FirstMatchPointer.Left))UpdateWallDrag(mouseGesture.BoxStart,point,false);
-                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime)&&!DismissEconomy())TryWorldTap(point,mouseAppend||selectMode,true);}
+                if(Input.GetMouseButtonUp(FirstMatchPointer.Left)){if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend||selectMode);}else if(mouseGesture.Up(point.x,point.y,Time.unscaledTime)&&!DismissEconomy())TryWorldTap(point,mouseAppend||selectMode,true);}
                 else if(!Input.GetMouseButton(FirstMatchPointer.Left))mouseGesture.Cancel();
             }
             else if(mouseOrderGesture.Active)
@@ -867,11 +867,14 @@ namespace AshAndIron.Game
 
         void ToggleUnit(MatchUnit u)
         {
-            var next=FirstMatchSelection.Toggle(FirstMatchSelection.Current(selectedGroup,selected),u.id);
+            var current=FirstMatchSelection.Current(selectedGroup,selected);
+            bool choseUnit=!current.Contains(u.id)&&!FirstMatchSimulation.IsHeadquarters(u);
+            var next=FirstMatchSelection.Toggle(current,u.id);
             FirstMatchSelection.Commit(next,ref selected,selectedGroup);
             Debug.Log("AI070_SELECT mode=toggle-unit unit="+u.id+" units="+next.Count);
             presentation?.ShowMarker(u.x,u.y,MarkerKind.Select);
             notice=next.Count==0?"Selection cleared.":FirstMatchSelection.Counts(state,next)+" selected.";if(next.Count==0)selWhy="deselected";
+            FinishSelectGesture(choseUnit ? 1 : 0);
         }
 
         Vector2 ScreenPoint(MatchUnit u)
@@ -887,10 +890,21 @@ namespace AshAndIron.Game
             box=Hud().ClipWorldBox(box,Screen.height);
             var ids=FirstMatchSelection.InBox(state,box,ScreenPoint);
             Debug.Log("AI070_SELECT mode=box units="+ids.Length+" append="+(append?1:0)+" tick="+state.tick);
-            if(ids.Length==0){Reject("No units in the box. Selection kept.",0,0,false);return;}
+            if(ids.Length==0){Reject(FirstMatchSelection.EmptyBoxNotice,0,0,false);return;}
             var next=append?FirstMatchSelection.Union(FirstMatchSelection.Current(selectedGroup,selected),ids):new List<int>(ids);
             FirstMatchSelection.Commit(next,ref selected,selectedGroup);
             notice=FirstMatchHudTidy.Learned("order")?FirstMatchSelection.Counts(state,next)+" selected.":FirstMatchSelection.BoxNotice(next.Count,FirstMatchSelection.Counts(state,next));
+            FinishSelectGesture(ids.Length);
+        }
+
+        void FinishSelectGesture(int chosen)
+        {
+            if (!selectMode || FirstMatchSelection.ModeAfterGesture(selectMode, chosen)) return;
+            selectMode = false;
+            notice = "";
+            noticeUntil = 0f;
+            if (toast.Text == FirstMatchSelection.SelectOnNotice || toast.Text == FirstMatchSelection.EmptyBoxNotice) toast.Clear();
+            Debug.Log("AI070_SELECT mode=complete on=0");
         }
 
         // Every clean ground tap (or wall drag) places. STOP BUILDING and Escape exit placement; accepted sites remain in the worker's queue.

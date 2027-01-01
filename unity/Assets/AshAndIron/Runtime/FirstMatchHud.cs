@@ -93,7 +93,7 @@ namespace AshAndIron.Game
         // AI-127: PC wording. Touch keeps the AI-087 text.
         public const string DesktopMissNotice = "Outside the map. Click the land.";
         public static string EmptySelection(bool desktop, bool selectMode) =>
-            selectMode ? (desktop ? "SELECT ON\nClick units" : "SELECT ON\nTap units") : desktop ? "NO UNIT\nClick a unit" : "NO UNIT\nTap a unit";
+            selectMode ? (desktop ? "SELECT ON\nClick or drag" : "SELECT ON\nTap or drag") : desktop ? "NO UNIT\nClick a unit" : "NO UNIT\nTap a unit";
         // AI-110: the first notice names the touch scheme; Say turns it into the PC one.
         const string TouchCameraNotice = "Drag empty ground to pan. Pinch to zoom.";
         public const string StartNotice = "Tap a unit to select, or hold then drag a box. " + TouchCameraNotice; // AI-418

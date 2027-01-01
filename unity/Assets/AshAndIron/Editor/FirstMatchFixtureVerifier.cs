@@ -9,6 +9,15 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
 {
     private static readonly bool FixtureTimingEnabled = Environment.GetEnvironmentVariable("ASHIRON_FIXTURE_TIMING") == "1";
 
+    static void VerifySelectCompletion(System.Text.StringBuilder keys)
+    {
+        True(FirstMatchSelection.ModeAfterGesture(true, 0), "empty tap or box keeps SELECT");
+        False(FirstMatchSelection.ModeAfterGesture(true, 1), "selecting one unit ends SELECT");
+        False(FirstMatchSelection.ModeAfterGesture(true, 3), "selecting a box of units ends SELECT");
+        False(FirstMatchSelection.ModeAfterGesture(false, 0), "ordinary selection leaves SELECT off");
+        keys.Append(" campaign_select_completion=1");
+    }
+
     static void VerifyLowerPress(System.Text.StringBuilder keys)
     {
         var press = new FirstMatchRuntime.LowerPress();
@@ -623,6 +632,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Timed(VerifyReview30, autoKeys); // AI-536
         Timed(VerifyRememberedWalls, autoKeys); // AI-555
         Timed(VerifyLowerPress, autoKeys);
+        Timed(VerifySelectCompletion, autoKeys);
         Timed(VerifyMissionTalk, autoKeys);
         Timed(VerifyCampaignPage, autoKeys);
         Timed(VerifyAi535Rank2, autoKeys); // AI-535
@@ -6629,7 +6639,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var place = new AshAndIron.Game.FirstMatchGesture(AshAndIron.Game.FirstMatchGesture.MouseSlopPixels);
         place.Down(75, 115, 0f, false, boxMode: false); True(place.Move(105, 145, out _, out _), "during placement a left drag pans instead");
         var src = RuntimeSource();
-        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!Rejoining&&!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend);}"), "the left button draws and commits the box with no SELECT mode");
+        True(src.Contains("mouseGesture.Down(point.x,point.y,Time.unscaledTime,onHud,boxMode:!Rejoining&&!EconomyShown&&(!placing.Active||PlacingWall))") && src.Contains("if(mouseGesture.UpBox(point.x,point.y,out var mbox)){if(PlacingWall)UpdateWallDrag(mouseGesture.BoxStart,point,true);else CommitBox(mbox,mouseAppend||selectMode);}"), "the left button draws and commits the box with no SELECT mode");
         True(src.Contains("box=Hud().ClipWorldBox(box,Screen.height);") && src.Contains("var px=h.ClipWorldBox(g.BoxRect,Screen.height);"), "the box is clipped to the land between the bars");
         var h = AshAndIron.Game.FirstMatchHud.Compute(420, 740, new Rect(0, 0, 420, 740)); var c = h.ClipWorldBox(new Rect(10, 0, 100, 740), 740);
         True(c.yMin >= h.BottomPixels - .01f && c.yMax <= 740 - h.TopPixels + .01f, "ClipWorldBox keeps the box off both bars");
