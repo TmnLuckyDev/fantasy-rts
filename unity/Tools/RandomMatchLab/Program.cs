@@ -9,6 +9,7 @@ static partial class Program
 {
     const int MatchCount = 1200, BatchSize = 100;
     static readonly Dictionary<(int Seat, string Order), int> accepted = new();
+    static readonly HashSet<(int Seat, string Hero)> castHeroes = new();
     static int steps, kills, trained, delivered;
     static ulong sweepHash;
 
@@ -25,6 +26,7 @@ static partial class Program
         {
             VerifyWallOverlap();
             VerifyWallRoutes();
+            VerifyHeroBuyBack();
             return 0;
         }
         if (args.Length == 2 && args[0] == "--seed")
@@ -40,6 +42,8 @@ static partial class Program
         {
             VerifyWallOverlap();
             VerifyWallRoutes();
+            VerifyHeroBuyBack();
+            accepted.Clear();
             for (int seed = 0; seed < MatchCount; seed++)
             {
                 RunSeed(seed);
@@ -52,6 +56,8 @@ static partial class Program
         Console.WriteLine($"RANDOM_MATCH_OK ticks={steps} hash={sweepHash:x16} kills={kills} trained={trained} delivered={delivered}");
         foreach (var group in accepted.Keys.Select(key => key.Order).Distinct().OrderBy(order => order))
             Console.WriteLine($"  {group}: seat0={accepted.GetValueOrDefault((0, group))} seat1={accepted.GetValueOrDefault((1, group))}");
+        for (int seat = 0; seat < 2; seat++)
+            Console.WriteLine($"  HeroCast kinds seat{seat}: {string.Join(", ", castHeroes.Where(pair => pair.Seat == seat).Select(pair => pair.Hero).OrderBy(kind => kind, StringComparer.Ordinal))}");
         return 0;
     }
 
@@ -76,7 +82,7 @@ static partial class Program
         var walls = state.buildings.Where(b => FirstMatchWalls.IsWall(b.kind)).ToArray();
         Require(walls.Length > 0 && state.bank[5] == stone - walls.Length * FirstMatchTroops.BuildStone(FirstMatchRaces.Wall),
             "wall_line_cost", state, "only the placed segments are charged");
-        Require(walls.All(b => b.x != 83 || b.y != 22), "inside_wall", state, "the occupied drag cell must be skipped");
+        Require(walls.Any(b => b.x == 83 && b.y == 22), "wall_overlap", state, "a wall can be placed under a friendly worker");
         audit.Step();
         Console.WriteLine("WALL_OVERLAP_OK seed=1 orders=2 ticks=57");
     }
@@ -93,8 +99,14 @@ static partial class Program
         AddBuilding(Role.Wall, 13, 6);
         var audit = new Audit(state);
         audit.Apply(new MatchCommand(0, 0, MatchCommandKind.Issue, new[] { 2 }, 14, 6, 0, "Move"));
-        for (int tick = 0; tick < 40; tick++) audit.Step();
-        Require(worker.x == 14 && worker.y == 6, "wall_detour", state, "worker reaches the far side of its own wall");
+        bool crossed = false;
+        for (int tick = 0; tick < 40; tick++)
+        {
+            audit.Step();
+            crossed |= worker.x == 13 && worker.y == 6;
+        }
+        Require(crossed && worker.x == 14 && worker.y == 6, "wall_passage", state,
+            "worker walks through its own wall");
 
         worker.x = 12;
         worker.y = 6;
@@ -103,8 +115,10 @@ static partial class Program
         for (int y = 5; y <= 7; y++)
             for (int x = 11; x <= 13; x++)
                 if ((x != 12 || y != 6) && (x != 13 || y != 6)) AddBuilding(Role.Wall, x, y);
-        for (int tick = 0; tick < 12; tick++) audit.Step();
-        Require(worker.x == 12 && worker.y == 6, "wall_exit", state, "an idle worker cannot exit its farm through a wall");
+        audit.Apply(new MatchCommand(0, state.tick, MatchCommandKind.Issue, new[] { worker.id }, 14, 6, 0, "Move"));
+        for (int tick = 0; tick < 40; tick++) audit.Step();
+        Require(worker.x == 14 && worker.y == 6, "wall_exit", state,
+            "an idle worker can leave its farm and a complete ring of its own walls on order");
         Console.WriteLine("WALL_ROUTES_OK");
 
         void AddBuilding(Role role, int x, int y)
@@ -115,6 +129,34 @@ static partial class Program
                 x = x, y = y, hp = 100, order = "Ready"
             });
         }
+    }
+
+    static void VerifyHeroBuyBack()
+    {
+        var setup = new MatchSetup { playerRace = "human", opponentRace = "orc", computerSeat1 = false, standardKit = true };
+        var settings = FirstMatchSettings.Defaults();
+        settings.heroes = new[] { 0, 0 };
+        settings.starting = new[] { 1000, 500, 100 };
+        var state = NewMatch(setup, settings);
+        var audit = new Audit(state);
+        var hero = FirstMatchHeroes.LivingHero(state, 0);
+        FirstMatchHeroes.RaiseTo(state, hero, 2);
+        const int skill = FirstMatchKits.RallyingHorn;
+        audit.Apply(new MatchCommand(0, 0, MatchCommandKind.LearnSkill, target: skill));
+        audit.Apply(new MatchCommand(0, 0, MatchCommandKind.SkillCast, new[] { hero.id }, hero.x, hero.y, skill));
+
+        var enemy = FirstMatchHeroes.LivingHero(state, 1);
+        FirstMatchSimulation.SkillHit(state, 1, enemy.kind, hero, 1000);
+        while (state.tick < 5) audit.Step();
+        var orders = new List<MatchCommand>();
+        Play(audit, 0, state.tick, new Random(0), orders);
+        Require(orders.Count == 1 && orders[0].kind == MatchCommandKind.Train && orders[0].extra == hero.kind,
+            "hero_buyback", state, "the random player orders its fallen starting hero back at Hall level 1");
+        for (int tick = FirstMatchTroops.TrainTicks(hero.kind); tick > 0; tick--) audit.Step();
+        var returned = FirstMatchHeroes.LivingHero(state, 0);
+        Require(returned != null && returned.id != hero.id && returned.kind == hero.kind &&
+            FirstMatchKits.Learned(state, 0, skill), "hero_buyback", state, "the same hero returns with the learned skill");
+        Console.WriteLine("HERO_BUYBACK_OK");
     }
 
     static void PrintReplayPins(string directory)
@@ -137,7 +179,7 @@ static partial class Program
         int choice = seed;
         var settings = FirstMatchSettings.Defaults();
         settings.map = maps[choice % maps.Length]; choice /= maps.Length;
-        var setup = new MatchSetup { computerSeat1 = false };
+        var setup = new MatchSetup { computerSeat1 = false, standardKit = true };
         setup.playerRace = races[choice % races.Length]; choice /= races.Length;
         setup.opponentRace = races[choice % races.Length]; choice /= races.Length;
         settings.heroes = new[] { choice % 2, choice / 2 % 2 };
