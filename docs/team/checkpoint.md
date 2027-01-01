@@ -22,6 +22,12 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2027-01-01 / Coordinator (Claude): Codex has four small cards until 01:46
+
+- **User:** start Codex on smaller cards it can manage within one five-hour window; unfinished is fine. One round, no restart.
+- **Lanes:** A in `.tmp/codex-ai-425`: AI-589, then AI-596. B in `.tmp/codex-ai-428`: AI-595, then AI-597. Each card has its own branch `codex/<card>` from main.
+- **Exact next action:** when both lanes end, review the finished branches, join them in `.tmp/ai-270`, then softfix and `gate-full.sh b14`. Raise the room version if AI-597 changed an online rule. The user has not asked for a release of this round.
+
 ### 2027-01-01 / Coordinator (Claude): AI-593 is live (d4750bee, web-build 249d4b9a)
 
 - **Done:** Codex's one round is over. The game can hold more than one campaign; nothing changes on screen while only the Human campaign exists.
