@@ -50,7 +50,7 @@ namespace AshAndIron.Game
         int placementWorker, placedCount, placementSession, workerQueuePage;
         bool workerQueueOpen;
         Action pendingPlacementUpdate;
-        string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuOpen,menuHeld;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
+        string armed="",cardTab="",selKey="",cardLog="";bool buildOpen,menuVisible,menuHeld;int enemySel=-1;float newUntil=-1f;CommandCard card;CardContext cardCtx=new CardContext();
         // AI-130j: the Town Hall upgrade sheet and the Blacksmith research sheet. `sheetSite` is the Blacksmith the research sheet is for.
         SheetKind sheet=SheetKind.None;int sheetSite=-1;float sheetShut=-1f;bool hallUpgradePending;
         const float NoticeSeconds = 3f;
@@ -1722,6 +1722,16 @@ namespace AshAndIron.Game
         }
 
         // AI-092 hook: NEW from the card or the MENU sheet. Starts a new match today; the setup screen replaces this call.
+        bool menuOpen
+        {
+            get => menuVisible;
+            set
+            {
+                if (menuVisible && !value) restartUntil = -1f;
+                menuVisible = value;
+            }
+        }
+
         void RequestNewMatch(){menuOpen=false;newUntil=-1f;Disarm();NewMatch();}
 
         void EscapeKey()
