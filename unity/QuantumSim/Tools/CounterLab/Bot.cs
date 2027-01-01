@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AshAndIron.Game;
@@ -11,6 +11,7 @@ class Plan
 {
     public string Name;
     public int Workers, Barracks, Ranges, Towers, AttackAt, FloorAt;
+    public bool SkipUnusedRange;
     public bool TowersFirst, WorkersFirst, Raid; // Raid: an attack goes for the enemy workers before the Hall
     // wanted share of the army by role (weights); only roles whose building the plan has are ever trained
     public Dictionary<Role, int> Mix = new Dictionary<Role, int> { { Role.Blade, 2 }, { Role.Polearm, 1 }, { Role.Ranged, 2 } };
@@ -44,7 +45,8 @@ class Bot
         if (used >= limit - 3 && limit < 100 && (used >= limit - 1 || Count(Role.Barracks) > 0 || P.WorkersFirst)) want = Role.Farm;
         else if (P.TowersFirst && Count(Role.Tower) < P.Towers) want = Role.Tower;
         else if (economyReady && Count(Role.Barracks) < Math.Min(1, P.Barracks)) want = Role.Barracks;
-        else if (economyReady && Count(Role.Range) < P.Ranges) want = Role.Range;
+        else if (economyReady && Count(Role.Range) < P.Ranges &&
+            (!P.SkipUnusedRange || P.Mix.Keys.Any(role => R.Of(Kind(role)).Producer == Role.Range))) want = Role.Range;
         else if (Count(Role.Tower) < P.Towers) want = Role.Tower;
         else if (economyReady && Count(Role.Barracks) < P.Barracks) want = Role.Barracks;
         var k = want == null ? null : Kind(want.Value);
