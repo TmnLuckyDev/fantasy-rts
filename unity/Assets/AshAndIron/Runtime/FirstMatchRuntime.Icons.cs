@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -24,7 +25,7 @@ namespace AshAndIron.Game
         }
 
         // AI-488: a word wider than its button (WORKERS in large text at 320) gets smaller letters instead of losing its ends.
-        bool IconBtn(Rect rect, string text, GUIStyle style, string key)
+        bool IconBtn(Rect rect, string text, GUIStyle style, string key, string pressId = null, Action tap = null)
         {
             int was = style.fontSize, size = was;
             if (size > 0)
@@ -34,15 +35,15 @@ namespace AshAndIron.Game
                     for (style.fontSize = size; size > MinFit && style.CalcSize(measured).x - style.padding.horizontal > rect.width - 4f;) style.fontSize = --size;
                 }
             style.fontSize = size;
-            bool hit = FittedIconBtn(rect, text, style, key);
+            bool hit = FittedIconBtn(rect, text, style, key, pressId, tap);
             style.fontSize = was;
             return hit;
         }
 
-        bool FittedIconBtn(Rect rect, string text, GUIStyle style, string key)
+        bool FittedIconBtn(Rect rect, string text, GUIStyle style, string key, string pressId = null, Action tap = null)
         {
             var icon = Painted ? FirstMatchHudIcons.Get(key) : null;
-            if (icon == null) return Btn(rect, text, style);
+            if (icon == null) return Btn(rect, text, style, pressId, tap);
             if (!counts.TryGetValue(text, out var counted)) counts[text] = counted = FirstMatchHudIcons.SplitCount(text, out var w, out var n) ? (w, n) : (null, null);
             if (counted.word != null)
             {
@@ -50,7 +51,7 @@ namespace AshAndIron.Game
                 measured.text = counted.number; float numberWide = style.CalcSize(measured).x - style.padding.horizontal;
                 if (FirstMatchHudIcons.PlaceCounted(rect, wordWide, numberWide, style.fontSize, out var picture, out var below, out var beside, FirstMatchComfort.LargeText))
                 {
-                    bool hit = Btn(rect, "", style);
+                    bool hit = Btn(rect, "", style, pressId, tap);
                     DrawIcon(picture, icon, style);
                     WordStyle(style);
                     GUI.Label(below, counted.word, wordStyle); GUI.Label(beside, counted.number, wordStyle);
@@ -71,8 +72,8 @@ namespace AshAndIron.Game
             if (FirstMatchComfort.LargeText && key == FirstMatchHudIcons.SendIdle && lines.Length == 2 && rect.height - 2 * size - 4f < 22f && rect.width < widest + 30f)
             { lines = wordLines[lines[0]] = new[] { lines[0] }; text = lines[0]; measured.text = text; widest = style.CalcSize(measured).x - style.padding.horizontal; }
             int how = FirstMatchHudIcons.Place(rect, widest, lines.Length, size, out var at, out var words);
-            if (how == 0) return Btn(rect, text, style);
-            bool tapped = Btn(rect, "", style);
+            if (how == 0) return Btn(rect, text, style, pressId, tap);
+            bool tapped = Btn(rect, "", style, pressId, tap);
             DrawIcon(at, icon, style);
             WordStyle(style);
             float line = words.height / lines.Length;

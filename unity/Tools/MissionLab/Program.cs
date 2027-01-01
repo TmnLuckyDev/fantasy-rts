@@ -16,6 +16,7 @@ static partial class Program
     static void Run(string[] args)
     {
         FirstMatchMaps.TextSource = file => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Maps", file + ".txt"));
+        if (args.Length == 1 && args[0] == "--tick-cost") { MeasureTickCost(); return; }
         if (Array.IndexOf(args, "--trace") >= 0)
         {
             foreach (string difficulty in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
@@ -34,6 +35,12 @@ static partial class Program
         }
 #if MISSION_FIXTURE
         if (args.Length > 0 && args[0] == "--campaign") FirstMatchFixtureVerifier.RunCampaignCurve(args);
+        else if (args.Length == 2 && args[0] == "--keepsakes")
+        {
+            var keys = new StringBuilder();
+            FirstMatchFixtureVerifier.VerifyKeepsakes(keys, Path.GetFullPath(args[1]));
+            Console.WriteLine("MISSION_OK" + keys);
+        }
         else if (args.Length > 0 && args[0] == "--opening-campaign") OpeningCampaign.Run(args);
         else if (args.Length > 0 && args[0] == "--random-missions") FirstMatchFixtureVerifier.RunRandomMissions(args.Skip(1).ToArray());
         else if (args.Length > 0 && args[0] == "--save-storm") FirstMatchFixtureVerifier.RunSaveStorm(args.Skip(1).ToArray());

@@ -273,9 +273,9 @@ namespace AshAndIron.Game
             talk.Follow(state); watch.Look(state);
             bool counting = !paused && MissionHudUp;
             if (!counting) return;
-            if (watch.News.Count > 0 && (newsAge += Time.unscaledDeltaTime) >= NewsSeconds) { watch.News.Dequeue(); newsAge = 0; }
+            if (MessageKind(Hud()) == GameplayMessage.News && (newsAge += Time.unscaledDeltaTime) >= NewsSeconds) { watch.News.Dequeue(); newsAge = 0; }
             // A line left alone goes on by itself, after longer than it takes to read.
-            if (talkRect.width <= 0 || talkPages == null || !talk.Up) return;
+            if (talkRect.width <= 0 || talkPages == null || MessageKind(Hud()) != GameplayMessage.Talk) return;
             if (talkPageSeen != talk.At * 64 + talk.Page) { talkPageSeen = talk.At * 64 + talk.Page; talkShown = 0; }
             talkShown += Time.unscaledDeltaTime;
             if (talkShown > 4f + .07f * talkPages[Mathf.Min(talk.Page, talkPages.Count - 1)].Length) NextTalk();
@@ -304,8 +304,8 @@ namespace AshAndIron.Game
             if (!MissionHudUp || watch == null || missionSeen != state) { goalRect = talkRect = Rect.zero; goalsOpen = false; return; }
             MissionStyles(h);
             DrawUnitNames(h); // AI-537: under the goal and the dialogue
-            DrawMissionGoal(h); // first: the dialogue stands under it
-            if (placing.Active || goalsOpen || MapWide) talkRect = Rect.zero; else DrawTalk(h);
+            if (MessageUp(h)) goalRect = Rect.zero;
+            else DrawMissionGoal(h);
         }
 
         // Sizes in CSS px are N * h.UnitsPerCss; text follows the CSS size of a unit, so it is 14 CSS px on any screen.
@@ -331,13 +331,6 @@ namespace AshAndIron.Game
             goalRect = Rect.zero;
             var goals = FirstMatchMissions.Goals(state);
             var line = FirstMatchCampaignHud.Line(goals);
-            var head = ""; MissionGoalState news = MissionGoalState.Hidden;
-            if (watch.News.Count > 0)
-            {
-                var n = watch.News.Peek(); var d = FirstMatchMissions.Of(state); news = n.state;
-                head = FirstMatchCampaignHud.News(d.goals[n.goal].optional, n.state);
-                line = head + ": " + d.goals[n.goal].text;
-            }
             if (line.Length == 0) { goalsOpen = false; return; }
             float u = h.UnitsPerCss, pad = 8 * u, font = missionGoalStyle.fontSize, right = h.Width - h.InsetR - FirstMatchHud.Margin;
             bool inBar = !Have().Economy && !Have().Hall;
@@ -351,14 +344,8 @@ namespace AshAndIron.Game
             float high = missionGoalStyle.CalcHeight(words, width - 2 * pad);
             var r = inBar ? new Rect(slot.x, slot.y, width, Mathf.Max(slot.height, high + 4 * u)) : new Rect(slot.x + (slot.width - width) * .5f, slot.y, width, high + 8 * u);
             goalRect = new Rect(r.x, r.y, r.width, Mathf.Max(r.height, 48 * u));
-            if (!inBar) practiceLineBottom = goalRect.yMax; // messages go under it
             GUI.DrawTexture(r, missionShade);
-            var colour = missionGoalStyle.normal.textColor;
-            if (news == MissionGoalState.Done) missionGoalStyle.normal.textColor = new Color(.62f, .9f, .55f);
-            else if (news == MissionGoalState.Failed) missionGoalStyle.normal.textColor = new Color(1f, .65f, .55f);
-            else if (head.Length > 0) missionGoalStyle.normal.textColor = Color.white;
             GUI.Label(new Rect(r.x + pad, r.y, r.width - 2 * pad, r.height), words, missionGoalStyle);
-            missionGoalStyle.normal.textColor = colour;
             bool tapped = GUI.Button(goalRect, GUIContent.none, GUIStyle.none);
             if (goalsOpen) DrawGoalList(h, r, goals);
             if (tapped) { goalsOpen = !goalsOpen; sound?.Play(SoundCue.UiTap); }
@@ -388,29 +375,43 @@ namespace AshAndIron.Game
             if (e.type == EventType.MouseDown && !under.Contains(e.mousePosition)) { goalsOpen = false; e.Use(); }
         }
 
-        // One line at a time, high on the land under the small map and the message place: the fight in the middle of the screen and the
-        // order, skill and DESELECT buttons below stay clear.
+        void DrawMissionNews(HudLayout h)
+        {
+            var n = watch.News.Peek();
+            var g = FirstMatchMissions.Of(state).goals[n.goal];
+            string text = FirstMatchCampaignHud.News(g.optional, n.state) + ": " + g.text;
+            var slot = MessageRect(h, 0f);
+            DrawPiece(slot);
+            FitMessage(slot, text, missionGoalStyle, h, false);
+        }
+
         void DrawTalk(HudLayout h)
         {
             talkRect = Rect.zero;
             if (!talk.Up) return;
             var said = talk.Line;
-            float two = talkStyle.CalcHeight(new GUIContent("Ag\nAg"), 100 * h.UnitsPerCss) + 1;
-            var layout = FirstMatchDialogueLayout.Talk(h, talkStyle.fontSize * 1.22f, two, MessageUp(h) ? MessageRect(h, 0) : Rect.zero,
-                BigMinimapShown(h) ? h.MiniBig.yMax : 0, goalRect.width > 0 ? goalRect.yMax : 0);
+            var sample = new GUIContent("Ag\nAg");
+            float available = MessageRect(h, 0f).height - 6 * h.UnitsPerCss;
+            float two = talkStyle.CalcHeight(sample, 100 * h.UnitsPerCss);
+            while (two > available && talkStyle.fontSize > Mathf.CeilToInt(11 * h.UnitsPerCss))
+            {
+                talkStyle.fontSize--;
+                two = talkStyle.CalcHeight(sample, 100 * h.UnitsPerCss);
+            }
+            var layout = FirstMatchDialogueLayout.Talk(h, talkStyle.fontSize * 1.22f, two);
             if (layout.Panel.width <= 0) return;
             float textW = layout.Text.width;
             if (talkPagesAt != talk.At || talkPagesWidth != textW)
             {
                 talkPagesAt = talk.At; talkPagesWidth = textW;
-                talkPages = FirstMatchCampaignHud.Pages(said.Text, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= two);
+                talkPages = FirstMatchCampaignHud.Pages(said.Text, t => talkStyle.CalcHeight(new GUIContent(t), textW) <= layout.Text.height + .01f);
             }
             talkRect = layout.Panel;
             DrawPiece(talkRect);
             DrawFace(layout.Picture, said.Speaker);
-            GUI.Label(layout.Name, said.Speaker, talkNameStyle);
+            FitLabel(layout.Name, said.Speaker, talkNameStyle);
             int page = Mathf.Min(talk.Page, talkPages.Count - 1), more = talk.Waiting + talkPages.Count - 1 - page;
-            GUI.Label(layout.Name, more > 0 ? "+" + more + "  >" : ">", talkMoreStyle);
+            GUI.Label(layout.Hint, more > 0 ? "+" + more + " >" : ">", talkMoreStyle);
             GUI.Label(layout.Text, talkPages[page], talkStyle);
             if (GUI.Button(talkRect, GUIContent.none, GUIStyle.none)) { NextTalk(); sound?.Play(SoundCue.UiTap); }
         }

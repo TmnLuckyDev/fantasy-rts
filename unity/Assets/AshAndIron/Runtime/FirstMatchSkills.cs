@@ -167,11 +167,36 @@ namespace AshAndIron.Game
             return n;
         }
 
+        public static bool CanCast(Button b) => b.Face == Face.Ready;
+        public static string FaceNote(Button b) =>
+            b.Face == Face.Locked ? "Level " + b.NeedsLevel : b.Face == Face.Cooling ? b.Seconds + "s" :
+            b.Face == Face.Passive ? "ON" : "";
+
+        // The briefing shows the starting kit. Carry-over spends its points in kit order.
+        public static int BriefingLearned(int level, int[] kit, int[] carried, out int spent)
+        {
+            int mask = 0;
+            spent = 0;
+            for (int i = 0; i < kit.Length && spent < level - 1; i++)
+            {
+                if (Array.IndexOf(carried, kit[i]) < 0) continue;
+                mask |= 1 << i;
+                spent++;
+            }
+            if (level >= FirstMatchKits.Rank2Level)
+            {
+                for (int i = 0; i < kit.Length && spent < level - 1; i++)
+                    if ((mask & (1 << i)) != 0 && FirstMatchKits.HasRank2(kit[i]) &&
+                        Array.IndexOf(carried, kit[i] + FirstMatchKits.Rank2Order) >= 0) spent++;
+            }
+            return mask;
+        }
+
         // The sheet's button for a skill, or the words that stand in its place.
         public const string LearnLabel = "LEARN", RankLabel = "RANK 2", RankDone = "Rank 2", LearnedWord = "Learned";
         public static readonly string LevelWord = "Level " + FirstMatchKits.Rank2Level;
         public static string SheetWord(Button b) =>
-            b.Face == Face.Learn || b.Face == Face.Locked ? LearnLabel : b.CanRank ? RankLabel : b.Rank == 2 ? RankDone :
+            b.Face == Face.Locked ? FaceNote(b) : b.Face == Face.Learn ? LearnLabel : b.CanRank ? RankLabel : b.Rank == 2 ? RankDone :
             FirstMatchKits.HasRank2(b.Skill) ? LevelWord : LearnedWord;
         public static bool SheetTakes(Button b) => b.Face == Face.Learn || b.CanRank;
         // What it does now; a learned skill that has a rank 2 to come shows the change instead.
@@ -185,7 +210,7 @@ namespace AshAndIron.Game
         {
             switch (b.Face)
             {
-                case Face.Locked: return Name(b.Skill) + " can be learned at level " + b.NeedsLevel + ". " + Line(b.Skill);
+                case Face.Locked: return "Unlocks at level " + b.NeedsLevel + ".";
                 case Face.Passive: return Name(b.Skill) + " is learned. " + Line(b.Skill, b.Rank);
                 case Face.Cooling: return Name(b.Skill) + " is ready in " + b.Seconds + " s.";
                 default: return "";

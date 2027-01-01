@@ -80,7 +80,7 @@ namespace AshAndIron.Game.Rules
         }
 
         public static int LevelOf(MatchState s, int team, string kind) => Level(Xp(s, team, kind));
-        public static int HpBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * HpPerLevel;
+        public static int HpBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * HpPerLevel + CampaignKeepsakes.Health(s, team, kind);
         public static int DamageBonus(MatchState s, int team, string kind) => (LevelOf(s, team, kind) - 1) * DamagePerLevel;
 
         static MatchUnit FieldHero(MatchState s, int team) => s.units.Find(u => u.team == team && u.hp > 0 && FirstMatchRaces.IsHero(u.kind));

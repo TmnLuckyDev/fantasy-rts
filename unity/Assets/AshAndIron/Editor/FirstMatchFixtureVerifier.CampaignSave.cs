@@ -21,10 +21,110 @@ public static partial class FirstMatchFixtureVerifier
             CampaignSlotScript(list, Path.Combine(folder, "first-match.json"));
             CampaignRecordScript(list);
             VerifyOrcCageMemory();
+            VerifyKeepsakes(keys, Path.Combine(folder, "keepsakes.json"));
         }
         finally { FirstMatchMissions.Extra = before; Directory.Delete(folder, true); }
         CampaignFinaleProgress();
         keys.Append(" campaign_save=1");
+    }
+
+    public static void VerifyKeepsakes(StringBuilder keys, string path)
+    {
+        bool enabled = CampaignKeepsakes.Enabled;
+        int expected = 0;
+        var store = new MemorySetupStore();
+        var record = FirstMatchCampaign.Load(store);
+        var wins = new System.Collections.Generic.List<MatchState>();
+        foreach (var mission in FirstMatchMissions.All)
+        {
+            var match = FirstMatchCampaign.Start(record, mission.id, difficulty: MatchSetup.Normal);
+            Equal(enabled ? expected : 0, match.campaignKeepsakes, "only earlier finds carry to " + mission.id);
+            ConsoleTrace(mission.id, match);
+            foreach (var item in CampaignKeepsakes.All)
+            {
+                if (item.MissionId != mission.id) continue;
+                True(mission.goals[item.Goal].optional, item.Name + " is attached to an optional goal");
+                match.mission.goals[item.Goal] = (int)MissionGoalState.Done;
+                match.outcome = "Defeat";
+                Equal(null, FirstMatchCampaign.KeepsakeFound(match), "a loss gives no keepsake");
+                Equal(0, FirstMatchCampaign.Record(record, match), "a loss adds no campaign progress");
+                match.outcome = "Victory";
+                Equal(enabled ? item : null, FirstMatchCampaign.KeepsakeFound(match), "victory end card");
+                FirstMatchCampaign.Record(record, match);
+                True(FirstMatchCampaign.Save(store, record), "write the campaign record");
+                record = FirstMatchCampaign.Load(store);
+                wins.Add(match);
+                expected |= item.Bit;
+            }
+        }
+        foreach (var win in wins)
+        {
+            win.mission.goals = new int[win.mission.goals.Length];
+            Equal(null, FirstMatchCampaign.KeepsakeFound(win), "a win without the find gives no keepsake");
+            FirstMatchCampaign.Record(record, win);
+        }
+
+        string finaleId = Mission08.Def.id;
+        var earlier = CampaignChoice.LitBeacon;
+        var finale = FirstMatchCampaign.Start(record, finaleId, difficulty: MatchSetup.Normal);
+        var plainFinale = FirstMatchSimulation.NewMission(finaleId, earlierChoices: earlier, difficulty: MatchSetup.Normal);
+        var hero = MissionHero(finale);
+        var plainHero = MissionHero(plainFinale);
+        Equal(enabled ? 15 : 0, finale.campaignKeepsakes, "all four campaign finds survive replay and reload");
+        int health = enabled ? 30 : 0;
+        Equal(health, hero.hp - plainHero.hp, "Marsh Cloak starting health");
+        Equal(health, FirstMatchProgression.MaxHp(finale, hero) - FirstMatchProgression.MaxHp(plainFinale, plainHero), "Marsh Cloak maximum health");
+        var enemy = new MatchUnit { kind = FirstMatchRaces.Trained(finale, 1, Role.Blade), team = 1, hp = 100 };
+        var incoming = new MatchMissile { team = 1, kind = enemy.kind };
+        var outgoing = new MatchMissile { team = 0, kind = hero.kind };
+        Equal(enabled ? 1 : 0, FirstMatchSimulation.ArrowDamage(plainFinale, incoming, plainHero) - FirstMatchSimulation.ArrowDamage(finale, incoming, hero), "Reeve's Buckler ordinary armour");
+        Equal(enabled ? 3 : 0, FirstMatchSimulation.ArrowDamage(finale, outgoing, enemy) - FirstMatchSimulation.ArrowDamage(plainFinale, outgoing, enemy), "Fenwick's Whetstone ordinary damage");
+        int[] fog = finale.humanVisibility, plainFog = plainFinale.humanVisibility;
+        True(enabled ? Array.FindAll(fog, cell => cell > 0).Length > Array.FindAll(plainFog, cell => cell > 0).Length
+            : Array.FindAll(fog, cell => cell > 0).Length == Array.FindAll(plainFog, cell => cell > 0).Length, "Beacon Lamp expands starting fog only when enabled");
+        Equal(0, finale.campaignKeepsakes & ~CampaignKeepsakes.Allowed(finaleId), "the saved mask is valid for this chapter");
+
+        var text = MatchSaveStore.Text(finale);
+        Equal(enabled, text.Contains("\"campaignKeepsakes\""), "keep the old save format while disabled");
+        CampaignSave.Write(path, finale);
+        True(CampaignSave.TryLoad(path, out var resumed, out var info), "reload the expedition");
+        Equal(finale.campaignKeepsakes, info.Keepsakes, "resume briefing displays the saved expedition");
+        Equal(MatchHash.Compute(finale), MatchHash.Compute(resumed), "the expedition hash survives resume");
+        if (!enabled)
+        {
+            File.WriteAllText(CampaignSave.PathFor(path), text.Insert(1, "\"campaignKeepsakes\":15,"));
+            Equal(CampaignSaveState.Changed, CampaignSave.Read(path).State, "a powered expedition must restart when switched off");
+        }
+
+        int ReturnHp(MatchState state)
+        {
+            MissionHero(state).hp = 0;
+            FirstMatchSimulation.Step(state);
+            var hall = FirstMatchScout.Hall(state, 0);
+            state.bank[0] = 1000; state.bank[1] = 1000;
+            BuildIronbreakFarm(state, state.units.Find(u => u.team == 0 && u.kind == "Peasant"));
+            Equal("", FirstMatchTroops.Train(state, 0, hall.id, FirstMatchRaces.AldrenTheWarden, out _), "buy back Aldren");
+            for (int i = 0; i < FirstMatchTroops.TrainTicks(FirstMatchRaces.AldrenTheWarden); i++)
+                FirstMatchScout.ProductionTick(state);
+            return MissionHero(state).hp;
+        }
+        Equal(health, ReturnHp(resumed) - ReturnHp(plainFinale), "replacement hero keeps the health bonus after reload");
+        var old = new CampaignRecord();
+        old.missions.Add(new CampaignMissionRecord { id = Mission01.Def.id, stars = 2 });
+        Equal(enabled ? 1 : 0, FirstMatchCampaign.KeepsakesFor(old, Mission02.Def.id), "old two-star records keep their finds");
+        var skirmish = FirstMatchSimulation.NewMatch();
+        var ordinary = MatchSaveStore.Text(skirmish);
+        Equal(0, skirmish.campaignKeepsakes, "ordinary matches begin without keepsakes");
+        True(!ordinary.Contains("\"campaignKeepsakes\""), "ordinary matches never save keepsakes");
+        ConsoleTrace("skirmish", skirmish);
+        keys.Append(" campaign_keepsakes=1");
+    }
+
+    static void ConsoleTrace(string id, MatchState state)
+    {
+#if MISSION_FIXTURE
+        Console.WriteLine($"AI588 {id} hash={MatchHash.Compute(state):x16} mask={state.campaignKeepsakes}");
+#endif
     }
 
     static void CampaignFinaleProgress()

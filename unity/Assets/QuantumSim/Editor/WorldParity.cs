@@ -36,6 +36,9 @@ namespace AshAndIron.QuantumSpike.Editor
         };
 
         // AI-239: the script's `spawn` rows (extra units at tick 0, ids from NextId) are added here, so every caller sees the same start as the oracle runner.
+        // For fixtures in the main editor assembly, which has no unsafe code.
+        public static unsafe void SetHeroXp(Frame frame, int slot, int xp) => frame.Global->WHeroXp[slot] = xp;
+
         public static FrameEmulator Make(SimScript s, RuntimeConfig config = null) // AI-248a: optional config (nav ruleset)
         {
             var e = Create(s, config); var frame = e.Frame;

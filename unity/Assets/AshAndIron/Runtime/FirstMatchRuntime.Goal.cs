@@ -77,10 +77,9 @@ namespace AshAndIron.Game
 
         void DrawGoal(HudLayout h)
         {
-            if (InMission) { practiceLineBottom = 0; goalWaits = false; DrawMissionHud(h); return; } // AI-525: a mission has its own goals
+            if (InMission) { goalWaits = false; DrawMissionHud(h); return; } // AI-525: a mission has its own goals
             if (Event.current.type != EventType.Repaint) return;
             goalWaits = MessageUp(h); // AI-475: one place, and a message comes before the goal
-            practiceLineBottom = 0;
             if (practice != null && ReferenceEquals(practiceOwner, state)) { DrawPracticeGoal(h); return; }
             GoalLayout(h, out var line, out var arrow, out float angle, out var bar);
             if (line.width <= 0 && bar.width <= 0) return;
@@ -115,12 +114,10 @@ namespace AshAndIron.Game
         enum PracticeSpot { Plain, SmallMap, MapButton, Restart }
         PracticeSpot practiceSpot;
         int practiceMarkUnit;          // the unit the mark stands on: a tap inside the mark picks it
-        float practiceLineBottom;      // messages go under the lesson line
         const float PracticeHome = 11, PracticePad = 14;
 
         void DrawPracticeGoal(HudLayout h)
         {
-            practiceLineBottom = 0;
             if (practice.Complete || gameCamera == null || menuOpen || paused) return;
             practiceStyle ??= new GUIStyle(statusStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip, normal = { textColor = new Color(.98f, .86f, .5f) } };
             practiceStyle.fontSize = FirstMatchHud.FontUnits(h.CssScale);
@@ -128,7 +125,6 @@ namespace AshAndIron.Game
             var line = PracticeLine(h);
             if (line.width > 0)
             {
-                practiceLineBottom = line.yMax;
                 DrawPiece(line);
                 FitLabel(new Rect(line.x + 6, line.y, line.width - 12, line.height), PracticeWords(), practiceStyle);
             }

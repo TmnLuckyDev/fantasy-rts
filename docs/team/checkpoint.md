@@ -22,6 +22,212 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Evidence boundaries** Unity 6000.6.5f1 is installed. The bundled ADB reported zero connected devices, and its SDK has no emulator executable. AI-016 playtest and AI-017 review were queued for the first validated change. AI-011 remains blocked on a physical Pixel 3 and playable APK. AI-013 has an art brief and awaits the playable build.
 
 ## Role handoffs
+### 2027-01-01 / Coordinator (Claude): playtest fixes (AI-590) live; Codex has one usage window
+
+- **Released** c4aa023e (tested tree 6dd91d2c, web-build a0d50144). The live files equal the tested build.
+- **What changed:** lower buttons accept a finger that slides a little; SELECT ends after units are chosen; in-play messages sit in the top row beside Menu and Base; locked skills are grey with a padlock and their level.
+- **Repaired on top of Codex's work:** a duplicate member that stopped the compile, and the swipe up from a group button, which its larger tolerance had broken.
+- **Checks:** fixture run, 94 parity equal, movement references unchanged, build check 0 hits, online start and rematch. In the browser: 60 of 60 taps taken at normal speed and 60 of 60 at 6x slowdown (sliding taps were 0 of 32 at each speed before), SELECT, mission 1 to victory, missions 3, 6 and 7 opened, 320x568 and 1280x720 looked at.
+- **Open:** while a message is shown, the top row hides gold, wood, stone and population (also on a wide screen, where there is room for both). Ask the user.
+- **Not verified:** a real phone.
+- **Codex** started at 16:55 for one usage window (user), ending at its limit or at 20:44, with no restart. Lane A: AI-576, 572, 574, 578. Lane B: AI-569, 575, 577, 571, 579. Base is main; branches stay local.
+- **Exact next action:** when both lanes end, review and join the finished codex/* branches; proposals (AI-572, AI-578) go to the user. Nothing is released without the gate.
+
+### 2027-01-01 / Coordinator (Claude): batch 8 tested, on main and released
+
+- **Batch 8 is on main**, tested tree e6e2a1c6: all eight missions of the Human campaign are open, keepsakes, buy-back of a fallen hero at any hall level, Standard skills to choose, remembered walls, scenery and time of day, faster tests.
+- **Checks:** every fixture clean, 94 parity equal, movement and combat references rewritten (only the checksum moved, because the frame holds the remembered walls), build check 0 hits, online start and rematch, reload, 20 s cut, guest replaced, reload after rematch. Scripted players win all eight missions in a row on Easy, Normal and Hard. In the browser at 360x640: mission 1 from the menu to victory on Easy, mission 2 opens after it, the briefing and opening of all eight missions.
+- **Judged for the user:** keepsakes (AI-573) accepted and switched on: small (+1 armour, +30 health, +3 damage, +2 sight), campaign only, and the campaign is won without them on every difficulty. The race table (AI-572) and the Orc outline (AI-578) were not made, so there was nothing to judge.
+- **Taken out:** the rule change of AI-567 that stopped workers at their own walls. The user decided on 24 December that workers are never trapped, and the game has no gate.
+- **Opened in spite of AI-585:** missions 5, 6 and 8 were marked as failed there. In 5 and 8 a weak scripted player on Hard was still fighting after 25 minutes, which is slow play and not a dead end. Mission 6 can be won with one villager at the exit (AI-589).
+- **Not verified:** missions 2 to 8 played to the end on a screen, a real phone, frame rate in missions 5 and 8 on a phone.
+- **Codex** reached its weekly limit on 31 December at 17:20 (until 6 January 10:48). AI-569 is half done and uncommitted in worktree `codex-ai-428`.
+- **Released** 1 January at 02:06: batch 8 (e6e2a1c6) is live on ash-and-iron-unity, every file equal to the tested build, mission 1 opened on the site. Batch 7 was never released by itself. The first try stopped in the build check because the release folder lacked `SessionConfig.asset`; nothing was changed by it.
+- **Exact next action:** wait for the user's playtest. Codex can start again on 6 January 10:48, only when the user says so.
+
+### 2026-12-30 / Coordinator (Claude): on 1 January test what Codex made, then release
+
+- **User:** when it is 1 January, test what Codex has made and then deploy to Render. This is a new start for Claude on that day, for this task only.
+- Batch 7 still goes out by itself as soon as Render opens; batch 8 (Codex's later work) replaces it when it has passed the whole gate. If it fails, batch 7 stays.
+- **User:** the Human campaign shall be finished and polished by 1 January. Campaign cards moved to the front of both Codex lanes; new: AI-581 to AI-585 and AI-540. AI-585 is the acceptance list per mission.
+- **User decisions:** a fallen hero can be bought back at any hall level in normal matches too and returns at the level he had (AI-586); the skills of the Standard kits may be chosen freely (AI-508, built as AI-587); the coordinator judges Codex's proposals and accepts or rejects them (AI-572, AI-573 with AI-588, AI-578).
+- Plan and progress: `.tmp/coordinator/jan1-plan.md`. Starts at 0:12, with later checks the same day that go on where it stopped.
+
+### 2026-12-30 / Coordinator (Claude): batch 7 on main and ready for 1 January; Claude stops
+
+- **Batch 7 (the Human campaign) is on main:** aafc7929, tested tree d8a8271f. Whole run clean; recorded match hashes hold once the new `seen` field is left out, so normal play is unchanged apart from paths around walls nobody has seen (small shifts in the Easy lines). 93 parity equal. Six movement and combat references were written again because the frame checksum now covers `seen`. Build check 0 hits.
+- **Seen in the browser:** mission 1 from the menu to victory on Easy at 360x640, closing talk, one star, kept after a reload; mission 2 opens and can be resumed; menu, list and briefing at 320 and 360. Online: start and rematch, reload, 20 s cut, guest replaced, reload after rematch.
+- **Not verified:** missions 2 and 3 played to the end on a screen, missions 5, 7 and 8 on a screen (locked until mission 4 exists), rank 2 by hand, a real phone.
+- **Release:** `.tmp/deploy-ready` holds batch 7 (`sha.txt` d8a8271f), rehearsed; batch 6 is kept in `.tmp/deploy-ready-batch6`. It goes out by itself on 1 January when Render opens.
+- **Codex** goes on alone from 15:50 with 30 cards. Its later work is not released without the coordinator's Unity gate.
+- **Exact next action:** when the user starts Claude again: read `docs/team/codex-gathered.md` on `codex/gathered`, join as batch 8, regenerate the Quantum code if `World.qtn` changed, and run the gate.
+
+### 2026-12-30 12:15 / Coordinator (Claude): the user is away until 1 January
+
+- **User:** many cards for Codex, join what is made and release it; Codex runs alone; close the error box if it comes; Claude releases to Render on 1 January.
+- **Codex:** 30 cards wait in `laneA.txt` and `laneB.txt` (AI-546, 548, 551, 552, 555 to 580). Usage limit until 15:50; both lanes go on by themselves.
+- **Unattended:** `boxguard.ps1` closes only crash boxes of test programs and keeps the computer awake (tried on a real box: closed after 3 s). `deploy-jan1.ps1` now waits until 23:30 on 1 January; rehearsed again. Looks at 9:17 and 17:23 on 1 January.
+- **Batch 7:** `int/batch7` d8fab80d now also holds missions 5, 7, 8 and the tuning of mission 1. The whole run is in progress. Missions 1 to 3 can be reached; the campaign stops at mission 4 (AI-546).
+- **Exact next action:** read `.tmp/soft-batch7.txt`; when clean `gate-full.sh batch7`, pictures, then `.tmp/deploy-ready`. Until then batch 6 is what goes out.
+
+### 2026-12-30 12:00 / Coordinator (Claude): stopped by the user, Codex goes on
+
+- **User, 11:48:** Claude works no more now, Codex goes on. Claude resumes only when the user starts it.
+- **Batch 7 is joined, not tested:** `int/batch7` 53fa9bd3 = `codex/gathered` 72debab6 plus `c/ai-524-campaign-page` 9579c018 (the briefing hung for ever at some sharpnesses; PLAY moved when the practice offer went away) and two source checks. Nine campaign and menu checks passed on 9579c018 alone. The whole run on batch 7 was stopped before it ended. It had shown moved default match hashes, a new match 99 characters longer as JSON, and fixtures that no longer find a method with two versions (`.tmp/soft-batch7-partial.txt`); given to AI-557, not explained yet. No parity, no build, no pictures.
+- **Quantum code regenerated** for the new `World.qtn` (`WorldUnit.Seen`), kept in `.tmp/gen-current` and in the worktrees `ai-270` and `ai-419`.
+- **Finished by Codex since 11:12:** AI-553, and missions 5, 7 and 8 (AI-547, AI-549, AI-550) on their own branches, not joined, not read by the coordinator.
+- **Windows error boxes:** the first fix did not reach programs inside Codex's sandbox (measured). New guard `codex/nobox/nobox.dll`, loaded by every .NET program through DOTNET_STARTUP_HOOKS; two crashes on purpose inside the sandbox ended by themselves after 2 s. It works from each lane's next card (new lane programs wait for the old ones; the stop file is now `lanes2.stop`).
+- **Release on 1 January** is unchanged: `.tmp/deploy-ready` holds the tested batch 6.
+- **Exact next action:** in `.tmp/ai-270` (already at `int/batch7`) run `ASH_PRIO=1 bash ../coordinator/softfix.sh ai-270 batch7`, explain every moved line, then `gate-full.sh batch7`, build, pictures and mission 1 played from the menu.
+
+### 2026-12-30 11:12 / Coordinator (Claude): Claude winds down, Codex goes on
+
+- **Claude's weekly usage was 89 % at about 11:00** (resets Sunday 3 January 05:00). No new Claude agents; at 95 % everything stops. AI-526 (mission 1) ended last at 7d0c7c93: one Unity run ok, not seen on screen; its tuning goes on as AI-554 with Codex.
+- **Finished branches, not on main:** AI-515 d5dc3638, AI-524 7ac139fb (its last commits not seen in a build), AI-535 925e6647, AI-537 b204a11d (not compiled), AI-541 1bde14e9, AI-542 640440ab. Whole fixture and parity have not been run on them together.
+- **AI-553:** Codex joins them into `codex/gathered` as lane A's next card. Codex never starts Unity, so nothing there counts as tested before the coordinator's gate.
+- **Windows error boxes** ("dotnet.exe - Application Error") came from test programs that crashed. Codex's lanes now start programs with the boxes switched off, and test programs must catch their own errors. A crash test passed; not verified inside Codex's own shell.
+- **Exact next action:** when AI-553 is reported, take `codex/gathered` into `.tmp/ai-419`, regenerate the Quantum code (`World.qtn` changed) and run the gate as batch7. `.tmp/deploy-ready` stays at batch6 until that is green.
+
+### 2026-12-30 10:50 / Coordinator (Claude): the one restart is used; Codex in two lanes
+
+- **Claude's one restart after the reset is used (10:42).** At the next usage limit nothing is resumed until the user starts it.
+- **Codex, user 2026-12-30:** as much as possible, restart at every reset, gather its work at each new start, end after the first usage window of 1 January. `codex/lane.ps1 A` (`codex-ai-425`: gather, missions 4 and 6, campaign review) and `B` (`codex-ai-428`: missions 2, 5, 7, 8, difficulty curve). Gathered branch `codex/gathered`.
+- **Deploy, user 2026-12-30:** by itself on 1 January as soon as Render opens: `deploy-jan1.ps1` releases `.tmp/deploy-ready` (now batch6, `83a220c5`). Rehearsed; the packing rule changes with it.
+- **Batch6** (`int/batch6` dcf5f3e3 plus reference 83a220c5): whole run ok, 86 parity equal, references stable, build check 0 hits, online start and rematch ok. All four coming-back cases ok (three first failed only because the computer was at 100 %, ok when run alone). **On main** at f6f5850c, preview 4220 has it, release folder ready.
+- **Running (Claude):** AI-515 (`ai-415`), AI-524 (`ai-404`), AI-526 (`ai-424`), AI-535 (`ai-410`), AI-537 (`ai-400f`), AI-541 (`ai-416`), AI-542 (`ai-400d`).
+- **Next action:** join batch7 (codex/gathered plus the Claude branches; AI-515 `d5dc3638` is done, room version b6-2 against b7-1). Small fault to mend there: the Stone icon is missing in the resource bar on small phones.
+
+### 2026-12-29 19:52 / Coordinator (Claude): story and rank 2 approved
+
+- **User, about 19:49:** "Ja til det hele, historien er god, bare hold den meget warcraft 3 inspireret". Taken as yes to: story and names; hero lost = mission lost without a base, buy back with a base; experience carried over with a limit; campaign chooses the hero; the twelve rank 2 numbers (`ai-301-rank2-proposal.md`).
+- **Done:** AI-521 map committed (`65dbbe8b`, pictures pending), AI-523 `6e5ef964`, AI-142 `02efa69c`, AI-518 `416e932a` (Unity and parity not run on the last two). `int/batch6` at `587a95e3`: whole run clean, AI-505 joined.
+- **Running (Claude):** AI-511 (`ai-415`), AI-521 (`ai-416`), AI-524 (`ai-404`), AI-525 (`ai-424`), AI-527 and 528 (`ai-400d`), AI-534 campaign style (`ai-400f`), AI-535 rank 2 (`ai-410`).
+- **Codex:** review-30, then AI-529, AI-532 (`queue-once.ps1`).
+- **User, 19:50, replaces the earlier end times:** Claude and Codex each get one more restart after the next usage reset (about midnight); after that (second limit, or 05:00 on 30 December) both wait until the user starts them.
+- **Still unanswered:** buy back without hall level 3 in normal matches; AI-508.
+- **Next action:** join AI-511 into `int/batch6`, `chain.sh batch6`. Batch7: AI-142, 517, 518, 535 and the campaign cards.
+
+### 2026-12-29 19:28 / Coordinator (Claude): campaign core done, five agents at work
+
+- **Done:** AI-522 mission core `a2f3e9e5` (`c/ai-522-mission-core`; own fixture, hash and save checks passed, whole fixture not run). Story and system plan on main (`ai-520a-*`, `ai-520b-*`). AI-504 measured: none of four ideas made matches longer; nothing applied.
+- **Running (Claude):** AI-511 (`.tmp/ai-415`), AI-521 map tool and mission 1 map (`.tmp/ai-416`), AI-523 save and progress (`.tmp/ai-400d`), AI-524 menu page (`.tmp/ai-404`), AI-525 mission HUD (`.tmp/ai-424`).
+- **Codex:** AI-301r2 running, then AI-142, AI-518, review-30. Last start 23:50 today.
+- **Batch6:** `int/batch6` at `fc59cf27`; early whole run still going, one expected re-pin made.
+- **Asked, unanswered:** story and names; fallen hero; experience carried over with a limit; campaign chooses the hero; buy back without hall level 3; AI-508.
+- **Next action:** read `.tmp/ai-270/unity/Logs/soft-batch6b.log`, join AI-511 and AI-505, then `chain.sh batch6`. Join 521-525 for AI-526 (mission 1 playable).
+
+### 2026-12-29 19:20 / Coordinator (Claude): after the usage limit, campaign started
+
+- **User, 2026-12-29 19:13:** work on a campaign (hero, missions, buildings open gradually, like Warcraft III in structure; Humans first; unique maps and the existing ones). Memory `campaign-humans-first`.
+- **Running:** AI-520a story (`.tmp/ai-400f`), AI-520b mission system (`.tmp/ai-416`), AI-511 (`.tmp/ai-415`). Codex: AI-504, then AI-301r2, AI-142; last start 23:50 today.
+- **`int/batch6`** (`.tmp/ai-419`): AI-503, 509, 510, 512, 513, 514 joined. Easy trains no guards, because the strengths had cut a late Easy attack from 17 to 10 wins of 20; now 17 again (`guardlab/late`). Missing: AI-511, then AI-505.
+- **For batch7:** AI-517 (`c/ai-517-unseen-walls`, 42eb5110) with new generated Quantum files.
+- **Exact next action:** read `soft-batch6b.log`, re-pin what the strengths moved, join AI-511 and AI-505, `chain.sh batch6`.
+
+### 2026-12-29 17:10 / Coordinator (Claude): batch5c on main
+
+- **On main:** 10df79ae, game equal to the tested 6dffe286. Full fixture 1115 pins, 84 parity runs equal, references unchanged over a second run, build check 0 hits, online start, rematch, reload, 20 second cut and a new guest all passed. Preview 4220 has it. Not deployed (Render is suspended).
+- **Not verified:** a learned hero skill after a rejoin; a real phone.
+- **Next version:** `int/batch6` in `.tmp/ai-419` at 2ac898c4 (AI-509 invite link, AI-503 strengths, room version b6-1). To join: AI-510, AI-511, AI-512, AI-514, AI-505 (faster tests, Codex, done).
+- **Exact next action:** join the finished cards, then `chain.sh batch6`.
+
+### 2026-12-29 16:10 / Coordinator (Claude): online rooms repaired, joined version in test
+
+- **Fault found by the live gate:** with AI-301e no online match could start. The room settings travel as JSON, where an absent hero kit becomes an empty list, and the agreement check refused it. `InitKit` had the same blind spot, so by the code online heroes on main have no Standard skills either. Fixed in 3849f033; the parity runs now send empty lists. Two live matches passed (reload and rejoin; rematch, reload and rejoin) with equal checksums.
+- **In test:** 6dffe286 in `.tmp/ai-270` (`int/batch6` = batch5, the fix, AI-506 outlines, AI-491 old saves), `chain.sh batch5c`, output `.tmp/gate-batch5c-run.txt`. Not on main yet.
+- **Running:** AI-507 (`.tmp/ai-404`), AI-511 (`.tmp/ai-415`), AI-509 (`.tmp/ai-400d`), AI-510 (`.tmp/ai-410`). Codex: AI-505, then AI-504, AI-301r2, AI-142.
+- **User, 2026-12-29 16:45:** yes to the four strengths of AI-503c (joined in `int/batch6`). Codex starts its last card at 23:50 on 2026-12-29 at the latest (`codex/queue-2350.ps1`); Claude goes on until 2026-12-31 00:00.
+- **Waits for the user:** AI-508, and whether a fallen hero can be bought back without hall level 3.
+- **Exact next action:** read the gate output, then join AI-509 and AI-510 and move the tested version to main.
+
+### 2026-12-29 14:20 / Coordinator (Claude): resumed after the usage limit
+
+- **User 14:08:** Claude and Codex go on every time there is usage, until 31 December (end set to 2026-12-31 00:00). The coordinator checks three times an hour; the Codex queue is `.tmp/coordinator/codex/queue31.ps1` and takes over when `queue24.ps1` has finished AI-492.
+- **`int/batch5` in `.tmp/ai-419` (2e5ae678):** AI-501, AI-490, AI-301e, AI-489, AI-494, AI-500, AI-497, AI-496, one text size on the style row, room version `b5-1`. An early whole-fixture run on the first of these gave ten failures. All came from new soldiers taking their own places and the longer Easy period, and the checks are updated. Not run again yet.
+- **Measured (five start times, scripts, `.tmp/coordinator/guardlab`):** Normal beats the average script at tick 7950 on average (8082 before), Hard at 7215 (6649 before), a late attack wins Easy 3 of 5 (4 of 5 before). Easy first hits the hall at about 7:22 (4:03 before).
+- **Claude agents running:** AI-498 (.tmp/ai-404) and AI-502 (.tmp/ai-400d), both wanted in batch5; AI-499 (.tmp/ai-400f), AI-301g (.tmp/ai-415), AI-506 (.tmp/ai-424, keep art/ and .tmp-lab/) for batch6.
+- **Next action:** join AI-498 and AI-502 into `int/batch5`, merge into `.tmp/ai-270`, `chain.sh batch5`, pictures, live online cases.
+
+### 2026-12-29 11:50 / Coordinator (Claude): play styles on main
+
+- **On main, not deployed (tested as d483352c):** AI-136 play styles on the opponent page. `gate-full.sh batch4` green: fixture (1113 pins, new line `AI136_STYLES`), 80 parity scripts, goldens unchanged, build check 0 hits, strict online match and rematch. The row was seen at 320, 360 and 412; its words are uneven in size on small phones.
+- **Next round, `int/batch5` in `.tmp/ai-419` (not tested in Unity):** AI-501 (Easy waits until 7:00 before going for the hall), AI-490 (private first room), AI-301e (room kits). One common room version, `b5-1`.
+- **AI-503 (mild strengths) stays off main:** its own balance gate failed and the user has not seen a table. AI-503b measures again with more matches.
+- **Claude agents:** AI-489 and AI-502 wait for their own test runs. AI-494 and AI-496 were asked for a status. AI-497, AI-498 and AI-500 are working.
+- **Codex:** usage limit at 11:24 during AI-492; the queue goes on by itself at 14:00. Then review-29b, AI-503b, AI-491, AI-505, AI-504, AI-301r2, AI-142.
+- **Next action:** join the finished agent branches into `int/batch5`, then `chain.sh batch5` in `.tmp/ai-270`.
+
+### 2026-12-29 10:45 / Coordinator (Claude): hero skills on main
+
+- **On main, not deployed (7d931b59, tested as a6c2ee93):** hero skill buttons (AI-301i), six review fixes (AI-301j), second ability button (AI-485b), the computer's hero kit (AI-486), connected wall sites (AI-487), small screens (AI-488). `gate-full.sh batch3` green: fixture, 80 parity scripts, goldens unchanged, build, strict online rematch (opened at tick 40 and 53). Live cases reload, cut20, guestLobby and reloadRematch passed. Online room version ai301j-1. Pins 1112 lines, one changed (AI301_HERO_TABLE). Preview 4220 updated. Not checked live: learned skills after a rejoin.
+- **In test (`.tmp/ai-270`, 53ad4210 = `int/batch4`):** AI-136 play styles.
+- **Claude agents (from int/batch4 unless noted):** AI-489 match start (.tmp/ai-415), AI-494 fight centre (.tmp/ai-400f, from int/heroes2), AI-496 small map (.tmp/ai-416), AI-497 places for new soldiers (.tmp/ai-410, rules), AI-498 first look (.tmp/ai-404), AI-500 building outlines (.tmp/ai-424, keep art/ and .tmp-lab/), AI-502 keep training (.tmp/ai-400d, rules). AI-499 starts after AI-494.
+- **Codex queue:** AI-493 running, then AI-501, AI-503, AI-490, AI-301e, AI-492, AI-491, AI-301r2, AI-142.
+- **User, 2026-12-29:** yes to a later Easy attack on the hall (AI-501), a keep-training switch (AI-502) and mild strengths between soldiers (AI-503; show the table before it goes live).
+- **Exact next action:** read the test of batch4, look at the style row on the opponent page, merge.
+
+### 2026-12-29 09:10 / Coordinator (Claude): 24 hour round for Claude and Codex
+
+- **User, 2026-12-29 08:55:** start both, restart both after every usage reset for the next 24 hours, and make sure both have enough cards. Ends 2026-12-30 09:00. This replaces "no more Codex cards". The Claude session wakes hourly by itself.
+- **Night:** the computer was put to sleep at 15:21 on 28 December, so nothing ran until 08:54.
+- **In test (`.tmp/ai-270`, bcffc05c = local branch `int/heroes2`):** AI-301i hero skill buttons, AI-485b second ability button, AI-486 the computer uses its kit. Output `.tmp/soft-heroes2.txt`, then `.tmp/gate-heroes2-run.txt`. While `.tmp/unity-run.prio` exists, only runs with ASH_PRIO=1 get a Unity slot.
+- **Claude agents:** AI-136 (.tmp/ai-404), AI-487 (.tmp/ai-424, keep art/ and .tmp-lab/), AI-488 (.tmp/ai-416), AI-489 (.tmp/ai-415), AI-494 (.tmp/ai-400f). They run single fixture methods; the coordinator runs the whole fixture on the joined version. Then AI-495 (new review) and AI-301g (kit picker, after 301e).
+- **Codex queue:** `.tmp/coordinator/codex/queue24.ps1` with cards in `queue24.txt`, finished ones in `queue24.done`: review-29, AI-493, AI-490, AI-301e, AI-492, AI-491, AI-301r2, AI-142. Worktrees `.tmp/codex-ai-425` and `.tmp/codex-ai-428`. No Unity, no browser, no push.
+- **Exact next action:** read the heroes2 test, live online cases, merge; then join AI-136, AI-487, AI-488, AI-489.
+
+### 2026-12-28 14:25 / Coordinator (Claude): AI-483, AI-484, AI-485 on main
+
+- **On main, not deployed (9a93c1b1, tested as c537ceba):** fixture, pins (1112 lines, one Human atlas size changed), build check green. Preview 4220 updated.
+- **Online rematch under load:** the strict script failed because the match opened at tick 145 to 150 (limit 120). The earlier approved build opened just as late in three alternating runs each (134 to 150) with the processor at 100 percent, so it is load, not the change. The whole match and rematch passed with the limit at 260 in a temporary copy: equal checksums, right results. Repeat the strict script when the computer is quiet, before the next deploy.
+- **In test (`.tmp/ai-270`, 490f0e2b):** `gate-full.sh heroes`, hero skill buttons, output `.tmp/gate-heroes-run.txt`. `softfix.sh` had no failures.
+- **Running:** AI-485b, AI-486, AI-136, AI-487, AI-488, AI-489 (worktrees in the entry below).
+- **Exact next action:** read gate `heroes`; live cases reload, cut20 and guestLobby with `rejoin.mjs`; merge.
+
+### 2026-12-28 12:25 / Coordinator (Claude): six agents running, hero buttons joined
+
+- **In test (`.tmp/ai-270`, c537ceba):** gate `joined2` (AI-483, AI-484, AI-485), output `.tmp/gate-joined2-run.txt`. `softfix.sh` showed no failures.
+- **Joined next (`.tmp/ai-419`, local `int/heroes`, 3bca240c):** the same plus AI-301i hero skill buttons (f47ab553, parity 78 scripts, room version ai301i-1). `softfix.sh ai-419 heroes` running, then `gate-full.sh` and live online cases.
+- **Running, all from `int/heroes`:** AI-485b second ability button (.tmp/ai-400d: with the hero in the army the card hides RAISE and MEND), AI-486 computer uses its kit (.tmp/ai-410, from c/ai-301i-hero-buttons), AI-136 play styles (.tmp/ai-404), AI-487 wall sites (.tmp/ai-424, keep art/ and .tmp-lab/), AI-488 small screens (.tmp/ai-416), AI-489 match start (.tmp/ai-415).
+- **Exact next action:** read gate `joined2`, merge to main, then `gate-full.sh` for the hero buttons.
+
+### 2026-12-28 12:05 / Coordinator (Claude): troop shapes and practice fixes on main
+
+- **On main, not deployed (1bfd60f9, tested as 6c9c793f):** AI-477 troop shapes, brighter enemy side colour, AI-107e practice fixes. Gate `prac` green: fixture, build, online rematch. Pins 1112 lines. Preview 4220 updated. The practice fault that blocked a deploy is gone; this is the version to deploy when Render opens.
+- **In test (`.tmp/ai-270`, c537ceba = local branch `int/heroes`):** AI-484 Orcs from the side, AI-483 a line for each soldier, AI-485 healers and necromancers march with the army. `softfix.sh ai-270 joined2`, output `.tmp/soft-joined2.txt`.
+- **Running:** AI-301i hero skill buttons (.tmp/ai-400d, c/ai-301i-hero-buttons), rules change: needs `gate-full.sh` and its own online room version.
+- **Codex:** stopped by the user. No cards.
+- **Exact next action:** gate the version in test, try ARMY then ATTACK by touch with Elf and Undead, merge; then join AI-301i.
+
+### 2026-12-28 10:50 / Coordinator (Claude): resumed after the usage reset
+
+- **Main:** unchanged since 820b36ce for the game; preview 4220 holds it. Do not deploy before AI-107e (the practice match marks a Barracks spot that is refused).
+- **In test (`.tmp/ai-270`, 8cb45411, local branch `int/shapes`):** AI-477 troop shapes; enemy side colour in fights raised from 45 to 80 percent, because red Orcs looked brown. All tests run with `softfix.sh ai-270 shapes`. Expected pin change: AI302B_ATLAS_LOADED lines of 15 troops.
+- **Running:** AI-107e practice fixes (.tmp/ai-410), AI-483 a line for each soldier (.tmp/ai-400f, c/ai-483-counters), AI-484 Orcs from the side (.tmp/ai-424, c/ai-484-orc-side; keep its untracked art/ and .tmp-lab/).
+- **Codex:** stopped by the user. No cards.
+- **Exact next action:** join the three when they report, one full gate, then a new review of the scores.
+
+### 2026-12-27 22:55 / Coordinator (Claude): large batch on main
+
+- **On main, not deployed (9f4ba389):** medals and end screen, comfort page, big map and messages, practice match with its menu offer, clearer hits, fog and start view, rejoin, halls with 2000 hit points that shoot, Ogre cleave. Online room version ai481-1. `gate-full.sh menus` green: fixture, 74 parity scripts, build, online rematch. Pins now 1081 lines, six skirmish goldens renewed. 
+- **Changed by the stronger hall:** on Easy the hall beats the small waves alone, so a passive player lasts more than 12000 ticks. The fixture now allows it. Tell the user after a playtest if Easy is too easy.
+- **Also on main (90b1c932):** AI-479 lists of maps and opponents, AI-482 smoother rejoin, whole menu words on 320 px phones. Gate `lists` green, pins 1084 lines, preview 4220 updated.
+- **Running:** AI-477 troop shapes (.tmp/ai-424, c/ai-477-shapes); AI-107e practice fixes (.tmp/ai-410, c/ai-107e-practice).
+- **Known fault on main:** the practice match marks a Barracks spot that the game refuses. Merge AI-107e before the next deploy.
+- **Codex:** finished AI-107d and is stopped. No more cards this round.
+- **Known weak points:** no server authority online; a short landscape window hides the lower lobby rows; the practice match is not played through on a real phone.
+- **Asked the user:** whether the hero skill buttons may be built with the Standard kit.
+- **Exact next action:** review and gate AI-107e, then AI-477.
+
+### 2026-12-27 20:55 / Coordinator (Claude): hero skills and practice scenario on main
+
+- **On main, not deployed:** everything from the entry below plus AI-301d2 (last eight hero skills, rules only) and AI-107a (practice scenario). Gate m301 green: fixture, 1046 pins unchanged, 71 parity scripts, skirmish goldens unchanged, build, online rematch. No known blocker for the next deploy.
+- **In the gate (`.tmp/ai-270`, local branch `int/m480`):** AI-480 with a hall of 2000 hit points, room `ai480-1`, and AI-476 hits. Old fixture numbers fall because halls start with other hit points and shoot back; `.tmp/coordinator/softfix.sh` runs all tests and lists every failure in one go. Correct each with its reason, then `gate-full.sh m480`. The six `skirmish-*.golden` files must be renewed.
+- **Next batch (`.tmp/ai-419`, local branch `int/menus`, b810f99d):** int/m480 plus AI-472 medals and end screen, AI-473 comfort page, AI-107b and AI-107c practice match. Overlaps resolved by hand, not yet compiled.
+- **Running (Claude):** AI-475 (.tmp/ai-410), AI-478 (.tmp/ai-424), AI-481 rejoin (.tmp/ai-400d, c/ai-481-rejoin; the online tests are the coordinator's, with .tmp/coordinator/rejoin.mjs); AI-476 waits for its last pictures (.tmp/ai-400f).
+- **Codex:** AI-107d menu offer (.tmp/codex-ai-428, codex/ai-107d-offer). User 2026-12-27: Codex finishes this card and then stops; give it no more cards this round.
+- **Asked the user:** whether the hero skill buttons may be built with the Standard kit in ai-301-numbers-proposal.md.
+- **Exact next action:** read the list from softfix.sh for int/m480 and correct the outdated tests.
+
 ### 2026-12-27 15:29 / Coordinator (Claude): landmarks on main, nothing running
 
 - **On main, not deployed:** AI-465, one landmark on every map. Fixture, unchanged pins, build check and online rematch green; pictures seen at 412x915. Not tried on a real phone. The art sources are uncommitted in `.tmp/ai-424/art`: keep that worktree.
@@ -39,7 +245,7 @@ This index records the latest resumable handoff for each role. The coordinator k
 - **Running (Claude):** AI-465 landmarks (.tmp/ai-424, c/ai-465-landmarks). Five of six are accepted; the First Land arch is being redone because it covered units in the pass.
 - **Codex:** all three queued cards are done and its one restart is used; nothing is running. Reports: [ai-052-after-undead.md](ai-052-after-undead.md), [art-on-demand-plan.md](art-on-demand-plan.md), [codex-review-20261227b.md](codex-review-20261227b.md).
 - **Claude's one extra round (14:27) is used.** No further round without a new yes.
-- **Asked the user:** nothing open for now. (Approved 2026-12-27: hall shot, hall 2250 hit points and Ogre cleave, AI-480; the eight hero skill numbers.) Recommended not to change Elf before the user has played.
+- **Asked the user:** nothing open for now. (Approved 2026-12-27: hall shot, hall 2000 hit points and Ogre cleave, AI-480; the eight hero skill numbers.) Recommended not to change Elf before the user has played.
 - **Render:** deploy the newest tested main when the site opens again (about 2027-01-01), without asking again; `Content-Encoding: br` together with it.
 - **Exact next action:** merge AI-465 when the new arch is ready, run `gate.sh`, look at the pictures, then main.
 

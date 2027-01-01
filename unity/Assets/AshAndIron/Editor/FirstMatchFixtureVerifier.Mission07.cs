@@ -282,7 +282,7 @@ public static partial class FirstMatchFixtureVerifier
                         }
                         else
                         {
-                            if (Distance(front, point.x, point.y) <= 2 && leg + 1 < route.Length) point = route[++leg];
+                            if ((Distance(front, point.x, point.y) <= 2 || (front.order == "Idle" && Distance(front, point.x, point.y) <= 4)) && leg + 1 < route.Length) point = route[++leg];
                             if (front.order != "Advance" || front.targetX != point.x || front.targetY != point.y)
                             {
                                 FirstMatchSimulation.IssueGroup(s, 0, army.Select(u => u.id).ToArray(), "Advance", point.x, point.y, out _);

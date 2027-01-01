@@ -21,20 +21,24 @@ public static partial class FirstMatchFixtureVerifier
         while (s.tick < until && s.outcome.Length == 0) { FirstMatchSimulation.Step(s); home.hp = FirstMatchProgression.MaxHp(s, home); }
     }
 
-    static void VerifyComputerTowers(StringBuilder keys)
+    static void VerifyComputerTowers(StringBuilder keys, Dictionary<string, HeldTuning> prepared)
     {
-        var easy = Ai135Passive(MatchSetup.Human, MatchSetup.Easy); DefenceRun(easy, 6000);
-        Equal(0, DefenceCount(easy, Role.Tower) + DefenceCount(easy, Role.Wall), "AI-445: Easy builds no tower and no wall");
+        var easy = new HeldTuning(MatchSetup.Easy); easy.Advance(6000);
+        Equal(0, DefenceCount(easy.State, Role.Tower) + DefenceCount(easy.State, Role.Wall), "AI-445: Easy builds no tower and no wall");
+        prepared.Add(MatchSetup.Easy, easy);
         var got = new List<string>(); int normal = 0;
         foreach (var difficulty in new[] { MatchSetup.Normal, MatchSetup.Hard })
         {
-            var s = Ai135Passive(MatchSetup.Human, difficulty); int cap = FirstMatchComputer.TowerCap(s), walls = FirstMatchComputer.WallCap(s);
-            DefenceRun(s, FirstMatchComputer.Of(s).FirstWaveTick);
+            var prefix = new HeldTuning(difficulty); var s = prefix.State; int cap = FirstMatchComputer.TowerCap(s), walls = FirstMatchComputer.WallCap(s);
+            prefix.Advance(FirstMatchComputer.Of(s).FirstWaveTick);
             Equal(0, DefenceCount(s, Role.Tower) + DefenceCount(s, Role.Wall), "AI-445: no defence is paid for before the first wave has left (" + difficulty + ")");
-            DefenceRun(s, 9000);
+            prefix.Advance(9000);
             int towers = DefenceCount(s, Role.Tower), built = DefenceCount(s, Role.Wall);
             True(towers >= 2 && towers <= cap, "AI-445: " + difficulty + " holds 2.." + cap + " towers (" + towers + ")");
             True(built >= 1 && built <= walls, "AI-445: " + difficulty + " holds 1.." + walls + " wall pieces (" + built + ")");
+            // The replacement check mutates its own branch; tuning will finish the undamaged match.
+            prepared.Add(difficulty, prefix);
+            s = Clone(s);
             var lost = s.buildings.Find(b => b.team == 1 && b.order == "Ready" && FirstMatchRaces.RoleOf(b.kind) == Role.Tower); lost.hp = 0;
             DefenceRun(s, 11000);
             True(DefenceCount(s, Role.Tower) >= towers, "AI-445: a lost tower is built again (" + difficulty + ")");
@@ -54,7 +58,8 @@ public static partial class FirstMatchFixtureVerifier
             {
                 var settings = FirstMatchSettings.SkirmishDefaults(); settings.map = map;
                 var s = FirstMatchSimulation.NewMatch(new MatchSetup { opponentRace = race, difficulty = MatchSetup.Hard }, settings);
-                HashSet<int> previousClosed = null, reached = null;
+                HashSet<int> previousClosed = null;
+                bool[] reached = null;
                 for (int until = 1000; until <= 7000; until += 1000)
                 {
                     DefenceRun(s, until);
@@ -84,25 +89,37 @@ public static partial class FirstMatchFixtureVerifier
 
     // Walking with every structure closed: from each computer building to the player's Hall and to the computer's three home deposits, and
     // from the player's Hall to each computer building.
-    static void DefenceOpen(MatchState s, string label, ref HashSet<int> previousClosed, ref HashSet<int> previouslyReached)
+    static void DefenceOpen(MatchState s, string label, ref HashSet<int> previousClosed, ref bool[] previouslyReached)
     {
         var terrain = FirstMatchTerrain.Of(s); int w = terrain.Width, h = terrain.Height;
         var closed = new HashSet<int>();
         foreach (var b in s.buildings) if (b.hp > 0) closed.Add(b.y * w + b.x);
         foreach (var u in s.units) if (u.hp > 0 && FirstMatchSimulation.IsHeadquarters(u)) closed.Add(u.y * w + u.x);
         bool Open(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && terrain.IsPassable(x, y) && !closed.Contains(y * w + x);
-        HashSet<int> From(int sx, int sy)
+        bool[] From(int sx, int sy)
         {
-            var seen = new HashSet<int>(); var queue = new Queue<Cell>();
-            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (Open(sx + dx, sy + dy) && seen.Add((sy + dy) * w + sx + dx)) queue.Enqueue(new Cell(sx + dx, sy + dy));
+            var seen = new bool[w * h];
+            var queue = new Queue<Cell>();
+            void Visit(int x, int y)
+            {
+                int cell = y * w + x;
+                if (seen[cell]) return;
+                seen[cell] = true;
+                queue.Enqueue(new Cell(x, y));
+            }
+
+            for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (Open(sx + dx, sy + dy)) Visit(sx + dx, sy + dy);
             while (queue.Count > 0)
             {
                 var at = queue.Dequeue();
-                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
                 {
                     int x = at.x + dx, y = at.y + dy;
-                    if (!Open(x, y) || (dx != 0 && dy != 0 && (!Open(at.x + dx, at.y) || !Open(at.x, at.y + dy))) || !seen.Add(y * w + x)) continue;
-                    queue.Enqueue(new Cell(x, y));
+                    if (!Open(x, y) || seen[y * w + x] || (dx != 0 && dy != 0 && (!Open(at.x + dx, at.y) || !Open(at.x, at.y + dy)))) continue;
+                    Visit(x, y);
                 }
             }
             return seen;
@@ -117,7 +134,12 @@ public static partial class FirstMatchFixtureVerifier
         var reached = previouslyReached;
         bool Beside(int cx, int cy)
         {
-            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (reached.Contains((cy + dy) * w + cx + dx)) return true;
+            for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int cell = (cy + dy) * w + cx + dx;
+                if (cell >= 0 && cell < reached.Length && reached[cell]) return true;
+            }
             return false;
         }
         foreach (var list in new[] { s.units, s.buildings })
@@ -154,14 +176,26 @@ public static partial class FirstMatchFixtureVerifier
     static void VerifyComputerDifficultyGuard(StringBuilder keys)
     {
         var rows = new List<string>();
-        FirstMatchEasyBot.Result Play(string difficulty, FirstMatchEasyBot.Skill skill)
+        var stayedHome = new Dictionary<int, (string Outcome, int EndTick)>();
+        (string Outcome, int EndTick) Play(string difficulty, FirstMatchEasyBot.Skill skill, int offset = 0)
         {
-            var r = FirstMatchEasyBot.Play(difficulty, skill, 0); rows.Add(difficulty + "/" + skill + "=" + r.Outcome + "@" + r.EndTick); return r;
+            // Passive uses the Average profile with attacking disabled. If Average never entered
+            // that branch, the Passive orders and result are identical for this offset.
+            (string Outcome, int EndTick) r;
+            if (difficulty == MatchSetup.Normal && skill == FirstMatchEasyBot.Skill.Average)
+            {
+                r = FirstMatchEasyBot.Finish(difficulty, skill, offset, out bool attacked);
+                if (!attacked) stayedHome.Add(offset, r);
+            }
+            else if (difficulty != MatchSetup.Normal || skill != FirstMatchEasyBot.Skill.Passive || !stayedHome.TryGetValue(offset, out r))
+                r = FirstMatchEasyBot.Finish(difficulty, skill, offset);
+            if (offset == 0) rows.Add(difficulty + "/" + skill + "=" + r.Outcome + "@" + r.EndTick);
+            return r;
         }
         // AI-497: the limits hold for the average of the five start times; a single one moves by a minute with any small change.
-        void Beats(string difficulty, FirstMatchEasyBot.Skill skill, int by, FirstMatchEasyBot.Result first)
+        void Beats(string difficulty, FirstMatchEasyBot.Skill skill, int by, (string Outcome, int EndTick) first)
         {
-            var five = FiveStarts(first, difficulty, skill); string all = string.Join(" ", five.Select(x => x.Outcome + "@" + x.EndTick));
+            var five = FiveStarts(first, offset => Play(difficulty, skill, offset)); string all = string.Join(" ", five.Select(x => x.Outcome + "@" + x.EndTick));
             True(five.All(x => x.Outcome == "Defeat") && five.Average(x => x.EndTick) <= by, "AI-445 guard: " + difficulty + " defeats the " + skill + " player from every start time, by tick " + by + " on average (" + all + ")");
         }
         var n = Play(MatchSetup.Normal, FirstMatchEasyBot.Skill.New);

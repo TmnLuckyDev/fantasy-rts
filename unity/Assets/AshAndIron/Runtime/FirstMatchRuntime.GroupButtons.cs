@@ -10,7 +10,7 @@ namespace AshAndIron.Game
     {
         public const float GroupHoldSeconds = .5f, GroupFlashSeconds = .6f;
         public const string GroupHow = "Select units, then tap a group number.";
-        int groupPress, groupTap, groupAdd, groupFlash; float groupPressTime, groupFlashUntil; Vector2 groupPressPoint; // 1..4, 0 = none; presentation only
+        int groupPress, groupTap, groupAdd, groupFlash; float groupPressTime, groupFlashUntil; Vector2 groupPressPoint; Rect groupPressBounds; // 1..4, 0 = none; presentation only
         bool groupHeld, groupSwipe;
 
         bool GroupsShown => state != null && !placing.Active && sheet == SheetKind.None && !menuOpen && state.outcome.Length == 0;
@@ -40,7 +40,7 @@ namespace AshAndIron.Game
         {
             int n = GroupAt(pixel);
             if (n == 0) return false;
-            groupPress = n; groupPressTime = Time.unscaledTime; groupPressPoint = pixel; groupHeld = groupSwipe = false;
+            groupPress = n; groupPressTime = Time.unscaledTime; groupPressPoint = pixel; groupPressBounds = Hud().ToPixels(GroupRect(Hud(), n)); groupHeld = groupSwipe = false;
             return true;
         }
 
@@ -49,9 +49,8 @@ namespace AshAndIron.Game
         {
             if (groupPress == 0) return;
             if (!GroupsShown || (flow != null && flow.Blocking)) { groupPress = 0; return; }
-            var h = Hud();
-            var rect = h.ToPixels(GroupRect(h, groupPress));
-            if (!groupSwipe && rect.Contains(pixel)) return;
+            var rect = groupPressBounds;
+            if (!groupSwipe && LowerPress.Near(rect, pixel, Mathf.Min(LowerTouchSlop, rect.height * .1f))) return;
             if (!groupHeld && pixel.x >= rect.xMin && pixel.x < rect.xMax && pixel.y >= rect.yMax &&
                 (groupSwipe || Time.unscaledTime - groupPressTime < GroupHoldSeconds))
                 groupSwipe = true;
@@ -165,6 +164,7 @@ namespace AshAndIron.Game
                     GUI.Label(new Rect(r.x + 4, r.y + 1, r.width - 8, r.height - 2), n.ToString(), groupNumberStyle);
                     GUI.Label(new Rect(r.x + 2, r.y + 2, r.width - 6, r.height - 4), info.Count.ToString(), groupCountStyle);
                 }
+                if (groupPress == n && !groupSwipe) ReadyEdge(r);
                 // The hold fills the button from below; a saved group is framed for a moment.
                 if (groupPress == n && !groupHeld && !groupSwipe && groupable)
                 {

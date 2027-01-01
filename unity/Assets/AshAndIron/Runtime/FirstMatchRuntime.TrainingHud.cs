@@ -176,7 +176,7 @@ namespace AshAndIron.Game
             if (!TrainStripVisible) return;
             var producer = CardProducer();
             if (producer == null) return;
-            if (Btn(FirstMatchTraining.Toggle(h), "TRAIN\nx" + trainBatch, trainBatch == 1 ? p2Style : modeOnStyle)) { trainBatch = trainBatch == 1 ? FirstMatchTraining.BatchSize : 1; buyPending = ""; }
+            Btn(FirstMatchTraining.Toggle(h), "TRAIN\nx" + trainBatch, trainBatch == 1 ? p2Style : modeOnStyle, "train-batch", () => { trainBatch = trainBatch == 1 ? FirstMatchTraining.BatchSize : 1; buyPending = ""; });
             var kinds = QueueOf(producer, out float progress);
             var shown = FirstMatchHudTidy.QueueButtons(kinds.Length, QueueRoom());
             bool canCancel = MatchView.Supports((int)MatchCommandKind.CancelNewest);
@@ -185,7 +185,7 @@ namespace AshAndIron.Game
                 var rect = FirstMatchTraining.Icon(h, i);
                 int index = shown[i];
                 bool cancels = canCancel && i == shown.Length - 1; // the last button cancels the newest
-                if (cancels) { if (Btn(rect, "", stopButtonStyle)) { CancelQueue(); return; } }
+                if (cancels) Btn(rect, "", stopButtonStyle, "train-cancel", () => { if (CardProducer()?.id == producer.id) CancelQueue(); });
                 else DrawPiece(rect);
                 DrawQueuePortrait(rect, kinds[index]);
                 if (cancels) { GUI.Label(new Rect(rect.xMax - 14, rect.y, 14, 18), "×", resourceStyle); GUI.Label(new Rect(rect.x + 5, rect.y + 2, 40, 18), "x" + kinds.Length, resourceStyle); }

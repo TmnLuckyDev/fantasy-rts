@@ -19,21 +19,52 @@ public static partial class FirstMatchFixtureVerifier
 
     static int ComputerArmy(MatchState s) => s.units.FindAll(u => u.team == FirstMatchRaces.ComputerTeam && u.hp > 0 && FirstMatchSimulation.IsCombat(u)).Count;
 
-    // Passive player (Ai135Passive). "Hold" heals the player's Hall every tick so the computer keeps growing for 9600 ticks; otherwise the Hall can fall.
-    static TuneRun TuneMatch(string difficulty, bool hold)
+    static bool IsLiveRaider(MatchUnit u) => u.team == FirstMatchRaces.ComputerTeam && u.hp > 0 && u.order == "Raid";
+
+    // The tower checks and held tuning measures have the same passive player and heal the Hall on every tick.
+    sealed class HeldTuning
     {
-        const int c = FirstMatchRaces.ComputerTeam; var run = new TuneRun(); var s = Ai135Passive(MatchSetup.Human, difficulty);
-        var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u)); int prev = 0, limit = hold ? 9600 : 12000;
-        while (s.tick < limit && s.outcome.Length == 0)
+        public readonly MatchState State;
+        public readonly TuneRun Result = new TuneRun();
+        readonly MatchUnit home;
+        bool raidInProgress;
+
+        public HeldTuning(string difficulty)
         {
-            FirstMatchSimulation.Step(s); if (hold) home.hp = FirstMatchProgression.MaxHp(s, home);
-            else if (run.HallHit < 0 && home.hp < FirstMatchProgression.MaxHp(s, home)) run.HallHit = s.tick;
-            int raiders = s.units.FindAll(u => u.team == c && u.hp > 0 && u.order == "Raid").Count;
-            if (raiders > 0 && prev == 0) { run.Launch.Add(s.tick); if (run.FirstWave < 0) run.FirstWave = s.tick; }
-            prev = raiders; if (run.FirstScout < 0 && s.computerMemory.scoutId != 0) run.FirstScout = s.tick; if (run.MemoryAt < 0 && s.computerMemory.version != 0) run.MemoryAt = s.tick;
-            if (s.tick == 6000) run.Army5 = ComputerArmy(s); if (s.tick == 9600) run.Army8 = ComputerArmy(s);
+            State = Ai135Passive(MatchSetup.Human, difficulty);
+            home = State.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
         }
-        if (!hold && s.outcome.Length > 0) run.Defeat = s.tick;
+
+        public void Advance(int until)
+        {
+            var s = State;
+            while (s.tick < until && s.outcome.Length == 0)
+            {
+                FirstMatchSimulation.Step(s);
+                home.hp = FirstMatchProgression.MaxHp(s, home);
+                bool raiders = s.units.Exists(IsLiveRaider);
+                if (raiders && !raidInProgress) Result.Launch.Add(s.tick);
+                raidInProgress = raiders;
+                if (Result.FirstScout < 0 && s.computerMemory.scoutId != 0) Result.FirstScout = s.tick;
+                if (Result.MemoryAt < 0 && s.computerMemory.version != 0) Result.MemoryAt = s.tick;
+                if (s.tick == 6000) Result.Army5 = ComputerArmy(s);
+                if (s.tick == 9600) Result.Army8 = ComputerArmy(s);
+            }
+        }
+    }
+
+    static TuneRun TuneMatchUntilFall(string difficulty)
+    {
+        var run = new TuneRun();
+        var s = Ai135Passive(MatchSetup.Human, difficulty);
+        var home = s.units.Find(u => u.team == 0 && FirstMatchSimulation.IsHeadquarters(u));
+        while (s.tick < 12000 && s.outcome.Length == 0)
+        {
+            FirstMatchSimulation.Step(s);
+            if (run.HallHit < 0 && home.hp < FirstMatchProgression.MaxHp(s, home)) run.HallHit = s.tick;
+            if (run.FirstWave < 0 && s.units.Exists(IsLiveRaider)) run.FirstWave = s.tick;
+        }
+        if (s.outcome.Length > 0) run.Defeat = s.tick;
         return run;
     }
 
@@ -47,12 +78,15 @@ public static partial class FirstMatchFixtureVerifier
         return -1;
     }
 
-    static void VerifyComputerTuning(System.Text.StringBuilder keys, IReadOnlyDictionary<string, int> naturalScoutTicks = null)
+    static void VerifyComputerTuning(System.Text.StringBuilder keys, IReadOnlyDictionary<string, int> naturalScoutTicks = null, IReadOnlyDictionary<string, HeldTuning> prepared = null)
     {
         var fall = new Dictionary<string, TuneRun>(); var held = new Dictionary<string, TuneRun>();
         foreach (var d in new[] { MatchSetup.Easy, MatchSetup.Normal, MatchSetup.Hard })
         {
-            fall[d] = TuneMatch(d, false); held[d] = TuneMatch(d, true);
+            fall[d] = TuneMatchUntilFall(d);
+            var hold = prepared != null && prepared.TryGetValue(d, out var prefix) ? prefix : new HeldTuning(d);
+            hold.Advance(9600);
+            held[d] = hold.Result;
             Debug.Log("AI353F_CURVE diff=" + d + " first_wave=" + fall[d].FirstWave + " hall_hit=" + fall[d].HallHit + " defeat=" + fall[d].Defeat + " army_5min=" + held[d].Army5 + " army_8min=" + held[d].Army8 +
                 " launches=" + string.Join(",", held[d].Launch) + " first_scout=" + held[d].FirstScout + " memory_at=" + held[d].MemoryAt);
         }

@@ -175,8 +175,14 @@ public static partial class FirstMatchFixtureVerifier
                     if (trained.Add(u.id)) { var r = FirstMatchRaces.RoleOf(u.kind); if (r == Role.Support) support++; if (r == Role.Siege) siege++; }
                 }
                 if (raid < 0 && s.units.Exists(u => u.team == c && u.hp > 0 && u.order == "Raid")) raid = s.tick;
-                if (elite < 0 && F161Count(s, Role.Elite) > 0) elite = s.tick;
-                if (s.abilities != null && s.abilities.timers != null) casts = Math.Max(casts, s.abilities.timers.FindAll(t => FirstMatchSimulation.Find(s, t.unit)?.team == c).Count);
+                if (elite < 0 && s.buildings.Exists(b => b.team == c && b.hp > 0 && FirstMatchRaces.RoleOf(b.kind) == Role.Elite)) elite = s.tick;
+                if (s.abilities?.timers != null && s.abilities.timers.Count > casts)
+                {
+                    int computerCasters = 0;
+                    foreach (var timer in s.abilities.timers)
+                        if (FirstMatchSimulation.Find(s, timer.unit)?.team == c) computerCasters++;
+                    casts = Math.Max(casts, computerCasters);
+                }
             }
             Debug.Log("AI161F_MATRIX player=" + player + " computer=" + computer + " outcome=" + s.outcome + " tick=" + s.tick + " trained=" + trained.Count + " first_raid=" + raid + " elite=" + elite + " support=" + support + " siege=" + siege + " casters=" + casts);
             True(trained.Count > 0 && raid >= 0, "matrix_no_stall: " + player + " vs " + computer + " trains (" + trained.Count + ") and raids (" + raid + ")");

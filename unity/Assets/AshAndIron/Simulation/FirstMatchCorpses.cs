@@ -68,7 +68,9 @@ namespace AshAndIron.Game.Rules
                     u.hp = 0; s.stats.unitsLost[u.team]++;
                     if (FirstMatchSimulation.UsesMatchPopulation(s, u)) s.used[u.team] = Math.Max(0, s.used[u.team] - FirstMatchTroops.Pop(u.kind));
                 }
-            if (b != null && b.list != null) b.list.RemoveAll(c => c == null || c.expiresAt <= s.tick);
+            if (b?.list != null)
+                for (int i = b.list.Count - 1; i >= 0; i--)
+                    if (b.list[i] == null || b.list[i].expiresAt <= s.tick) b.list.RemoveAt(i);
             foreach (var u in s.units)
             {
                 if (u.hp > 0) continue;
@@ -78,7 +80,12 @@ namespace AshAndIron.Game.Rules
                 if (b.list.Count >= Cap) b.list.RemoveAt(0);
                 b.list.Add(new MatchCorpse { id = u.id, x = u.x, y = u.y, expiresAt = s.tick + LifetimeTicks });
             }
-            if (b != null && b.summoned != null && b.summoned.Count > 0) b.summoned.RemoveAll(m => m == null || !s.units.Exists(u => u.id == m.unit && u.hp > 0));
+            if (b?.summoned != null)
+                for (int i = b.summoned.Count - 1; i >= 0; i--)
+                {
+                    var m = b.summoned[i];
+                    if (m == null || !(FirstMatchSimulation.Find(s, m.unit)?.hp > 0)) b.summoned.RemoveAt(i);
+                }
         }
 
         // The Raise the Fallen effect (FirstMatchAbilities.Ability.Effect). "" raises a skeleton; a reason code refuses with the state unchanged.

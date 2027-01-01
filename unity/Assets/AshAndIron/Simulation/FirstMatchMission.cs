@@ -192,6 +192,25 @@ namespace AshAndIron.Game.Rules
         public int dialogueRead, dialoguePage;           // first unread line in said, saved for the campaign HUD
         public int[] props = new int[0];         // AI-537: by area: MissionPropState
         public List<string> lostEnemyBuildings = new List<string>();
+
+        [NonSerialized] internal FirstMatchSimulation.MissionActors actors;
+        [NonSerialized] Dictionary<int, MissionUnit> entries;
+
+        internal MissionUnit Entry(int id)
+        {
+            if (entries == null)
+            {
+                entries = new Dictionary<int, MissionUnit>();
+                foreach (var entry in tagged) entries.TryAdd(entry.id, entry);
+            }
+            return entries.TryGetValue(id, out var found) ? found : null;
+        }
+
+        internal void AddEntry(MissionUnit entry)
+        {
+            tagged.Add(entry);
+            entries?.TryAdd(entry.id, entry);
+        }
     }
 
     [Serializable]
@@ -304,7 +323,8 @@ namespace AshAndIron.Game.Rules
         internal static MissionUnit EnemyOrder(MatchState s, MatchUnit u)
         {
             if (u.team != FirstMatchRaces.ComputerTeam || !Is(s) || !FirstMatchRaces.Of(u.kind).IsUnit) return null;
-            return s.mission.tagged.Find(e => e.id == u.id && e.order != (int)MissionOrder.Free);
+            var entry = s.mission.Entry(u.id);
+            return entry != null && entry.order != (int)MissionOrder.Free ? entry : null;
         }
 
         internal static bool ScriptedEnemy(MatchState s, MatchUnit u) => EnemyOrder(s, u) != null;

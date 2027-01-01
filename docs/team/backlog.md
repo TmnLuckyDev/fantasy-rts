@@ -1,76 +1,100 @@
 # Ash & Iron backlog
 
-Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-481**.
+Current work only. Finished, obsolete and retired cards, the verdict for every card that was open on 2026-12-23 (AI-394) and all old card texts are in [the archive](backlog-archive.md). Resume state is in [checkpoints](checkpoint.md). Next free ID: **AI-591**.
 
 ## Summary (2026-12-23)
 
 | Group | Cards | S | M | L |
 | --- | --- | --- | --- | --- |
-| Now | 0 | 0 | 0 | 0 |
-| Next | 11 | 2 | 9 | 0 |
+| Now | 1 | 0 | 1 | 0 |
+| Next | 14 | 9 | 5 | 0 |
 | Later | 8 | 0 | 4 | 4 |
 | Waiting for the user | 5 | 2 | 2 | 1 |
-| Parked | 9 | 3 | 5 | 1 |
-| **Total open** | **33** | 7 | 20 | 6 |
+| Parked | 8 | 2 | 5 | 1 |
+| **Total open** | **36** | 13 | 17 | 6 |
 
 Sizes: S is one short agent card, M one full card, L several cards. Cards are listed in priority order. Add a card here when it is found; move it to the archive with its evidence when it is done.
 
 ## Now
 
+### AI-520 Human campaign: story and mission system (M)
+
+- Player: A story campaign with a hero: missions where buildings slowly open up.
+- Left: The user asked for it on 2026-12-29: Humans first, unique maps and the existing ones, original story. 520a story and missions, 520b mission system; then the user sees the story in Danish and the build cards follow.
+- Depends on: None
+
 ## Next
 
-### AI-480 A main building that can hold out (M)
+### AI-589 Mission 6 asks for all villagers (S)
 
-- Player: Your base gives light fire at attackers and stands longer, and Orc Ogres hit two enemies at once.
-- Left: Approved by the user 2026-12-27: hall shot 7 damage within 3 cells once a second, hall 1500 to 2250 hit points for all races (the user asked for more, the number is the coordinator's), Ogre cleave 20 percent. Codex builds it after AI-301d2 (.tmp/codex-ai-425, codex/ai-480-hall-ogre). Then gate-full, new room version ai480-1.
-- Depends on: None
+- Player: The mission is won only when the living villagers are out, as the goal says.
+- Left: Under the Hill can be won with one villager at the exit while others wait at the rock face (found by AI-551 and AI-585). Count the living ones without making a stall possible.
+- Depends on: none
 
-### AI-479 Pick map and opponent from a list (S)
+### AI-569 Rooms stand up to broken input (M)
 
-- Player: You see all maps and opponents at once instead of tapping through them.
-- Left: Step 8 of review-20261227-overall.md (menus 6). After AI-472 and AI-473, which change the same menu.
-- Depends on: None
+- Player: a friend with an old page or a bad link breaks nothing
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
 
-### AI-478 Less black at the start (S)
+### AI-571 Code nobody calls (S)
 
-- Player: The match opens on a view full of land, and the fog looks painted instead of dead black.
-- Left: Step 7 of review-20261227-overall.md (terrain 4). After AI-468, which works in the same files. Hidden mines and forest must stay hidden. Together with the findings of codex-review-20261227d.md (rock still readable, classic art gives away mines, a room whose host has left). Agent running (.tmp/ai-424, c/ai-478-fog).
-- Depends on: None
+- Player: a smaller and simpler game
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
 
-### AI-477 Know your troops by their shape (M)
+### AI-572 Race table after the new soldier strengths (M)
 
-- Player: You see at a glance who is swordsman, pikeman and archer, also from behind.
-- Left: Step 5 of review-20261227-overall.md (units 5). Needs new bakes with the art pipeline in .tmp/ai-424/art.
-- Depends on: None
+- Player: fairer races
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
 
-### AI-476 Hits you can feel (M)
+### AI-574 A short guide for building missions (S)
 
-- Player: Soldiers clearly strike, are hit and fall, and the hero's skill looks powerful.
-- Left: Step 6 of review-20261227-overall.md (combat effects 4). Lunge, flash and fall exist since AI-455 but reviewers do not notice them; painted units have no lunge. After AI-469, drawing only. Agent running (.tmp/ai-400f, c/ai-476-hits).
-- Depends on: None
+- Player: more missions sooner
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
 
-### AI-475 A big map you can use and calm messages (M)
+### AI-575 Independent review: online (S)
 
-- Player: The big map shows your explored land large, never leaves you in the dark, and messages no longer pile up.
-- Left: Steps 1 to 3 of review-20261227-overall.md (camera and minimap 4, crowding 5), a tap on a recruit row trains one, and one resume button in the menu. Agent running (.tmp/ai-410, c/ai-475-map-messages).
-- Depends on: None
+- Player: two players always see the same match
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
 
-### AI-473 Easier to read and play for everyone (M)
+### AI-576 Independent review: what the player touches (S)
 
-- Player: Larger text, colours that a colour-blind player can tell apart, calmer effects and a volume you can set, also in a match.
-- Left: Accessibility scored 3 in the review of 2026-12-25. Everything is optional and off by default. Agent running (.tmp/ai-419, c/ai-473-comfort).
-- Depends on: None
+- Player: fewer annoyances
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
 
-### AI-472 A reason to play again (M)
+### AI-577 Repair what the two reviews found (S)
 
-- Player: After a match you see what you achieved and what to try next, and the menu remembers it.
-- Left: Reward scored 3 and play again 4 in the review of 2026-12-25; since then only match time and personal best were added. Medals and a next goal, kept on the device, no money and no ads. Agent running (.tmp/ai-400d, c/ai-472-rewards).
-- Depends on: None
+- Player: fewer annoyances
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
 
-### AI-470 Online matches that survive trouble (M)
+### AI-578 Outline for the next campaign: the Orcs (S)
 
-- Player: When the network drops or the other player leaves, you see what happened and are never stuck.
-- Left: On main since 2026-12-27 (gate m470b green, room version ai470-1; ai-470-connection.md): room errors, a banner when the connection stalls, leaving a dead match, no result on a mismatch, a limit when the other player leaves during the start. Tried with two browsers. Left: coming back into a match after a reload or a locked phone (L). A room whose host has left is fixed in AI-478.
+- Player: a second campaign to look forward to
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-579 Saves stay small in long matches (S)
+
+- Player: long matches keep saving
+- Left: Queued for Codex, lane B.
+- Depends on: AI-553
+
+### AI-580 Everything together once more (M)
+
+- Player: a version ready for testing
+- Left: Queued for Codex, lane A.
+- Depends on: AI-553
+
+### AI-516 The next version checked where nobody has looked (S)
+
+- Player: A learned hero skill is still there when you come back after a cut.
+- Left: On the joined build after batch6: learn a skill online, reload, come back and cast it; a damaged Barracks with AUTO on at 320 px with large text; the four soldier strengths' text in RECRUIT; the invite link.
 - Depends on: None
 
 ### AI-449 The computer withstands an early rush (M)
@@ -87,6 +111,18 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 
 ## Later
 
+### AI-538 Portraits for the people of the campaign (M)
+
+- Player: Oda, Tam, Corven, Gorak and the soldiers have faces.
+- Left: Original art after the brief in ai-520a-human-campaign.md; until then unit pictures stand in.
+- Depends on: AI-537
+
+### AI-530 Missions 2 to 8 (L)
+
+- Player: The whole Human campaign.
+- Left: One small card per mission when milestone 1 is played.
+- Depends on: AI-527, AI-528, AI-529
+
 ### AI-430 One order across water (M)
 
 - Player: Send troops over water with one order; the game picks a ship, loads, sails and unloads, and mixed groups of ships and soldiers can move together.
@@ -102,7 +138,7 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-400 Missing art (L)
 
 - Player: Walls, ships and the last Dwarf units look as good as the rest.
-- Left: Parts a to f are live (398d50d8): walls, settlements, ships, harbors, the last units, projectiles, effects, building fire and carried loads. North-south walls and wall damage are live (0725402f). The Undead roofs, the Elf hall portrait and cliffs were checked and need nothing (ai-400h-roofs.md). Open: First Land forest paint against concealment (ai-295 N-5), and north-south walls under construction still look like posts.
+- Left: All parts are live or on main; the last two (walls under construction, First Land forest) came with AI-487. Close after the user has seen them.
 - Depends on: AI-402
 
 ### AI-306 Army groups and troop shortcuts (L)
@@ -122,22 +158,8 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 ### AI-301 Choose your hero loadout (L)
 
 - Player: Set your hero's skills before a match, also online.
-- Left: Data, validation and profile store are merged (98d52ea); Twelve of twenty Human and Orc skills have rules in both simulations (live f9a027c3, off without a loadout; ai-301d-skills.md). Eight wait for numbers: cast ranges for 27, 28, 29, 35, 38, 39, the slow of 22, and what disengages means for 37. Codex proposes a value for each, a Standard kit and rank 2 in ai-301-numbers-proposal.md. The user approved the eight numbers on 2026-12-27; Codex builds the rules (301d2). The Standard kit and rank 2 are not yet shown to the user. Then picker (301g), learn and cast buttons (301i) and room handshake (301e). User decisions later: what the Standard kit contains, and rank 2 numbers.
+- Left: Learn and cast buttons with the approved Standard kit are on main (7d931b59), offline and online, and the computer uses its kit on Normal and Hard. Next: both players' kits in the online room (301e, Codex queue), then a picker (301g), rank 2 numbers shown to the user first (AI-301r2, Codex queue).
 - Depends on: AI-270
-
-### AI-107 Practice lessons (L)
-
-- Player: New players can learn gather, build, attack and heroes without losing a match.
-- Left: No lessons; only the how-to sheet. No farm hints or banners (user rule). Designed as one optional practice match in five small cards (ai-107-practice-design.md); Codex builds the first (codex/round-20261227e).
-- Depends on: AI-050
-- Merges: AI-166
-
-### AI-136 Computer personalities (offline and campaign) (M)
-
-- Player: Offline opponents play visibly different styles you can pick.
-- Left: Only the hero kind differs today; do the AI-297 ruling (explicit strategy setting), then rush, defensive, counter and expansion behaviour. Unbuilt, untested Codex draft in .tmp/codex-ai-297-unity (uncommitted, no longer applies cleanly; keep until used).
-- Depends on: None
-- Merges: AI-297
 
 ## Waiting for the user
 
@@ -219,14 +241,8 @@ Sizes: S is one short agent card, M one full card, L several cards. Cards are li
 - Left: Both take 9 ticks per cell today; needs sub-cell movement.
 - Depends on: None
 
-### AI-142 Edge scrolling on PC (S)
-
-- Player: Move the camera by pushing the mouse to the edge.
-- Left: Only this part is missing.
-- Depends on: None
-
 ### AI-167e Find an opponent online (M)
 
 - Player: Play a stranger without sharing a room code.
-- Left: Unranked matchmaking on Quantum with cancel.
+- Left: Unranked matchmaking on Quantum with cancel. Waits: the user chose friends with a room code only for the first version (D-256-01), so ask before starting.
 - Depends on: AI-270, AI-293
