@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace AshAndIron.Game.View
 {
@@ -42,45 +43,104 @@ namespace AshAndIron.Game.View
         public static string Normalize(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
-            var b = new System.Text.StringBuilder();
-            foreach (var ch in s.ToUpperInvariant()) if (Alphabet.IndexOf(ch) >= 0 && b.Length < Length) b.Append(ch);
-            return b.ToString();
+            Span<char> code = stackalloc char[Length];
+            int count = 0;
+            foreach (char ch in s)
+            {
+                char upper = char.ToUpperInvariant(ch);
+                if (Alphabet.IndexOf(upper) < 0) continue;
+                code[count++] = upper;
+                if (count == Length) break;
+            }
+            return new string(code.Slice(0, count));
         }
-        public static bool Valid(string s) => s != null && s.Length == Length && Normalize(s) == s;
-        // A short, many-to-one diagnostic tag lets both seats correlate room events.
-        public static string LogTag(string code)
+
+        public static bool Valid(string s) => s != null && s.Length == Length && Valid(s.AsSpan());
+
+        public static bool Valid(ReadOnlySpan<char> code)
         {
-            if (!Valid(code)) return "-";
-            int tag = 0;
-            foreach (char ch in code) tag = (tag * 31 + Alphabet.IndexOf(ch)) & 255;
-            return tag.ToString("x2", System.Globalization.CultureInfo.InvariantCulture);
+            if (code.Length != Length) return false;
+            foreach (char ch in code) if (Alphabet.IndexOf(ch) < 0) return false;
+            return true;
         }
 
         public static string RoomName(string code) => "ash-" + code; // the Photon room name; the prefix keeps a code apart from the spike rooms
         public static string RematchRoomName(Guid matchId) => "ash-rematch-" + matchId.ToString("N");
     }
 
+    public enum InviteKind { None = 0, Good = 1, Bad = 2 }
+
+    // AI-509: the invite link <page>#room=ABCDE. The code is in the fragment, so it is never sent to the web server.
+    // The fragment is untrusted: only exactly a room code is taken from it, and nothing else of it is shown or used.
+    public static class RoomInvite
+    {
+        const string Tag = "room=";
+        public static InviteKind Parse(string url, out string code)
+        {
+            code = "";
+            int hash = url == null ? -1 : url.IndexOf('#');
+            if (hash < 0 || !url.AsSpan(hash + 1).StartsWith(Tag.AsSpan(), StringComparison.Ordinal)) return InviteKind.None;
+            var rest = url.AsSpan(hash + 1 + Tag.Length);
+            if (url.Length > 8192 || !RoomCodes.Valid(rest)) return InviteKind.Bad;
+            code = rest.ToString();
+            return InviteKind.Good;
+        }
+
+        // Build from the page itself, without its query or fragment.
+        public static string Build(string page, string code)
+        {
+            if (string.IsNullOrEmpty(page) || page.Length > 8192 - Tag.Length - RoomCodes.Length - 1 || !RoomCodes.Valid(code)) return "";
+            int cut = page.IndexOfAny(new[] { '?', '#' });
+            string address = cut < 0 ? page : page.Substring(0, cut);
+            foreach (char ch in address) if (char.IsControl(ch) || char.IsWhiteSpace(ch) || ch == '\\') return "";
+            if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != "https" && uri.Scheme != "http") || uri.Host.Length == 0 || uri.UserInfo.Length != 0) return "";
+            return address + "#" + Tag + code;
+        }
+    }
+
     // What the room creator decides once: the map, both races, the economy numbers and the nav ruleset. It travels as one text in the room's custom properties; the joiner reads it.
     public sealed class RoomSetup
     {
-        public const string Version = "b7-2", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
+        public const string Version = "b7-3", Nav = "skirmish"; // PvP rooms always play Skirmish (AI-278 decision 4); the version is a handshake: a different build refuses the room
         public string Map = "first-land", Race0 = "human", Race1 = "orc";
         public int Cap, Gold, Wood, Stone; // 0 = the rule default
         // AI-459: the starting heroes by seat, filled by the session when the match starts (each player sends their own as a player property; not in the text).
         public int[] Heroes;
 
-        public string Encode(string rulesFingerprint = "") => string.Join("|", new[] { Version, Map, Race0, Race1, Cap.ToString(), Gold.ToString(), Wood.ToString(), Stone.ToString(), Nav, rulesFingerprint });
+        public string Encode(string rulesFingerprint = "") =>
+            FormattableString.Invariant($"{Version}|{Map}|{Race0}|{Race1}|{Cap}|{Gold}|{Wood}|{Stone}|{Nav}|{rulesFingerprint}");
+
+        public static bool KnownRace(string race) => race == "human" || race == "orc" || race == "elf" || race == "dwarf" || race == "undead";
+
+        public static bool ValidNumber(string text, out int number) =>
+            int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) &&
+            text == number.ToString(CultureInfo.InvariantCulture);
+
+        public bool IsValid =>
+            (Map == "first-land" || Map == "ashford-original" || Map == "ashford-expanded" ||
+             Map == "pinewatch-vale" || Map == "ironbreak-pass" || Map == "twinmere-basin") &&
+            KnownRace(Race0) && KnownRace(Race1) && (Cap == 0 || (Cap >= 10 && Cap <= 2000)) &&
+            BankValue(Gold) && BankValue(Wood) && BankValue(Stone);
+
+        static bool BankValue(int amount) => amount >= 0 && amount <= 100000;
+
         public static bool TryParse(string text, out RoomSetup s, out string error, string rulesFingerprint = "")
         {
-            s = null; error = "";
-            var p = (text ?? "").Split('|');
-            if (p.Length < 9) { error = "This room has no match setup."; return false; }
+            s = null;
+            error = "This room has no match setup.";
+            if (string.IsNullOrEmpty(text) || text.Length > 160) return false;
+            var p = text.Split('|');
+            if (p.Length < 9) return false;
             if (p[0] != Version) { error = "This room was made by a different version of the game."; return false; }
-            var r = new RoomSetup { Map = p[1], Race0 = p[2], Race1 = p[3] };
-            if (!int.TryParse(p[4], out r.Cap) || !int.TryParse(p[5], out r.Gold) || !int.TryParse(p[6], out r.Wood) || !int.TryParse(p[7], out r.Stone)) { error = "This room has an unreadable match setup."; return false; }
             if (p[8] != Nav || p.Length != 10 || p[9] != rulesFingerprint) { error = "This room uses other rules."; return false; }
-            s = r; return true;
+            var r = new RoomSetup { Map = p[1], Race0 = p[2], Race1 = p[3] };
+            error = "This room has an unreadable match setup.";
+            if (!ValidNumber(p[4], out r.Cap) || !ValidNumber(p[5], out r.Gold) ||
+                !ValidNumber(p[6], out r.Wood) || !ValidNumber(p[7], out r.Stone) || !r.IsValid) return false;
+            s = r; error = ""; return true;
         }
+
         public string RaceFor(int slot) => slot == 1 ? Race1 : Race0;
         public string OtherRaceFor(int slot) => slot == 1 ? Race0 : Race1;
         public RoomSetup SwapSeats() => new RoomSetup { Map = Map, Race0 = Race1, Race1 = Race0, Cap = Cap, Gold = Gold, Wood = Wood, Stone = Stone };

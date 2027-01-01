@@ -30,6 +30,7 @@ namespace AshAndIron.Game
         {
             var orders = new List<MatchCommand>(); var army = s.armyRally;
             if (!army.on) return orders;
+            army.Prune(s);
             foreach (var b in s.buildings)
             {
                 if (army.seen.Contains(b.id) || !Military(s, b)) continue;

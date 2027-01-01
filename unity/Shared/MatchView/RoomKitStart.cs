@@ -6,6 +6,7 @@ namespace AshAndIron.Game.View
     // including the hero picks, in host/guest order.
     public sealed class RoomKitStart
     {
+        public const int MaxTextLength = 128;
         public delegate bool Decoder(string race, int heroPick, string code, out int[] packed, out string error);
         public string Text { get; }
         public string[] Offers { get; }
@@ -23,7 +24,7 @@ namespace AshAndIron.Game.View
         {
             start = null;
             error = "The room has an unreadable hero kit agreement.";
-            if (text == null || text.Length > 128) return false;
+            if (text == null || text.Length > MaxTextLength || setup == null || decode == null) return false;
             var offers = text.Split('|');
             if (offers.Length != 2) return false;
             var heroes = new int[2];
@@ -38,7 +39,9 @@ namespace AshAndIron.Game.View
                 heroes[seat] = offer[0] - '0';
                 int at = offer.IndexOf('@');
                 races[seat] = at < 0 ? setup.RaceFor(seat) : offer.Substring(at + 1);
-                if (!decode(races[seat], heroes[seat], at < 0 ? offer.Substring(2) : offer.Substring(2, at - 2), out loadouts[seat], out var reason)) // an unknown race has no hero
+                if (!RoomSetup.KnownRace(races[seat]))
+                { error = "Invalid " + who + " hero kit (unknown_hero)."; return false; }
+                if (!decode(races[seat], heroes[seat], at < 0 ? offer.Substring(2) : offer.Substring(2, at - 2), out loadouts[seat], out var reason))
                 { error = "Invalid " + who + " hero kit (" + reason + ")."; return false; }
             }
             start = new RoomKitStart(text, offers, races, heroes, loadouts);
@@ -46,10 +49,10 @@ namespace AshAndIron.Game.View
             return true;
         }
 
-        public bool KeepsChoice(int seat, string ownOffer) => Offers[seat] == ownOffer;
+        public bool KeepsChoice(int seat, string ownOffer) => (uint)seat < 2 && Offers[seat] == ownOffer;
 
         // If either player chose a kit, preserve both offers. Standard-only rooms keep the existing hero roll.
-        public string RematchOffer(int oldSeat) => Loadouts[0] == null && Loadouts[1] == null ? null : Offers[oldSeat];
+        public string RematchOffer(int oldSeat) => (uint)oldSeat >= 2 || (Loadouts[0] == null && Loadouts[1] == null) ? null : Offers[oldSeat];
 
         public bool MatchesConfig(int[] heroes, int[] loadout0, int[] loadout1, bool standard) =>
             standard && Same(Heroes, heroes) && Same(Loadouts[0], loadout0) && Same(Loadouts[1], loadout1);

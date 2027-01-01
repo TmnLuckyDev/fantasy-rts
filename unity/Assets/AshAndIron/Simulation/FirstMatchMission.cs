@@ -190,6 +190,7 @@ namespace AshAndIron.Game.Rules
         public List<int> said = new List<int>(); // dialogue lines and talk scenes in order: trigger * FirstMatchMissions.ActionStride + action
         public int sceneCursor, sceneLine, scenePage; // queue index plus one (zero in older saves), and first unread scene line
         public int dialogueRead, dialoguePage;           // first unread line in said, saved for the campaign HUD
+        public int sceneOffset, dialogueOffset;         // first unread character within the current line
         public int[] props = new int[0];         // AI-537: by area: MissionPropState
         public List<string> lostEnemyBuildings = new List<string>();
 

@@ -40,7 +40,7 @@ namespace Quantum
         }
 
         // AI-517: FirstMatchWalls.Known. The computer seat is not fogged and knows every structure.
-        static bool Known(Frame f, int team, WorldUnit* site) =>
+        internal static bool KnownStructure(Frame f, int team, WorldUnit* site) =>
             site->Team == team || !WorldFog.Human(f, team) || (site->Seen & (1 << team)) != 0 || WorldFog.At(f, team, site->X, site->Y) == 2;
 
         internal static int WorkerDistance(Frame f, Actors* a, WorldUnit* worker, int x, int y, bool refresh = true)
@@ -70,7 +70,7 @@ namespace Quantum
             {
                 var site = a->A[i];
                 if (!WorldRules.IsStructure(site->Role) || (worker && site->Team == team) || site->Hp <= 0 || !nav.InBounds(site->X, site->Y)) continue;
-                if (known && !Known(f, team, site)) unknown = true;
+                if (known && !KnownStructure(f, team, site)) unknown = true;
                 else cells.Add(site->Y * nav.W + site->X);
             }
             bool addedMemory = known && WorldFog.Human(f, team) && AddRememberedWalls(f, team, nav.W * nav.H, cells);

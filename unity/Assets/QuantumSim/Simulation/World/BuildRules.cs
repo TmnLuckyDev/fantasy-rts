@@ -104,8 +104,9 @@ namespace Quantum
                 int gap = radius + (structure ? Row(Race(f, actor->Team), actor->Role).BuildRadius : 11);
                 if (CellDistance2(x, y, actor->X, actor->Y) * 1024L >= gap * gap) continue;
                 // AI-240: a remembered structure can explain a block; a unit must be currently detectable.
-                if (actor->Team != team && (WorldFog.At(f, team, actor->X, actor->Y) < (structure ? 1 : 2) ||
-                    !WorldFog.PassesAmbush(f, team, actor))) hidden = true;
+                if (actor->Team != team && (structure
+                    ? !WorldSim.KnownStructure(f, team, actor)
+                    : WorldFog.At(f, team, actor->X, actor->Y) < 2 || !WorldFog.PassesAmbush(f, team, actor))) hidden = true;
                 else if (structure) return "too_close";
                 else seen = "unit_in_way";
             }

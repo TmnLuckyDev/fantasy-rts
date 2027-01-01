@@ -35,18 +35,6 @@ namespace Quantum
         }
 
         // ---- queries through the target grids -----------------------------------------------------------------------------------------------
-        struct ReachFilter : ITargetFilter
-        {
-            public Frame F; public Actors* A; public WorldUnit* U;
-            public bool Accept(in NavTarget t) { var e = A->A[t.Id]; return e->Hp > 0 && Reaches(F, U, U->X, U->Y, e) && Sees(F, U->Team, e); }
-        }
-
-        struct LiveFilter : ITargetFilter
-        {
-            public Frame F; public Actors* A; public int Team;
-            public bool Accept(in NavTarget t) { var e = A->A[t.Id]; return e->Hp > 0 && Sees(F, Team, e); }
-        }
-
         // The oracle's AutoTarget: the hostile entity in reach with the smallest edge separation, ties by lower id.
         static WorldUnit* AutoTarget(Frame f, Actors* a, WorldUnit* u)
         {

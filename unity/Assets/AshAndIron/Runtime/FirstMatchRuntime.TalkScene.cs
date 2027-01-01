@@ -20,7 +20,8 @@ namespace AshAndIron.Game
         int sceneKey = -1;
         string sceneLook; // what was last looked at: a line without a look keeps it
         Vector3 sceneHome, sceneFrom, sceneTo;
-        List<string> scenePages; float scenePagesWidth; int scenePagesKey = -1;
+        List<string> scenePages; float scenePagesWidth, scenePagesHeight;
+        int scenePagesKey = -1, scenePagesOffset, scenePagesFont;
         GUIStyle sceneNameStyle, sceneTextStyle, sceneHintStyle, unitNameStyle;
         Texture2D sceneDark, sceneEdge, sceneArrow;
 
@@ -59,10 +60,11 @@ namespace AshAndIron.Game
             gameCamera.transform.position = Vector3.Lerp(sceneFrom, sceneTo, Mathf.SmoothStep(0f, 1f, sceneGlide));
             ClampCamera();
             // left alone a line goes on by itself, after longer than it takes to read
-            if (due && sceneBars >= 1f && scenePages != null && scenePagesKey == sceneKey)
+            if (due && sceneBars >= 1f && scenePages != null && scenePages.Count > 0 &&
+                scenePagesKey == sceneKey && scenePagesOffset == state.mission.sceneOffset)
             {
                 sceneShown += dt;
-                if (sceneShown > 4f + .07f * scenePages[Mathf.Min(state.mission.scenePage, scenePages.Count - 1)].Length) NextSceneLine();
+                if (sceneShown > 4f + .07f * scenePages[0].Length) NextSceneLine();
             }
             if (!due && !over && sceneBars <= 0f && sceneClose <= 0f && sceneGlide >= 1f && Time.unscaledTime >= sceneQuietUntil) { sceneUp = false; gameCamera.orthographicSize = sceneHomeSize; Debug.Log("AI537_TALK over tick=" + state.tick); return false; }
             bool was = paused; paused = true; RenderUnits(); paused = was; // nobody marches on the spot
@@ -175,9 +177,10 @@ namespace AshAndIron.Game
 
         void NextSceneLine()
         {
-            if (scenePages != null && state.mission.scenePage + 1 < scenePages.Count)
+            if (scenePages != null && scenePages.Count > 1)
             {
-                state.mission.scenePage++; sceneShown = 0; Save(); return;
+                state.mission.sceneOffset = FirstMatchCampaignHud.AfterPage(Scenes.Current.text, state.mission.sceneOffset, scenePages[0]);
+                sceneShown = 0; Save(); return;
             }
             Scenes.Advance(Time.unscaledTime); sceneShown = 0;
             Save();
@@ -233,11 +236,13 @@ namespace AshAndIron.Game
 
             var said = Scenes.Current;
             float textW = layout.Text.width, two = layout.Text.height;
-            if (scenePagesKey != sceneKey || scenePagesWidth != textW)
+            if (scenePagesKey != sceneKey || scenePagesOffset != state.mission.sceneOffset || scenePagesWidth != textW ||
+                scenePagesHeight != two || scenePagesFont != sceneTextStyle.fontSize)
             {
-                scenePagesKey = sceneKey; scenePagesWidth = textW;
-                scenePages = FirstMatchCampaignHud.Pages(said.text, t => sceneTextStyle.CalcHeight(new GUIContent(t), textW) <= two);
-                state.mission.scenePage = Mathf.Min(state.mission.scenePage, scenePages.Count - 1);
+                scenePagesKey = sceneKey; scenePagesOffset = state.mission.sceneOffset; scenePagesWidth = textW;
+                scenePagesHeight = two; scenePagesFont = sceneTextStyle.fontSize; sceneShown = 0;
+                var unread = FirstMatchCampaignHud.UnreadText(said.text, scenePagesOffset);
+                scenePages = FirstMatchCampaignHud.Pages(unread, t => sceneTextStyle.CalcHeight(new GUIContent(t), textW) <= two);
             }
             DrawSpeaker(layout.Picture, said.speaker);
             var look = FirstMatchPortraits.Of(said.speaker);
@@ -245,7 +250,7 @@ namespace AshAndIron.Game
             sceneNameStyle.normal.textColor = look == null ? new Color(.98f, .86f, .5f) : Color.Lerp(look.Frame, Color.white, .5f);
             GUI.Label(layout.Name, said.speaker, sceneNameStyle);
             sceneNameStyle.normal.textColor = name;
-            GUI.Label(layout.Text, scenePages[state.mission.scenePage], sceneTextStyle);
+            if (scenePages.Count > 0) GUI.Label(layout.Text, scenePages[0], sceneTextStyle);
             GUI.Label(layout.Hint, "TAP  >", sceneHintStyle);
             // a tap anywhere else goes on
             if (GUI.Button(new Rect(0, 0, h.Width, h.Height), GUIContent.none, GUIStyle.none) && sceneShown >= SceneTapAfter && b >= 1f) NextSceneLine();

@@ -15,7 +15,7 @@ namespace AshAndIron.Game
         OnlineStep onlineStep;
         string joinCode = "", onlineNote = "";
         IRoomSession room;
-        GUIStyle codeStyle, codeFrame; int codeUnits = -1;
+        GUIStyle codeStyle; int codeUnits = -1;
 
         public static bool OnlineAvailable => MatchBackends.Has(OnlineBackend);
         public OnlineStep Step => onlineStep;
@@ -59,7 +59,7 @@ namespace AshAndIron.Game
             if (s == null) { onlineNote = "Online matches are not available in this build."; return false; }
             if (!s.Start(req)) { onlineNote = s.Status.Length > 0 ? s.Status : "Could not open the room."; return false; }
             room = s; onlineStep = OnlineStep.Room; onlineNote = ""; roomRolls.Clear();
-            Debug.Log("AI253A_ROOM_CODE tag=" + RoomCodes.LogTag(s.RoomCode) + " role=" + (s.IsHost ? "host" : "guest"));
+            Debug.Log("AI253A_ROOM_CODE role=" + (s.IsHost ? "host" : "guest"));
             return true;
         }
 
@@ -163,7 +163,7 @@ namespace AshAndIron.Game
             if (onlineStep == OnlineStep.Menu)
             {
                 GUI.Label(l.Title, FirstMatchOnlineScreen.MenuTitle, lobbyHeader);
-                { var info = FirstMatchOnlineScreen.Info(MapId); int was = ShrinkToHeight(l.Info, info, cardBlurb); GUI.Label(l.Info, info, cardBlurb); cardBlurb.fontSize = was; } // AI-488
+                DrawOnlineInfo(l.Info, FirstMatchOnlineScreen.Info(MapId), cardBlurb);
                 if (Btn(l.Primary, "CREATE ROOM", lobbyPrimary, true)) CreateRoom(now);
                 else if (Btn(l.Secondary, "JOIN ROOM", lobbySecondary)) { onlineStep = OnlineStep.Join; joinCode = ""; onlineNote = ""; Debug.Log("AI253A_LOBBY action=join-open"); }
                 else if (Btn(l.Tertiary, "BACK", lobbySecondary)) OnlineBack();
@@ -173,18 +173,17 @@ namespace AshAndIron.Game
                     float need = lobbySecondary.CalcSize(new GUIContent(name)).x; if (need > l.Map.width - 8) lobbySecondary.fontSize = Mathf.FloorToInt((was > 0 ? was : 14) * (l.Map.width - 8) / need);
                     bool tap = Btn(l.Map, name, lobbySecondary); lobbySecondary.fontSize = was; if (tap) OpenMapPick(now);
                 }
-                if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
             }
             else if (LinkPage) DrawLinkPage(l, now);
             else if (onlineStep == OnlineStep.Join)
             {
-                GUI.Label(l.Title, "Join a room", lobbyHeader);
+                var heading = Rect.MinMaxRect(l.Title.xMin, l.Title.yMin, l.Title.xMax, l.Code.yMin - 2);
+                DrawOnlineInfo(heading, "Join a room", lobbyHeader);
                 Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(joinCode, RoomCodes.Length), codeStyle);
                 for (int i = 0; i < l.Keys.Length; i++) if (Btn(l.Keys[i], FirstMatchOnlineScreen.Alphabet[i].ToString(), lobbyWrap, false, false)) AddJoinChar(FirstMatchOnlineScreen.Alphabet[i].ToString());
                 if (Btn(l.Cancel, "CANCEL", lobbySecondary)) OnlineBack();
                 else if (Btn(l.Del, "DEL", lobbySecondary)) DelJoinChar();
                 else { bool full = joinCode.Length == RoomCodes.Length; bool go = Btn(l.Go, "JOIN", full ? lobbyPrimary : lobbyDisabled, full); if (go && full) JoinRoom(now); }
-                if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
                 if (e.type == EventType.KeyDown) // a desktop keyboard types the code too
                 {
                     if (e.keyCode == KeyCode.Backspace) { DelJoinChar(); e.Use(); }
@@ -193,6 +192,16 @@ namespace AshAndIron.Game
                 }
             }
             else DrawRoom(l, now);
+        }
+
+        void DrawOnlineInfo(Rect rect, string info, GUIStyle normalStyle)
+        {
+            bool hasError = onlineNote.Length > 0;
+            var style = hasError ? errorStyle : normalStyle;
+            var text = hasError ? onlineNote : info;
+            int font = ShrinkToHeight(rect, text, style);
+            GUI.Label(rect, text, style);
+            style.fontSize = font;
         }
 
         void DrawRoom(OnlineLayout l, float now)

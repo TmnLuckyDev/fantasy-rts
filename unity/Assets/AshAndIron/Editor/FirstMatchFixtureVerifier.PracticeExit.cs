@@ -123,7 +123,7 @@ public static partial class FirstMatchFixtureVerifier
             Call("Save");
             Call("OnApplicationPause", true);
             Call("OnApplicationPause", false);
-            True((bool)Get("pausedState") && (bool)Get("menuOpen"), "background pauses until RESUME");
+            True((bool)Get("pausedState") && (bool)Get("menuVisible"), "background pauses until RESUME");
             Call("MenuItem", "RESUME");
             True(!(bool)Get("pausedState"), "practice resumes on request");
             Call("PracticePageVisibility", "hidden");
@@ -198,11 +198,11 @@ public static partial class FirstMatchFixtureVerifier
             }
 
             True(runtime.StartPractice(), "practice starts after a real match");
-            Set("menuOpen", true);
+            Set("menuVisible", true);
             Call("MenuPauseUpkeep");
             float now = Mathf.Max(40, Time.unscaledTime + 1);
             True(flow.OpenComfort(now) && (bool)Get("pausedState"), "COMFORT opens from the paused practice menu");
-            True(flow.Back(now + 1) && !flow.ComfortVisible && (bool)Get("menuOpen"), "Back from COMFORT keeps the practice menu");
+            True(flow.Back(now + 1) && !flow.ComfortVisible && (bool)Get("menuVisible"), "Back from COMFORT keeps the practice menu");
             True(flow.OpenMatchHow(now + 2), "open in-match help");
             Complete();
             True(!flow.MatchHowVisible && !flow.ComfortVisible, "completion closes the open page");

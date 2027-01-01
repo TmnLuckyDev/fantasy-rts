@@ -32,7 +32,7 @@ namespace AshAndIron.Game.View
         public static UnfinishedMatch FromVerifiedPlay(string room, Guid roundId, Guid anonymousUserId,
             string region, string appVersion, DateTimeOffset now)
         {
-            if (!IsLabel(room) || !IsLabel(region) || !IsLabel(appVersion) ||
+            if (!ValidRoom(room, roundId, out _) || region != "eu" || !IsLabel(appVersion) ||
                 roundId == Guid.Empty || anonymousUserId == Guid.Empty)
                 throw new ArgumentException("Rejoin requires a room, round, anonymous player, region and app version.");
 
@@ -52,8 +52,8 @@ namespace AshAndIron.Game.View
             var fields = encoded.Split('|');
             if (fields[0] != Schema) return RejoinRecordStatus.Incompatible;
             if (fields.Length != 8 || !IsLabel(fields[1]) || !IsLabel(fields[2]) ||
-                !IsLabel(fields[3]) || !IsLabel(fields[4]) ||
-                !Guid.TryParseExact(fields[5], "N", out var round) || round == Guid.Empty ||
+                fields[3] != "eu" ||
+                !Guid.TryParseExact(fields[5], "N", out var round) || round == Guid.Empty || !ValidRoom(fields[4], round, out _) ||
                 !Guid.TryParseExact(fields[6], "N", out var user) || user == Guid.Empty ||
                 !long.TryParse(fields[7], NumberStyles.None, CultureInfo.InvariantCulture, out var expires))
                 return RejoinRecordStatus.Invalid;
@@ -71,9 +71,29 @@ namespace AshAndIron.Game.View
         // AI-482: seconds since the verified play that wrote this record; 0 when there is none to read. It works on an expired record too.
         public static long SecondsSinceVerified(string encoded, DateTimeOffset now)
         {
-            var fields = (encoded ?? "").Split('|');
+            if (string.IsNullOrEmpty(encoded) || encoded.Length > 400) return 0;
+            var fields = encoded.Split('|');
             return fields.Length == 8 && long.TryParse(fields[7], NumberStyles.None, CultureInfo.InvariantCulture, out var expires)
                 ? Math.Max(0, now.ToUnixTimeSeconds() - (expires - RecordLifetimeSeconds)) : 0;
+        }
+
+        public static bool TryReadRoomIdentity(string room, object round, object number, out Guid id, out int roundNumber)
+        {
+            id = Guid.Empty;
+            roundNumber = -1;
+            if (!(number is int n) || n < 0 || !(round is string text) || text.Length != 32 ||
+                !Guid.TryParseExact(text, "N", out var parsed) || parsed == Guid.Empty || parsed.ToString("N") != text ||
+                !ValidRoom(room, parsed, out bool rematch) || rematch != (n > 0)) return false;
+            id = parsed;
+            roundNumber = n;
+            return true;
+        }
+
+        public static bool ValidRoom(string room, Guid round, out bool rematch)
+        {
+            rematch = room != null && room.Length == 44 && room == RoomCodes.RematchRoomName(round) && round != Guid.Empty;
+            return rematch || (room != null && room.Length == 9 && room.StartsWith("ash-", StringComparison.Ordinal) &&
+                RoomCodes.Valid(room.AsSpan(4)));
         }
 
         static bool IsLabel(string value)

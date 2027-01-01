@@ -53,7 +53,7 @@ namespace AshAndIron.Game.View
                 return;
             }
             absentSince = -1;
-            if (deadline >= 0 && active && stamp != stampAtDrop && now < deadline) deadline = -1;
+            if (deadline >= 0 && active && stamp.Length != 0 && stamp != stampAtDrop && now < deadline) deadline = -1;
             else if (deadline < 0 && !active) { deadline = now + MatchRejoin.SeatReservationSeconds; stampAtDrop = stamp; }
             if (deadline >= 0 && now >= deadline) { Forfeit(); return; }
             SecondsLeft = deadline < 0 ? -1 : (int)Math.Ceiling(deadline - now);

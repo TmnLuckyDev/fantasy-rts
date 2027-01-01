@@ -62,6 +62,8 @@ namespace AshAndIron.Game
         }
 
         // AI-405: the one alert for an attack the player cannot see: rect (all of it takes the tap) = arrow + words. False when nothing is off screen or a sheet, menu, pause or the large map is up.
+        const float AttackArrowGrowth = 3f;
+
         bool EdgeAlert(HudLayout h, out Rect rect, out Rect arrow, out Rect label, out float angle, out FirstMatchAttackAlert.Entry alert)
         {
             rect = arrow = label = default; angle = 0; alert = default;
@@ -71,7 +73,7 @@ namespace AshAndIron.Game
             var below = UnderBanners(h); // AI-453
             label = MessageRect(h, FirstMatchHud.FontUnits(h.CssScale) * 2.5f + 8); // AI-475: the words' place; the arrow stays clear of it
             if (p.z <= 0 || !FirstMatchCombatHud.PlaceEdgeArrow(new Vector2(p.x, p.y), below, BigMinimapShown(h), out arrow, out angle)) return false;
-            rect = arrow;
+            rect = GrowAttackArrow(arrow, FirstMatchComfort.Calm ? 0f : AttackArrowGrowth);
             return true;
         }
 
@@ -101,11 +103,14 @@ namespace AshAndIron.Game
             if (Btn(r, "", GUIStyle.none)) JumpToAttack(alert.X, alert.Y);
             if (Event.current.type != EventType.Repaint) return;
             var before = GUI.color;
-            float pulse = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f)), grow = 3f * pulse;
+            float grow = FirstMatchComfort.Calm ? 0f : AttackArrowGrowth * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f));
             GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(arrow.x - grow, arrow.y - grow, arrow.width + 2 * grow, arrow.height + 2 * grow), ArrowArt(angle));
+            GUI.DrawTexture(GrowAttackArrow(arrow, grow), ArrowArt(angle));
             GUI.color = before;
         }
+
+        static Rect GrowAttackArrow(Rect arrow, float grow) =>
+            Rect.MinMaxRect(arrow.xMin - grow, arrow.yMin - grow, arrow.xMax + grow, arrow.yMax + grow);
 
         // The HP bar in GUI units, read from the drawn entity; kept when the unit is gone so the last number stays put.
         Rect NumberBar(HudLayout h, int index)

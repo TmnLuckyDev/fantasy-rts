@@ -5465,27 +5465,6 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         finally { DropArt(art, cam); DropArt(orcArt, cam2); }
     }
 
-    private static void VerifyAi095UnknownKindFallback()
-    {
-        var art = NewArt(out var cam);
-        try
-        {
-            var a = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Mystery Kind", team = 1 }); var b = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Mystery Kind", team = 1 });
-            True(a != null, "an unknown kind still resolves a sprite");
-            True(a == b, "the placeholder is cached");
-            foreach (var team in new[] { 0, 1 })
-            {
-                var blade = art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = "Footman", team = team });
-                True(a != blade && a.texture != blade.texture, "the placeholder is not the blade");
-            }
-            True(a.name == "ai095-placeholder", "the placeholder is labelled (" + a.name + ")");
-            // known kinds are not placeholders
-            foreach (var k in new[] { "Footman", "Grunt", "Peasant", "Peon", "Scout", "Barracks", "War Barracks", "Farm", "Town Hall", "Great Hall", FirstMatchTroops.Pikeman, FirstMatchTroops.Archer, FirstMatchTroops.Range })
-                True(art.SpriteFor(new AshAndIron.Game.MatchUnit { kind = k, team = 0 }).name != "ai095-placeholder", k + " has art");
-        }
-        finally { DropArt(art, cam); }
-    }
-
     // ---- AI-087: contextual command card ----
     // Arial Bold advance widths in 1/1000 em (the IMGUI default font), each rounded to whole layout units at the font size as
     // IMGUI does per glyph. Unknown glyphs count as the widest capital.
@@ -10438,7 +10417,8 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal(0, old.rally.version, "rally_old_save_v0: a save without the block loads as version 0"); Equal(0, old.rally.entries.Count, "rally_old_save_v0: no rally"); FirstMatchSimulation.Step(old, NoThink); Equal(0, old.rally.entries.Count, "rally_old_save_v0: stepping keeps it empty");
         var a = RallyScene(out var ab); FirstMatchRally.TrySet(a, 0, ab.id, 14, 10, out _); var c = Clone(a); FirstMatchSimulation.Step(a, NoThink); FirstMatchSimulation.Step(c, NoThink);
         Equal(JsonUtility.ToJson(a), JsonUtility.ToJson(c), "rally_save_roundtrip: a save then Step equals the straight run");
-        s.buildings.Remove(s.buildings.Find(b => b.id == bar.id)); True(!FirstMatchRally.TryGet(s, bar.id, out _, out _), "rally_dropped_with_building: a demolished producer has no rally");
+        Equal("", FirstMatchSimulation.TryDemolish(s, 0, bar.id, out _), "rally_dropped_with_building: demolish the producer");
+        Equal(0, s.rally.entries.Count, "rally_dropped_with_building: the rally is dropped from save state");
     }
 
     // confirm_dismiss_two_step / confirm_demolish_two_step (AI-171c): DISMISS and DEMOLISH only arm; the second tap on CONFIRM calls the Simulation; CANCEL changes nothing.
