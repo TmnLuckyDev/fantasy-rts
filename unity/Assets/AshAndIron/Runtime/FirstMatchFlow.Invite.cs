@@ -95,11 +95,10 @@ namespace AshAndIron.Game
         {
             GUI.Label(l.Title, FirstMatchOnlineScreen.LinkTitle, lobbyHeader);
             Frame(l.Code, brassTex, insetFill); codeStyle.fontSize = Mathf.RoundToInt(Mathf.Min(l.Code.height * .55f, 44)); GUI.Label(l.Code, FirstMatchOnlineScreen.Spaced(joinCode, RoomCodes.Length), codeStyle);
-            GUI.Label(l.Info, FirstMatchOnlineScreen.LinkText, info2);
+            DrawOnlineInfo(l.Info, FirstMatchOnlineScreen.LinkText, info2);
             var e = Event.current;
             if (Btn(l.Go, "JOIN", lobbyPrimary, true) || (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))) JoinRoom(now);
             else if (Btn(l.Cancel, "MAIN MENU", lobbySecondary) && Accept(now)) CloseLinkPage();
-            if (onlineNote.Length > 0) GUI.Label(new Rect(l.Panel.x + 16, l.Panel.yMax - 2, l.Panel.width - 32, 40), onlineNote, errorStyle);
         }
 
         // The host's button beside the code, in place of COPY. A browser allows sharing and copying only shortly after a tap; Unity's click is a frame later.
