@@ -3,6 +3,15 @@ using System.Collections.Generic;
 using System.IO;
 using AshAndIron.Game.Rules;
 using UnityEngine;
+using FirstMatchComfort = AshAndIron.Game.FirstMatchComfort;
+using FirstMatchHud = AshAndIron.Game.FirstMatchHud;
+using FirstMatchDialogueLayout = AshAndIron.Game.FirstMatchDialogueLayout;
+using FirstMatchRuntime = AshAndIron.Game.FirstMatchRuntime;
+using FirstMatchCampaignHud = AshAndIron.Game.FirstMatchCampaignHud;
+using FirstMatchSelection = AshAndIron.Game.FirstMatchSelection;
+using FirstMatchSkills = AshAndIron.Game.FirstMatchSkills;
+using FirstMatchHudIcons = AshAndIron.Game.FirstMatchHudIcons;
+using FirstMatchFlow = AshAndIron.Game.FirstMatchFlow;
 using Vector2Int = AshAndIron.Game.Rules.Cell; // AI-219: the rules' own cell type
 
 public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new race verifiers go in their own files
@@ -88,6 +97,9 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         Equal<string>(null, press.Release(release, 8), "a second release cannot activate");
         press.Begin("move", original);
         Equal<string>(null, press.Release(moved.center, 8), "far release cancels");
+        press.Begin("move", original);
+        press.Move(moved.center, 8);
+        Equal<string>(null, press.Release(original.center, 8), "a drag back to the button stays canceled");
         press.Begin("move", original);
         press.Cancel();
         Equal<string>(null, press.Release(original.center, 8), "canceled contact cannot activate");

@@ -14,7 +14,7 @@ namespace AshAndIron.Game
         readonly Queue<Action> cardTouches = new Queue<Action>();
         readonly List<LowerButton> lowerButtons = new List<LowerButton>();
         readonly LowerPress lowerPress = new LowerPress();
-        bool nativeLower, mouseLower;
+        bool nativeLower, mouseLower, lowerPainted;
 
         readonly struct LowerButton
         {
@@ -32,12 +32,17 @@ namespace AshAndIron.Game
 
             public void Begin(string id, Rect rect) { Id = id; bounds = rect; }
             public void Cancel() => Id = null;
+            public static bool Near(Rect rect, Vector2 point, float slop) =>
+                new Rect(rect.x - slop, rect.y - slop, rect.width + 2 * slop, rect.height + 2 * slop).Contains(point);
+            public void Move(Vector2 point, float slop)
+            {
+                if (!Near(bounds, point, slop)) Cancel();
+            }
             public string Release(Vector2 point, float slop)
             {
                 string id = Id;
                 Cancel();
-                return new Rect(bounds.x - slop, bounds.y - slop, bounds.width + 2 * slop, bounds.height + 2 * slop)
-                    .Contains(point) ? id : null;
+                return Near(bounds, point, slop) ? id : null;
             }
         }
 
@@ -48,7 +53,6 @@ namespace AshAndIron.Game
 
         bool LowerBlocked(Vector2 point, HudLayout h)
         {
-            if (!LowerInputAllowed) return true;
             if (EconomyShown && h.ToPixels(EconomyPanel(h)).Contains(point)) return true;
             if (sheet == SheetKind.None) return false;
             var l = FirstMatchSheet.Compute(h, sheet);
@@ -58,17 +62,43 @@ namespace AshAndIron.Game
 
         bool BeginLower(Vector2 point)
         {
-            if (LowerBlocked(point, Hud())) return false;
+            if (!LowerInputAllowed) return false;
+            var h = Hud();
+            if (LowerBlocked(point, h)) return false;
             for (int i = lowerButtons.Count - 1; i >= 0; i--)
             {
                 var button = lowerButtons[i];
-                if (!button.Bounds.Contains(point)) continue;
-                lowerPress.Begin(button.Id, button.Bounds);
-                lowerTap = button.Tap;
-                return true;
+                if (button.Bounds.Contains(point)) return CaptureLower(button);
+            }
+            // Before the first repaint the command model is the available source of card geometry.
+            if (lowerPainted || card == null) return false;
+            var pressed = card;
+            if (ArmyShortcutHit(h, point))
+                return CaptureLower(new LowerButton("army-shortcut", h.ToPixels(ArmyShortcutRect(h)), TapArmyShortcut));
+            var slots = FirstMatchCommandCard.Rects(h, pressed);
+            for (int i = 0; i < slots.Length; i++)
+            {
+                string id = pressed.Slots[i];
+                var bounds = h.ToPixels(slots[i]);
+                if (IsCardButton(id) && !CardSlotHidden(id) && bounds.Contains(point))
+                    return CaptureLower(new LowerButton("card:" + id, bounds, () => TapCapturedCard(id, pressed)));
             }
             return false;
         }
+
+        bool CaptureLower(LowerButton button)
+        {
+            lowerPress.Begin(button.Id, button.Bounds);
+            lowerTap = button.Tap;
+            return true;
+        }
+
+        void TapArmyShortcut()
+        {
+            if (ArmyShortcutCount() > 0) DispatchCardTap(FirstMatchCommandCard.Army, captured: true);
+        }
+
+        float LowerTouchSlop => 8f * Hud().PxPerCss;
 
         void EndLower(Vector2 point, float slop)
         {
@@ -106,20 +136,22 @@ namespace AshAndIron.Game
             }
             if (!nativeLower) return false;
             if (Input.touchCount > 1 || t.phase == TouchPhase.Canceled) CancelLower();
-            else if (t.phase == TouchPhase.Ended) EndLower(t.position, 8f * Hud().PxPerCss);
+            else if (t.phase == TouchPhase.Ended) EndLower(t.position, LowerTouchSlop);
+            else if (t.phase == TouchPhase.Moved) lowerPress.Move(t.position, LowerTouchSlop);
             return true;
         }
 
         void LowerGui(HudLayout h)
         {
             var e = Event.current;
-            if (e.type == EventType.Repaint) { lowerButtons.Clear(); return; }
+            if (e.type == EventType.Repaint) { lowerButtons.Clear(); lowerPainted = true; return; }
             if (e.type != EventType.MouseDown && e.type != EventType.MouseDrag && e.type != EventType.MouseUp) return;
             var p = new Vector2(e.mousePosition.x * h.Scale, (h.Height - e.mousePosition.y) * h.Scale);
             bool finger = Input.touchCount > 0 || Time.unscaledTime - lastTouch <= TouchMouseQuiet;
             if (finger && nativeLower) { e.Use(); return; }
             if (e.type == EventType.MouseDown && !finger) mouseLower = BeginLower(p);
             if (!mouseLower) return;
+            if (e.type == EventType.MouseDrag) lowerPress.Move(p, 3f * h.PxPerCss);
             if (e.type == EventType.MouseUp)
             {
                 mouseLower = false;
@@ -163,6 +195,7 @@ namespace AshAndIron.Game
             if (recruitFinger) { RecruitMove(point); return; }
             if (groupPress > 0) { GroupMove(point); return; }
             if (tilePress) { ArmyTileMove(point); return; }
+            lowerPress.Move(point, LowerTouchSlop);
         }
 
         void EndCardTouch(Vector2 point)
@@ -172,7 +205,7 @@ namespace AshAndIron.Game
             if (recruitFinger) { RecruitUp(point); return; }
             if (groupPress > 0) { GroupUp(point); return; }
             if (tilePress) { ArmyTileUp(point); return; }
-            EndLower(point, 8f * Hud().PxPerCss);
+            EndLower(point, LowerTouchSlop);
         }
 
         void DrainCardTouches()
@@ -192,7 +225,7 @@ namespace AshAndIron.Game
             groupPress = groupTap = groupAdd = 0;
             tilePress = tileTapped = false;
             CancelLower();
-            nativeLower = mouseLower = false;
+            nativeLower = mouseLower = lowerPainted = false;
             lowerButtons.Clear();
         }
 
