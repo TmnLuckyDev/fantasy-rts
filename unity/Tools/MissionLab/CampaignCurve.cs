@@ -41,8 +41,46 @@ public static partial class FirstMatchFixtureVerifier
         }
     }
 
+    public static void RunHardCampaignCase(int chapter, int firstSeed, int lastSeed)
+    {
+        if (chapter != 5 && chapter != 8) throw new ArgumentOutOfRangeException(nameof(chapter));
+        if (firstSeed < 1 || lastSeed < firstSeed) throw new ArgumentOutOfRangeException(nameof(firstSeed));
+        for (int seed = firstSeed; seed <= lastSeed; seed++)
+        {
+            var record = new CampaignRecord();
+            bool sequence = true;
+            foreach (var mission in FirstMatchMissions.All.Take(chapter))
+            {
+                bool target = mission.id == $"c1-{chapter:D2}";
+                bool won = false;
+                for (int attempt = 1; attempt <= 3 && !won; attempt++)
+                {
+                    if (target) Console.WriteLine($"{mission.id} Hard new seed={seed} attempt={attempt}");
+                    won = CurveAttempt(record, mission, MatchSetup.Hard, 0, seed, attempt, sequence,
+                        diagnostics: target, quiet: !target);
+                }
+                sequence &= won;
+            }
+        }
+    }
+
+    static void DescribeHardRun(MatchState s)
+    {
+        var living = s.units.Concat(s.buildings).Where(u => u.hp > 0).ToArray();
+        string Units(int team) => string.Join(" ", living.Where(u => u.team == team)
+            .GroupBy(u => (u.kind, u.order)).Select(g => $"{g.Count()}x{g.Key.kind}/{g.Key.order}"));
+        var hero = FirstMatchHeroes.LivingHero(s, 0);
+        var lead = hero ?? living.FirstOrDefault(u => u.team == 0 && FirstMatchRaces.IsCombat(u.kind));
+        var target = living.FirstOrDefault(u => lead != null && u.id == lead.work);
+        Console.WriteLine($"  tick={s.tick} goals={string.Join(",", s.mission.goals)} " +
+            $"fired={string.Join(",", s.mission.fired)} kills={s.stats.enemiesKilled[0]} razed={s.stats.buildingsRazed[0]} " +
+            $"lost={s.stats.unitsLost[0]} lead={lead?.kind} {lead?.x},{lead?.y} -> {lead?.targetX},{lead?.targetY} " +
+            $"{lead?.order} {target?.kind} ({target?.x},{target?.y}) bank={string.Join(",", s.bank.Take(3))}");
+        Console.WriteLine($"  player: {Units(0)} | enemy: {Units(1)}");
+    }
+
     static bool CurveAttempt(CampaignRecord record, MissionDef mission, string difficulty,
-        int player, int seed, int attempt, bool sequence)
+        int player, int seed, int attempt, bool sequence, bool diagnostics = false, bool quiet = false)
     {
         var s = FirstMatchCampaign.Start(record, mission.id, difficulty: difficulty);
         var hero = s.units.Find(u => u.team == 0 && FirstMatchRaces.IsHero(u.kind));
@@ -71,11 +109,18 @@ public static partial class FirstMatchFixtureVerifier
                 act();
                 BeforeStep(s, gold);
                 FirstMatchSimulation.Step(s);
+                if (diagnostics && s.tick % (120 * Second) == 0) DescribeHardRun(s);
             }
         }
         observations.Observe(s);
 
         int stars = FirstMatchCampaign.Record(record, s);
+        if (diagnostics)
+        {
+            DescribeHardRun(s);
+            Console.WriteLine($"  hash={MatchHash.Compute(s):x16}");
+        }
+        if (quiet) return stars > 0;
         int endXp = Xp();
         Console.WriteLine(string.Join(",", mission.id, difficulty, CurvePlayers[player], seed, attempt, sequence ? 1 : 0,
             s.outcome.Length == 0 ? "Timeout" : s.outcome, s.tick, FirstMatchHeroes.Level(startXp),
