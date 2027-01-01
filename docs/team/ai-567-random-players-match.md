@@ -11,3 +11,5 @@ On Windows x64 with .NET 5.0.10, the final sweep passed all 1,200 matches and ma
 **Unity gate** The requested `qc.sh codex-ai-428` reported nine errors because its fallback generated code lacks `WorldUnit.Seen` and `_globals_.WKeep`. Unity 6000.6.5f1 still needs to regenerate the schema and run the offline opening fixture, Quantum `WorldMoveTest` and replay checksums. No editor or player build ran on this card.
 
 **Next action** After regenerating the Quantum schema in Unity 6000.6.5f1, run `AshAndIron.QuantumSpike.Editor.WorldMoveTest.Run` on this branch.
+
+**Coordinator, 1 January 2027.** The rule changes of this card were taken out before the release: workers pass their own walls again in both simulations. The user decided on 24 December that workers are never trapped by their own buildings, and the game has no gate. The lab stays; its position check still calls a worker on its own wall illegal and must be changed before the next use.

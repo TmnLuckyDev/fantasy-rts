@@ -29,78 +29,8 @@ namespace AshAndIron.QuantumSpike.Editor
         static OrderCommand Cmd(int kind, string ids, int x, int y, string extra) { var p = ids.Split(','); var a = new int[p.Length]; for (int i = 0; i < p.Length; i++) a[i] = int.Parse(p[i]); return OrderCommand.Of(new SimOrder(kind, a, x, y, 0, extra)); }
         static string Text(string name) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(UnityEngine.Application.dataPath), "QuantumSim", "Parity", name));
 
-        static void WorkerWallPlacement()
-        {
-            // AI-567 seed 1 reduced to two commands. The first drag cell contains the gathering worker.
-            var script = SimScript.Parse(
-                "AIREPLAY 1\nsetup human human normal nocomputer\nsettings ashford-original 500 374,270,201 81,74,59 2,3,1 0\n" +
-                "ticks 57\nevery 1\nheroes 0,0\ncmd 0 1 Issue 10 0 0 0 0 0 Gather\ncmd 56 1 BuildWallLine 8 83 22 82 21 0 -\n");
-            using var emulator = WorldParity.Make(script);
-            var frame = emulator.Frame;
-            for (int tick = 0; tick < script.Ticks; tick++)
-            {
-                if (tick == 56)
-                {
-                    var worker = Unit(frame, 10);
-                    Check(worker != null && worker->X == 83 && worker->Y == 22, "AI-567 worker on first drag cell");
-                }
-                script.Feed(tick, (seat, order) => emulator.AddCommand(seat, OrderCommand.Of(order)));
-                emulator.Step();
-            }
-            int walls = 0;
-            var actors = frame.Filter<WorldUnit>();
-            while (actors.NextUnsafe(out _, out var actor))
-            {
-                if (actor->Role != WorldRules.Wall) continue;
-                walls++;
-                Check(actor->X != 83 || actor->Y != 22, "AI-567 wall line skipped its occupied cell");
-            }
-            Check(frame.Global->Accepted == 2 && walls > 0, "AI-567 the wall line still placed its legal segments");
-        }
-
-        static void WorkerWallRoutes()
-        {
-            using var emulator = WorldParity.Make(Setup("first-land", "human", "orc"));
-            var frame = emulator.Frame;
-            var worker = Unit(frame, 2);
-            worker->X = 12;
-            worker->Y = 6;
-            AddBuilding(WorldRules.Wall, 13, 6);
-            emulator.AddCommand(0, Cmd(SimKind.Issue, "2", 14, 6, "Move"));
-            for (int tick = 0; tick < 40; tick++)
-            {
-                emulator.Step();
-                worker = Unit(frame, 2);
-                Check(worker->X != 13 || worker->Y != 6, "AI-567 walker stays out of its own wall");
-            }
-            Check(worker->X == 14 && worker->Y == 6, "AI-567 walker reaches the far side");
-
-            worker->X = 12;
-            worker->Y = 6;
-            worker->Order = WorldSim.Idle;
-            AddBuilding(WorldRules.Farm, 12, 6);
-            for (int y = 5; y <= 7; y++)
-                for (int x = 11; x <= 13; x++)
-                    if ((x != 12 || y != 6) && (x != 13 || y != 6)) AddBuilding(WorldRules.Wall, x, y);
-            for (int tick = 0; tick < 12; tick++)
-            {
-                emulator.Step();
-                worker = Unit(frame, 2);
-                Check(worker->X == 12 && worker->Y == 6, "AI-567 the exit from the farm cannot use wall cells");
-            }
-
-            void AddBuilding(int role, int x, int y)
-            {
-                int id = frame.Global->NextId++;
-                WorldSim.Spawn(frame, id, 0, role, x, y);
-                Unit(frame, id)->Order = WorldSim.Ready;
-            }
-        }
-
         static void Execute()
         {
-            WorkerWallPlacement();
-            WorkerWallRoutes();
             // 1. NavAgent on walkers (not on the Hall), its goal follows the order, a Move into a dynamic blocker is refused, group slots avoid it
             using (var e = WorldParity.Make(Setup("first-land", "human", "orc")))
             {

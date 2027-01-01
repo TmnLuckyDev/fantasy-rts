@@ -11256,7 +11256,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
     }
 
     // wall_routes_around: a hostile Grunt walks round a wall line (cells x 8..34 at y 13, the passage and the east side included) through the open x 1..7 side instead of through it,
-    // never stands on a wall cell, and reaches its goal; with the line closed to the edge it stops short; the owner's worker also stops at a closed line.
+    // never stands on a wall cell, and reaches its goal; with the line closed to the edge it stops short; the owner's worker walks through its own wall.
     private static void VerifyWallRoutesAround()
     {
         AshAndIron.Game.MatchState Scene(int closeTo, int unitTeam)
@@ -11277,7 +11277,7 @@ public static partial class FirstMatchFixtureVerifier // AI-161p: partial, new r
         var s1 = Scene(8, 1); int around = Run(s1, out bool onWall); var g1 = FirstMatchSimulation.Find(s1, 90);
         True(g1.x == 14 && g1.y == 16, "the Grunt reaches the far side (" + g1.x + "," + g1.y + ")"); True(!onWall, "it never stands on a wall cell"); True(around > straight + 40, "and the detour is long (" + around + " vs " + straight + " ticks)");
         var s2 = Scene(1, 1); Run(s2, out bool onWall2); var g2 = FirstMatchSimulation.Find(s2, 90); True(g2.y <= 12 && !onWall2, "a closed line stops the Grunt on its side (y " + g2.y + ")");
-        var s3 = Scene(1, 0); Run(s3, out bool onWall3); var g3 = FirstMatchSimulation.Find(s3, 90); True(g3.y <= 12 && !onWall3, "a closed line also stops the owner's Peasant");
+        var s3 = Scene(1, 0); int own = Run(s3, out _); var g3 = FirstMatchSimulation.Find(s3, 90); True(g3.x == 14 && g3.y == 16 && own <= straight + 10, "the owner's Peasant walks through its own wall (" + own + ")");
         var s4 = Scene(8, 1); for (int i = 0; i < 40; i++) FirstMatchSimulation.Step(s4, NoThink);
         var back = JsonUtility.FromJson<AshAndIron.Game.MatchState>(JsonUtility.ToJson(s4)); Run(back, out bool onWall4);
         True(!onWall4 && FirstMatchSimulation.Find(back, 90).x == 14 && FirstMatchSimulation.Find(back, 90).y == 16, "a restored save routes round the wall too");

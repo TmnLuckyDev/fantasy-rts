@@ -100,7 +100,7 @@ namespace Quantum
                 var actor = a->A[i];
                 if (actor->Hp <= 0) continue;
                 bool structure = IsStructure(actor->Role);
-                if (!structure && role != Wall && actor->Team == team && actor->X == x && actor->Y == y && actor->Role == Worker) continue;
+                if (!structure && actor->Team == team && actor->X == x && actor->Y == y && actor->Role == Worker) continue;
                 int gap = radius + (structure ? Row(Race(f, actor->Team), actor->Role).BuildRadius : 11);
                 if (CellDistance2(x, y, actor->X, actor->Y) * 1024L >= gap * gap) continue;
                 // AI-240: a remembered structure can explain a block; a unit must be currently detectable.

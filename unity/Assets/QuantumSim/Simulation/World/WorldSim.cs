@@ -531,12 +531,11 @@ namespace Quantum
         }
 
         // Walk out through friendly footprints if the current order cannot take another step.
-        static void ExitStep(Frame f, Actors* a, WorldUnit* u, out int nx, out int ny)
+        static void ExitStep(Frame f, WorldUnit* u, out int nx, out int ny)
         {
             var nav = Nav(f);
             int team = u->Team, dir = team == 0 ? 1 : -1, vertical = nav.Index == 0 ? 1 : dir;
-            var route = StructureTerrain(f, a, team, true, nav)?.Nav ?? nav;
-            bool Open(int x, int y) => route.Passable(x, y) && OpenCell(f, x, y) && !StructureAt(x, y, 1 - team);
+            bool Open(int x, int y) => OpenCell(f, x, y) && !StructureAt(x, y, 1 - team);
             int start = u->Y * nav.W + u->X;
             int fallback = start;
             var queue = new Queue<(int cell, int first)>();
@@ -571,7 +570,7 @@ namespace Quantum
                 u->Movement += 1 + WorldProgression.SpeedStep(f, u->Team) + AbilitySpeedStep(f, a, u);
                 if (u->Movement < pace) return true;
             }
-            ExitStep(f, a, u, out int nx, out int ny);
+            ExitStep(f, u, out int nx, out int ny);
             if (nx == u->X && ny == u->Y) return false;
             u->Movement = nx != u->X && ny != u->Y ? -((pace * 414 + 500) / 1000) : 0;
             int ox = u->X, oy = u->Y; u->X = nx; u->Y = ny; NoteMoved(a, u, ox, oy);

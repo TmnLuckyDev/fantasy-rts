@@ -9,7 +9,7 @@ namespace AshAndIron.Game.Rules
     // server/match.ts:853-866, 1037-1075, 1086-1099, 1747-1778, 1931, 1969. Integers only; cells, not pixels.
     //  * A Wall is a one-cell building (kind "Wall", one id for both races, Role.Wall): 360 HP, armor 4, 28 stone, 55 build ticks,
     //    foundation 72 HP. A wall line is the Phaser wallLine cell chain; one worker builds the segments in line order.
-    //  * AI-435: land routing uses a shared view that closes structures, keeping own buildings open for workers and walls closed.
+    //  * AI-435: land routing uses a shared view that closes structures, keeping own structures open for workers.
     //  * Tower and Wall levels 1..5: the level lives in the optional versioned block MatchState.fort (levels above 1 only, and the
     //    running upgrade jobs); a save without it loads as version 0 and Ensure makes it version 1 with every level 1 and no job.
     //    Max HP +100 per wall level and +85 per tower level, armor +2 per level, tower damage +5 per level (match.ts:1087, 1931, 1951, 1969).
@@ -555,7 +555,7 @@ namespace AshAndIron.Game.Rules
 
         static void AddBlocker(MatchState s, MatchUnit b, int width, int height, int team, bool worker, bool known, List<int> cells, ref bool unknown)
         {
-            if (b.hp <= 0 || (worker && b.team == team && !IsWall(b.kind)) || b.x < 0 || b.y < 0 || b.x >= width || b.y >= height) return;
+            if (b.hp <= 0 || (worker && b.team == team) || b.x < 0 || b.y < 0 || b.x >= width || b.y >= height) return;
             if (known && !Known(s, team, b)) unknown = true;
             else cells.Add(b.y * width + b.x);
         }
